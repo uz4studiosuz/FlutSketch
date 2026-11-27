@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+import '../editor/editor_controller.dart';
+import '../model/block_catalog.dart';
+import '../model/project.dart';
+import '../render/node_renderer.dart';
+import 'interpreter.dart';
+import 'values.dart';
+
+/// Preview ichida ishlaydigan ilova: alohida MaterialApp (o'z Navigatori,
+/// SnackBar va dialoglari bilan) — chiqarilgan ilova kabi.
+class RunPreviewApp extends StatelessWidget {
+  const RunPreviewApp({super.key, required this.c});
+  final EditorController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final project = c.project;
+    return MaterialApp(
+      key: ValueKey('run-${c.runGeneration}-${c.screenId}'),
+      debugShowCheckedModeBanner: false,
+      theme: projectTheme(project),
+      home: RuntimeScreen(c: c, screenId: c.screenId),
+    );
+  }
+}
+
+class RuntimeScreen extends StatefulWidget {
+  const RuntimeScreen({super.key, required this.c, required this.screenId});
+  final EditorController c;
+  final String screenId;
+
+  @override
+  State<RuntimeScreen> createState() => _RuntimeScreenState();
+}
+
+class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, RenderHost {
+  @override
+  final Map<String, Object?> vars = {};
+  @override
+  final Map<String, String> textOverride = {};
+  @override
+  final Map<String, bool> visibleOverride = {};
+  @override
+  final Map<String, bool> toggles = {};
+  final Map<String, TextEditingController> _controllers = {};
+
+  @override
+  Project get project => widget.c.project;
+
+  @override
+  ScreenModel get screen => project.screenById(widget.screenId) ?? project.screens.first;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final v in screen.variables) {
+      vars[v.name] = initialValue(v.type, v.initial);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run(screenInitEvent));
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _run(String key) async {
+    final stack = screen.events[key];
+    if (stack == null || stack.isEmpty) return;
+    try {
+      await Interpreter(this).runStack(stack);
+    } on StopSignal {
+      // to'xtat bloki
+    } catch (e) {
+      log('Xato: $e', error: true);
+    }
+    if (mounted) setState(() {});
+  }
+
+  // ---------------- RuntimeScope
+
+  @override
+  TextEditingController controllerById(String nodeId) => _controllers.putIfAbsent(nodeId, () {
+    final n = screen.findNode(nodeId);
+    return TextEditingController(text: n?.props['initial']?.toString() ?? '');
+  });
+
+  @override
+  void refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void log(String text, {bool error = false}) => widget.c.log(text, error: error);
+
+  @override
+  void navigate(String screenId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RuntimeScreen(c: widget.c, screenId: screenId),
+      ),
+    );
+  }
+
+  // ---------------- RenderHost
+
+  @override
+  bool get design => false;
+
+  Object? _lookup(String name) => vars.containsKey(name) ? vars[name] : missingVar;
+
+  @override
+  String textOf(WidgetNode n, String template) => textOverride[n.id] ?? interpolate(template, _lookup);
+
+  @override
+  bool visibleOf(WidgetNode n) => visibleOverride[n.id] ?? (n.props['visible'] != false);
+
+  @override
+  TextEditingController controllerOf(WidgetNode n) => controllerById(n.id);
+
+  @override
+  bool toggleOf(WidgetNode n) => toggles[n.id] ?? (n.props['value'] == true);
+
+  @override
+  void setToggle(WidgetNode n, bool v) => setState(() => toggles[n.id] = v);
+
+  @override
+  bool hasEvent(WidgetNode n, String event) => screen.events['${n.id}:$event']?.isNotEmpty ?? false;
+
+  @override
+  void fire(WidgetNode n, String event) => _run('${n.id}:$event');
+
+  @override
+  Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) => w;
+
+  @override
+  Widget build(BuildContext context) {
+    // Ekran o'chirilgan bo'lsa
+    if (project.screenById(widget.screenId) == null) {
+      return const Scaffold(body: Center(child: Text('Ekran topilmadi')));
+    }
+    return buildScreenScaffold(screen, this);
+  }
+}

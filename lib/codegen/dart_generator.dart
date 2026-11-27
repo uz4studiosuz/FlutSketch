@@ -1,0 +1,851 @@
+import '../model/block_catalog.dart';
+import '../model/project.dart';
+import '../model/widget_catalog.dart';
+import '../render/node_renderer.dart' show expandedAllowed;
+import '../runtime/values.dart' show fsRuntimeSource, initialValue;
+
+class GeneratedFile {
+  const GeneratedFile(this.path, this.content);
+  final String path;
+  final String content;
+}
+
+class GenerationResult {
+  GenerationResult(this.files, this.warnings);
+  final List<GeneratedFile> files;
+  final List<String> warnings;
+}
+
+/// Dart satr literali.
+String dartStr(String s) => "'${_esc(s)}'";
+
+String _esc(String s) => s
+    .replaceAll(r'\', r'\\')
+    .replaceAll("'", r"\'")
+    .replaceAll(r'$', r'\$')
+    .replaceAll('\n', r'\n')
+    .replaceAll('\r', r'\r')
+    .replaceAll('\t', r'\t');
+
+String numLit(num v) {
+  if (v.isNaN || v.isInfinite) return '0';
+  if (v is int) return '$v';
+  if (v == v.truncateToDouble() && v.abs() < 1e15) return '${v.toInt()}';
+  return '$v';
+}
+
+String snake(String s) =>
+    s.replaceAllMapped(RegExp(r'(?<=[a-z0-9])([A-Z])'), (m) => '_${m[1]}').toLowerCase();
+
+String screenClass(ScreenModel s) => '${pascal(s.name)}Screen';
+String screenFile(ScreenModel s) => '${snake(s.name)}_screen.dart';
+
+String _colorLit(dynamic hex) {
+  final c = parseHexColor(hex);
+  if (c == null) return '';
+  return 'Color(0x${c.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()})';
+}
+
+class DartGenerator {
+  DartGenerator(this.project);
+  final Project project;
+
+  GenerationResult generate() {
+    final warnings = <String>[];
+    final files = <GeneratedFile>[
+      GeneratedFile('pubspec.yaml', _pubspec()),
+      GeneratedFile('analysis_options.yaml', 'include: package:flutter_lints/flutter.yaml\n'),
+      GeneratedFile('lib/main.dart', _main()),
+      for (final s in project.screens)
+        GeneratedFile('lib/screens/${screenFile(s)}', _ScreenGen(project, s, warnings).generate()),
+      const GeneratedFile('lib/fs_runtime.dart', fsRuntimeSource),
+      GeneratedFile('README.md', _readme()),
+    ];
+    return GenerationResult(files, warnings);
+  }
+
+  String _pubspec() =>
+      '''
+name: ${project.dartPackage}
+description: ${project.name} â€” FlutSketch yordamida yaratilgan.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+''';
+
+  String _main() {
+    final first = project.screens.first;
+    final seed = _colorLit(project.primaryColor);
+    return '''
+// FlutSketch tomonidan generatsiya qilingan.
+import 'package:flutter/material.dart';
+
+import 'screens/${screenFile(first)}';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: ${dartStr(project.name)},
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: ${seed.isEmpty ? 'Colors.indigo' : 'const $seed'},
+          brightness: Brightness.${project.dark ? 'dark' : 'light'},
+        ),
+        useMaterial3: true,
+      ),
+      home: const ${screenClass(first)}(),
+    );
+  }
+}
+''';
+  }
+
+  String _readme() {
+    final org = project.packageId.contains('.')
+        ? project.packageId.substring(0, project.packageId.lastIndexOf('.'))
+        : 'com.example';
+    return '''
+# ${project.name}
+
+Bu loyiha **FlutSketch** vizual muharririda yaratilgan.
+
+## Ishga tushirish
+
+Platforma papkalarini (android, ios, web, windows ...) yaratish uchun loyiha
+papkasida bir marta ishga tushiring:
+
+```
+flutter create --org $org --project-name ${project.dartPackage} .
+flutter pub get
+flutter run
+```
+
+APK yig'ish:
+
+```
+flutter build apk --release
+```
+
+## Tuzilma
+
+- `lib/main.dart` â€” ilova va tema
+- `lib/screens/` â€” har bir ekran
+- `lib/fs_runtime.dart` â€” bloklar uchun yordamchi funksiyalar
+''';
+  }
+}
+
+class _E {
+  const _E(this.code, this.type);
+  final String code;
+
+  /// num | text | bool | list | any
+  final String type;
+}
+
+String _varType(String t) => switch (t) {
+  'number' => 'num',
+  'text' => 'text',
+  'bool' => 'bool',
+  'list' => 'list',
+  _ => 'any',
+};
+
+String _dartType(String t) => switch (t) {
+  'number' => 'num',
+  'bool' => 'bool',
+  'list' => 'List<dynamic>',
+  _ => 'String',
+};
+
+class _ScreenGen {
+  _ScreenGen(this.p, this.s, this.warnings);
+
+  final Project p;
+  final ScreenModel s;
+  final List<String> warnings;
+
+  final textOverride = <String>{};
+  final visibleOverride = <String>{};
+  final navTargets = <String>{};
+  int _tmp = 0;
+  int _loopDepth = 0;
+
+  String get cls => screenClass(s);
+
+  void _warn(String m) => warnings.add('${s.name}: $m');
+
+  bool _hasEvent(WidgetNode n, String e) => s.events['${n.id}:$e']?.isNotEmpty ?? false;
+  String _handler(WidgetNode n, String e) => '_on${pascal(n.name)}${pascal(e)}';
+
+  String generate() {
+    // Qaysi widgetlar holatga ega bo'lishini aniqlaymiz.
+    for (final stack in s.events.values) {
+      for (final b in stack.expand((e) => e.walk())) {
+        final id = b.fields['widget'];
+        final n = id is String ? s.findNode(id) : null;
+        if (b.type == 'set_text' && n != null && n.type != 'textfield') textOverride.add(n.id);
+        if (b.type == 'set_visible' && n != null) visibleOverride.add(n.id);
+        if (b.type == 'navigate') {
+          final t = p.screenById(b.fields['screen']?.toString() ?? '');
+          if (t != null) navTargets.add(t.id);
+        }
+      }
+    }
+
+    final fields = <String>[];
+    for (final v in s.variables) {
+      fields.add('${_dartType(v.type)} ${v.name} = ${_initLit(v)};');
+    }
+    final nodes = s.root.walk().toList();
+    final controllers = <String>[];
+    for (final n in nodes) {
+      if (n.type == 'textfield') {
+        controllers.add(n.name);
+        final init = n.props['initial']?.toString() ?? '';
+        fields.add('final TextEditingController ${n.name} = TextEditingController(text: ${dartStr(init)});');
+      }
+      if (n.type == 'switch' || n.type == 'checkbox') {
+        fields.add('bool ${n.name} = ${n.props['value'] == true};');
+      }
+      if (textOverride.contains(n.id)) fields.add('String? _${n.name}Text;');
+      if (visibleOverride.contains(n.id)) {
+        fields.add('bool _${n.name}Visible = ${n.props['visible'] != false};');
+      }
+    }
+
+    // Hodisa metodlari
+    final methods = <String>[];
+    final init = s.events[screenInitEvent];
+    if (init != null && init.isNotEmpty) methods.add(_method('_onInit', init));
+    for (final n in nodes) {
+      for (final e in specOf(n.type).events) {
+        final stack = s.events['${n.id}:${e.key}'];
+        if (stack != null && stack.isNotEmpty) methods.add(_method(_handler(n, e.key), stack));
+      }
+      if (n.type == 'switch' || n.type == 'checkbox') {
+        final call = _hasEvent(n, 'changed') ? '\n    ${_handler(n, 'changed')}();' : '';
+        methods.add(
+          '  void _set${pascal(n.name)}(bool v) {\n'
+          '    setState(() => ${n.name} = v);$call\n'
+          '  }',
+        );
+      }
+    }
+
+    final body = _scaffold();
+    final hasInit = init != null && init.isNotEmpty;
+
+    final sb = StringBuffer();
+    sb.writeln('// FlutSketch tomonidan generatsiya qilingan.');
+    sb.writeln("import 'package:flutter/material.dart';");
+    sb.writeln();
+    final classBody = StringBuffer();
+
+    classBody.writeln('class $cls extends StatefulWidget {');
+    classBody.writeln('  const $cls({super.key});');
+    classBody.writeln();
+    classBody.writeln('  @override');
+    classBody.writeln('  State<$cls> createState() => _${cls}State();');
+    classBody.writeln('}');
+    classBody.writeln();
+    classBody.writeln('class _${cls}State extends State<$cls> {');
+    for (final f in fields) {
+      classBody.writeln('  $f');
+    }
+    if (hasInit) {
+      if (fields.isNotEmpty) classBody.writeln();
+      classBody.writeln('  @override');
+      classBody.writeln('  void initState() {');
+      classBody.writeln('    super.initState();');
+      classBody.writeln('    WidgetsBinding.instance.addPostFrameCallback((_) => _onInit());');
+      classBody.writeln('  }');
+    }
+    if (controllers.isNotEmpty) {
+      classBody.writeln();
+      classBody.writeln('  @override');
+      classBody.writeln('  void dispose() {');
+      for (final c in controllers) {
+        classBody.writeln('    $c.dispose();');
+      }
+      classBody.writeln('    super.dispose();');
+      classBody.writeln('  }');
+    }
+    for (final m in methods) {
+      classBody.writeln();
+      classBody.writeln(m);
+    }
+    classBody.writeln();
+    classBody.writeln('  @override');
+    classBody.writeln('  Widget build(BuildContext context) {');
+    classBody.writeln('    return $body;');
+    classBody.writeln('  }');
+    classBody.writeln('}');
+
+    final code = classBody.toString();
+    final imports = <String>[];
+    if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
+    for (final id in navTargets) {
+      final t = p.screenById(id)!;
+      if (t.id != s.id) imports.add("import '${screenFile(t)}';");
+    }
+    imports.sort();
+    for (final i in imports) {
+      sb.writeln(i);
+    }
+    if (imports.isNotEmpty) sb.writeln();
+    sb.write(code);
+    return sb.toString();
+  }
+
+  String _initLit(VariableDef v) {
+    final val = initialValue(v.type, v.initial);
+    switch (v.type) {
+      case 'number':
+        return numLit(val as num);
+      case 'bool':
+        return '$val';
+      case 'list':
+        final items = (val as List).map((e) => e is num ? numLit(e) : dartStr('$e'));
+        return '<dynamic>[${items.join(', ')}]';
+      default:
+        return dartStr('$val');
+    }
+  }
+
+  // ------------------------------------------------------------ bloklar
+
+  String _method(String name, List<Block> stack) {
+    final lines = <String>[];
+    _loopDepth = 0;
+    _stmts(stack, lines, 3);
+    return '  Future<void> $name() async {\n'
+        '    try {\n'
+        '${lines.join('\n')}\n'
+        '    } finally {\n'
+        '      if (mounted) setState(() {});\n'
+        '    }\n'
+        '  }';
+  }
+
+  /// `(a > b)` -> `a > b` (if/while shartlari uchun).
+  String _cond(Block b, String name) {
+    final c = _as(_in(b, name, 'bool'), 'bool');
+    if (!c.startsWith('(') || !c.endsWith(')')) return c;
+    var depth = 0;
+    for (var i = 0; i < c.length; i++) {
+      if (c[i] == '(') depth++;
+      if (c[i] == ')') depth--;
+      if (depth == 0 && i < c.length - 1) return c;
+    }
+    return c.substring(1, c.length - 1);
+  }
+
+  String _as(_E e, String to) {
+    if (to == 'any' || e.type == to) return e.code;
+    return switch (to) {
+      'num' => 'fsNum(${e.code})',
+      'text' => 'fsStr(${e.code})',
+      'bool' => 'fsBool(${e.code})',
+      'list' => 'fsList(${e.code})',
+      _ => e.code,
+    };
+  }
+
+  _E _in(Block b, String name, String kind) {
+    final child = b.inputs[name];
+    if (child != null) return _expr(child);
+    final lit = b.fields[name]?.toString() ?? '';
+    switch (kind) {
+      case 'num':
+        return _E(numLit(num.tryParse(lit.trim()) ?? 0), 'num');
+      case 'bool':
+        return const _E('false', 'bool');
+      case 'text':
+        return _E(dartStr(lit), 'text');
+      default:
+        final n = num.tryParse(lit.trim());
+        return n != null ? _E(numLit(n), 'num') : _E(dartStr(lit), 'text');
+    }
+  }
+
+  VariableDef? _var(Block b) {
+    final name = b.fields['var']?.toString();
+    final v = name == null ? null : s.variable(name);
+    if (v == null) _warn('"${blockSpecOf(b.type)?.type}" blokida o\'zgaruvchi tanlanmagan');
+    return v;
+  }
+
+  WidgetNode? _widget(Block b) {
+    final id = b.fields['widget']?.toString();
+    final n = id == null ? null : s.findNode(id);
+    if (n == null) _warn('"${b.type}" blokida widget tanlanmagan');
+    return n;
+  }
+
+  _E _expr(Block b) {
+    switch (b.type) {
+      case 'get_var':
+        final v = _var(b);
+        return v == null ? const _E("''", 'text') : _E(v.name, _varType(v.type));
+      case 'get_text':
+        final n = _widget(b);
+        return n == null || n.type != 'textfield' ? const _E("''", 'text') : _E('${n.name}.text', 'text');
+      case 'get_switch':
+        final n = _widget(b);
+        return n == null ? const _E('false', 'bool') : _E(n.name, 'bool');
+      case 'list_get':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E("''", 'text');
+        return _E('fsListGet(${v.name}, ${_in(b, 'index', 'num').code})', 'any');
+      case 'list_length':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E('0', 'num');
+        return _E('${v.name}.length', 'num');
+      case 'list_contains':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E('false', 'bool');
+        return _E('fsContains(${v.name}, ${_in(b, 'value', 'any').code})', 'bool');
+      case 'math':
+        final op = b.fields['op']?.toString() ?? '+';
+        final a = _as(_in(b, 'a', 'num'), 'num');
+        final c = _as(_in(b, 'b', 'num'), 'num');
+        return _E('($a ${['+', '-', '*', '/', '%'].contains(op) ? op : '+'} $c)', 'num');
+      case 'compare':
+        final op = b.fields['op']?.toString() ?? '==';
+        final a = _in(b, 'a', 'any');
+        final c = _in(b, 'b', 'any');
+        if (op == '==' || op == '!=') {
+          final eq = (a.type == c.type && a.type != 'any' && a.type != 'list')
+              ? '${a.code} == ${c.code}'
+              : 'fsEq(${a.code}, ${c.code})';
+          if (op == '==') return _E('($eq)', 'bool');
+          return _E(eq.startsWith('fsEq') ? '(!$eq)' : '(${a.code} != ${c.code})', 'bool');
+        }
+        final rel = ['<', '>', '<=', '>='].contains(op) ? op : '<';
+        return _E('(${_as(a, 'num')} $rel ${_as(c, 'num')})', 'bool');
+      case 'logic':
+        final op = b.fields['op'] == '||' ? '||' : '&&';
+        return _E('(${_as(_in(b, 'a', 'bool'), 'bool')} $op ${_as(_in(b, 'b', 'bool'), 'bool')})', 'bool');
+      case 'not':
+        return _E('(!${_as(_in(b, 'a', 'bool'), 'bool')})', 'bool');
+      case 'bool_lit':
+        return _E(b.fields['value'] == 'true' ? 'true' : 'false', 'bool');
+      case 'join':
+        return _E(
+          '[${_as(_in(b, 'a', 'text'), 'text')}, ${_as(_in(b, 'b', 'text'), 'text')}].join()',
+          'text',
+        );
+      case 'length':
+        final a = _in(b, 'a', 'text');
+        return _E(a.type == 'text' ? '${a.code}.length' : 'fsLen(${a.code})', 'num');
+      case 'to_number':
+        return _E('fsNum(${_in(b, 'a', 'text').code})', 'num');
+      case 'random':
+        return _E('fsRandom(${_in(b, 'a', 'num').code}, ${_in(b, 'b', 'num').code})', 'num');
+      case 'math_func':
+        final fn = b.fields['fn']?.toString() ?? 'round';
+        return _E('fsMath(${dartStr(fn)}, ${_in(b, 'a', 'num').code})', 'num');
+    }
+    _warn('Noma\'lum qiymat bloki: ${b.type}');
+    return const _E("''", 'text');
+  }
+
+  void _stmts(List<Block> list, List<String> out, int ind) {
+    if (list.isEmpty) {
+      out.add('${'  ' * ind}// bo\'sh');
+      return;
+    }
+    for (final b in list) {
+      _stmt(b, out, ind);
+    }
+  }
+
+  void _stmt(Block b, List<String> out, int ind) {
+    final pad = '  ' * ind;
+    void w(String line) => out.add('$pad$line');
+
+    switch (b.type) {
+      case 'set_text':
+        final n = _widget(b);
+        if (n == null) return;
+        final v = _as(_in(b, 'value', 'text'), 'text');
+        if (n.type == 'textfield') {
+          w('${n.name}.text = $v;');
+        } else {
+          w('_${n.name}Text = $v;');
+        }
+      case 'set_visible':
+        final n = _widget(b);
+        if (n == null) return;
+        w('_${n.name}Visible = ${_as(_in(b, 'value', 'bool'), 'bool')};');
+      case 'set_switch':
+        final n = _widget(b);
+        if (n == null || (n.type != 'switch' && n.type != 'checkbox')) return;
+        w('${n.name} = ${_as(_in(b, 'value', 'bool'), 'bool')};');
+      case 'set_var':
+        final v = _var(b);
+        if (v == null) return;
+        w('${v.name} = ${_as(_in(b, 'value', 'any'), _varType(v.type))};');
+      case 'change_var':
+        final v = _var(b);
+        if (v == null || v.type != 'number') return;
+        w('${v.name} += ${_as(_in(b, 'value', 'num'), 'num')};');
+      case 'list_add':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('${v.name}.add(${_in(b, 'value', 'any').code});');
+      case 'list_remove_at':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('fsListRemoveAt(${v.name}, ${_in(b, 'index', 'num').code});');
+      case 'list_clear':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('${v.name}.clear();');
+      case 'if':
+        w('if (${_cond(b, 'cond')}) {');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('}');
+      case 'if_else':
+        w('if (${_cond(b, 'cond')}) {');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('} else {');
+        _stmts(b.stacks['else'] ?? [], out, ind + 1);
+        w('}');
+      case 'repeat':
+        _loopDepth++;
+        final i = 'fsI$_loopDepth';
+        w('for (var $i = 0; $i < ${_as(_in(b, 'times', 'num'), 'num')}; $i++) {');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('}');
+        _loopDepth--;
+      case 'while':
+        w('while (${_cond(b, 'cond')}) {');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('}');
+      case 'delay':
+        w('if (mounted) setState(() {});');
+        w(
+          'await Future<void>.delayed(Duration(milliseconds: ${_as(_in(b, 'ms', 'num'), 'num')}.toInt().clamp(0, 600000)));',
+        );
+        w('if (!mounted) return;');
+      case 'stop':
+        w('return;');
+      case 'snackbar':
+        w(
+          'ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(${_as(_in(b, 'text', 'text'), 'text')})));',
+        );
+      case 'dialog':
+        final k = ++_tmp;
+        w('final dialogTitle$k = ${_as(_in(b, 'title', 'text'), 'text')};');
+        w('final dialogText$k = ${_as(_in(b, 'text', 'text'), 'text')};');
+        w('if (mounted) setState(() {});');
+        w('await showDialog<void>(');
+        w('  context: context,');
+        w('  builder: (dialogContext) => AlertDialog(');
+        w('    title: Text(dialogTitle$k),');
+        w('    content: Text(dialogText$k),');
+        w('    actions: [');
+        w("      TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK')),");
+        w('    ],');
+        w('  ),');
+        w(');');
+        w('if (!mounted) return;');
+      case 'navigate':
+        final t = p.screenById(b.fields['screen']?.toString() ?? '');
+        if (t == null) {
+          _warn('"ekranga o\'t" blokida ekran tanlanmagan');
+          return;
+        }
+        w('Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ${screenClass(t)}()));');
+      case 'go_back':
+        w('Navigator.of(context).maybePop();');
+      case 'print':
+        w('debugPrint(${_as(_in(b, 'value', 'any'), 'text')});');
+      default:
+        _warn('Noma\'lum blok: ${b.type}');
+    }
+  }
+
+  // ------------------------------------------------------------ widgetlar
+
+  String _call(String name, List<String> args, int ind) {
+    if (args.isEmpty) return '$name()';
+    final pad = '  ' * (ind + 1);
+    return '$name(\n${args.map((a) => '$pad$a,').join('\n')}\n${'  ' * ind})';
+  }
+
+  String _scaffold() {
+    const ind = 2;
+    final args = <String>[];
+    final bg = _colorLit(s.bgColor);
+    if (bg.isNotEmpty) args.add('backgroundColor: const $bg');
+    if (s.showAppBar) args.add('appBar: AppBar(title: Text(${dartStr(s.title)}))');
+    final root = _w(s.root, null, ind + 3);
+    final body = s.scrollable
+        ? 'SafeArea(\n${'  ' * (ind + 2)}child: SingleChildScrollView(\n${'  ' * (ind + 3)}child: $root,\n${'  ' * (ind + 2)}),\n${'  ' * (ind + 1)})'
+        : 'SafeArea(\n${'  ' * (ind + 2)}child: ${_w(s.root, null, ind + 2)},\n${'  ' * (ind + 1)})';
+    args.add('body: $body');
+    return _call('Scaffold', args, ind);
+  }
+
+  String _template(String t) {
+    final re = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
+    final sb = StringBuffer("'");
+    var last = 0;
+    for (final m in re.allMatches(t)) {
+      sb.write(_esc(t.substring(last, m.start)));
+      final name = m[1]!;
+      if (s.variable(name) != null) {
+        sb.write('\${fsStr($name)}');
+      } else {
+        sb.write(_esc(m[0]!));
+      }
+      last = m.end;
+    }
+    sb.write(_esc(t.substring(last)));
+    sb.write("'");
+    return sb.toString();
+  }
+
+  String _textOf(WidgetNode n) {
+    final tpl = _template(n.props['text']?.toString() ?? '');
+    return textOverride.contains(n.id) ? '_${n.name}Text ?? $tpl' : tpl;
+  }
+
+  String? _n(WidgetNode n, String k) {
+    final v = numProp(n.props, k);
+    return v == null ? null : numLit(v);
+  }
+
+  String _w(WidgetNode n, WidgetNode? parent, int ind) {
+    final spec = specOf(n.type);
+    var code = _core(n, ind);
+
+    if (spec.props.any((p) => p.key == 'visible')) {
+      if (visibleOverride.contains(n.id)) {
+        code = _call('Visibility', ['visible: _${n.name}Visible', 'child: $code'], ind);
+      } else if (n.props['visible'] == false) {
+        code = _call('Visibility', ['visible: false', 'child: $code'], ind);
+      }
+    }
+    if (spec.events.any((e) => e.key == 'tap') && _hasEvent(n, 'tap')) {
+      code = _call('GestureDetector', ['onTap: ${_handler(n, 'tap')}', 'child: $code'], ind);
+    }
+    if (n.type == 'expanded' && expandedAllowed(s, parent)) {
+      final flex = (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99);
+      code = _call('Expanded', [if (flex != 1) 'flex: $flex', 'child: $code'], ind);
+    }
+    return code;
+  }
+
+  String? _single(WidgetNode n, int ind) => n.children.isEmpty ? null : _w(n.children.first, n, ind);
+
+  String _core(WidgetNode n, int ind) {
+    final p = n.props;
+    final color = _colorLit(p['color']);
+    final pad1 = '  ' * (ind + 1);
+    switch (n.type) {
+      case 'column':
+      case 'row':
+        final args = <String>[];
+        final main = p['mainAxis']?.toString() ?? 'start';
+        if (main != 'start') args.add('mainAxisAlignment: MainAxisAlignment.$main');
+        final cross = p['crossAxis']?.toString() ?? 'center';
+        if (cross != 'center') args.add('crossAxisAlignment: CrossAxisAlignment.$cross');
+        final spacing = numProp(p, 'spacing') ?? 0;
+        if (spacing > 0) args.add('spacing: ${numLit(spacing)}');
+        final padding = numProp(p, 'padding') ?? 0;
+        final rowStretch = n.type == 'row' && cross == 'stretch';
+        // Ichki chuqurlik: Padding / IntrinsicHeight qo'shilsa indentatsiya ortadi.
+        var inner = ind + (padding > 0 ? 1 : 0) + (rowStretch ? 1 : 0);
+        final cpad = '  ' * (inner + 2);
+        final kids = n.children.map((c) => '$cpad${_w(c, n, inner + 2)},').join('\n');
+        args.add(n.children.isEmpty ? 'children: const []' : 'children: [\n$kids\n${'  ' * (inner + 1)}]');
+        var code = _call(n.type == 'column' ? 'Column' : 'Row', args, inner);
+        if (rowStretch) {
+          inner--;
+          code = _call('IntrinsicHeight', ['child: $code'], inner);
+        }
+        if (padding > 0) {
+          code = _call('Padding', ['padding: const EdgeInsets.all(${numLit(padding)})', 'child: $code'], ind);
+        }
+        return code;
+
+      case 'container':
+        final args = <String>[];
+        if (_n(n, 'width') != null) args.add('width: ${_n(n, 'width')}');
+        if (_n(n, 'height') != null) args.add('height: ${_n(n, 'height')}');
+        final pad = numProp(p, 'padding') ?? 0;
+        if (pad > 0) args.add('padding: const EdgeInsets.all(${numLit(pad)})');
+        final margin = numProp(p, 'margin') ?? 0;
+        if (margin > 0) args.add('margin: const EdgeInsets.all(${numLit(margin)})');
+        final al = p['alignment']?.toString() ?? 'none';
+        if (al != 'none') args.add('alignment: Alignment.$al');
+        final r = numProp(p, 'radius') ?? 0;
+        final deco = <String>[
+          if (color.isNotEmpty) 'color: $color',
+          if (r > 0) 'borderRadius: BorderRadius.circular(${numLit(r)})',
+        ];
+        if (deco.isNotEmpty) args.add('decoration: const BoxDecoration(${deco.join(', ')})');
+        final ch = _single(n, ind + 1);
+        if (ch != null) args.add('child: $ch');
+        return _call('Container', args, ind);
+
+      case 'card':
+        final args = <String>[];
+        args.add('elevation: ${_n(n, 'elevation') ?? '1'}');
+        if (color.isNotEmpty) args.add('color: const $color');
+        final pad = numLit(numProp(p, 'padding') ?? 0);
+        final ch = _single(n, ind + 2);
+        args.add(
+          ch == null
+              ? 'child: const Padding(padding: EdgeInsets.all($pad))'
+              : 'child: ${_call('Padding', ['padding: const EdgeInsets.all($pad)', 'child: $ch'], ind + 1)}',
+        );
+        return _call('Card', args, ind);
+
+      case 'expanded':
+        return _single(n, ind + 1) ?? 'const SizedBox.shrink()';
+
+      case 'spacer':
+        final args = <String>[
+          if (_n(n, 'width') != null) 'width: ${_n(n, 'width')}',
+          if (_n(n, 'height') != null) 'height: ${_n(n, 'height')}',
+        ];
+        return 'const SizedBox(${args.join(', ')})';
+
+      case 'divider':
+        final args = <String>[
+          'thickness: ${_n(n, 'thickness') ?? '1'}',
+          if (color.isNotEmpty) 'color: $color',
+        ];
+        return 'const Divider(${args.join(', ')})';
+
+      case 'text':
+        final args = <String>[_textOf(n)];
+        final align = p['align']?.toString() ?? 'start';
+        if (align != 'start') args.add('textAlign: TextAlign.$align');
+        final style = <String>[
+          'fontSize: ${_n(n, 'fontSize') ?? '16'}',
+          if (color.isNotEmpty) 'color: $color',
+          if (p['bold'] == true) 'fontWeight: FontWeight.bold',
+        ];
+        args.add('style: const TextStyle(${style.join(', ')})');
+        return _call('Text', args, ind);
+
+      case 'button':
+        final style = p['style']?.toString() ?? 'filled';
+        final cls = switch (style) {
+          'elevated' => 'ElevatedButton',
+          'outlined' => 'OutlinedButton',
+          'text' => 'TextButton',
+          _ => 'FilledButton',
+        };
+        final args = <String>['onPressed: ${_hasEvent(n, 'pressed') ? _handler(n, 'pressed') : '() {}'}'];
+        if (color.isNotEmpty) {
+          args.add(
+            style == 'filled' || style == 'elevated'
+                ? 'style: $cls.styleFrom(backgroundColor: $color, foregroundColor: Colors.white)'
+                : 'style: $cls.styleFrom(foregroundColor: $color)',
+          );
+        }
+        args.add('child: Text(${_textOf(n)})');
+        return _call(cls, args, ind);
+
+      case 'textfield':
+        final label = p['label']?.toString() ?? '';
+        final hint = p['hint']?.toString() ?? '';
+        final kb = p['keyboard']?.toString() ?? 'text';
+        final args = <String>['controller: ${n.name}'];
+        if (p['obscure'] == true) args.add('obscureText: true');
+        if (kb != 'text') {
+          args.add('keyboardType: TextInputType.${kb == 'email' ? 'emailAddress' : kb}');
+        }
+        final deco = <String>[
+          if (label.isNotEmpty) 'labelText: ${dartStr(label)}',
+          if (hint.isNotEmpty) 'hintText: ${dartStr(hint)}',
+          'border: OutlineInputBorder()',
+        ];
+        args.add('decoration: const InputDecoration(${deco.join(', ')})');
+        if (_hasEvent(n, 'changed')) args.add('onChanged: (_) => ${_handler(n, 'changed')}()');
+        if (_hasEvent(n, 'submitted')) args.add('onSubmitted: (_) => ${_handler(n, 'submitted')}()');
+        return _call('TextField', args, ind);
+
+      case 'image':
+        final url = p['url']?.toString() ?? '';
+        final w = _n(n, 'width');
+        final h = _n(n, 'height');
+        final broken =
+            'Container(${[if (w != null) 'width: $w', 'height: ${h ?? '120'}', 'color: Colors.grey.withValues(alpha: 0.2)', 'alignment: Alignment.center', "child: const Icon(Icons.broken_image_outlined, color: Colors.grey)"].join(', ')})';
+        String img;
+        if (url.isEmpty) {
+          img = broken;
+        } else {
+          img = _call('Image.network', [
+            dartStr(url),
+            if (w != null) 'width: $w',
+            if (h != null) 'height: $h',
+            'fit: BoxFit.${p['fit'] ?? 'cover'}',
+            'errorBuilder: (context, error, stackTrace) => $broken',
+          ], ind + 1);
+        }
+        final r = numProp(p, 'radius') ?? 0;
+        return _call('ClipRRect', ['borderRadius: BorderRadius.circular(${numLit(r)})', 'child: $img'], ind);
+
+      case 'icon':
+        final name = kIcons.containsKey(p['icon']) ? p['icon'] : 'star';
+        final args = <String>[
+          'Icons.$name',
+          'size: ${_n(n, 'size') ?? '24'}',
+          if (color.isNotEmpty) 'color: $color',
+        ];
+        return 'const Icon(${args.join(', ')})';
+
+      case 'switch':
+      case 'checkbox':
+        final setter = '_set${pascal(n.name)}';
+        final ctl = n.type == 'switch'
+            ? 'Switch(value: ${n.name}, onChanged: $setter)'
+            : 'Checkbox(value: ${n.name}, onChanged: (v) => $setter(v ?? false))';
+        return _call('GestureDetector', [
+          'onTap: () => $setter(!${n.name})',
+          'child: Row(\n$pad1  mainAxisSize: MainAxisSize.min,\n$pad1  children: [\n'
+              '$pad1    $ctl,\n'
+              '$pad1    const SizedBox(width: 8),\n'
+              '$pad1    Text(${dartStr(p['label']?.toString() ?? '')}),\n'
+              '$pad1  ],\n$pad1)',
+        ], ind);
+
+      case 'progress':
+        final c = color.isEmpty ? '' : 'color: $color';
+        return p['style'] == 'linear'
+            ? 'const LinearProgressIndicator($c)'
+            : 'const Center(child: CircularProgressIndicator($c))';
+    }
+    return 'const SizedBox.shrink()';
+  }
+}
