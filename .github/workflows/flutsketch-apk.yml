@@ -1,0 +1,85 @@
+# FlutSketch bulutli APK yig'uvchisi.
+#
+# Studiya (/api/build) har bir yig'ish uchun `build/<id>` branch yaratadi va
+# generatsiya qilingan Flutter kodini `app/` papkasiga qo'yadi. Bu workflow
+# APK ni yig'adi va `build-<id>` GitHub Release ga **to'g'ridan-to'g'ri .apk**
+# sifatida yuklaydi — telefonda bosilsa o'rnatish oynasi ochiladi.
+#
+# Xavfsizlik: workflow hech qanday secret ishlatmaydi; `app/pubspec.yaml`
+# server tomonidan yoziladi (begona paketlar qo'shib bo'lmaydi). Oddiy
+# push'larda ishlamaydi — faqat `build/**` branchlarda.
+name: FlutSketch APK
+
+on:
+  push:
+    branches: ["build/**"]
+
+permissions:
+  contents: write # release yaratish va yig'ish branchini o'chirish uchun
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android loyihasini yaratish
+        working-directory: app
+        run: |
+          ORG=$(jq -r .org fsbuild.json)
+          NAME=$(jq -r .name fsbuild.json)
+          flutter create --org "$ORG" --project-name "$NAME" --platforms android .
+
+      - name: APK yig'ish
+        working-directory: app
+        run: |
+          flutter pub get
+          # Telefonlar uchun (arm, arm64) — x86 siz, hajmi kichikroq.
+          flutter build apk --release --target-platform android-arm,android-arm64
+
+      - name: Release ga yuklash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID="${GITHUB_REF_NAME#build/}"
+          NAME=$(jq -r .name app/fsbuild.json)
+          cp app/build/app/outputs/flutter-apk/app-release.apk "$NAME.apk"
+          gh release create "build-$ID" "$NAME.apk" \
+            --title "FlutSketch build $ID" \
+            --notes "FlutSketch studiyasida yig'ilgan APK." \
+            --prerelease --target "$GITHUB_SHA"
+
+      - name: Eski yig'ishlarni tozalash (3 kundan eski)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CUTOFF=$(date -u -d '3 days ago' +%s)
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '.[] | select(.tagName | startswith("build-")) | "\(.tagName) \(.createdAt)"' |
+          while read -r TAG CREATED; do
+            if [ "$(date -u -d "$CREATED" +%s)" -lt "$CUTOFF" ]; then
+              gh release delete "$TAG" --yes --cleanup-tag || true
+            fi
+          done
+
+      - name: Yig'ish branchini o'chirish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${{ github.ref_name }}" || true

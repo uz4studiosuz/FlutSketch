@@ -1,25 +1,40 @@
-# FlutSketch APK builder (GitHub Actions)
+# Bulutda APK yig'ish (GitHub Actions)
 
-Studiyadagi **APK yig'ish → Bulutda** tugmasi uchun alohida GitHub repo.
+Studiyadagi **APK yig'ish → Bulutda** tugmasi kodni GitHub reposidagi `build/<id>`
+branchga yozadi; Actions APK ni yig'ib, `build-<id>` **Release** ga to'g'ridan-to'g'ri
+`.apk` sifatida yuklaydi. Telefonda "APK yuklab olish" bosilsa fayl yuklanadi va
+ochilganda Android o'rnatish oynasi chiqadi.
 
-## Sozlash (bir marta)
+## Eng oson yo'l — FlutSketch reposining o'zi
 
-1. GitHub'da yangi repo yarating, masalan `flutsketch-builder` (private bo'lishi mumkin).
-2. Shu papkadagi `.github/workflows/build.yml` ni o'sha repoga `main` branchga qo'ying.
-3. Fine-grained Personal Access Token yarating — **faqat shu repo** uchun:
-   - Contents: **Read and write**
-   - Actions: **Read**
-4. Vercel (yoki `.env.local`) da o'zgaruvchilarni qo'shing:
+Workflow repoda allaqachon bor: [`.github/workflows/flutsketch-apk.yml`](../.github/workflows/flutsketch-apk.yml).
+U faqat `build/**` branchlarda ishlaydi — oddiy push'larga ta'sir qilmaydi.
+
+1. GitHub → Settings → Developer settings → **Fine-grained token** yarating,
+   faqat shu repo uchun:
+   - Contents: **Read and write** (branch, commit va release o'qish)
+   - Actions: **Read** (yig'ish holati)
+2. Vercel → Project → Settings → **Environment Variables**:
 
 | O'zgaruvchi | Qiymat |
 |---|---|
 | `GITHUB_TOKEN` | yuqoridagi token |
-| `BUILDER_REPO` | `owner/flutsketch-builder` |
-| `BUILDER_BRANCH` | `main` (ixtiyoriy) |
+| `BUILDER_REPO` | `uz4studiosuz/FlutSketch` (yoki o'z repongiz) |
+| `BUILDER_BRANCH` | workflow fayli bor branch: `main` (yoki hali birlashtirilmagan bo'lsa `hybrid-nextjs`) |
 | `BUILD_ACCESS_KEY` | ixtiyoriy parol — begonalar yig'ish ishga tushira olmasligi uchun |
 
-Shundan keyin studiyada "APK yig'ish" → "Bulutda yig'ish" ishlaydi: kod
-`build/<id>` branchga yoziladi, Actions ~4–8 daqiqada APK yig'adi, studiya
-yuklab olish tugmasini ko'rsatadi. Artifact 3 kun saqlanadi.
+3. Redeploy. Studiyada "APK yig'ish → Bulutda" ishlaydi (~4–8 daqiqa).
 
-Bepul limit: public repo — cheksiz, private — oyiga 2000 daqiqa (GitHub Free).
+## Alohida builder repo (ixtiyoriy)
+
+Asosiy repoda release'lar to'planishini xohlamasangiz, bo'sh repo yarating, shu
+papkadagi `.github/workflows/build.yml` ni uning `main` branchiga qo'ying va
+`BUILDER_REPO` ni o'sha repoga qarating.
+
+## Eslatmalar
+
+- 3 kundan eski `build-*` release'lar avtomatik o'chiriladi.
+- Public repo — Actions bepul va cheksiz; private — oyiga 2000 daqiqa (GitHub Free).
+- Workflow secret ishlatmaydi; `pubspec.yaml` server tomonidan yoziladi (faqat
+  `flutter` va kerak bo'lsa `shared_preferences`), `lib/*.dart` dan boshqa fayl qabul qilinmaydi.
+- APK debug kalit bilan imzolanadi — sinash uchun. Play Market uchun o'z kalitingiz kerak.

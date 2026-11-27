@@ -11,6 +11,7 @@ import { Button, Icon, IconButton } from "../ui";
 import BuildModal from "./BuildModal";
 import ConsolePanel from "./ConsolePanel";
 import ContextMenu from "./ContextMenu";
+import MobileEditor from "./MobileEditor";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
@@ -66,6 +67,9 @@ export default function Editor() {
       window.removeEventListener("drop", end);
     };
   }, []);
+
+  // Telefon va tor ekranlar: Sketchware uslubidagi mobil muharrir.
+  if (narrow) return <MobileEditor />;
 
   return (
     <div className="flex h-full bg-bg">
@@ -206,7 +210,6 @@ export default function Editor() {
       {settings && <ProjectSettingsModal onClose={() => setSettings(false)} />}
       {building && <BuildModal onClose={() => setBuilding(false)} />}
       <ContextMenu />
-      {narrow && <NarrowScreen />}
     </div>
   );
 }
@@ -256,7 +259,7 @@ function useShortcuts() {
   }, []);
 }
 
-/** Muharrir uchun kamida 1024px kenglik kerak. */
+/** 1024px dan tor ekran — mobil muharrir. */
 function useNarrow() {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
@@ -267,22 +270,4 @@ function useNarrow() {
     return () => mq.removeEventListener("change", update);
   }, []);
   return narrow;
-}
-
-function NarrowScreen() {
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-bg px-8 text-center">
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-panel text-accent shadow-card ring-1 ring-line">
-        <Icon name="desktop_windows" size={28} />
-      </span>
-      <h2 className="mt-5 text-[20px] font-semibold tracking-tight">Katta ekran kerak</h2>
-      <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-muted">
-        Muharrir kompyuter yoki planshet (kamida 1024px kenglik) uchun mo&apos;ljallangan. Oynani kattalashtiring yoki
-        kompyuterdan oching.
-      </p>
-      <Link href="/" className="mt-6 inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-4 text-[13px] font-medium shadow-card">
-        <Icon name="arrow_back" size={18} /> Loyihalarga qaytish
-      </Link>
-    </div>
-  );
 }

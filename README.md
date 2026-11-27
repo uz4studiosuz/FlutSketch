@@ -32,6 +32,7 @@ preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
 | **Reaktiv matn** | `Hisob: {count}` — o'zgaruvchi o'zgarsa matn o'zi yangilanadi |
 | **Toza kod** | Generatsiya qilingan Dart kodi `flutter analyze` dan **0 ogohlantirish** bilan o'tadi |
 | **APK** | Kompyuterdagi Flutter bilan bir tugmada, bulutda (GitHub Actions) yoki eksport qilingan workflow orqali |
+| **Telefon** | Sketchware kabi to'liq mobil muharrir: pastki navigatsiya, "+" bilan widget qo'shish, tanlangan widget amallari, pastdan chiquvchi panellar, Blockly sensorli ekranda |
 | **Qulayliklar** | Undo/redo, avtomatik saqlash, JSON import/eksport, ZIP eksport |
 
 ## Tezkor start
@@ -101,7 +102,7 @@ Muharrirdagi **APK yig'ish** tugmasi uch usulni taklif qiladi:
 | Usul | Qachon |
 |---|---|
 | **Kompyuterda** | Studiya lokal ishga tushirilgan (`npm run dev`) va kompyuterda Flutter + Android SDK bor — bir tugma, jarayon logi, tayyor `.apk` |
-| **Bulutda** | Serverda GitHub builder repo sozlangan — [`builder/README.md`](builder/README.md) |
+| **Bulutda** | GitHub Actions yig'adi, natija to'g'ridan-to'g'ri `.apk` — telefonda bosilsa o'rnatiladi. Sozlash: [`builder/README.md`](builder/README.md) |
 | **GitHub Actions** | Eksport qilingan ZIP ichida tayyor `.github/workflows/build-apk.yml` — o'z reponingizga push qiling |
 
 > Xotira kam kompyuterlarda Flutter shabloni Gradle'ga 8 GB beradi va daemon o'chib qoladi.

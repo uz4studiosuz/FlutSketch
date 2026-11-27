@@ -9,12 +9,13 @@ import { getHighlighter } from "@/lib/highlight";
 import { useEditor } from "@/lib/store";
 import { buildProjectZip } from "@/lib/zip";
 
-import { Button, Icon } from "../ui";
+import { Button, Icon, IconButton } from "../ui";
 
 const langOf = (path: string) => (path.endsWith(".dart") ? "dart" : path.endsWith(".md") ? "markdown" : "yaml");
 const iconOf = (path: string) => (path.endsWith(".dart") ? "code" : path.endsWith(".md") ? "description" : "settings");
 
-export default function CodeView() {
+/** `compact` — telefon: fayl tanlovi tepada, kod to'liq kenglikda. */
+export default function CodeView({ compact = false }: { compact?: boolean } = {}) {
   const project = useEditor((s) => s.project)!;
   const [result, setResult] = useState<{ files: GeneratedFile[]; warnings: string[] } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -63,6 +64,41 @@ export default function CodeView() {
     }
     return [...g.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [result]);
+
+  if (compact) {
+    return (
+      <div className="flex h-full min-w-0 flex-col bg-panel">
+        <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
+          <select
+            className="field !h-10 min-w-0 flex-1 font-mono"
+            value={file?.path ?? ""}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            {result?.files.map((f) => (
+              <option key={f.path} value={f.path}>
+                {f.path}
+              </option>
+            ))}
+          </select>
+          <IconButton
+            icon={copied ? "check" : "content_copy"}
+            title="Nusxa olish"
+            size={40}
+            className="border border-line-strong"
+            onClick={() => {
+              if (!file) return;
+              navigator.clipboard.writeText(file.content);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            }}
+          />
+          <IconButton icon="folder_zip" title="ZIP yuklab olish" size={40} className="border border-line-strong" onClick={downloadZip} />
+        </div>
+        {!result && <p className="p-4 text-[13px] text-muted">Kod generatsiya qilinmoqda…</p>}
+        <div className="code-view min-h-0 flex-1 overflow-auto px-1 py-3 text-[12px]" dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-w-0 flex-1">

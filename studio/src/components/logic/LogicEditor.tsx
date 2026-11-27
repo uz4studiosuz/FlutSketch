@@ -46,7 +46,8 @@ const theme = Blockly.Theme.defineTheme("fsLight", {
 });
 const stateKey = (screenId: string, eventKey: string) => `${screenId}|${eventKey}`;
 
-export default function LogicEditor() {
+/** `compact` — telefon: chap panel o'rniga tepada hodisa tanlovi. */
+export default function LogicEditor({ compact = false }: { compact?: boolean } = {}) {
   const screen = useScreen();
   const project = useEditor((s) => s.project)!;
   const eventKey = useEditor((s) => s.eventKey);
@@ -94,7 +95,7 @@ export default function LogicEditor() {
       maxTrashcanContents: 0,
       sounds: false,
       move: { scrollbars: true, drag: true, wheel: true },
-      zoom: { controls: true, wheel: false, startScale: 1, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },
+      zoom: { controls: true, wheel: false, startScale: compact ? 0.85 : 1, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },
       grid: { spacing: 20, length: 2, colour: "#e3e3e9", snap: true },
     });
     w.registerButtonCallback("ADD_VAR", () => setAddVar(true));
@@ -113,7 +114,7 @@ export default function LogicEditor() {
       w.dispose();
       ws.current = null;
     };
-  }, []);
+  }, [compact]);
 
   function flushPending() {
     clearTimeout(saveTimer.current);
@@ -185,10 +186,11 @@ export default function LogicEditor() {
   }, []);
 
   return (
-    <div className="flex h-full">
-      <EventsPanel onAddVar={() => setAddVar(true)} />
+    <div className={`flex h-full ${compact ? "min-h-0 flex-1 flex-col" : ""}`}>
+      {compact ? <EventPicker onAddVar={() => setAddVar(true)} /> : <EventsPanel onAddVar={() => setAddVar(true)} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="relative min-h-0 flex-1">
+        {/* isolate: Blockly ichki z-index lari (toolbox 70) modal va panellar ustiga chiqmasin */}
+        <div className="relative isolate min-h-0 flex-1">
           <div ref={host} className="absolute inset-0" />
           {!validEvent && (
             <div className="absolute inset-0 grid place-items-center bg-bg text-muted">Chapdan hodisani tanlang</div>
@@ -209,6 +211,30 @@ export default function LogicEditor() {
         )}
       </div>
       {addVar && <AddVarModal onClose={() => setAddVar(false)} />}
+    </div>
+  );
+}
+
+/** Telefon uchun: hodisa tanlash ro'yxati va o'zgaruvchi qo'shish. */
+function EventPicker({ onAddVar }: { onAddVar: () => void }) {
+  const screen = useScreen();
+  const eventKey = useEditor((s) => s.eventKey);
+  const openEvent = useEditor((s) => s.openEvent);
+  const items: [string, string][] = [[SCREEN_INIT, eventTitle(screen, SCREEN_INIT)]];
+  for (const n of walk(screen.root))
+    for (const e of specOf(n.type).events) items.push([`${n.id}:${e.key}`, eventTitle(screen, `${n.id}:${e.key}`)]);
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-3 py-2">
+      <Icon name="bolt" size={20} className="shrink-0 text-amber-500" fill />
+      <select className="field !h-10 min-w-0 flex-1" value={eventKey} onChange={(e) => openEvent(e.target.value)}>
+        {items.map(([k, label]) => (
+          <option key={k} value={k}>
+            {label}
+            {screen.events[k]?.length ? ` (${screen.events[k].length})` : ""}
+          </option>
+        ))}
+      </select>
+      <IconButton icon="data_object" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={40} className="border border-line-strong" />
     </div>
   );
 }

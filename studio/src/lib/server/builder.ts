@@ -164,7 +164,23 @@ async function findRun(cfg: BuilderConfig, id: string): Promise<Run | null> {
 export interface BuildStatus {
   state: "queued" | "running" | "success" | "failed";
   url: string | null;
+  /** Yuklab olish uchun tayyor .apk bor. */
   artifact: boolean;
+}
+
+interface Release {
+  assets: { id: number; name: string; size: number }[];
+}
+
+/** `build-<id>` release (workflow APK ni shu yerga yuklaydi). */
+async function findRelease(cfg: BuilderConfig, id: string): Promise<Release | null> {
+  const res = await fetch(`${API}/repos/${cfg.repo}/releases/tags/build-${id}`, {
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json" },
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new BuildError(`GitHub API ${res.status}`, 502);
+  return (await res.json()) as Release;
 }
 
 export async function buildStatus(cfg: BuilderConfig, id: string): Promise<BuildStatus> {
@@ -174,19 +190,20 @@ export async function buildStatus(cfg: BuilderConfig, id: string): Promise<Build
     return { state: run.status === "in_progress" ? "running" : "queued", url: run.html_url, artifact: false };
   }
   if (run.conclusion !== "success") return { state: "failed", url: run.html_url, artifact: false };
-  const a = await gh<{ artifacts: { id: number; name: string; expired: boolean }[] }>(cfg, `/actions/runs/${run.id}/artifacts`);
-  return { state: "success", url: run.html_url, artifact: a.artifacts.some((x) => x.name === "apk" && !x.expired) };
+  const rel = await findRelease(cfg, id);
+  return { state: "success", url: run.html_url, artifact: !!rel?.assets.some((a) => a.name.endsWith(".apk")) };
 }
 
-/** Artifact uchun qisqa muddatli imzolangan havola (GitHub 302 qaytaradi). */
+/**
+ * .apk uchun qisqa muddatli imzolangan havola. GitHub 302 qaytaradi; fayl
+ * Vercel orqali o'tmaydi (hajm limiti yo'q). Private repo uchun ham ishlaydi.
+ */
 export async function artifactUrl(cfg: BuilderConfig, id: string): Promise<string> {
-  const run = await findRun(cfg, id);
-  if (!run || run.conclusion !== "success") throw new BuildError("Yig'ish tugamagan", 404);
-  const a = await gh<{ artifacts: { id: number; name: string; expired: boolean }[] }>(cfg, `/actions/runs/${run.id}/artifacts`);
-  const art = a.artifacts.find((x) => x.name === "apk" && !x.expired);
-  if (!art) throw new BuildError("APK topilmadi yoki muddati o'tgan", 404);
-  const res = await fetch(`${API}/repos/${cfg.repo}/actions/artifacts/${art.id}/zip`, {
-    headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json" },
+  const rel = await findRelease(cfg, id);
+  const asset = rel?.assets.find((a) => a.name.endsWith(".apk"));
+  if (!asset) throw new BuildError("APK topilmadi yoki muddati o'tgan", 404);
+  const res = await fetch(`${API}/repos/${cfg.repo}/releases/assets/${asset.id}`, {
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/octet-stream" },
     redirect: "manual",
     cache: "no-store",
   });
@@ -194,7 +211,6 @@ export async function artifactUrl(cfg: BuilderConfig, id: string): Promise<strin
   if (!loc) throw new BuildError("Yuklab olish havolasi olinmadi", 502);
   return loc;
 }
-
 export function checkAccess(cfg: BuilderConfig, req: Request) {
   if (cfg.accessKey && req.headers.get("x-build-key") !== cfg.accessKey) {
     throw new BuildError("Kirish kaliti noto'g'ri", 401);

@@ -49,14 +49,15 @@ const useSlot = create<{ el: HTMLElement | null; set: (el: HTMLElement | null) =
   set: (el) => set({ el }),
 }));
 
-export function PreviewSlot({ className = "" }: { className?: string }) {
+/** `elevated` — slot pastdan chiquvchi panel (bottom sheet) ichida: preview uning ustida turadi. */
+export function PreviewSlot({ className = "", elevated = false }: { className?: string; elevated?: boolean }) {
   const setEl = useSlot((s) => s.set);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     setEl(ref.current);
     return () => setEl(null);
   }, [setEl]);
-  return <div ref={ref} className={`relative min-h-0 min-w-0 ${className}`} />;
+  return <div ref={ref} data-elevated={elevated ? "1" : undefined} className={`relative min-h-0 min-w-0 ${className}`} />;
 }
 
 /**
@@ -165,7 +166,7 @@ export default function PreviewHost() {
 
   return (
     <div
-      className="fixed z-10"
+      className={`fixed ${slot?.dataset.elevated ? "z-[45]" : "z-10"}`}
       // Ramkadan tashqariga bosilsa — tanlov bekor qilinadi (ekran ichidagi bosishlar iframe ga ketadi).
       onMouseDown={(e) => {
         if (e.button === 0) useEditor.getState().select(null);

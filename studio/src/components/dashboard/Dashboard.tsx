@@ -57,8 +57,8 @@ export default function Dashboard() {
           <span className="text-[16px] font-semibold tracking-tight">FlutSketch</span>
           <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Studio</span>
           <div className="flex-1" />
-          <Button variant="ghost" icon="upload_file" onClick={importJson}>
-            Import
+          <Button variant="ghost" icon="upload_file" onClick={importJson} className="max-sm:!px-2">
+            <span className="max-sm:hidden">Import</span>
           </Button>
           <Button variant="primary" icon="add" onClick={() => setCreating(true)}>
             Yangi loyiha
@@ -66,13 +66,13 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-12">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <section className="mb-14 grid items-center gap-10 md:grid-cols-[1.25fr_1fr]">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1 text-[12px] font-medium text-muted shadow-card">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Flutter uchun vizual muharrir
             </span>
-            <h1 className="mt-5 text-[44px] font-semibold leading-[1.08] tracking-[-0.03em]">
+            <h1 className="mt-5 text-[32px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[44px]">
               Bloklar bilan
               <br />
               Flutter ilovalar yarating

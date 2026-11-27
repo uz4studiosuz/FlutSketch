@@ -33,7 +33,10 @@ function readJson<T>(k: string): T | null {
 }
 
 export default function BuildModal({ onClose }: { onClose: () => void }) {
-  const [mode, setMode] = useState<Mode>("local");
+  // Lokal studiyada (localhost) — kompyuterdagi Flutter; saytda — bulut.
+  const [mode, setMode] = useState<Mode>(() =>
+    typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) ? "local" : "cloud",
+  );
   return (
     <Modal title="APK yig'ish" onClose={onClose} width={520}>
       <div className="-mx-5 -mt-4">
@@ -267,6 +270,13 @@ function CloudBuild() {
             })}
           </ol>
 
+          {phase === "success" && (
+            <p className="rounded-xl border border-line bg-panel-2 p-3 text-[12px] leading-relaxed text-muted">
+              <b className="text-text">Telefonda:</b> yuklangan faylni oching — o&apos;rnatish oynasi chiqadi. Birinchi marta
+              Android &quot;noma&apos;lum manbalardan o&apos;rnatish&quot;ga ruxsat so&apos;raydi (brauzer uchun yoqing).
+            </p>
+          )}
+
           {phase === "failed" && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
               Yig&apos;ish muvaffaqiyatsiz tugadi.{" "}
@@ -284,7 +294,7 @@ function CloudBuild() {
                 href={`/api/build/${jobId}/download${config.needsKey ? `?key=${encodeURIComponent(key)}` : ""}`}
                 className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
               >
-                <Icon name="download" size={18} /> APK yuklab olish (.zip)
+                <Icon name="download" size={18} /> APK yuklab olish
               </a>
             )}
             {(phase === "success" || phase === "failed") && (
