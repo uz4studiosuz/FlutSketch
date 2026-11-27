@@ -28,7 +28,13 @@ DropPos? dropPosFromName(String? s) => switch (s) {
 };
 
 /// [newType] — palitradan yangi widget, [moveId] — mavjud widgetni ko'chirish.
-bool canDrop(ScreenModel s, String targetId, {String? newType, String? moveId, DropPos pos = DropPos.inside}) {
+bool canDrop(
+  ScreenModel s,
+  String targetId, {
+  String? newType,
+  String? moveId,
+  DropPos pos = DropPos.inside,
+}) {
   final target = s.findNode(targetId);
   if (target == null) return false;
   if (moveId != null) {

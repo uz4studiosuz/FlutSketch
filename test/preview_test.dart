@@ -1,4 +1,5 @@
 import 'package:flutsketch/main.dart';
+import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/model/tree_ops.dart';
 import 'package:flutsketch/preview/bridge.dart';
@@ -15,11 +16,11 @@ void main() {
     state = PreviewState(bridge);
   });
 
-  Future<void> start(WidgetTester tester, String mode) async {
+  Future<void> start(WidgetTester tester, String mode, {Project? project}) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final p = sampleCounterProject();
+    final p = project ?? sampleCounterProject();
     await tester.pumpWidget(PreviewRoot(state: state));
     state.start();
     bridge.receive({'type': 'sync', 'project': p.toJson(), 'screenId': p.screens.first.id, 'mode': mode});
@@ -84,5 +85,61 @@ void main() {
     final r = bridge.sent.lastWhere((m) => m['type'] == 'generated');
     expect(r['reqId'], 7);
     expect((r['files'] as List).any((f) => f['path'] == 'lib/main.dart'), isTrue);
+  });
+
+  testWidgets('Vazifalar: qo\'shish, ListView, bosib o\'chirish va saqlash', (tester) async {
+    await start(tester, 'run', project: sampleTodoProject());
+    expect(find.text('Jami: 0 ta vazifa'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '  Kitob o\'qish ');
+    await tester.tap(find.text('Qo\'shish'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Sport');
+    await tester.tap(find.text('Qo\'shish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kitob o\'qish'), findsOneWidget);
+    expect(find.text('Sport'), findsOneWidget);
+    expect(find.text('Jami: 2 ta vazifa'), findsOneWidget);
+
+    // Bo'sh matn -> xabar
+    await tester.tap(find.text('Qo\'shish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vazifa matnini kiriting'), findsOneWidget);
+
+    // Element bosilsa o'chadi
+    await tester.tap(find.text('Kitob o\'qish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bajarildi: Kitob o\'qish'), findsOneWidget);
+    expect(find.text('Jami: 1 ta vazifa'), findsOneWidget);
+    expect(find.text('Kitob o\'qish'), findsNothing);
+
+    // Saqlangan ma'lumot qayta ishga tushirilganda tiklanadi
+    bridge.receive({'type': 'sync', 'runKey': 99});
+    await tester.pumpAndSettle();
+    expect(find.text('Sport'), findsOneWidget);
+    expect(find.text('Jami: 1 ta vazifa'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Ko\'rgazma: yangi widgetlar dizayn va ishga tushirishda ishlaydi', (tester) async {
+    await start(tester, 'design', project: sampleShowcaseProject());
+    expect(tester.takeException(), isNull);
+    expect(find.text('alfa'), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
+
+    await start(tester, 'run', project: sampleShowcaseProject());
+    expect(find.textContaining('Soat: '), findsOneWidget);
+    expect(bridge.sent.where((m) => m['type'] == 'console').map((m) => m['text']), containsAll(['ALFA', 'BETA', 'GAMMA']));
+
+    await tester.tap(find.text('Ranglarni o\'zgartirish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shahar: —'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 30);
+    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Flutter')).selected, isTrue);
+
+    await tester.tap(find.text('alfa'));
+    await tester.pumpAndSettle();
+    expect(find.text('AlfA'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

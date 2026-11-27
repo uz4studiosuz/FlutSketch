@@ -18,6 +18,7 @@ class PreviewBridge {
   private listeners = new Set<Listener>();
   private reqId = 0;
   private pending = new Map<number, (v: { files: GeneratedFile[]; warnings: string[] }) => void>();
+  private pendingEvent = new Map<number, (v: { code: string; warnings: string[] }) => void>();
   private bound = false;
 
   attach(frame: HTMLIFrameElement | null) {
@@ -42,7 +43,7 @@ class PreviewBridge {
     if (!this.ready || !this.frame?.contentWindow) {
       // sync xabarlaridan faqat oxirgisi kerak.
       if (m.type === "sync") this.queue = this.queue.filter((q) => q.type !== "sync");
-      if (m.type === "sync" || m.type === "generate") this.queue.push(m);
+      if (m.type === "sync" || m.type === "generate" || m.type === "generateEvent") this.queue.push(m);
       return;
     }
     this.frame.contentWindow.postMessage(JSON.stringify({ ...m, fs: true }), window.location.origin);
@@ -54,6 +55,15 @@ class PreviewBridge {
     return new Promise((resolve) => {
       this.pending.set(reqId, resolve);
       this.send({ type: "generate", reqId });
+    });
+  }
+
+  /** Bitta hodisaning Dart kodi (Mantiq muharriridagi Kod paneli). */
+  generateEvent(screenId: string, eventKey: string): Promise<{ code: string; warnings: string[] }> {
+    const reqId = ++this.reqId;
+    return new Promise((resolve) => {
+      this.pendingEvent.set(reqId, resolve);
+      this.send({ type: "generateEvent", reqId, screenId, eventKey });
     });
   }
 
@@ -78,6 +88,11 @@ class PreviewBridge {
       const resolve = this.pending.get(m.reqId as number);
       this.pending.delete(m.reqId as number);
       resolve?.({ files: m.files as GeneratedFile[], warnings: m.warnings as string[] });
+    }
+    if (m.type === "generatedEvent") {
+      const resolve = this.pendingEvent.get(m.reqId as number);
+      this.pendingEvent.delete(m.reqId as number);
+      resolve?.({ code: m.code as string, warnings: m.warnings as string[] });
     }
     for (const l of this.listeners) l(m);
   };

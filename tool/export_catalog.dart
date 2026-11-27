@@ -71,7 +71,29 @@ void main(List<String> args) {
         },
     ],
     'icons': kIconNames,
-    'sampleProject': sampleCounterProject().toJson(),
+    'samples': [
+      {
+        'key': 'counter',
+        'title': 'Hisoblagich',
+        'description': 'Tugmalar, o\'zgaruvchi, dialog va ikkinchi ekran',
+        'icon': 'exposure_plus_1',
+        'project': sampleCounterProject().toJson(),
+      },
+      {
+        'key': 'todo',
+        'title': 'Vazifalar',
+        'description': 'ListView, ro\'yxat va saqlash (SharedPreferences)',
+        'icon': 'checklist',
+        'project': sampleTodoProject().toJson(),
+      },
+      {
+        'key': 'showcase',
+        'title': 'Widgetlar ko\'rgazmasi',
+        'description': 'Slider, Dropdown, Chip, Avatar, setColor, for each',
+        'icon': 'interests',
+        'project': sampleShowcaseProject().toJson(),
+      },
+    ],
   };
   final file = File(out)..parent.createSync(recursive: true);
   file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));

@@ -68,6 +68,8 @@ export interface BuildRequest {
   files: { path: string; content: string }[];
 }
 
+export const usesStore = (req: BuildRequest) => req.files.some((f) => f.path === "lib/fs_store.dart");
+
 export function validateRequest(body: unknown): BuildRequest {
   const b = body as Partial<BuildRequest> | null;
   if (!b || typeof b !== "object") throw new BuildError("Noto'g'ri so'rov");
@@ -91,7 +93,8 @@ export function dartName(packageId: string): string {
 }
 
 /** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
-export function pubspec(name: string, appName: string): string {
+/** `withStore` — loyihada SharedPreferences bloklari bor (lib/fs_store.dart). Boshqa paket qo'shib bo'lmaydi. */
+export function pubspec(name: string, appName: string, withStore = false): string {
   const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutSketch app";
   return `name: ${name}
 description: "${desc}"
@@ -104,7 +107,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+${withStore ? "  shared_preferences: ^2.5.0\n" : ""}
 flutter:
   uses-material-design: true
 `;
@@ -121,7 +124,7 @@ export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise
   const base = await gh<{ tree: { sha: string } }>(cfg, `/git/commits/${ref.object.sha}`);
   const entries = [
     ...req.files.map((f) => ({ path: `app/${f.path}`, content: f.content })),
-    { path: "app/pubspec.yaml", content: pubspec(name, req.appName) },
+    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req)) },
     { path: "app/fsbuild.json", content: JSON.stringify({ org, name }) },
   ];
   const tree = await gh<{ sha: string }>(cfg, "/git/trees", {

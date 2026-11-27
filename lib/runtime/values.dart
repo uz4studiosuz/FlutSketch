@@ -88,6 +88,50 @@ void fsListRemoveAt(List<dynamic> l, Object? index) {
 }
 
 bool fsContains(List<dynamic> l, Object? v) => l.any((e) => fsEq(e, v));
+String fsTextFunc(String fn, Object? v) {
+  final s = fsStr(v);
+  switch (fn) {
+    case 'upper':
+      return s.toUpperCase();
+    case 'lower':
+      return s.toLowerCase();
+    case 'trim':
+      return s.trim();
+  }
+  return s;
+}
+
+List<dynamic> fsSplit(Object? text, Object? sep) {
+  final s = fsStr(text);
+  if (s.isEmpty) return <dynamic>[];
+  final d = fsStr(sep);
+  return d.isEmpty ? s.split('').cast<dynamic>().toList() : s.split(d).cast<dynamic>().toList();
+}
+
+String fsToFixed(Object? v, Object? places) => fsNum(v).toStringAsFixed(fsNum(places).toInt().clamp(0, 10));
+
+void fsListSet(List<dynamic> l, Object? index, Object? v) {
+  final i = fsNum(index).toInt() - 1;
+  if (i >= 0 && i < l.length) l[i] = v;
+}
+
+Object fsNow(String kind) {
+  final t = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = '${two(t.hour)}:${two(t.minute)}';
+  final date = '${two(t.day)}.${two(t.month)}.${t.year}';
+  switch (kind) {
+    case 'date':
+      return date;
+    case 'datetime':
+      return '$date $time';
+    case 'millis':
+      return t.millisecondsSinceEpoch;
+    case 'seconds':
+      return '$time:${two(t.second)}';
+  }
+  return time;
+}
 
 /// Eksport qilinadigan ilova uchun manba matni.
 const fsRuntimeSource = r'''
@@ -179,6 +223,50 @@ void fsListRemoveAt(List<dynamic> l, Object? index) {
 }
 
 bool fsContains(List<dynamic> l, Object? v) => l.any((e) => fsEq(e, v));
+String fsTextFunc(String fn, Object? v) {
+  final s = fsStr(v);
+  switch (fn) {
+    case 'upper':
+      return s.toUpperCase();
+    case 'lower':
+      return s.toLowerCase();
+    case 'trim':
+      return s.trim();
+  }
+  return s;
+}
+
+List<dynamic> fsSplit(Object? text, Object? sep) {
+  final s = fsStr(text);
+  if (s.isEmpty) return <dynamic>[];
+  final d = fsStr(sep);
+  return d.isEmpty ? s.split('').cast<dynamic>().toList() : s.split(d).cast<dynamic>().toList();
+}
+
+String fsToFixed(Object? v, Object? places) => fsNum(v).toStringAsFixed(fsNum(places).toInt().clamp(0, 10));
+
+void fsListSet(List<dynamic> l, Object? index, Object? v) {
+  final i = fsNum(index).toInt() - 1;
+  if (i >= 0 && i < l.length) l[i] = v;
+}
+
+Object fsNow(String kind) {
+  final t = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = '${two(t.hour)}:${two(t.minute)}';
+  final date = '${two(t.day)}.${two(t.month)}.${t.year}';
+  switch (kind) {
+    case 'date':
+      return date;
+    case 'datetime':
+      return '$date $time';
+    case 'millis':
+      return t.millisecondsSinceEpoch;
+    case 'seconds':
+      return '$time:${two(t.second)}';
+  }
+  return time;
+}
 ''';
 
 /// O'zgaruvchining boshlang'ich qiymati.

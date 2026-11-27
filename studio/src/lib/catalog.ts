@@ -3,7 +3,7 @@ import raw from "@/generated/catalog.json";
 
 import type { Project } from "./model";
 
-export type PropType = "text" | "multiline" | "number" | "color" | "boolean" | "choice" | "icon";
+export type PropType = "text" | "multiline" | "number" | "color" | "boolean" | "choice" | "icon" | "variable";
 
 export interface PropSpec {
   key: string;
@@ -59,7 +59,7 @@ interface Catalog {
   blockCategories: BlockCategory[];
   blocks: BlockSpec[];
   icons: string[];
-  sampleProject: Project;
+  samples: { key: string; title: string; description: string; icon: string; project: Project }[];
 }
 
 export const catalog = raw as unknown as Catalog;

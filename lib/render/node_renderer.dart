@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
+import '../runtime/values.dart' show fsStr;
 import 'flutter_bits.dart';
 
 /// Renderer qayerda ishlayotganiga qarab qiymat va hodisalarni beradi:
@@ -19,6 +20,19 @@ abstract class RenderHost {
 
   /// Dizayn rejimida tanlash/drag uchun o'rash.
   Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) => w;
+
+  /// Slider (num) va Dropdown (String?) qiymati.
+  Object? valueOf(WidgetNode n) => initialWidgetValue(n);
+  void setValue(WidgetNode n, Object? v) {}
+
+  /// ListView manbasi (ro'yxat o'zgaruvchisi).
+  List<dynamic> listOf(WidgetNode n) => const [];
+
+  /// ListView elementi bosilganda (indeks 1 dan).
+  void listTap(WidgetNode n, int position, Object? item) {}
+
+  /// "setColor" bloki bilan o'zgartirilgan rang.
+  Color? colorOf(WidgetNode n, Color? base) => base;
 }
 
 ThemeData projectTheme(Project p) => ThemeData(
@@ -65,6 +79,12 @@ TextInputType keyboardOf(dynamic v) => switch (v) {
   'email' => TextInputType.emailAddress,
   'phone' => TextInputType.phone,
   _ => TextInputType.text,
+};
+
+WrapAlignment wrapAlignmentOf(dynamic v) => switch (v) {
+  'center' => WrapAlignment.center,
+  'end' => WrapAlignment.end,
+  _ => WrapAlignment.start,
 };
 
 TextAlign textAlignOf(dynamic v) => switch (v) {
@@ -132,7 +152,7 @@ class NodeRenderer {
 
   Widget _core(WidgetNode n) {
     final p = n.props;
-    final color = parseHexColor(p['color']);
+    final color = host.colorOf(n, parseHexColor(p['color']));
     switch (n.type) {
       case 'column':
       case 'row':
@@ -308,6 +328,104 @@ class NodeRenderer {
         return p['style'] == 'linear'
             ? LinearProgressIndicator(color: color)
             : Center(child: CircularProgressIndicator(color: color));
+
+      case 'center':
+        return Center(child: _single(n));
+
+      case 'wrap':
+        final children = n.children.map((c) => build(c, n)).toList();
+        if (host.design && children.isEmpty) children.add(_placeholder(n));
+        final wrap = Wrap(
+          spacing: numProp(p, 'spacing') ?? 0,
+          runSpacing: numProp(p, 'runSpacing') ?? 0,
+          alignment: wrapAlignmentOf(p['alignment']),
+          children: children,
+        );
+        final pad = numProp(p, 'padding') ?? 0;
+        return pad > 0 ? Padding(padding: EdgeInsets.all(pad), child: wrap) : wrap;
+
+      case 'listview':
+        final items = host.listOf(n);
+        final height = numProp(p, 'height');
+        final icon = p['showIcon'] == true ? Icon(kIcons[p['icon']] ?? Icons.check) : null;
+        final list = ListView.separated(
+          shrinkWrap: true,
+          physics: height == null ? const NeverScrollableScrollPhysics() : null,
+          itemCount: items.length,
+          separatorBuilder: (context, i) =>
+              p['dividers'] == false ? const SizedBox.shrink() : const Divider(height: 1),
+          itemBuilder: (context, i) => ListTile(
+            leading: icon,
+            title: Text(fsStr(items[i])),
+            onTap: host.design ? null : () => host.listTap(n, i + 1, items[i]),
+          ),
+        );
+        return height == null ? list : SizedBox(height: height, child: list);
+
+      case 'dropdown':
+        final options = dropdownOptions(n);
+        final value = host.valueOf(n) as String?;
+        final hint = p['hint']?.toString() ?? '';
+        return DropdownButton<String>(
+          isExpanded: true,
+          value: options.contains(value) ? value : null,
+          hint: hint.isEmpty ? null : Text(hint),
+          items: [for (final o in options) DropdownMenuItem(value: o, child: Text(o))],
+          onChanged: (v) {
+            if (host.design) return;
+            host.setValue(n, v);
+            host.fire(n, 'changed');
+          },
+        );
+
+      case 'chip':
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: FilterChip(
+            label: Text(p['label']?.toString() ?? ''),
+            selected: host.toggleOf(n),
+            onSelected: (v) {
+              if (host.design) return;
+              host.setToggle(n, v);
+              host.fire(n, 'changed');
+            },
+          ),
+        );
+
+      case 'slider':
+        final min = numProp(p, 'min') ?? 0;
+        final max = numProp(p, 'max') ?? 100;
+        final hi = max <= min ? min + 1 : max;
+        final v = (host.valueOf(n) as num? ?? min).clamp(min, hi).toDouble();
+        final div = numProp(p, 'divisions')?.toInt();
+        return Slider(
+          value: v,
+          min: min,
+          max: hi,
+          divisions: div != null && div > 0 ? div : null,
+          label: p['showLabel'] == false
+              ? null
+              : fsStr(v.roundToDouble() == v ? v.toInt() : v.toStringAsFixed(1)),
+          onChanged: (nv) {
+            if (host.design) return;
+            host.setValue(n, nv);
+            host.fire(n, 'changed');
+          },
+        );
+
+      case 'avatar':
+        final url = p['url']?.toString() ?? '';
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: CircleAvatar(
+            radius: numProp(p, 'radius') ?? 28,
+            backgroundColor: color,
+            backgroundImage: url.isEmpty ? null : NetworkImage(url),
+            child: url.isEmpty ? Text(host.textOf(n, p['text']?.toString() ?? '')) : null,
+          ),
+        );
     }
     return const SizedBox.shrink();
   }

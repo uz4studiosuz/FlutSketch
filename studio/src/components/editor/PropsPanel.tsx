@@ -247,6 +247,41 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
   );
 }
 
+/** ListView manbasi: ekrandagi "ro'yxat" turidagi o'zgaruvchilar; kerak bo'lsa shu yerda yaratiladi. */
+function ListVariableField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const screen = useScreen();
+  const lists = screen.variables.filter((v) => v.type === "list");
+  const create = () => {
+    const used = tree.usedNames(screen);
+    let i = 1;
+    while (used.has(`items${i}`)) i++;
+    const name = `items${i}`;
+    useEditor.getState().mutate((_, s) => {
+      s.variables.push({ name, type: "list", initial: "Birinchi, Ikkinchi, Uchinchi" });
+    });
+    onChange(name);
+  };
+  return (
+    <div>
+      <span className="field-label">{label}</span>
+      <div className="flex gap-1.5">
+        <select className="field" value={lists.some((v) => v.name === value) ? value : ""} onChange={(e) => onChange(e.target.value)}>
+          <option value="">— tanlang —</option>
+          {lists.map((v) => (
+            <option key={v.name} value={v.name}>
+              {v.name}
+            </option>
+          ))}
+        </select>
+        <IconButton icon="add" title="Yangi ro'yxat o'zgaruvchisi" onClick={create} size={34} className="border border-line-strong" />
+      </div>
+      {lists.length === 0 && (
+        <span className="mt-1.5 block text-[12px] text-muted">Ekranda ro&apos;yxat o&apos;zgaruvchisi yo&apos;q — + bilan yarating.</span>
+      )}
+    </div>
+  );
+}
+
 const ICON_ALIASES: Record<string, string> = { camera_alt: "photo_camera", flutter_dash: "flutter_dash" };
 
 function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
@@ -314,6 +349,8 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       );
     case "color":
       return <ColorField label={spec.label} value={String(value ?? "")} onChange={set} />;
+    case "variable":
+      return <ListVariableField label={spec.label} value={String(value ?? "")} onChange={set} />;
     case "icon":
       return (
         <div>

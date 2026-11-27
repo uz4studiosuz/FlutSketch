@@ -23,6 +23,8 @@ const WIDGET_CLASS: Record<string, string> = {
   column: "Column", row: "Row", container: "Container", card: "Card", expanded: "Expanded",
   spacer: "SizedBox", divider: "Divider", text: "Text", button: "Button", textfield: "TextField",
   image: "Image", icon: "Icon", switch: "Switch", checkbox: "Checkbox", progress: "Progress",
+  center: "Center", wrap: "Wrap", listview: "ListView", dropdown: "Dropdown", chip: "Chip", slider: "Slider",
+  avatar: "Avatar",
 };
 const VAR_CLASS: Record<string, string> = { number: "Number", text: "String", bool: "Boolean", list: "List" };
 
@@ -318,7 +320,13 @@ export function eventLabel(s: ScreenModel, key: string): string {
   const [id, ev] = key.split(":");
   const n = [...walk(s.root)].find((x) => x.id === id);
   if (!n) return key;
-  const verb: Record<string, string> = { pressed: "clicked", tap: "clicked", changed: "changed", submitted: "submitted" };
+  const verb: Record<string, string> = {
+    pressed: "clicked",
+    tap: "clicked",
+    changed: "changed",
+    submitted: "submitted",
+    itemTap: "item clicked",
+  };
   return `When ${n.name} ${verb[ev] ?? ev}`;
 }
 

@@ -128,7 +128,9 @@ class BlockSpec {
 }
 
 const _textWidgets = ['text', 'button', 'textfield'];
-const _toggleWidgets = ['switch', 'checkbox'];
+const _toggleWidgets = ['switch', 'checkbox', 'chip'];
+const _valueWidgets = ['slider', 'dropdown'];
+const _colorWidgets = ['text', 'button', 'container', 'icon', 'card', 'avatar'];
 const _anyWidget = <String>[];
 
 // Blok yozuvlari Sketchware uslubida: "obyekt ▼ metod [qiymat]".
@@ -323,6 +325,143 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('print'),
     BlockPart.input('value', 'any', def: 'log'),
   ], help: 'Konsolga yozadi'),
+
+  // ---------- View (qo'shimcha) ----------
+  BlockSpec(
+    'get_value',
+    'view',
+    BlockShape.reporter,
+    [BlockPart.field('widget', 'widget', filter: _valueWidgets), BlockPart.label('getValue')],
+    output: 'any',
+    help: 'Slider soni yoki Dropdown tanlangan matni',
+  ),
+  BlockSpec('set_value', 'view', BlockShape.statement, [
+    BlockPart.field('widget', 'widget', filter: _valueWidgets),
+    BlockPart.label('setValue'),
+    BlockPart.input('value', 'any', def: '50'),
+  ]),
+  BlockSpec('set_color', 'view', BlockShape.statement, [
+    BlockPart.field('widget', 'widget', filter: _colorWidgets),
+    BlockPart.label('setColor'),
+    BlockPart.input('value', 'text', def: '#E53935'),
+  ], help: 'Rang: #RRGGBB (bo\'sh — asl rang)'),
+  BlockSpec(
+    'list_tapped',
+    'view',
+    BlockShape.reporter,
+    [
+      BlockPart.field('widget', 'widget', filter: ['listview']),
+      BlockPart.label('tapped'),
+      BlockPart.field('what', 'choice', options: ['item', 'position'], optionLabels: ['item', 'position']),
+    ],
+    output: 'any',
+    help: 'ListView da oxirgi bosilgan element yoki uning o\'rni (1 dan)',
+  ),
+
+  // ---------- List (qo'shimcha) ----------
+  BlockSpec('list_set', 'list', BlockShape.statement, [
+    BlockPart.label('set at'),
+    BlockPart.input('index', 'num', def: '1'),
+    BlockPart.label('of'),
+    BlockPart.field('var', 'var', filter: ['list']),
+    BlockPart.label('to'),
+    BlockPart.input('value', 'any', def: 'element'),
+  ]),
+  BlockSpec('list_join', 'list', BlockShape.reporter, [
+    BlockPart.label('join list'),
+    BlockPart.field('var', 'var', filter: ['list']),
+    BlockPart.label('with'),
+    BlockPart.input('sep', 'text', def: ', '),
+  ], output: 'text'),
+  BlockSpec(
+    'for_each',
+    'control',
+    BlockShape.cblock,
+    [
+      BlockPart.label('for each'),
+      BlockPart.field('item', 'var'),
+      BlockPart.label('in'),
+      BlockPart.field('var', 'var', filter: ['list']),
+      BlockPart.stack('do'),
+    ],
+    help: 'Ro\'yxatning har bir elementini tanlangan o\'zgaruvchiga yozib, ichidagi bloklarni bajaradi',
+  ),
+
+  // ---------- Matn ----------
+  BlockSpec('text_func', 'operator', BlockShape.reporter, [
+    BlockPart.field(
+      'fn',
+      'choice',
+      options: ['upper', 'lower', 'trim'],
+      optionLabels: ['toUpperCase', 'toLowerCase', 'trim'],
+    ),
+    BlockPart.input('a', 'text', def: 'Salom'),
+  ], output: 'text'),
+  BlockSpec('text_contains', 'operator', BlockShape.boolean, [
+    BlockPart.input('a', 'text', def: 'Salom dunyo'),
+    BlockPart.label('contains'),
+    BlockPart.input('b', 'text', def: 'dunyo'),
+  ], output: 'bool'),
+  BlockSpec('text_replace', 'operator', BlockShape.reporter, [
+    BlockPart.label('replace'),
+    BlockPart.input('from', 'text', def: 'a'),
+    BlockPart.label('with'),
+    BlockPart.input('to', 'text', def: 'o'),
+    BlockPart.label('in'),
+    BlockPart.input('a', 'text', def: 'banan'),
+  ], output: 'text'),
+  BlockSpec(
+    'text_split',
+    'operator',
+    BlockShape.reporter,
+    [
+      BlockPart.label('split'),
+      BlockPart.input('a', 'text', def: 'olma,nok'),
+      BlockPart.label('by'),
+      BlockPart.input('sep', 'text', def: ','),
+    ],
+    output: 'list',
+    help: 'Matnni ro\'yxatga bo\'ladi',
+  ),
+  BlockSpec('to_fixed', 'operator', BlockShape.reporter, [
+    BlockPart.label('toDecimal'),
+    BlockPart.input('a', 'num', def: '3.14159'),
+    BlockPart.label('places'),
+    BlockPart.input('places', 'num', def: '2'),
+  ], output: 'text'),
+  BlockSpec('now', 'operator', BlockShape.reporter, [
+    BlockPart.label('current'),
+    BlockPart.field(
+      'kind',
+      'choice',
+      options: ['time', 'seconds', 'date', 'datetime', 'millis'],
+      optionLabels: ['time', 'time:sec', 'date', 'date time', 'millis'],
+    ),
+  ], output: 'any'),
+
+  // ---------- SharedPreferences va boshqalar ----------
+  BlockSpec('save_data', 'action', BlockShape.statement, [
+    BlockPart.label('SharedPreferences save'),
+    BlockPart.input('key', 'text', def: 'kalit'),
+    BlockPart.label('value'),
+    BlockPart.input('value', 'any', def: 'qiymat'),
+  ], help: 'Qiymat ilova yopilsa ham saqlanib qoladi'),
+  BlockSpec(
+    'load_data',
+    'action',
+    BlockShape.reporter,
+    [BlockPart.label('SharedPreferences get'), BlockPart.input('key', 'text', def: 'kalit')],
+    output: 'text',
+    help: 'Saqlangan qiymat (bo\'lmasa bo\'sh matn)',
+  ),
+  BlockSpec('remove_data', 'action', BlockShape.statement, [
+    BlockPart.label('SharedPreferences remove'),
+    BlockPart.input('key', 'text', def: 'kalit'),
+  ]),
+  BlockSpec('copy_clipboard', 'action', BlockShape.statement, [
+    BlockPart.label('copy to clipboard'),
+    BlockPart.input('text', 'text', def: 'matn'),
+  ]),
 ];
 final Map<String, BlockSpec> _blockByType = {for (final b in blockCatalog) b.type: b};
 

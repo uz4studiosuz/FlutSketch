@@ -5,6 +5,7 @@ import '../codegen/dart_generator.dart';
 import '../model/project.dart';
 import '../model/tree_ops.dart';
 import '../model/widget_catalog.dart';
+import '../runtime/store.dart';
 import 'bridge.dart';
 
 /// Hit-test uchun har bir widget tugunini belgilaydi.
@@ -108,7 +109,10 @@ class PreviewState extends ChangeNotifier {
     switch (m['type']) {
       case 'sync':
         final p = m['project'];
-        if (p is Map) project = Project.fromJson(Map<String, dynamic>.from(p));
+        if (p is Map) {
+          project = Project.fromJson(Map<String, dynamic>.from(p));
+          PreviewStore.useProject(project!.id);
+        }
         screenId = m['screenId'] as String? ?? screenId;
         mode = m['mode'] as String? ?? mode;
         selectedId = m['selectedId'] as String?;
@@ -124,6 +128,16 @@ class PreviewState extends ChangeNotifier {
         if (t != null) dropIntent(t, newType: m['newType'] as String?, moveId: m['moveId'] as String?);
       case 'dragLeave':
         _setHover(null);
+      case 'generateEvent':
+        final p = project;
+        if (p == null) return;
+        final r = DartGenerator(p).eventCode(m['screenId'] as String? ?? screenId, m['eventKey'] as String? ?? '');
+        bridge.send({
+          'type': 'generatedEvent',
+          'reqId': m['reqId'],
+          'code': r.files.isEmpty ? '' : r.files.first.content,
+          'warnings': r.warnings,
+        });
       case 'generate':
         final p = project;
         if (p == null) return;
@@ -181,9 +195,9 @@ class PreviewState extends ChangeNotifier {
     return null;
   }
 }
+
 class PreviewScope extends InheritedNotifier<PreviewState> {
-  const PreviewScope({super.key, required PreviewState state, required super.child})
-    : super(notifier: state);
+  const PreviewScope({super.key, required PreviewState state, required super.child}) : super(notifier: state);
 
   /// Qayta chizishga obuna bo'ladi.
   static PreviewState of(BuildContext context) =>

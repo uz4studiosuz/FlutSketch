@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/block_catalog.dart';
 import '../model/project.dart';
+import '../model/widget_catalog.dart';
 import '../preview/preview_state.dart';
 import '../render/node_renderer.dart';
 import 'interpreter.dart';
@@ -43,6 +44,12 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   final Map<String, bool> visibleOverride = {};
   @override
   final Map<String, bool> toggles = {};
+  @override
+  final Map<String, Object?> values = {};
+  @override
+  final Map<String, (int, Object?)> lastTap = {};
+  @override
+  final Map<String, Color?> colorOverride = {};
   final Map<String, TextEditingController> _controllers = {};
 
   @override
@@ -99,11 +106,7 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   @override
   void navigate(String screenId) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => RuntimeScreen(screenId: screenId),
-      ),
-    );
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RuntimeScreen(screenId: screenId)));
   }
 
   // ---------------- RenderHost
@@ -136,6 +139,28 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   @override
   Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) => w;
+
+  @override
+  Object? valueOf(WidgetNode n) => values.containsKey(n.id) ? values[n.id] : initialWidgetValue(n);
+
+  @override
+  void setValue(WidgetNode n, Object? v) => setState(() => values[n.id] = v);
+
+  @override
+  List<dynamic> listOf(WidgetNode n) {
+    final v = vars[n.props['source']?.toString() ?? ''];
+    return v is List ? v : const [];
+  }
+
+  @override
+  void listTap(WidgetNode n, int position, Object? item) {
+    lastTap[n.id] = (position, item);
+    fire(n, 'itemTap');
+  }
+
+  @override
+  Color? colorOf(WidgetNode n, Color? base) =>
+      colorOverride.containsKey(n.id) ? colorOverride[n.id] ?? base : base;
 
   @override
   Widget build(BuildContext context) {

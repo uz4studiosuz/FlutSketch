@@ -22,19 +22,64 @@ void main() {
     expect(interpolate('Hisob: {count} {x}', (n) => n == 'count' ? 7 : missingVar), 'Hisob: 7 {x}');
   });
 
+  void writeOut(String name, GenerationResult result) {
+    final out = Platform.environment['FS_GEN_OUT'];
+    if (out == null) return;
+    for (final f in result.files) {
+      final file = File('$out/$name/${f.path}');
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(f.content);
+    }
+  }
+
   test('namuna loyihadan kod generatsiya qilinadi va diskka yoziladi', () {
     final result = DartGenerator(sampleCounterProject()).generate();
     expect(result.warnings, isEmpty);
-    final out = Platform.environment['FS_GEN_OUT'];
-    if (out != null) {
-      for (final f in result.files) {
-        final file = File('$out/${f.path}');
-        file.parent.createSync(recursive: true);
-        file.writeAsStringSync(f.content);
-      }
-    }
+    writeOut('counter', result);
     final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
     expect(main, contains('class MainScreen extends StatefulWidget'));
     expect(main, contains("'Hisob: \${fsStr(count)}'"));
+    expect(result.files.any((f) => f.path == 'lib/fs_store.dart'), isFalse);
+  });
+
+  test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
+    final p = sampleTodoProject();
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('todo', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('ListView.separated('));
+    expect(screen, contains('FsStore.set('));
+    expect(screen, contains('_taskListIndex = index + 1;'));
+    expect(result.files.any((f) => f.path == 'lib/fs_store.dart'), isTrue);
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('shared_preferences'));
+    expect(result.files.firstWhere((f) => f.path == 'lib/main.dart').content, contains('await FsStore.init();'));
+  });
+
+  test('Ko\'rgazma: barcha yangi widget va bloklar kodi', () {
+    final result = DartGenerator(sampleShowcaseProject()).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('showcase', result);
+  });
+
+  test('har bir hodisaning kodi alohida olinadi', () {
+    final p = sampleTodoProject();
+    final s = p.screens.first;
+    final list = s.root.walk().firstWhere((n) => n.name == 'taskList');
+    final r = DartGenerator(p).eventCode(s.id, '${list.id}:itemTap');
+    expect(r.files.single.content, contains('Future<void> _onTaskListItemTap() async {'));
+    expect(r.files.single.content, contains('fsListRemoveAt(tasks, _taskListIndex);'));
+    final empty = DartGenerator(p).eventCode(s.id, '${list.id}:missing');
+    expect(empty.files.single.content, contains("hali blok yo'q"));
+  });
+
+  test('yangi matn va ro\'yxat yordamchilari', () {
+    expect(fsTextFunc('upper', 'salom'), 'SALOM');
+    expect(fsSplit('', ','), isEmpty);
+    expect(fsSplit('a,b', ','), ['a', 'b']);
+    expect(fsToFixed(3.14159, 2), '3.14');
+    final l = <dynamic>['a', 'b'];
+    fsListSet(l, 2, 'c');
+    expect(l, ['a', 'c']);
   });
 }

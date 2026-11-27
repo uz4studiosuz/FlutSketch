@@ -1,24 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { HighlighterGeneric } from "shiki";
 
 import { bridge, type GeneratedFile } from "@/lib/bridge";
 import { dartPackage } from "@/lib/model";
 import { downloadBlob } from "@/lib/storage";
+import { getHighlighter } from "@/lib/highlight";
 import { useEditor } from "@/lib/store";
 import { buildProjectZip } from "@/lib/zip";
 
 import { Button, Icon } from "../ui";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let highlighter: Promise<HighlighterGeneric<any, any>> | null = null;
-function getHighlighter() {
-  highlighter ??= import("shiki").then((m) =>
-    m.createHighlighter({ themes: ["github-light-default"], langs: ["dart", "yaml", "markdown"] }),
-  );
-  return highlighter;
-}
 
 const langOf = (path: string) => (path.endsWith(".dart") ? "dart" : path.endsWith(".md") ? "markdown" : "yaml");
 const iconOf = (path: string) => (path.endsWith(".dart") ? "code" : path.endsWith(".md") ? "description" : "settings");

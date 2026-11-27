@@ -6,12 +6,15 @@ import 'preview/bridge.dart';
 import 'preview/design_view.dart';
 import 'preview/preview_state.dart';
 import 'render/node_renderer.dart';
+import 'runtime/store.dart';
 import 'runtime/runtime_screen.dart';
 
 /// FlutSketch preview engine: Next.js studiyasi ichida iframe'da ishlaydi.
 /// Loyihani haqiqiy Flutter widgetlari bilan chizadi (dizayn rejimi) va
 /// bloklarni interpretator orqali bajaradi (ishga tushirish rejimi).
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await PreviewStore.init();
   // O'ng tugma menyusini studiya chizadi — brauzer menyusi chiqmasin.
   if (kIsWeb) BrowserContextMenu.disableContextMenu();
   final state = PreviewState(Bridge.platform());

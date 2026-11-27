@@ -1,6 +1,8 @@
 // Sof Dart: bu fayl Flutter ga bog'liq emas (katalog eksporti uchun).
+import 'project.dart';
 
-enum PropType { text, multiline, number, color, boolean, choice, icon }
+/// `variable` — ekrandagi ro'yxat o'zgaruvchisi nomi (ListView manbasi).
+enum PropType { text, multiline, number, color, boolean, choice, icon, variable }
 
 class PropSpec {
   const PropSpec(
@@ -45,12 +47,13 @@ class WidgetSpec {
 
   final String type;
   final String label;
+
   /// Material ikonka nomi (Flutter `Icons` va Material Symbols bilan bir xil).
   final String icon;
   final String category;
   final String namePrefix;
 
-  /// 0 â€” bola yo'q, 1 â€” bitta bola, -1 â€” cheksiz.
+  /// 0 — bola yo'q, 1 — bitta bola, -1 — cheksiz.
   final int maxChildren;
   final List<PropSpec> props;
   final List<EventSpec> events;
@@ -335,12 +338,116 @@ final List<WidgetSpec> widgetCatalog = [
       _visible,
     ],
   ),
+  const WidgetSpec(
+    type: 'center',
+    label: 'Markaz (Center)',
+    icon: 'filter_center_focus',
+    category: 'Joylashuv',
+    namePrefix: 'center',
+    maxChildren: 1,
+    props: [_visible],
+  ),
+  const WidgetSpec(
+    type: 'wrap',
+    label: 'O\'raluvchi (Wrap)',
+    icon: 'wrap_text',
+    category: 'Joylashuv',
+    namePrefix: 'wrap',
+    maxChildren: -1,
+    props: [
+      PropSpec('spacing', 'Gorizontal oraliq', PropType.number, def: 8),
+      PropSpec('runSpacing', 'Qatorlar oralig\'i', PropType.number, def: 8),
+      PropSpec(
+        'alignment',
+        'Tekislash',
+        PropType.choice,
+        def: 'start',
+        choices: ['start', 'center', 'end'],
+        choiceLabels: ['Boshida', 'O\'rtada', 'Oxirida'],
+      ),
+      PropSpec('padding', 'Ichki chekka', PropType.number, def: 0),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'listview',
+    label: 'Ro\'yxat (ListView)',
+    icon: 'list',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'list',
+    props: [
+      PropSpec('source', 'Ma\'lumot (ro\'yxat o\'zgaruvchisi)', PropType.variable, def: ''),
+      PropSpec('showIcon', 'Ikonka ko\'rsatish', PropType.boolean, def: false),
+      PropSpec('icon', 'Ikonka', PropType.icon, def: 'check'),
+      PropSpec('dividers', 'Ajratuvchi chiziqlar', PropType.boolean, def: true),
+      PropSpec('height', 'Balandlik (bo\'sh — hammasi)', PropType.number),
+      _visible,
+    ],
+    events: [EventSpec('itemTap', 'Element bosilganda')],
+  ),
+  const WidgetSpec(
+    type: 'dropdown',
+    label: 'Tanlov (Dropdown)',
+    icon: 'arrow_drop_down_circle',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'dropdown',
+    props: [
+      PropSpec('options', 'Variantlar (vergul bilan)', PropType.text, def: 'Toshkent, Samarqand, Buxoro'),
+      PropSpec('value', 'Boshlang\'ich qiymat', PropType.text, def: ''),
+      PropSpec('hint', 'Maslahat', PropType.text, def: 'Tanlang'),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
+  const WidgetSpec(
+    type: 'chip',
+    label: 'Chip',
+    icon: 'label',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'chip',
+    props: [
+      PropSpec('label', 'Yorliq', PropType.text, def: 'Filtr'),
+      PropSpec('value', 'Tanlangan', PropType.boolean, def: false),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
+  const WidgetSpec(
+    type: 'slider',
+    label: 'Slayder (Slider)',
+    icon: 'tune',
+    category: 'Asosiy',
+    namePrefix: 'slider',
+    props: [
+      PropSpec('value', 'Qiymat', PropType.number, def: 50),
+      PropSpec('min', 'Minimum', PropType.number, def: 0),
+      PropSpec('max', 'Maksimum', PropType.number, def: 100),
+      PropSpec('divisions', 'Qadamlar soni', PropType.number),
+      PropSpec('showLabel', 'Qiymatni ko\'rsatish', PropType.boolean, def: true),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
+  const WidgetSpec(
+    type: 'avatar',
+    label: 'Avatar',
+    icon: 'account_circle',
+    category: 'Asosiy',
+    namePrefix: 'avatar',
+    props: [
+      PropSpec('text', 'Bosh harflar', PropType.text, def: 'AB'),
+      PropSpec('url', 'Rasm URL (ixtiyoriy)', PropType.text, def: ''),
+      PropSpec('radius', 'Radius', PropType.number, def: 28),
+      PropSpec('color', 'Fon rangi', PropType.color, def: ''),
+      _visible,
+    ],
+    events: [_tap],
+  ),
 ];
 
 final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: s};
 
 WidgetSpec specOf(String type) => _byType[type] ?? widgetCatalog.first;
-
 
 /// Icon widgeti uchun ruxsat etilgan ikonkalar (Flutter `Icons.<nom>`).
 const List<String> kIconNames = [
@@ -394,9 +501,31 @@ int? parseHexArgb(dynamic v) {
   if (s.length != 8) return null;
   return int.tryParse(s, radix: 16);
 }
+
 double? numProp(Map<String, dynamic> p, String k) {
   final v = p[k];
   if (v is num) return v.toDouble();
   if (v is String) return double.tryParse(v);
   return null;
 }
+
+/// Widgetning boshlang'ich qiymati (Slider: son, Dropdown: matn yoki null).
+Object? initialWidgetValue(WidgetNode n) {
+  switch (n.type) {
+    case 'slider':
+      final min = numProp(n.props, 'min') ?? 0;
+      final max = numProp(n.props, 'max') ?? 100;
+      return (numProp(n.props, 'value') ?? min).clamp(min, max < min ? min : max).toDouble();
+    case 'dropdown':
+      final v = n.props['value']?.toString() ?? '';
+      return dropdownOptions(n).contains(v) ? v : null;
+  }
+  return null;
+}
+
+List<String> dropdownOptions(WidgetNode n) => (n.props['options']?.toString() ?? '')
+    .split(',')
+    .map((e) => e.trim())
+    .where((e) => e.isNotEmpty)
+    .toSet()
+    .toList();

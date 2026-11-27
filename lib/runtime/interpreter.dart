@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../model/project.dart';
+import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue;
+import '../render/flutter_bits.dart' show parseHexColor;
+import 'store.dart';
 import 'values.dart';
 
 class StopSignal implements Exception {}
@@ -26,6 +30,15 @@ abstract class RuntimeScope {
   void refresh();
   void log(String text, {bool error = false});
   void navigate(String screenId);
+
+  /// Slider/Dropdown qiymatlari.
+  Map<String, Object?> get values;
+
+  /// ListView: oxirgi bosilgan (o'rni 1 dan, element).
+  Map<String, (int, Object?)> get lastTap;
+
+  /// setColor bloki bilan berilgan ranglar (null — asl rang).
+  Map<String, Color?> get colorOverride;
 }
 
 /// Bloklarni to'g'ridan-to'g'ri bajaradi — kompilyatsiyasiz jonli preview.
@@ -86,6 +99,17 @@ class Interpreter {
     return n;
   }
 
+  /// O'zgaruvchiga uning turiga moslab yozish.
+  void _assign(String name, Object? v) {
+    final def = s.screen.variable(name)!;
+    s.vars[name] = switch (def.type) {
+      'number' => fsNum(v),
+      'bool' => fsBool(v),
+      'list' => fsList(v),
+      _ => fsStr(v),
+    };
+  }
+
   Future<void> _guard() async {
     if (!s.mounted) throw StopSignal();
   }
@@ -106,15 +130,7 @@ class Interpreter {
       case 'set_switch':
         s.toggles[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
       case 'set_var':
-        final name = _var(b);
-        final def = s.screen.variable(name)!;
-        final v = input(b, 'value', 'any');
-        s.vars[name] = switch (def.type) {
-          'number' => fsNum(v),
-          'bool' => fsBool(v),
-          'list' => fsList(v),
-          _ => fsStr(v),
-        };
+        _assign(_var(b), input(b, 'value', 'any'));
       case 'change_var':
         final name = _var(b);
         s.vars[name] = fsNum(s.vars[name]) + fsNum(input(b, 'value', 'num'));
@@ -152,9 +168,10 @@ class Interpreter {
       case 'stop':
         throw StopSignal();
       case 'snackbar':
-        ScaffoldMessenger.of(
-          s.context,
-        ).showSnackBar(SnackBar(content: Text(fsStr(input(b, 'text', 'text')))));
+        // Yangi xabar oldingisini darhol almashtiradi (navbatda kutmaydi).
+        ScaffoldMessenger.of(s.context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(fsStr(input(b, 'text', 'text')))));
       case 'dialog':
         final title = fsStr(input(b, 'title', 'text'));
         final text = fsStr(input(b, 'text', 'text'));
@@ -178,6 +195,37 @@ class Interpreter {
         Navigator.of(s.context).maybePop();
       case 'print':
         s.log(fsStr(input(b, 'value', 'any')));
+      case 'set_value':
+        final n = _widget(b);
+        final v = input(b, 'value', 'any');
+        if (n.type == 'slider') {
+          s.values[n.id] = fsNum(v).toDouble();
+        } else {
+          final str = fsStr(v);
+          s.values[n.id] = dropdownOptions(n).contains(str) ? str : null;
+        }
+      case 'set_color':
+        final str = fsStr(input(b, 'value', 'text')).trim();
+        s.colorOverride[_widget(b).id] = str.isEmpty ? null : parseHexColor(str);
+      case 'list_set':
+        fsListSet(_list(b), input(b, 'index', 'num'), input(b, 'value', 'any'));
+      case 'for_each':
+        final target = b.fields['item'] as String?;
+        if (target == null || !s.vars.containsKey(target)) {
+          throw RuntimeError('"for each" da o\'zgaruvchi tanlanmagan');
+        }
+        for (final e in List<dynamic>.of(_list(b))) {
+          _tick();
+          _assign(target, e);
+          await runStack(b.stacks['do'] ?? []);
+        }
+      case 'save_data':
+        PreviewStore.set(fsStr(input(b, 'key', 'text')), fsStr(input(b, 'value', 'any')));
+      case 'remove_data':
+        PreviewStore.remove(fsStr(input(b, 'key', 'text')));
+      case 'copy_clipboard':
+        await Clipboard.setData(ClipboardData(text: fsStr(input(b, 'text', 'text'))));
+        await _guard();
       default:
         throw RuntimeError('Noma\'lum blok: ${b.type}');
     }
@@ -250,6 +298,30 @@ class Interpreter {
         return fsRandom(input(b, 'a', 'num'), input(b, 'b', 'num'));
       case 'math_func':
         return fsMath(b.fields['fn']?.toString() ?? 'round', input(b, 'a', 'num'));
+      case 'get_value':
+        final n = _widget(b);
+        return s.values.containsKey(n.id) ? s.values[n.id] : initialWidgetValue(n);
+      case 'list_tapped':
+        final tap = s.lastTap[_widget(b).id];
+        return b.fields['what'] == 'position' ? (tap?.$1 ?? 0) : (tap?.$2 ?? '');
+      case 'list_join':
+        return _list(b).map(fsStr).join(fsStr(input(b, 'sep', 'text')));
+      case 'text_func':
+        return fsTextFunc(b.fields['fn']?.toString() ?? 'upper', input(b, 'a', 'text'));
+      case 'text_contains':
+        return fsStr(input(b, 'a', 'text')).contains(fsStr(input(b, 'b', 'text')));
+      case 'text_replace':
+        return fsStr(
+          input(b, 'a', 'text'),
+        ).replaceAll(fsStr(input(b, 'from', 'text')), fsStr(input(b, 'to', 'text')));
+      case 'text_split':
+        return fsSplit(input(b, 'a', 'text'), input(b, 'sep', 'text'));
+      case 'to_fixed':
+        return fsToFixed(input(b, 'a', 'num'), input(b, 'places', 'num'));
+      case 'now':
+        return fsNow(b.fields['kind']?.toString() ?? 'time');
+      case 'load_data':
+        return PreviewStore.get(fsStr(input(b, 'key', 'text')));
     }
     throw RuntimeError('Noma\'lum qiymat bloki: ${b.type}');
   }

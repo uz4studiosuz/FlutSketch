@@ -11,6 +11,7 @@ import { usedNames } from "@/lib/tree";
 import { validateIdentifier } from "@/lib/model";
 
 import { Button, Icon, IconButton, Modal } from "../ui";
+import EventCodePanel from "./EventCodePanel";
 import {
   RENDERER,
   buildToolbox,
@@ -50,6 +51,20 @@ export default function LogicEditor() {
   const project = useEditor((s) => s.project)!;
   const eventKey = useEditor((s) => s.eventKey);
   const [addVar, setAddVar] = useState(false);
+  // Hodisa kodi paneli: holat eslab qolinadi.
+  const [showCode, setShowCode] = useState(() => {
+    try {
+      return localStorage.getItem("fs.ui.eventCode") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleCode = (v: boolean) => {
+    setShowCode(v);
+    try {
+      localStorage.setItem("fs.ui.eventCode", v ? "1" : "0");
+    } catch {}
+  };
   const host = useRef<HTMLDivElement>(null);
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
   const loading = useRef(false);
@@ -128,7 +143,7 @@ export default function LogicEditor() {
   useEffect(() => {
     const w = ws.current;
     if (!w || !validEvent) return;
-    // Oldingi hodisadagi saqlanmagan o'zgarish bo'lsa â€” avval o'shani yozamiz.
+    // Oldingi hodisadagi saqlanmagan o'zgarish bo'lsa — avval o'shani yozamiz.
     const hadPending = pending.current !== null;
     flushPending();
     const json = saved ? JSON.stringify(saved) : "";
@@ -172,10 +187,25 @@ export default function LogicEditor() {
   return (
     <div className="flex h-full">
       <EventsPanel onAddVar={() => setAddVar(true)} />
-      <div className="relative min-w-0 flex-1">
-        <div ref={host} className="absolute inset-0" />
-        {!validEvent && (
-          <div className="absolute inset-0 grid place-items-center bg-bg text-muted">Chapdan hodisani tanlang</div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1">
+          <div ref={host} className="absolute inset-0" />
+          {!validEvent && (
+            <div className="absolute inset-0 grid place-items-center bg-bg text-muted">Chapdan hodisani tanlang</div>
+          )}
+          {validEvent && !showCode && (
+            <button
+              onClick={() => toggleCode(true)}
+              className="absolute right-4 top-3 z-10 flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-3 text-[12px] font-medium shadow-card hover:bg-panel-2"
+            >
+              <Icon name="code" size={17} className="text-accent" /> Kodni ko&apos;rish
+            </button>
+          )}
+        </div>
+        {validEvent && showCode && (
+          <div className="h-[38%] min-h-[180px] shrink-0">
+            <EventCodePanel onClose={() => toggleCode(false)} />
+          </div>
         )}
       </div>
       {addVar && <AddVarModal onClose={() => setAddVar(false)} />}
@@ -227,7 +257,7 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
           <div key={v.name} className="group flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-panel-3">
             <span className="rounded bg-[#EE7D16] px-1.5 py-px text-[10px] font-semibold text-white">{typeLabel[v.type]}</span>
             <span className="flex-1 truncate font-medium">
-              {v.name} <span className="font-normal text-muted">= {v.initial || "â€”"}</span>
+              {v.name} <span className="font-normal text-muted">= {v.initial || "—"}</span>
             </span>
             <button
               title="O'chirish"

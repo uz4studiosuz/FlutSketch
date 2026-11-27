@@ -27,8 +27,9 @@ export default function Dashboard() {
     router.push(`/editor/${p.id}`);
   };
 
-  const openSample = () => {
-    const p = clone(catalog.sampleProject);
+  const openSample = (key = "counter") => {
+    const sample = catalog.samples.find((x) => x.key === key) ?? catalog.samples[0];
+    const p = clone(sample.project);
     p.id = newId();
     open(p);
   };
@@ -84,7 +85,7 @@ export default function Dashboard() {
               <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="!h-10 !px-4">
                 Yangi loyiha
               </Button>
-              <Button icon="auto_awesome" onClick={openSample} className="!h-10 !px-4">
+              <Button icon="auto_awesome" onClick={() => openSample()} className="!h-10 !px-4">
                 Namunani ochish
               </Button>
             </div>
@@ -108,6 +109,28 @@ export default function Dashboard() {
           </div>
         </section>
 
+        <h2 className="mb-4 text-[18px] font-semibold tracking-tight">Namunalar</h2>
+        <div className="mb-12 grid gap-4 sm:grid-cols-3">
+          {catalog.samples.map((x) => (
+            <button
+              key={x.key}
+              onClick={() => openSample(x.key)}
+              className="group flex items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-left shadow-card transition hover:border-line-strong hover:shadow-pop"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Icon name={x.icon} size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-[14px] font-semibold">
+                  {x.title}
+                  <Icon name="arrow_forward" size={16} className="text-faint opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                </span>
+                <span className="mt-0.5 block text-[12px] leading-snug text-muted">{x.description}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+
         <div className="mb-4 flex items-end justify-between">
           <h2 className="text-[18px] font-semibold tracking-tight">Loyihalarim</h2>
           {projects && projects.length > 0 && <span className="text-[13px] text-muted">{projects.length} ta loyiha</span>}
@@ -120,7 +143,7 @@ export default function Dashboard() {
             </span>
             <p className="mt-3 text-[14px] font-medium">Hali loyiha yo&apos;q</p>
             <p className="mt-1 text-[13px] text-muted">Namunadan boshlang yoki yangi loyiha yarating.</p>
-            <Button icon="auto_awesome" onClick={openSample} className="mt-4">
+            <Button icon="auto_awesome" onClick={() => openSample()} className="mt-4">
               Namunani ochish
             </Button>
           </div>

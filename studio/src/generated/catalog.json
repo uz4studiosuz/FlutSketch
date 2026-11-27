@@ -821,6 +821,356 @@
         }
       ],
       "events": []
+    },
+    {
+      "type": "center",
+      "label": "Markaz (Center)",
+      "icon": "filter_center_focus",
+      "category": "Joylashuv",
+      "namePrefix": "center",
+      "maxChildren": 1,
+      "props": [
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": []
+    },
+    {
+      "type": "wrap",
+      "label": "O'raluvchi (Wrap)",
+      "icon": "wrap_text",
+      "category": "Joylashuv",
+      "namePrefix": "wrap",
+      "maxChildren": -1,
+      "props": [
+        {
+          "key": "spacing",
+          "label": "Gorizontal oraliq",
+          "type": "number",
+          "def": 8,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "runSpacing",
+          "label": "Qatorlar oralig'i",
+          "type": "number",
+          "def": 8,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "alignment",
+          "label": "Tekislash",
+          "type": "choice",
+          "def": "start",
+          "choices": [
+            "start",
+            "center",
+            "end"
+          ],
+          "choiceLabels": [
+            "Boshida",
+            "O'rtada",
+            "Oxirida"
+          ]
+        },
+        {
+          "key": "padding",
+          "label": "Ichki chekka",
+          "type": "number",
+          "def": 0,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": []
+    },
+    {
+      "type": "listview",
+      "label": "Ro'yxat (ListView)",
+      "icon": "list",
+      "category": "Ro'yxat va tanlov",
+      "namePrefix": "list",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "source",
+          "label": "Ma'lumot (ro'yxat o'zgaruvchisi)",
+          "type": "variable",
+          "def": "",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "showIcon",
+          "label": "Ikonka ko'rsatish",
+          "type": "boolean",
+          "def": false,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "icon",
+          "label": "Ikonka",
+          "type": "icon",
+          "def": "check",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "dividers",
+          "label": "Ajratuvchi chiziqlar",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "height",
+          "label": "Balandlik (bo'sh — hammasi)",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": [
+        {
+          "key": "itemTap",
+          "label": "Element bosilganda"
+        }
+      ]
+    },
+    {
+      "type": "dropdown",
+      "label": "Tanlov (Dropdown)",
+      "icon": "arrow_drop_down_circle",
+      "category": "Ro'yxat va tanlov",
+      "namePrefix": "dropdown",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "options",
+          "label": "Variantlar (vergul bilan)",
+          "type": "text",
+          "def": "Toshkent, Samarqand, Buxoro",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "value",
+          "label": "Boshlang'ich qiymat",
+          "type": "text",
+          "def": "",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "hint",
+          "label": "Maslahat",
+          "type": "text",
+          "def": "Tanlang",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": [
+        {
+          "key": "changed",
+          "label": "O'zgarganda"
+        }
+      ]
+    },
+    {
+      "type": "chip",
+      "label": "Chip",
+      "icon": "label",
+      "category": "Ro'yxat va tanlov",
+      "namePrefix": "chip",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "label",
+          "label": "Yorliq",
+          "type": "text",
+          "def": "Filtr",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "value",
+          "label": "Tanlangan",
+          "type": "boolean",
+          "def": false,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": [
+        {
+          "key": "changed",
+          "label": "O'zgarganda"
+        }
+      ]
+    },
+    {
+      "type": "slider",
+      "label": "Slayder (Slider)",
+      "icon": "tune",
+      "category": "Asosiy",
+      "namePrefix": "slider",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "value",
+          "label": "Qiymat",
+          "type": "number",
+          "def": 50,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "min",
+          "label": "Minimum",
+          "type": "number",
+          "def": 0,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "max",
+          "label": "Maksimum",
+          "type": "number",
+          "def": 100,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "divisions",
+          "label": "Qadamlar soni",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "showLabel",
+          "label": "Qiymatni ko'rsatish",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": [
+        {
+          "key": "changed",
+          "label": "O'zgarganda"
+        }
+      ]
+    },
+    {
+      "type": "avatar",
+      "label": "Avatar",
+      "icon": "account_circle",
+      "category": "Asosiy",
+      "namePrefix": "avatar",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "text",
+          "label": "Bosh harflar",
+          "type": "text",
+          "def": "AB",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "url",
+          "label": "Rasm URL (ixtiyoriy)",
+          "type": "text",
+          "def": "",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "radius",
+          "label": "Radius",
+          "type": "number",
+          "def": 28,
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "color",
+          "label": "Fon rangi",
+          "type": "color",
+          "def": "",
+          "choices": [],
+          "choiceLabels": []
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": []
+        }
+      ],
+      "events": [
+        {
+          "key": "tap",
+          "label": "Bosilganda"
+        }
+      ]
     }
   ],
   "blockCategories": [
@@ -966,7 +1316,8 @@
           "fieldKind": "widget",
           "filter": [
             "switch",
-            "checkbox"
+            "checkbox",
+            "chip"
           ],
           "options": [],
           "optionLabels": []
@@ -1044,7 +1395,8 @@
           "fieldKind": "widget",
           "filter": [
             "switch",
-            "checkbox"
+            "checkbox",
+            "chip"
           ],
           "options": [],
           "optionLabels": []
@@ -2308,6 +2660,833 @@
           "optionLabels": []
         }
       ]
+    },
+    {
+      "type": "get_value",
+      "category": "view",
+      "shape": "reporter",
+      "output": "any",
+      "help": "Slider soni yoki Dropdown tanlangan matni",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "widget",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "widget",
+          "filter": [
+            "slider",
+            "dropdown"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "getValue",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "set_value",
+      "category": "view",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "widget",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "widget",
+          "filter": [
+            "slider",
+            "dropdown"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "setValue",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "any",
+          "def": "50",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "set_color",
+      "category": "view",
+      "shape": "statement",
+      "output": "any",
+      "help": "Rang: #RRGGBB (bo'sh — asl rang)",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "widget",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "widget",
+          "filter": [
+            "text",
+            "button",
+            "container",
+            "icon",
+            "card",
+            "avatar"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "setColor",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "text",
+          "def": "#E53935",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_tapped",
+      "category": "view",
+      "shape": "reporter",
+      "output": "any",
+      "help": "ListView da oxirgi bosilgan element yoki uning o'rni (1 dan)",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "widget",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "widget",
+          "filter": [
+            "listview"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "tapped",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "what",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "item",
+            "position"
+          ],
+          "optionLabels": [
+            "item",
+            "position"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "list_set",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "set at",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "index",
+          "text": "",
+          "valueKind": "num",
+          "def": "1",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "any",
+          "def": "element",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_join",
+      "category": "list",
+      "shape": "reporter",
+      "output": "text",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "join list",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "with",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "sep",
+          "text": "",
+          "valueKind": "text",
+          "def": ", ",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "for_each",
+      "category": "control",
+      "shape": "cblock",
+      "output": "any",
+      "help": "Ro'yxatning har bir elementini tanlangan o'zgaruvchiga yozib, ichidagi bloklarni bajaradi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "for each",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "item",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "in",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "stack",
+          "name": "do",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_func",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "fn",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "upper",
+            "lower",
+            "trim"
+          ],
+          "optionLabels": [
+            "toUpperCase",
+            "toLowerCase",
+            "trim"
+          ]
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "Salom",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_contains",
+      "category": "operator",
+      "shape": "boolean",
+      "output": "bool",
+      "help": "",
+      "parts": [
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "Salom dunyo",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "contains",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "b",
+          "text": "",
+          "valueKind": "text",
+          "def": "dunyo",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_replace",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "replace",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "from",
+          "text": "",
+          "valueKind": "text",
+          "def": "a",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "with",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "to",
+          "text": "",
+          "valueKind": "text",
+          "def": "o",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "in",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "banan",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_split",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "list",
+      "help": "Matnni ro'yxatga bo'ladi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "split",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "olma,nok",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "by",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "sep",
+          "text": "",
+          "valueKind": "text",
+          "def": ",",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "to_fixed",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "toDecimal",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "num",
+          "def": "3.14159",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "places",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "places",
+          "text": "",
+          "valueKind": "num",
+          "def": "2",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "now",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "current",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "kind",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "time",
+            "seconds",
+            "date",
+            "datetime",
+            "millis"
+          ],
+          "optionLabels": [
+            "time",
+            "time:sec",
+            "date",
+            "date time",
+            "millis"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "save_data",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "Qiymat ilova yopilsa ham saqlanib qoladi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "SharedPreferences save",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "key",
+          "text": "",
+          "valueKind": "text",
+          "def": "kalit",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "value",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "any",
+          "def": "qiymat",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "load_data",
+      "category": "action",
+      "shape": "reporter",
+      "output": "text",
+      "help": "Saqlangan qiymat (bo'lmasa bo'sh matn)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "SharedPreferences get",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "key",
+          "text": "",
+          "valueKind": "text",
+          "def": "kalit",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "remove_data",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "SharedPreferences remove",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "key",
+          "text": "",
+          "valueKind": "text",
+          "def": "kalit",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "copy_clipboard",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "copy to clipboard",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "text",
+          "text": "",
+          "valueKind": "text",
+          "def": "matn",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
     }
   ],
   "icons": [
@@ -2352,89 +3531,425 @@
     "work",
     "flutter_dash"
   ],
-  "sampleProject": {
-    "format": "flutsketch",
-    "formatVersion": 1,
-    "id": "hojt4grn3m45w3yc",
-    "name": "Hisoblagich",
-    "packageId": "uz.flutsketch.counter",
-    "primaryColor": "#3F51B5",
-    "dark": false,
-    "updatedAt": 1795778216977,
-    "screens": [
-      {
-        "id": "hojt4grnvhpwypj8",
-        "name": "main",
-        "title": "Hisoblagich",
-        "showAppBar": true,
-        "scrollable": true,
-        "bgColor": "",
-        "root": {
-          "id": "hojt4grnvhcy02pf",
-          "type": "column",
-          "name": "root",
-          "props": {
-            "padding": 16,
-            "spacing": 12,
-            "crossAxis": "stretch"
-          },
-          "children": [
-            {
-              "id": "hojt4grqvzgnaihk",
-              "type": "icon",
-              "name": "logo",
+  "samples": [
+    {
+      "key": "counter",
+      "title": "Hisoblagich",
+      "description": "Tugmalar, o'zgaruvchi, dialog va ikkinchi ekran",
+      "icon": "exposure_plus_1",
+      "project": {
+        "format": "flutsketch",
+        "formatVersion": 1,
+        "id": "hojxvpzxell3scbv",
+        "name": "Hisoblagich",
+        "packageId": "uz.flutsketch.counter",
+        "primaryColor": "#3F51B5",
+        "dark": false,
+        "updatedAt": 1795788572196,
+        "screens": [
+          {
+            "id": "hojxvpzyn47qjlt8",
+            "name": "main",
+            "title": "Hisoblagich",
+            "showAppBar": true,
+            "scrollable": true,
+            "bgColor": "",
+            "root": {
+              "id": "hojxvpzyn4e3tp6g",
+              "type": "column",
+              "name": "root",
               "props": {
-                "icon": "flutter_dash",
-                "size": 72,
-                "color": "#3F51B5",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4gron73bn07g",
-              "type": "text",
-              "name": "countText",
-              "props": {
-                "text": "Hisob: {count}",
-                "fontSize": 32,
-                "color": "",
-                "bold": true,
-                "align": "center",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grqvzgu56n7",
-              "type": "row",
-              "name": "buttonsRow",
-              "props": {
-                "mainAxis": "center",
-                "crossAxis": "center",
-                "spacing": 8,
-                "padding": 0,
-                "visible": true
+                "padding": 16,
+                "spacing": 12,
+                "crossAxis": "stretch"
               },
               "children": [
                 {
-                  "id": "hojt4grqvzmzkd5n",
-                  "type": "button",
-                  "name": "minusButton",
+                  "id": "hojxvq00yfl43w68",
+                  "type": "icon",
+                  "name": "logo",
                   "props": {
-                    "text": "−1",
-                    "style": "outlined",
+                    "icon": "flutter_dash",
+                    "size": 72,
+                    "color": "#3F51B5",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvpzyn4ci07id",
+                  "type": "text",
+                  "name": "countText",
+                  "props": {
+                    "text": "Hisob: {count}",
+                    "fontSize": 32,
+                    "color": "",
+                    "bold": true,
+                    "align": "center",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq00yfa21mvp",
+                  "type": "row",
+                  "name": "buttonsRow",
+                  "props": {
+                    "mainAxis": "center",
+                    "crossAxis": "center",
+                    "spacing": 8,
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojxvq00yf6a69uo",
+                      "type": "button",
+                      "name": "minusButton",
+                      "props": {
+                        "text": "−1",
+                        "style": "outlined",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hojxvq00yft5b9kq",
+                      "type": "button",
+                      "name": "plusButton",
+                      "props": {
+                        "text": "+1",
+                        "style": "filled",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq00yf42c9bf",
+                  "type": "button",
+                  "name": "resetButton",
+                  "props": {
+                    "text": "Nolga",
+                    "style": "text",
                     "color": "",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojt4grqvz2bk7xt",
-                  "type": "button",
-                  "name": "plusButton",
+                  "id": "hojxvq00yfejmpl1",
+                  "type": "divider",
+                  "name": "divider1",
                   "props": {
-                    "text": "+1",
+                    "thickness": 1,
+                    "color": "",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq00yfto84qe",
+                  "type": "textfield",
+                  "name": "nameInput",
+                  "props": {
+                    "label": "Ismingiz",
+                    "hint": "Ali",
+                    "initial": "",
+                    "keyboard": "text",
+                    "obscure": false,
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq00yfgtmp2h",
+                  "type": "button",
+                  "name": "greetButton",
+                  "props": {
+                    "text": "Salomlash",
+                    "style": "elevated",
+                    "color": "",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq00yfs78mx4",
+                  "type": "text",
+                  "name": "greetingText",
+                  "props": {
+                    "text": "",
+                    "fontSize": 18,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq00yfy4ssqw",
+                  "type": "button",
+                  "name": "aboutButton",
+                  "props": {
+                    "text": "Ilova haqida →",
+                    "style": "text",
+                    "color": "",
+                    "visible": true
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "variables": [
+              {
+                "name": "count",
+                "type": "number",
+                "initial": "0"
+              }
+            ],
+            "events": {
+              "hojxvq00yft5b9kq:pressed": [
+                {
+                  "id": "hojxvq01q8wpz9w6",
+                  "type": "change_var",
+                  "fields": {
+                    "value": "1",
+                    "var": "count"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ],
+              "hojxvq00yf6a69uo:pressed": [
+                {
+                  "id": "hojxvq01q8k3uqog",
+                  "type": "if",
+                  "fields": {},
+                  "inputs": {
+                    "cond": {
+                      "id": "hojxvq01q84np5zd",
+                      "type": "compare",
+                      "fields": {
+                        "a": "",
+                        "op": ">",
+                        "b": "0"
+                      },
+                      "inputs": {
+                        "a": {
+                          "id": "hojxvq01q8tub1k",
+                          "type": "get_var",
+                          "fields": {
+                            "var": "count"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojxvq01q8s7dnzj",
+                        "type": "change_var",
+                        "fields": {
+                          "value": "-1",
+                          "var": "count"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      }
+                    ]
+                  }
+                }
+              ],
+              "hojxvq00yf42c9bf:pressed": [
+                {
+                  "id": "hojxvq01q87fbs5r",
+                  "type": "set_var",
+                  "fields": {
+                    "value": "0",
+                    "var": "count"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq01q8ur7ffd",
+                  "type": "snackbar",
+                  "fields": {
+                    "text": "Hisob nolga tushirildi"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ],
+              "hojxvq00yfgtmp2h:pressed": [
+                {
+                  "id": "hojxvq01q8nxc25e",
+                  "type": "if_else",
+                  "fields": {},
+                  "inputs": {
+                    "cond": {
+                      "id": "hojxvq01q8ad7pmw",
+                      "type": "compare",
+                      "fields": {
+                        "a": "",
+                        "op": "==",
+                        "b": ""
+                      },
+                      "inputs": {
+                        "a": {
+                          "id": "hojxvq01q8xd8ivu",
+                          "type": "get_text",
+                          "fields": {
+                            "widget": "hojxvq00yfto84qe"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojxvq01q8m4uczp",
+                        "type": "dialog",
+                        "fields": {
+                          "title": "Xato",
+                          "text": "Avval ismingizni kiriting"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      }
+                    ],
+                    "else": [
+                      {
+                        "id": "hojxvq01q8uf3xk2",
+                        "type": "set_text",
+                        "fields": {
+                          "value": "Salom",
+                          "widget": "hojxvq00yfs78mx4"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hojxvq01q8xt3h8a",
+                            "type": "join",
+                            "fields": {
+                              "a": "Salom, ",
+                              "b": "dunyo"
+                            },
+                            "inputs": {
+                              "b": {
+                                "id": "hojxvq01q8vwevwf",
+                                "type": "get_text",
+                                "fields": {
+                                  "widget": "hojxvq00yfto84qe"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      },
+                      {
+                        "id": "hojxvq01q84t9fhn",
+                        "type": "print",
+                        "fields": {
+                          "value": "log"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hojxvq01q8sn74pw",
+                            "type": "get_text",
+                            "fields": {
+                              "widget": "hojxvq00yfto84qe"
+                            },
+                            "inputs": {},
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      }
+                    ]
+                  }
+                }
+              ],
+              "hojxvq00yfy4ssqw:pressed": [
+                {
+                  "id": "hojxvq01q8xjw8hc",
+                  "type": "navigate",
+                  "fields": {
+                    "screen": "hojxvpzyn4wklczg"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ]
+            }
+          },
+          {
+            "id": "hojxvpzyn4wklczg",
+            "name": "about",
+            "title": "Ilova haqida",
+            "showAppBar": true,
+            "scrollable": true,
+            "bgColor": "",
+            "root": {
+              "id": "hojxvpzyn4kt7gpm",
+              "type": "column",
+              "name": "root",
+              "props": {
+                "padding": 16,
+                "spacing": 12,
+                "crossAxis": "stretch"
+              },
+              "children": [
+                {
+                  "id": "hojxvq01q8wr6ro1",
+                  "type": "text",
+                  "name": "aboutTitle",
+                  "props": {
+                    "text": "FlutSketch",
+                    "fontSize": 28,
+                    "color": "",
+                    "bold": true,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq01q8g5sgmm",
+                  "type": "text",
+                  "name": "aboutBody",
+                  "props": {
+                    "text": "Bu ilova to'liq bloklar bilan yaratilgan va toza Flutter kodiga eksport qilinadi.",
+                    "fontSize": 16,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq01q8xgcl5z",
+                  "type": "button",
+                  "name": "backButton",
+                  "props": {
+                    "text": "Orqaga",
                     "style": "filled",
                     "color": "",
                     "visible": true
@@ -2443,188 +3958,230 @@
                 }
               ]
             },
-            {
-              "id": "hojt4grqvz8ubh69",
-              "type": "button",
-              "name": "resetButton",
-              "props": {
-                "text": "Nolga",
-                "style": "text",
-                "color": "",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grqvzjufaxk",
-              "type": "divider",
-              "name": "divider1",
-              "props": {
-                "thickness": 1,
-                "color": "",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grqvztx6o3j",
-              "type": "textfield",
-              "name": "nameInput",
-              "props": {
-                "label": "Ismingiz",
-                "hint": "Ali",
-                "initial": "",
-                "keyboard": "text",
-                "obscure": false,
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grqvz4916ap",
-              "type": "button",
-              "name": "greetButton",
-              "props": {
-                "text": "Salomlash",
-                "style": "elevated",
-                "color": "",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grqvz38qjon",
-              "type": "text",
-              "name": "greetingText",
-              "props": {
-                "text": "",
-                "fontSize": 18,
-                "color": "",
-                "bold": false,
-                "align": "start",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grqvzrcl6eg",
-              "type": "button",
-              "name": "aboutButton",
-              "props": {
-                "text": "Ilova haqida →",
-                "style": "text",
-                "color": "",
-                "visible": true
-              },
-              "children": []
+            "variables": [],
+            "events": {
+              "hojxvq01q8xgcl5z:pressed": [
+                {
+                  "id": "hojxvq01q8gbmbbr",
+                  "type": "go_back",
+                  "fields": {},
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ]
             }
-          ]
-        },
-        "variables": [
-          {
-            "name": "count",
-            "type": "number",
-            "initial": "0"
           }
-        ],
-        "events": {
-          "hojt4grqvz2bk7xt:pressed": [
-            {
-              "id": "hojt4grrs8wg31oh",
-              "type": "change_var",
-              "fields": {
-                "value": "1",
-                "var": "count"
+        ]
+      }
+    },
+    {
+      "key": "todo",
+      "title": "Vazifalar",
+      "description": "ListView, ro'yxat va saqlash (SharedPreferences)",
+      "icon": "checklist",
+      "project": {
+        "format": "flutsketch",
+        "formatVersion": 1,
+        "id": "hojxvq03om2x9x9y",
+        "name": "Vazifalar",
+        "packageId": "uz.flutsketch.todo",
+        "primaryColor": "#3F51B5",
+        "dark": false,
+        "updatedAt": 1795788572203,
+        "screens": [
+          {
+            "id": "hojxvq03omfwqt4n",
+            "name": "main",
+            "title": "Vazifalarim",
+            "showAppBar": true,
+            "scrollable": true,
+            "bgColor": "",
+            "root": {
+              "id": "hojxvq03omqzlmds",
+              "type": "column",
+              "name": "root",
+              "props": {
+                "padding": 16,
+                "spacing": 12,
+                "crossAxis": "stretch"
               },
-              "inputs": {},
-              "stacks": {}
-            }
-          ],
-          "hojt4grqvzmzkd5n:pressed": [
-            {
-              "id": "hojt4grrs85kfwrq",
-              "type": "if",
-              "fields": {},
-              "inputs": {
-                "cond": {
-                  "id": "hojt4grrs86h816f",
-                  "type": "compare",
-                  "fields": {
-                    "a": "",
-                    "op": ">",
-                    "b": "0"
+              "children": [
+                {
+                  "id": "hojxvq04gf9bqigj",
+                  "type": "row",
+                  "name": "inputRow",
+                  "props": {
+                    "mainAxis": "start",
+                    "crossAxis": "center",
+                    "spacing": 8,
+                    "padding": 0,
+                    "visible": true
                   },
-                  "inputs": {
-                    "a": {
-                      "id": "hojt4grrs8p8egnp",
-                      "type": "get_var",
-                      "fields": {
-                        "var": "count"
+                  "children": [
+                    {
+                      "id": "hojxvq03omrsd8sq",
+                      "type": "expanded",
+                      "name": "inputBox",
+                      "props": {
+                        "flex": 1
                       },
-                      "inputs": {},
-                      "stacks": {}
-                    }
-                  },
-                  "stacks": {}
-                }
-              },
-              "stacks": {
-                "do": [
-                  {
-                    "id": "hojt4grrs8w7vl4e",
-                    "type": "change_var",
-                    "fields": {
-                      "value": "-1",
-                      "var": "count"
+                      "children": [
+                        {
+                          "id": "hojxvq03omnd0nvt",
+                          "type": "textfield",
+                          "name": "taskInput",
+                          "props": {
+                            "label": "Yangi vazifa",
+                            "hint": "Masalan: kitob o'qish",
+                            "initial": "",
+                            "keyboard": "text",
+                            "obscure": false,
+                            "visible": true
+                          },
+                          "children": []
+                        }
+                      ]
                     },
-                    "inputs": {},
-                    "stacks": {}
-                  }
-                ]
-              }
-            }
-          ],
-          "hojt4grqvz8ubh69:pressed": [
-            {
-              "id": "hojt4grrs818wznp",
-              "type": "set_var",
-              "fields": {
-                "value": "0",
-                "var": "count"
-              },
-              "inputs": {},
-              "stacks": {}
+                    {
+                      "id": "hojxvq03omlldy71",
+                      "type": "button",
+                      "name": "addButton",
+                      "props": {
+                        "text": "Qo'shish",
+                        "style": "filled",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq03omt3u6qd",
+                  "type": "text",
+                  "name": "infoText",
+                  "props": {
+                    "text": "Jami: {count} ta vazifa",
+                    "fontSize": 14,
+                    "color": "#74747F",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq04gfrjefgk",
+                  "type": "card",
+                  "name": "listCard",
+                  "props": {
+                    "elevation": 0,
+                    "color": "#F5F5F7",
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojxvq03omj5j9g2",
+                      "type": "listview",
+                      "name": "taskList",
+                      "props": {
+                        "source": "tasks",
+                        "showIcon": true,
+                        "icon": "check",
+                        "dividers": true,
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq04gfbh1bhz",
+                  "type": "text",
+                  "name": "hintText",
+                  "props": {
+                    "text": "Bajarilgan vazifa ustiga bosing — ro'yxatdan o'chadi.",
+                    "fontSize": 12,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq03omql4j99",
+                  "type": "button",
+                  "name": "clearButton",
+                  "props": {
+                    "text": "Hammasini tozalash",
+                    "style": "text",
+                    "color": "#E53935",
+                    "visible": true
+                  },
+                  "children": []
+                }
+              ]
             },
-            {
-              "id": "hojt4grrs8sx5uif",
-              "type": "snackbar",
-              "fields": {
-                "text": "Hisob nolga tushirildi"
+            "variables": [
+              {
+                "name": "tasks",
+                "type": "list",
+                "initial": ""
               },
-              "inputs": {},
-              "stacks": {}
-            }
-          ],
-          "hojt4grqvz4916ap:pressed": [
-            {
-              "id": "hojt4grrs8ew52e6",
-              "type": "if_else",
-              "fields": {},
-              "inputs": {
-                "cond": {
-                  "id": "hojt4grrs8mhtpc9",
-                  "type": "compare",
+              {
+                "name": "count",
+                "type": "number",
+                "initial": "0"
+              }
+            ],
+            "events": {
+              "screen:init": [
+                {
+                  "id": "hojxvq04gfnkcb4d",
+                  "type": "set_var",
                   "fields": {
-                    "a": "",
-                    "op": "==",
-                    "b": ""
+                    "value": "0",
+                    "var": "tasks"
                   },
                   "inputs": {
-                    "a": {
-                      "id": "hojt4grrs892qd0i",
-                      "type": "get_text",
+                    "value": {
+                      "id": "hojxvq04gfy1kb20",
+                      "type": "text_split",
                       "fields": {
-                        "widget": "hojt4grqvztx6o3j"
+                        "a": "olma,nok",
+                        "sep": "\n"
+                      },
+                      "inputs": {
+                        "a": {
+                          "id": "hojxvq04gfhc4jj8",
+                          "type": "load_data",
+                          "fields": {
+                            "key": "tasks"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gfxajaq5",
+                  "type": "set_var",
+                  "fields": {
+                    "value": "0",
+                    "var": "count"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq04gfmrgeln",
+                      "type": "list_length",
+                      "fields": {
+                        "var": "tasks"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -2632,42 +4189,134 @@
                   },
                   "stacks": {}
                 }
-              },
-              "stacks": {
-                "do": [
-                  {
-                    "id": "hojt4grrs82mnnz0",
-                    "type": "dialog",
-                    "fields": {
-                      "title": "Xato",
-                      "text": "Avval ismingizni kiriting"
-                    },
-                    "inputs": {},
-                    "stacks": {}
-                  }
-                ],
-                "else": [
-                  {
-                    "id": "hojt4grrs8xcpg6b",
-                    "type": "set_text",
-                    "fields": {
-                      "value": "Salom",
-                      "widget": "hojt4grqvz38qjon"
-                    },
-                    "inputs": {
-                      "value": {
-                        "id": "hojt4grrs8qbtkcw",
-                        "type": "join",
+              ],
+              "hojxvq03omlldy71:pressed": [
+                {
+                  "id": "hojxvq04gfa7azon",
+                  "type": "if_else",
+                  "fields": {},
+                  "inputs": {
+                    "cond": {
+                      "id": "hojxvq04gfikr4rp",
+                      "type": "compare",
+                      "fields": {
+                        "a": "",
+                        "op": "==",
+                        "b": ""
+                      },
+                      "inputs": {
+                        "a": {
+                          "id": "hojxvq04gf3z8646",
+                          "type": "text_func",
+                          "fields": {
+                            "fn": "trim",
+                            "a": "Salom"
+                          },
+                          "inputs": {
+                            "a": {
+                              "id": "hojxvq04gfel5hvu",
+                              "type": "get_text",
+                              "fields": {
+                                "widget": "hojxvq03omnd0nvt"
+                              },
+                              "inputs": {},
+                              "stacks": {}
+                            }
+                          },
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojxvq04gfkn9cr4",
+                        "type": "snackbar",
                         "fields": {
-                          "a": "Salom, ",
-                          "b": "dunyo"
+                          "text": "Vazifa matnini kiriting"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      }
+                    ],
+                    "else": [
+                      {
+                        "id": "hojxvq04gfh7vypx",
+                        "type": "list_add",
+                        "fields": {
+                          "value": "element",
+                          "var": "tasks"
                         },
                         "inputs": {
-                          "b": {
-                            "id": "hojt4grrs8lj72fe",
-                            "type": "get_text",
+                          "value": {
+                            "id": "hojxvq04gfelqr8t",
+                            "type": "text_func",
                             "fields": {
-                              "widget": "hojt4grqvztx6o3j"
+                              "fn": "trim",
+                              "a": "Salom"
+                            },
+                            "inputs": {
+                              "a": {
+                                "id": "hojxvq04gfqy235p",
+                                "type": "get_text",
+                                "fields": {
+                                  "widget": "hojxvq03omnd0nvt"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      },
+                      {
+                        "id": "hojxvq04gfyjdamu",
+                        "type": "set_text",
+                        "fields": {
+                          "value": "",
+                          "widget": "hojxvq03omnd0nvt"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      },
+                      {
+                        "id": "hojxvq04gfwwp8nb",
+                        "type": "save_data",
+                        "fields": {
+                          "key": "tasks",
+                          "value": "qiymat"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hojxvq04gfj4gwqk",
+                            "type": "list_join",
+                            "fields": {
+                              "sep": "\n",
+                              "var": "tasks"
+                            },
+                            "inputs": {},
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      },
+                      {
+                        "id": "hojxvq04gfm4ahln",
+                        "type": "set_var",
+                        "fields": {
+                          "value": "0",
+                          "var": "count"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hojxvq04gfikl9oi",
+                            "type": "list_length",
+                            "fields": {
+                              "var": "tasks"
                             },
                             "inputs": {},
                             "stacks": {}
@@ -2675,117 +4324,760 @@
                         },
                         "stacks": {}
                       }
-                    },
-                    "stacks": {}
+                    ]
+                  }
+                }
+              ],
+              "hojxvq03omj5j9g2:itemTap": [
+                {
+                  "id": "hojxvq04gfhvc6a0",
+                  "type": "snackbar",
+                  "fields": {
+                    "text": "Salom!"
                   },
-                  {
-                    "id": "hojt4grrs8kdp4vd",
-                    "type": "print",
-                    "fields": {
-                      "value": "log"
+                  "inputs": {
+                    "text": {
+                      "id": "hojxvq04gfwx080b",
+                      "type": "join",
+                      "fields": {
+                        "a": "Bajarildi: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hojxvq04gft05rjg",
+                          "type": "list_tapped",
+                          "fields": {
+                            "what": "item",
+                            "widget": "hojxvq03omj5j9g2"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gf84949x",
+                  "type": "list_remove_at",
+                  "fields": {
+                    "index": "1",
+                    "var": "tasks"
+                  },
+                  "inputs": {
+                    "index": {
+                      "id": "hojxvq04gftyxhqt",
+                      "type": "list_tapped",
+                      "fields": {
+                        "what": "position",
+                        "widget": "hojxvq03omj5j9g2"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gf9ke1dv",
+                  "type": "save_data",
+                  "fields": {
+                    "key": "tasks",
+                    "value": "qiymat"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq04gfdluvqi",
+                      "type": "list_join",
+                      "fields": {
+                        "sep": "\n",
+                        "var": "tasks"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gfreyvii",
+                  "type": "set_var",
+                  "fields": {
+                    "value": "0",
+                    "var": "count"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq04gf6t9h20",
+                      "type": "list_length",
+                      "fields": {
+                        "var": "tasks"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hojxvq03omql4j99:pressed": [
+                {
+                  "id": "hojxvq04gfmnclaf",
+                  "type": "list_clear",
+                  "fields": {
+                    "var": "tasks"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gfymc0i3",
+                  "type": "remove_data",
+                  "fields": {
+                    "key": "tasks"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gfctzsxt",
+                  "type": "set_var",
+                  "fields": {
+                    "value": "0",
+                    "var": "count"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq04gfw0sa9z",
+                  "type": "snackbar",
+                  "fields": {
+                    "text": "Ro'yxat tozalandi"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "showcase",
+      "title": "Widgetlar ko'rgazmasi",
+      "description": "Slider, Dropdown, Chip, Avatar, setColor, for each",
+      "icon": "interests",
+      "project": {
+        "format": "flutsketch",
+        "formatVersion": 1,
+        "id": "hojxvq0587qtwtz0",
+        "name": "Ko'rgazma",
+        "packageId": "uz.flutsketch.showcase",
+        "primaryColor": "#3F51B5",
+        "dark": false,
+        "updatedAt": 1795788572205,
+        "screens": [
+          {
+            "id": "hojxvq0587y5xicb",
+            "name": "main",
+            "title": "Widgetlar ko'rgazmasi",
+            "showAppBar": true,
+            "scrollable": true,
+            "bgColor": "",
+            "root": {
+              "id": "hojxvq05871bwv02",
+              "type": "column",
+              "name": "root",
+              "props": {
+                "padding": 16,
+                "spacing": 12,
+                "crossAxis": "stretch"
+              },
+              "children": [
+                {
+                  "id": "hojxvq0587vetcr1",
+                  "type": "row",
+                  "name": "header",
+                  "props": {
+                    "mainAxis": "start",
+                    "crossAxis": "center",
+                    "spacing": 12,
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojxvq05871pxpw5",
+                      "type": "avatar",
+                      "name": "avatar1",
+                      "props": {
+                        "text": "FS",
+                        "url": "",
+                        "radius": 28,
+                        "color": "#6E56F8",
+                        "visible": true
+                      },
+                      "children": []
                     },
-                    "inputs": {
-                      "value": {
-                        "id": "hojt4grrs85mrigx",
-                        "type": "get_text",
+                    {
+                      "id": "hojxvq0587h9vqrm",
+                      "type": "text",
+                      "name": "titleText",
+                      "props": {
+                        "text": "FlutSketch",
+                        "fontSize": 22,
+                        "color": "",
+                        "bold": true,
+                        "align": "start",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq0587mt2od",
+                  "type": "center",
+                  "name": "clockBox",
+                  "props": {
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojxvq0587kz0ful",
+                      "type": "text",
+                      "name": "clockText",
+                      "props": {
+                        "text": "Soat: —",
+                        "fontSize": 16,
+                        "color": "",
+                        "bold": false,
+                        "align": "start",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq05876wvmko",
+                  "type": "dropdown",
+                  "name": "cityDropdown",
+                  "props": {
+                    "options": "Toshkent, Samarqand, Buxoro",
+                    "value": "",
+                    "hint": "Shaharni tanlang",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq0587uizqbd",
+                  "type": "text",
+                  "name": "cityText",
+                  "props": {
+                    "text": "Shahar: —",
+                    "fontSize": 16,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq0587sbloxz",
+                  "type": "slider",
+                  "name": "sizeSlider",
+                  "props": {
+                    "value": 20,
+                    "min": 10,
+                    "max": 40,
+                    "showLabel": true,
+                    "visible": true,
+                    "divisions": 30
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq0587h72bib",
+                  "type": "text",
+                  "name": "sizeText",
+                  "props": {
+                    "text": "Qiymat: 20",
+                    "fontSize": 16,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojxvq05872vqv2w",
+                  "type": "wrap",
+                  "name": "chips",
+                  "props": {
+                    "spacing": 8,
+                    "runSpacing": 8,
+                    "alignment": "start",
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojxvq0587jy4lga",
+                      "type": "chip",
+                      "name": "flutterChip",
+                      "props": {
+                        "label": "Flutter",
+                        "value": false,
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hojxvq058716nm6b",
+                      "type": "chip",
+                      "name": "dartChip",
+                      "props": {
+                        "label": "Dart",
+                        "value": true,
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq0587iq5wj3",
+                  "type": "wrap",
+                  "name": "actions",
+                  "props": {
+                    "spacing": 8,
+                    "runSpacing": 8,
+                    "alignment": "start",
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojxvq05878qs2x7",
+                      "type": "button",
+                      "name": "colorButton",
+                      "props": {
+                        "text": "Ranglarni o'zgartirish",
+                        "style": "filled",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hojxvq0587vfqum6",
+                      "type": "button",
+                      "name": "copyButton",
+                      "props": {
+                        "text": "Ro'yxatni nusxalash",
+                        "style": "outlined",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojxvq05874j5kzq",
+                  "type": "listview",
+                  "name": "letterList",
+                  "props": {
+                    "source": "letters",
+                    "showIcon": false,
+                    "icon": "check",
+                    "dividers": true,
+                    "visible": true
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "variables": [
+              {
+                "name": "letters",
+                "type": "list",
+                "initial": "alfa, beta, gamma"
+              },
+              {
+                "name": "letter",
+                "type": "text",
+                "initial": ""
+              }
+            ],
+            "events": {
+              "screen:init": [
+                {
+                  "id": "hojxvq0587a88die",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hojxvq0587kz0ful"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq0587x8kxsx",
+                      "type": "join",
+                      "fields": {
+                        "a": "Soat: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hojxvq0587s9wlgv",
+                          "type": "now",
+                          "fields": {
+                            "kind": "time"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq0587hrr3ez",
+                  "type": "for_each",
+                  "fields": {
+                    "item": "letter",
+                    "var": "letters"
+                  },
+                  "inputs": {},
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojxvq0587jcyxtb",
+                        "type": "print",
                         "fields": {
-                          "widget": "hojt4grqvztx6o3j"
+                          "value": "log"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hojxvq0587kmb408",
+                            "type": "text_func",
+                            "fields": {
+                              "fn": "upper",
+                              "a": "Salom"
+                            },
+                            "inputs": {
+                              "a": {
+                                "id": "hojxvq058754mejy",
+                                "type": "get_var",
+                                "fields": {
+                                  "var": "letter"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      }
+                    ]
+                  }
+                }
+              ],
+              "hojxvq05876wvmko:changed": [
+                {
+                  "id": "hojxvq0587mkz991",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hojxvq0587uizqbd"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq058723wvyw",
+                      "type": "join",
+                      "fields": {
+                        "a": "Shahar: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hojxvq0587gq8ciw",
+                          "type": "get_value",
+                          "fields": {
+                            "widget": "hojxvq05876wvmko"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hojxvq0587sbloxz:changed": [
+                {
+                  "id": "hojxvq0587b52mnx",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hojxvq0587h72bib"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq0587rzzy90",
+                      "type": "join",
+                      "fields": {
+                        "a": "Qiymat: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hojxvq05879xy670",
+                          "type": "to_fixed",
+                          "fields": {
+                            "a": "3.14159",
+                            "places": "0"
+                          },
+                          "inputs": {
+                            "a": {
+                              "id": "hojxvq058746l9e7",
+                              "type": "get_value",
+                              "fields": {
+                                "widget": "hojxvq0587sbloxz"
+                              },
+                              "inputs": {},
+                              "stacks": {}
+                            }
+                          },
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hojxvq0587jy4lga:changed": [
+                {
+                  "id": "hojxvq0587gwj9th",
+                  "type": "if",
+                  "fields": {},
+                  "inputs": {
+                    "cond": {
+                      "id": "hojxvq0587m05m2z",
+                      "type": "get_switch",
+                      "fields": {
+                        "widget": "hojxvq0587jy4lga"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojxvq058784vhyp",
+                        "type": "snackbar",
+                        "fields": {
+                          "text": "Flutter tanlandi"
                         },
                         "inputs": {},
                         "stacks": {}
                       }
-                    },
-                    "stacks": {}
+                    ]
                   }
-                ]
-              }
+                }
+              ],
+              "hojxvq05878qs2x7:pressed": [
+                {
+                  "id": "hojxvq0587av1gvr",
+                  "type": "set_color",
+                  "fields": {
+                    "value": "#E53935",
+                    "widget": "hojxvq05871pxpw5"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq0587v5gno8",
+                  "type": "set_color",
+                  "fields": {
+                    "value": "#6E56F8",
+                    "widget": "hojxvq0587h9vqrm"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq0587mzg2by",
+                  "type": "set_value",
+                  "fields": {
+                    "value": "30",
+                    "widget": "hojxvq0587sbloxz"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq0587y47qzr",
+                  "type": "set_value",
+                  "fields": {
+                    "value": "Buxoro",
+                    "widget": "hojxvq05876wvmko"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq05878dhqi3",
+                  "type": "set_switch",
+                  "fields": {
+                    "widget": "hojxvq0587jy4lga"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojxvq0587u97n0o",
+                      "type": "bool_lit",
+                      "fields": {
+                        "value": "true"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hojxvq0587vfqum6:pressed": [
+                {
+                  "id": "hojxvq0587w64c0p",
+                  "type": "copy_clipboard",
+                  "fields": {
+                    "text": "matn"
+                  },
+                  "inputs": {
+                    "text": {
+                      "id": "hojxvq0587s6onb1",
+                      "type": "list_join",
+                      "fields": {
+                        "sep": ", ",
+                        "var": "letters"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojxvq058740dvt",
+                  "type": "snackbar",
+                  "fields": {
+                    "text": "Nusxalandi"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ],
+              "hojxvq05874j5kzq:itemTap": [
+                {
+                  "id": "hojxvq0587srqul3",
+                  "type": "if",
+                  "fields": {},
+                  "inputs": {
+                    "cond": {
+                      "id": "hojxvq0587ni96ap",
+                      "type": "text_contains",
+                      "fields": {
+                        "a": "Salom dunyo",
+                        "b": "a"
+                      },
+                      "inputs": {
+                        "a": {
+                          "id": "hojxvq0587onn1ug",
+                          "type": "list_tapped",
+                          "fields": {
+                            "what": "item",
+                            "widget": "hojxvq05874j5kzq"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojxvq0587c5djoq",
+                        "type": "list_set",
+                        "fields": {
+                          "index": "1",
+                          "value": "element",
+                          "var": "letters"
+                        },
+                        "inputs": {
+                          "index": {
+                            "id": "hojxvq05873h2b88",
+                            "type": "list_tapped",
+                            "fields": {
+                              "what": "position",
+                              "widget": "hojxvq05874j5kzq"
+                            },
+                            "inputs": {},
+                            "stacks": {}
+                          },
+                          "value": {
+                            "id": "hojxvq0587fnu8s7",
+                            "type": "text_replace",
+                            "fields": {
+                              "from": "a",
+                              "to": "A",
+                              "a": "banan"
+                            },
+                            "inputs": {
+                              "a": {
+                                "id": "hojxvq0587kwsxtj",
+                                "type": "list_tapped",
+                                "fields": {
+                                  "what": "item",
+                                  "widget": "hojxvq05874j5kzq"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      }
+                    ]
+                  }
+                }
+              ]
             }
-          ],
-          "hojt4grqvzrcl6eg:pressed": [
-            {
-              "id": "hojt4grrs8yr8nm3",
-              "type": "navigate",
-              "fields": {
-                "screen": "hojt4gron7gnj3jf"
-              },
-              "inputs": {},
-              "stacks": {}
-            }
-          ]
-        }
-      },
-      {
-        "id": "hojt4gron7gnj3jf",
-        "name": "about",
-        "title": "Ilova haqida",
-        "showAppBar": true,
-        "scrollable": true,
-        "bgColor": "",
-        "root": {
-          "id": "hojt4gron79nzydw",
-          "type": "column",
-          "name": "root",
-          "props": {
-            "padding": 16,
-            "spacing": 12,
-            "crossAxis": "stretch"
-          },
-          "children": [
-            {
-              "id": "hojt4grrs8ubpb5z",
-              "type": "text",
-              "name": "aboutTitle",
-              "props": {
-                "text": "FlutSketch",
-                "fontSize": 28,
-                "color": "",
-                "bold": true,
-                "align": "start",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grrs8onpz26",
-              "type": "text",
-              "name": "aboutBody",
-              "props": {
-                "text": "Bu ilova to'liq bloklar bilan yaratilgan va toza Flutter kodiga eksport qilinadi.",
-                "fontSize": 16,
-                "color": "",
-                "bold": false,
-                "align": "start",
-                "visible": true
-              },
-              "children": []
-            },
-            {
-              "id": "hojt4grrs86gqgad",
-              "type": "button",
-              "name": "backButton",
-              "props": {
-                "text": "Orqaga",
-                "style": "filled",
-                "color": "",
-                "visible": true
-              },
-              "children": []
-            }
-          ]
-        },
-        "variables": [],
-        "events": {
-          "hojt4grrs86gqgad:pressed": [
-            {
-              "id": "hojt4grrs8w0202t",
-              "type": "go_back",
-              "fields": {},
-              "inputs": {},
-              "stacks": {}
-            }
-          ]
-        }
+          }
+        ]
       }
-    ]
-  }
+    }
+  ]
 }

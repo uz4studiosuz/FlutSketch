@@ -58,16 +58,83 @@ class DartGenerator {
       GeneratedFile('lib/main.dart', _main()),
       for (final s in project.screens)
         GeneratedFile('lib/screens/${screenFile(s)}', _ScreenGen(project, s, warnings).generate()),
-      const GeneratedFile('lib/fs_runtime.dart', fsRuntimeSource),
+      GeneratedFile('lib/fs_runtime.dart', _runtimeSource),
+      if (usesStore) const GeneratedFile('lib/fs_store.dart', _fsStoreSource),
       GeneratedFile('README.md', _readme()),
     ];
     return GenerationResult(files, warnings);
   }
 
+  /// Bitta hodisaning Dart kodi (Mantiq muharriridagi "Kod" paneli uchun).
+  GenerationResult eventCode(String screenId, String eventKey) {
+    final warnings = <String>[];
+    final s = project.screenById(screenId);
+    if (s == null) return GenerationResult(const [], const ['Ekran topilmadi']);
+    final g = _ScreenGen(project, s, warnings)..analyze();
+    final stack = s.events[eventKey] ?? const <Block>[];
+    String name;
+    if (eventKey == screenInitEvent) {
+      name = '_onInit';
+    } else {
+      final parts = eventKey.split(':');
+      final n = s.findNode(parts.first);
+      name = n == null ? '_onEvent' : g._handler(n, parts.last);
+    }
+    final code = stack.isEmpty
+        ? "  // Bu hodisada hali blok yo'q — chapdagi toolboxdan blok qo'shing."
+        : g._method(name, stack);
+    return GenerationResult([GeneratedFile('${screenFile(s)}#$name', code)], warnings.toSet().toList());
+  }
+
+  /// SharedPreferences bloklari ishlatilganmi.
+  bool get usesStore => project.screens.any(
+    (s) => s.events.values.any(
+      (l) => l
+          .expand((b) => b.walk())
+          .any((b) => const {'save_data', 'load_data', 'remove_data'}.contains(b.type)),
+    ),
+  );
+
+  static final String _runtimeSource =
+      fsRuntimeSource.replaceFirst(
+        "import 'dart:math' as math;",
+        "import 'dart:math' as math;\n\nimport 'package:flutter/painting.dart';",
+      ) +
+      r'''
+
+/// "#RRGGBB" yoki "#AARRGGBB" -> Color (noto'g'ri bo'lsa null).
+Color? fsColor(Object? v) {
+  var s = fsStr(v).replaceAll('#', '').trim();
+  if (s.length == 6) s = 'FF$s';
+  final n = s.length == 8 ? int.tryParse(s, radix: 16) : null;
+  return n == null ? null : Color(n);
+}
+''';
+
+  static const _fsStoreSource = r'''
+// FlutSketch: "SharedPreferences" bloklari uchun ombor.
+import 'package:shared_preferences/shared_preferences.dart';
+
+class FsStore {
+  static late SharedPreferences _prefs;
+
+  /// main() da runApp dan oldin chaqiriladi.
+  static Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+  }
+
+  static String get(String key) => _prefs.getString(key) ?? '';
+
+  static void set(String key, String value) => _prefs.setString(key, value);
+
+  static void remove(String key) => _prefs.remove(key);
+}
+''';
+
   String _pubspec() =>
       '''
 name: ${project.dartPackage}
-description: ${project.name} â€” FlutSketch yordamida yaratilgan.
+description: ${project.name} — FlutSketch yordamida yaratilgan.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -77,7 +144,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -94,11 +161,15 @@ flutter:
 // FlutSketch tomonidan generatsiya qilingan.
 import 'package:flutter/material.dart';
 
-import 'screens/${screenFile(first)}';
+${usesStore ? "import 'fs_store.dart';\n" : ''}import 'screens/${screenFile(first)}';
 
-void main() {
+${usesStore ? '''Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FsStore.init();
   runApp(const MyApp());
-}
+}''' : '''void main() {
+  runApp(const MyApp());
+}'''}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -150,9 +221,9 @@ flutter build apk --release
 
 ## Tuzilma
 
-- `lib/main.dart` â€” ilova va tema
-- `lib/screens/` â€” har bir ekran
-- `lib/fs_runtime.dart` â€” bloklar uchun yordamchi funksiyalar
+- `lib/main.dart` — ilova va tema
+- `lib/screens/` — har bir ekran
+- `lib/fs_runtime.dart` — bloklar uchun yordamchi funksiyalar
 ''';
   }
 }
@@ -190,6 +261,10 @@ class _ScreenGen {
   final textOverride = <String>{};
   final visibleOverride = <String>{};
   final navTargets = <String>{};
+  final colorOverride = <String>{};
+
+  /// ListView id -> {'item', 'position'} (list_tapped bloklari ishlatgan qismlar).
+  final tapRefs = <String, Set<String>>{};
   int _tmp = 0;
   int _loopDepth = 0;
 
@@ -201,20 +276,31 @@ class _ScreenGen {
   String _handler(WidgetNode n, String e) => '_on${pascal(n.name)}${pascal(e)}';
 
   String generate() {
-    // Qaysi widgetlar holatga ega bo'lishini aniqlaymiz.
+    analyze();
+    return _build();
+  }
+
+  /// Qaysi widgetlar holatga ega bo'lishini aniqlaymiz (maydonlar va importlar uchun).
+  void analyze() {
     for (final stack in s.events.values) {
       for (final b in stack.expand((e) => e.walk())) {
         final id = b.fields['widget'];
         final n = id is String ? s.findNode(id) : null;
         if (b.type == 'set_text' && n != null && n.type != 'textfield') textOverride.add(n.id);
         if (b.type == 'set_visible' && n != null) visibleOverride.add(n.id);
+        if (b.type == 'set_color' && n != null) colorOverride.add(n.id);
+        if (b.type == 'list_tapped' && n != null) {
+          tapRefs.putIfAbsent(n.id, () => {}).add(b.fields['what'] == 'position' ? 'position' : 'item');
+        }
         if (b.type == 'navigate') {
           final t = p.screenById(b.fields['screen']?.toString() ?? '');
           if (t != null) navTargets.add(t.id);
         }
       }
     }
+  }
 
+  String _build() {
     final fields = <String>[];
     for (final v in s.variables) {
       fields.add('${_dartType(v.type)} ${v.name} = ${_initLit(v)};');
@@ -227,8 +313,21 @@ class _ScreenGen {
         final init = n.props['initial']?.toString() ?? '';
         fields.add('final TextEditingController ${n.name} = TextEditingController(text: ${dartStr(init)});');
       }
-      if (n.type == 'switch' || n.type == 'checkbox') {
+      if (_toggle(n)) {
         fields.add('bool ${n.name} = ${n.props['value'] == true};');
+      }
+      if (n.type == 'slider') {
+        fields.add('double ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
+      }
+      if (n.type == 'dropdown') {
+        final v = initialWidgetValue(n) as String?;
+        fields.add('String? ${n.name}${v == null ? '' : ' = ${dartStr(v)}'};');
+      }
+      if (colorOverride.contains(n.id)) fields.add('Color? _${n.name}Color;');
+      final refs = tapRefs[n.id];
+      if (refs != null && n.type == 'listview') {
+        if (refs.contains('position')) fields.add('int _${n.name}Index = 0;');
+        if (refs.contains('item')) fields.add('Object? _${n.name}Item;');
       }
       if (textOverride.contains(n.id)) fields.add('String? _${n.name}Text;');
       if (visibleOverride.contains(n.id)) {
@@ -245,7 +344,7 @@ class _ScreenGen {
         final stack = s.events['${n.id}:${e.key}'];
         if (stack != null && stack.isNotEmpty) methods.add(_method(_handler(n, e.key), stack));
       }
-      if (n.type == 'switch' || n.type == 'checkbox') {
+      if (_toggle(n)) {
         final call = _hasEvent(n, 'changed') ? '\n    ${_handler(n, 'changed')}();' : '';
         methods.add(
           '  void _set${pascal(n.name)}(bool v) {\n'
@@ -261,7 +360,6 @@ class _ScreenGen {
     final sb = StringBuffer();
     sb.writeln('// FlutSketch tomonidan generatsiya qilingan.');
     sb.writeln("import 'package:flutter/material.dart';");
-    sb.writeln();
     final classBody = StringBuffer();
 
     classBody.writeln('class $cls extends StatefulWidget {');
@@ -307,6 +405,9 @@ class _ScreenGen {
     final code = classBody.toString();
     final imports = <String>[];
     if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
+    if (code.contains('FsStore.')) imports.add("import '../fs_store.dart';");
+    if (code.contains('Clipboard')) sb.writeln("import 'package:flutter/services.dart';");
+    sb.writeln();
     for (final id in navTargets) {
       final t = p.screenById(id)!;
       if (t.id != s.id) imports.add("import '${screenFile(t)}';");
@@ -319,6 +420,10 @@ class _ScreenGen {
     sb.write(code);
     return sb.toString();
   }
+
+  bool _toggle(WidgetNode n) => n.type == 'switch' || n.type == 'checkbox' || n.type == 'chip';
+
+  String _ddLiteral(WidgetNode n) => 'const <String>[${dropdownOptions(n).map(dartStr).join(', ')}]';
 
   String _initLit(VariableDef v) {
     final val = initialValue(v.type, v.initial);
@@ -468,6 +573,43 @@ class _ScreenGen {
       case 'math_func':
         final fn = b.fields['fn']?.toString() ?? 'round';
         return _E('fsMath(${dartStr(fn)}, ${_in(b, 'a', 'num').code})', 'num');
+      case 'get_value':
+        final n = _widget(b);
+        if (n?.type == 'slider') return _E(n!.name, 'num');
+        if (n?.type == 'dropdown') return _E("(${n!.name} ?? '')", 'text');
+        return const _E("''", 'text');
+      case 'list_tapped':
+        final n = _widget(b);
+        if (n == null || n.type != 'listview') return const _E("''", 'text');
+        return b.fields['what'] == 'position' ? _E('_${n.name}Index', 'num') : _E('_${n.name}Item', 'any');
+      case 'list_join':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E("''", 'text');
+        return _E('${v.name}.map(fsStr).join(${_as(_in(b, 'sep', 'text'), 'text')})', 'text');
+      case 'text_func':
+        final fn = b.fields['fn']?.toString() ?? 'upper';
+        return _E('fsTextFunc(${dartStr(fn)}, ${_in(b, 'a', 'text').code})', 'text');
+      case 'text_contains':
+        return _E(
+          '${_as(_in(b, 'a', 'text'), 'text')}.contains(${_as(_in(b, 'b', 'text'), 'text')})',
+          'bool',
+        );
+      case 'text_replace':
+        final a = _as(_in(b, 'a', 'text'), 'text');
+        final from = _as(_in(b, 'from', 'text'), 'text');
+        final to = _as(_in(b, 'to', 'text'), 'text');
+        return _E('$a.replaceAll($from, $to)', 'text');
+      case 'text_split':
+        return _E('fsSplit(${_in(b, 'a', 'text').code}, ${_in(b, 'sep', 'text').code})', 'list');
+      case 'to_fixed':
+        return _E('fsToFixed(${_in(b, 'a', 'num').code}, ${_in(b, 'places', 'num').code})', 'text');
+      case 'now':
+        final kind = b.fields['kind']?.toString() ?? 'time';
+        return kind == 'millis'
+            ? const _E("(fsNow('millis') as int)", 'num')
+            : _E('(fsNow(${dartStr(kind)}) as String)', 'text');
+      case 'load_data':
+        return _E('FsStore.get(${_as(_in(b, 'key', 'text'), 'text')})', 'text');
     }
     _warn('Noma\'lum qiymat bloki: ${b.type}');
     return const _E("''", 'text');
@@ -503,7 +645,7 @@ class _ScreenGen {
         w('_${n.name}Visible = ${_as(_in(b, 'value', 'bool'), 'bool')};');
       case 'set_switch':
         final n = _widget(b);
-        if (n == null || (n.type != 'switch' && n.type != 'checkbox')) return;
+        if (n == null || !_toggle(n)) return;
         w('${n.name} = ${_as(_in(b, 'value', 'bool'), 'bool')};');
       case 'set_var':
         final v = _var(b);
@@ -556,7 +698,7 @@ class _ScreenGen {
         w('return;');
       case 'snackbar':
         w(
-          'ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(${_as(_in(b, 'text', 'text'), 'text')})));',
+          'ScaffoldMessenger.of(context)\n$pad  ..hideCurrentSnackBar()\n$pad  ..showSnackBar(SnackBar(content: Text(${_as(_in(b, 'text', 'text'), 'text')})));',
         );
       case 'dialog':
         final k = ++_tmp;
@@ -585,6 +727,45 @@ class _ScreenGen {
         w('Navigator.of(context).maybePop();');
       case 'print':
         w('debugPrint(${_as(_in(b, 'value', 'any'), 'text')});');
+      case 'set_value':
+        final n = _widget(b);
+        if (n == null) return;
+        if (n.type == 'slider') {
+          w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toDouble();');
+        } else if (n.type == 'dropdown') {
+          final k = ++_tmp;
+          w('final dropdownValue$k = ${_as(_in(b, 'value', 'any'), 'text')};');
+          w('${n.name} = ${_ddLiteral(n)}.contains(dropdownValue$k) ? dropdownValue$k : null;');
+        }
+      case 'set_color':
+        final n = _widget(b);
+        if (n == null) return;
+        w('_${n.name}Color = fsColor(${_as(_in(b, 'value', 'text'), 'text')});');
+      case 'list_set':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('fsListSet(${v.name}, ${_in(b, 'index', 'num').code}, ${_in(b, 'value', 'any').code});');
+      case 'for_each':
+        final list = _var(b);
+        final target = s.variable(b.fields['item']?.toString() ?? '');
+        if (list == null || list.type != 'list' || target == null) {
+          _warn('"for each" blokida o\'zgaruvchi tanlanmagan');
+          return;
+        }
+        _loopDepth++;
+        final e = 'fsE$_loopDepth';
+        w('for (final $e in List<dynamic>.of(${list.name})) {');
+        w('  ${target.name} = ${_as(_E(e, 'any'), _varType(target.type))};');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('}');
+        _loopDepth--;
+      case 'save_data':
+        w('FsStore.set(${_as(_in(b, 'key', 'text'), 'text')}, ${_as(_in(b, 'value', 'any'), 'text')});');
+      case 'remove_data':
+        w('FsStore.remove(${_as(_in(b, 'key', 'text'), 'text')});');
+      case 'copy_clipboard':
+        w('await Clipboard.setData(ClipboardData(text: ${_as(_in(b, 'text', 'text'), 'text')}));');
+        w('if (!mounted) return;');
       default:
         _warn('Noma\'lum blok: ${b.type}');
     }
@@ -666,7 +847,11 @@ class _ScreenGen {
 
   String _core(WidgetNode n, int ind) {
     final p = n.props;
-    final color = _colorLit(p['color']);
+    final lit = _colorLit(p['color']);
+    // setColor bloki ishlatilgan bo'lsa rang o'zgaruvchidan keladi — `const` bo'lmaydi.
+    final dyn = colorOverride.contains(n.id);
+    final color = dyn ? (lit.isEmpty ? '_${n.name}Color' : '(_${n.name}Color ?? $lit)') : lit;
+    final k = dyn ? '' : 'const ';
     final pad1 = '  ' * (ind + 1);
     switch (n.type) {
       case 'column':
@@ -710,7 +895,7 @@ class _ScreenGen {
           if (color.isNotEmpty) 'color: $color',
           if (r > 0) 'borderRadius: BorderRadius.circular(${numLit(r)})',
         ];
-        if (deco.isNotEmpty) args.add('decoration: const BoxDecoration(${deco.join(', ')})');
+        if (deco.isNotEmpty) args.add('decoration: ${k}BoxDecoration(${deco.join(', ')})');
         final ch = _single(n, ind + 1);
         if (ch != null) args.add('child: $ch');
         return _call('Container', args, ind);
@@ -718,7 +903,7 @@ class _ScreenGen {
       case 'card':
         final args = <String>[];
         args.add('elevation: ${_n(n, 'elevation') ?? '1'}');
-        if (color.isNotEmpty) args.add('color: const $color');
+        if (color.isNotEmpty) args.add('color: $k$color');
         final pad = numLit(numProp(p, 'padding') ?? 0);
         final ch = _single(n, ind + 2);
         args.add(
@@ -754,7 +939,7 @@ class _ScreenGen {
           if (color.isNotEmpty) 'color: $color',
           if (p['bold'] == true) 'fontWeight: FontWeight.bold',
         ];
-        args.add('style: const TextStyle(${style.join(', ')})');
+        args.add('style: ${k}TextStyle(${style.join(', ')})');
         return _call('Text', args, ind);
 
       case 'button':
@@ -823,7 +1008,7 @@ class _ScreenGen {
           'size: ${_n(n, 'size') ?? '24'}',
           if (color.isNotEmpty) 'color: $color',
         ];
-        return 'const Icon(${args.join(', ')})';
+        return '${k}Icon(${args.join(', ')})';
 
       case 'switch':
       case 'checkbox':
@@ -845,6 +1030,117 @@ class _ScreenGen {
         return p['style'] == 'linear'
             ? 'const LinearProgressIndicator($c)'
             : 'const Center(child: CircularProgressIndicator($c))';
+
+      case 'center':
+        final ch = _single(n, ind + 1);
+        return ch == null ? 'const Center()' : _call('Center', ['child: $ch'], ind);
+
+      case 'wrap':
+        final args = <String>[];
+        final spacing = numProp(p, 'spacing') ?? 0;
+        if (spacing > 0) args.add('spacing: ${numLit(spacing)}');
+        final run = numProp(p, 'runSpacing') ?? 0;
+        if (run > 0) args.add('runSpacing: ${numLit(run)}');
+        final al = p['alignment']?.toString() ?? 'start';
+        if (al != 'start') args.add('alignment: WrapAlignment.$al');
+        final padding = numProp(p, 'padding') ?? 0;
+        final inner = ind + (padding > 0 ? 1 : 0);
+        final cpad = '  ' * (inner + 2);
+        final kids = n.children.map((c) => '$cpad${_w(c, n, inner + 2)},').join('\n');
+        args.add(n.children.isEmpty ? 'children: const []' : 'children: [\n$kids\n${'  ' * (inner + 1)}]');
+        var code = _call('Wrap', args, inner);
+        if (padding > 0) {
+          code = _call('Padding', ['padding: const EdgeInsets.all(${numLit(padding)})', 'child: $code'], ind);
+        }
+        return code;
+
+      case 'listview':
+        final src = s.variable(p['source']?.toString() ?? '');
+        if (src == null || src.type != 'list') {
+          _warn('"${n.name}" ListView uchun ro\'yxat o\'zgaruvchisi tanlanmagan');
+          return 'const SizedBox.shrink()';
+        }
+        final h = _n(n, 'height');
+        final refs = tapRefs[n.id] ?? const <String>{};
+        final hasTap = _hasEvent(n, 'itemTap');
+        final tile = <String>[
+          if (p['showIcon'] == true)
+            'leading: const Icon(Icons.${kIconNames.contains(p['icon']) ? p['icon'] : 'check'})',
+          'title: Text(fsStr(${src.name}[index]))',
+        ];
+        if (hasTap || refs.isNotEmpty) {
+          final body = <String>[
+            if (refs.contains('position')) '_${n.name}Index = index + 1;',
+            if (refs.contains('item')) '_${n.name}Item = ${src.name}[index];',
+            if (hasTap) '${_handler(n, 'itemTap')}();',
+          ];
+          tile.add(
+            'onTap: () {\n${body.map((l) => '${'  ' * (ind + 4)}$l').join('\n')}\n${'  ' * (ind + 3)}}',
+          );
+        }
+        var code = _call('ListView.separated', [
+          'shrinkWrap: true',
+          if (h == null) 'physics: const NeverScrollableScrollPhysics()',
+          'itemCount: ${src.name}.length',
+          'separatorBuilder: (context, index) => ${p['dividers'] == false ? 'const SizedBox.shrink()' : 'const Divider(height: 1)'}',
+          'itemBuilder: (context, index) => ${_call('ListTile', tile, ind + 2)}',
+        ], ind + (h == null ? 0 : 1));
+        if (h != null) code = _call('SizedBox', ['height: $h', 'child: $code'], ind);
+        return code;
+
+      case 'dropdown':
+        final hint = p['hint']?.toString() ?? '';
+        final opts = _ddLiteral(n);
+        final change = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        return _call('DropdownButton<String>', [
+          'isExpanded: true',
+          'value: $opts.contains(${n.name}) ? ${n.name} : null',
+          if (hint.isNotEmpty) 'hint: Text(${dartStr(hint)})',
+          'items: [for (final o in $opts) DropdownMenuItem(value: o, child: Text(o))]',
+          'onChanged: $change',
+        ], ind);
+
+      case 'chip':
+        return _call('Align', [
+          'alignment: Alignment.centerLeft',
+          'widthFactor: 1',
+          'child: FilterChip(label: Text(${dartStr(p['label']?.toString() ?? '')}), selected: ${n.name}, onSelected: _set${pascal(n.name)})',
+        ], ind);
+
+      case 'slider':
+        final min = numProp(p, 'min') ?? 0;
+        final max = numProp(p, 'max') ?? 100;
+        final hi = max <= min ? min + 1 : max;
+        final div = numProp(p, 'divisions')?.toInt();
+        final change = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        final v = '${n.name}.clamp(${numLit(min)}, ${numLit(hi)}).toDouble()';
+        return _call('Slider', [
+          'value: $v',
+          'min: ${numLit(min)}',
+          'max: ${numLit(hi)}',
+          if (div != null && div > 0) 'divisions: $div',
+          if (p['showLabel'] != false)
+            'label: fsStr($v.roundToDouble() == $v ? $v.toInt() : $v.toStringAsFixed(1))',
+          'onChanged: $change',
+        ], ind);
+
+      case 'avatar':
+        final url = p['url']?.toString() ?? '';
+        final args = <String>[
+          'radius: ${_n(n, 'radius') ?? '28'}',
+          if (color.isNotEmpty) 'backgroundColor: $color',
+          if (url.isNotEmpty) 'backgroundImage: const NetworkImage(${dartStr(url)})',
+          if (url.isEmpty) 'child: Text(${_template(p['text']?.toString() ?? '')})',
+        ];
+        return _call('Align', [
+          'alignment: Alignment.centerLeft',
+          'widthFactor: 1',
+          'child: ${_call('CircleAvatar', args, ind + 1)}',
+        ], ind);
     }
     return 'const SizedBox.shrink()';
   }

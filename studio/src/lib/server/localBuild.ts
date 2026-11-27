@@ -8,7 +8,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { BuildError, dartName, pubspec, type BuildRequest } from "./builder";
+import { BuildError, dartName, pubspec, usesStore, type BuildRequest } from "./builder";
 
 export const LOCAL_ID_RE = /^l[a-z0-9]{8,24}$/;
 
@@ -95,7 +95,7 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
         await mkdir(path.dirname(target), { recursive: true });
         await writeFile(target, f.content, "utf8");
       }
-      await writeFile(path.join(dir, "pubspec.yaml"), pubspec(name, req.appName), "utf8");
+      await writeFile(path.join(dir, "pubspec.yaml"), pubspec(name, req.appName, usesStore(req)), "utf8");
 
       job.step = "Android loyihasi yaratilmoqda";
       if ((await run("flutter", ["create", "--org", org, "--project-name", name, "--platforms", "android", "."], dir, log)) !== 0) {

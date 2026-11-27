@@ -62,6 +62,26 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   void fire(WidgetNode n, String event) {}
 
+  @override
+  Object? valueOf(WidgetNode n) => initialWidgetValue(n);
+
+  @override
+  void setValue(WidgetNode n, Object? v) {}
+
+  /// Dizaynda: o'zgaruvchining boshlang'ich qiymati yoki namuna elementlar.
+  @override
+  List<dynamic> listOf(WidgetNode n) {
+    final v = screen.variable(n.props['source']?.toString() ?? '');
+    final init = v == null ? null : initialValue(v.type, v.initial);
+    return init is List && init.isNotEmpty ? init : const ['Element 1', 'Element 2', 'Element 3'];
+  }
+
+  @override
+  void listTap(WidgetNode n, int position, Object? item) {}
+
+  @override
+  Color? colorOf(WidgetNode n, Color? base) => base;
+
   /// Studiya aksent rangi (tanlash va tashlash ko'rsatkichi).
   static const _accent = Color(0xFF6E56F8);
 
@@ -79,10 +99,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
       decoration: BoxDecoration(
         color: inside ? _accent.withValues(alpha: 0.08) : null,
         borderRadius: BorderRadius.circular(2),
-        border: Border.all(
-          color: inside || selected ? _accent : Colors.transparent,
-          width: inside ? 2 : 1.5,
-        ),
+        border: Border.all(color: inside || selected ? _accent : Colors.transparent, width: inside ? 2 : 1.5),
       ),
       child: content,
     );
@@ -152,9 +169,24 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
       ),
     );
     return horizontal
-        ? Positioned(top: 0, bottom: 0, width: t, left: before ? -t : null, right: before ? null : -t, child: bar)
-        : Positioned(left: 0, right: 0, height: t, top: before ? -t : null, bottom: before ? null : -t, child: bar);
+        ? Positioned(
+            top: 0,
+            bottom: 0,
+            width: t,
+            left: before ? -t : null,
+            right: before ? null : -t,
+            child: bar,
+          )
+        : Positioned(
+            left: 0,
+            right: 0,
+            height: t,
+            top: before ? -t : null,
+            bottom: before ? null : -t,
+            child: bar,
+          );
   }
+
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);

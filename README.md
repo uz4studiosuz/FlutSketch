@@ -25,8 +25,9 @@ preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
 
 | | |
 |---|---|
-| **Vizual dizayn** | 15 ta widget, sudrab tashlash, *oldiga / keyiniga / ichiga* aniq ko'rsatkich chizig'i, widget daraxti, o'ng tugma menyusi, iPhone 15 Pro ramkasi |
-| **Mantiq bloklari** | Sketchware uslubidagi ixcham bloklar (Blockly): hodisalar, o'zgaruvchilar, ro'yxatlar, shartlar, sikllar, operatorlar, dialog, ekranlar orasida o'tish |
+| **Vizual dizayn** | 22 ta widget (ListView, Slider, Dropdown, Chip, Avatar, Wrap, Center va boshqalar), sudrab tashlash, *oldiga / keyiniga / ichiga* aniq ko'rsatkich chizig'i, widget daraxti, o'ng tugma menyusi, iPhone 15 Pro ramkasi |
+| **Mantiq bloklari** | Sketchware uslubidagi ixcham bloklar (Blockly): hodisalar, o'zgaruvchilar, ro'yxatlar (`for each`, `set at`, `join list`), shartlar, matn amallari (`split`, `replace`, `contains`, katta/kichik harf), vaqt va sana, **SharedPreferences** (ilova yopilsa ham saqlanadi), buferga nusxa, `setColor`, dialog, ekranlar orasida o'tish |
+| **Hodisa kodi** | Mantiq muharririda har bir hodisaning Dart kodi bloklar yonida jonli ko'rinadi |
 | **Jonli preview** | Bloklar interpretator orqali **kompilyatsiyasiz** darhol ishlaydi — konsol va xatolar bilan |
 | **Reaktiv matn** | `Hisob: {count}` — o'zgaruvchi o'zgarsa matn o'zi yangilanadi |
 | **Toza kod** | Generatsiya qilingan Dart kodi `flutter analyze` dan **0 ogohlantirish** bilan o'tadi |
@@ -44,7 +45,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Bosh sahifada **"Namunani ochish"** — tayyor hisoblagich loyihasi.
+Bosh sahifada uchta tayyor namuna: **Hisoblagich**, **Vazifalar** (ListView + saqlash) va **Widgetlar ko'rgazmasi**.
 
 ## Arxitektura
 
@@ -128,9 +129,10 @@ cd studio && npm run typecheck && npm run lint
 
 ## Yo'l xaritasi
 
-- [ ] Ro'yxat (ListView) va ma'lumotlarni bog'lash
+- [x] Ro'yxat (ListView) va ma'lumotlarni bog'lash
+- [x] SharedPreferences (ma'lumotni saqlash)
 - [ ] Ko'proq widgetlar: TabBar, BottomNavigation, Drawer, Slider
-- [ ] HTTP so'rovlar, SharedPreferences, Firebase bloklari
+- [ ] HTTP so'rovlar va Firebase bloklari
 - [ ] Foydalanuvchi akkauntlari va loyihalarni bulutda saqlash
 - [ ] AI yordamchi: so'z bilan ekran va mantiq yaratish
 
