@@ -347,6 +347,12 @@ function LocalBuild() {
           <Code>flutter build apk --release</Code>
           <span className="mt-1 block text-[12px] text-muted">Natija: build/app/outputs/flutter-apk/app-release.apk</span>
         </Step>
+        <li className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
+          &quot;Gradle build daemon disappeared&quot; xatosi chiqsa — kompyuterda xotira kam.{" "}
+          <code className="rounded bg-white/70 px-1">android/gradle.properties</code> da{" "}
+          <code className="rounded bg-white/70 px-1">-Xmx8G</code> ni <code className="rounded bg-white/70 px-1">-Xmx2G</code> ga
+          o&apos;zgartiring.
+        </li>
       </ol>
     </div>
   );
