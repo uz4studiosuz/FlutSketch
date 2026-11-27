@@ -44,15 +44,17 @@ function BottomSheet({
 }) {
   return (
     <div
-      className={`fixed inset-0 z-40 flex flex-col justify-end transition-colors duration-200 ${
+      className={`fixed inset-0 z-40 flex flex-col justify-end ${
         hidden ? "pointer-events-none bg-transparent" : "bg-[#17171c]/30"
       }`}
       onClick={onClose}
     >
+      {/* Sudrashda panel animatsiyasiz darhol yashiriladi: transition kadrlari kechiksa,
+          panel barmoq ostida ochiq qolib, kanvasni to'sib qo'yardi. */}
       <div
-        className={`flex flex-col rounded-t-[22px] bg-panel shadow-pop transition-transform duration-200 ${
-          tall ? "h-[88dvh]" : "max-h-[78dvh]"
-        } ${hidden ? "translate-y-full" : ""}`}
+        className={`flex flex-col rounded-t-[22px] bg-panel shadow-pop ${tall ? "h-[88dvh]" : "max-h-[78dvh]"} ${
+          hidden ? "invisible translate-y-full" : ""
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 flex-col items-center pt-2">
