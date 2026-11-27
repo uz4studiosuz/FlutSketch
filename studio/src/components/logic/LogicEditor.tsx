@@ -8,11 +8,10 @@ import { catalog, setCustomBlocks, specOf, symbolName } from "@/lib/catalog";
 import { SCREEN_INIT, walk } from "@/lib/model";
 import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
-import { usedNames } from "@/lib/tree";
-import { validateIdentifier } from "@/lib/model";
 
-import { Button, Icon, IconButton, Modal } from "../ui";
+import { Icon, IconButton } from "../ui";
 import { BlockMakerModal, CodeEditModal } from "./BlockMaker";
+import AddVarModal from "./AddVarModal";
 import BlocklyDialogs from "./BlocklyDialogs";
 import EventCodePanel from "./EventCodePanel";
 import {
@@ -52,11 +51,15 @@ const theme = Blockly.Theme.defineTheme("fsLight", {
 });
 const stateKey = (screenId: string, eventKey: string) => `${screenId}|${eventKey}`;
 
-/** `compact` â€” telefon: chap panel o'rniga tepada hodisa tanlovi. */
+/** `compact` — telefon: chap panel o'rniga tepada hodisa tanlovi. */
 /** Telefon palitrasi: o'ngdagi kategoriyalar ustuni kengligi. */
 const CAT_W = 128;
 
-export default function LogicEditor({ compact = false, onPreview }: { compact?: boolean; onPreview?: () => void } = {}) {
+export default function LogicEditor({
+  compact = false,
+  onPreview,
+  onBack,
+}: { compact?: boolean; onPreview?: () => void; onBack?: () => void } = {}) {
   const screen = useScreen();
   const project = useEditor((s) => s.project)!;
   const eventKey = useEditor((s) => s.eventKey);
@@ -66,13 +69,15 @@ export default function LogicEditor({ compact = false, onPreview }: { compact?: 
   // Hodisa kodi paneli: holat eslab qolinadi.
   const [showCode, setShowCode] = useState(() => {
     try {
-      return localStorage.getItem("fs.ui.eventCode") === "1";
+      // Telefonda kod to'liq ekranda ochiladi — o'z-o'zidan ochilmasin.
+      return !compact && localStorage.getItem("fs.ui.eventCode") === "1";
     } catch {
       return false;
     }
   });
   const toggleCode = (v: boolean) => {
     setShowCode(v);
+    if (compact) return;
     try {
       localStorage.setItem("fs.ui.eventCode", v ? "1" : "0");
     } catch {}
@@ -132,7 +137,7 @@ export default function LogicEditor({ compact = false, onPreview }: { compact?: 
     w.registerButtonCallback("MAKE_BLOCK", () => setMaker(true));
     w.addChangeListener((e) => {
       if (loading.current) return;
-      // Sezgi: blok olinganda â€” tiq, boshqa blokka ulanganda â€” chiq.
+      // Sezgi: blok olinganda — tiq, boshqa blokka ulanganda — chiq.
       if (e.type === Blockly.Events.BLOCK_DRAG) {
         const start = !!(e as Blockly.Events.BlockDrag).isStart;
         if (start && Date.now() - lastHoldAt > 1500) haptic("pick");
@@ -235,7 +240,7 @@ export default function LogicEditor({ compact = false, onPreview }: { compact?: 
   useEffect(() => {
     const w = ws.current;
     if (!w || !validEvent) return;
-    // Oldingi hodisadagi saqlanmagan o'zgarish bo'lsa â€” avval o'shani yozamiz.
+    // Oldingi hodisadagi saqlanmagan o'zgarish bo'lsa — avval o'shani yozamiz.
     const hadPending = pending.current !== null;
     flushPending();
     const json = saved ? JSON.stringify(saved) : "";
@@ -287,7 +292,7 @@ export default function LogicEditor({ compact = false, onPreview }: { compact?: 
   return (
     <div className={`flex h-full ${compact ? "min-h-0 flex-1 flex-col" : ""}`}>
       {compact ? (
-        <EventPicker onAddVar={() => setAddVar(true)} codeOpen={showCode} onCode={() => toggleCode(!showCode)} onPreview={onPreview} />
+        <EventPicker onAddVar={() => setAddVar(true)} onCode={() => toggleCode(true)} onPreview={onPreview} onBack={onBack} />
       ) : (
         <EventsPanel onAddVar={() => setAddVar(true)} />
       )}
@@ -320,8 +325,14 @@ export default function LogicEditor({ compact = false, onPreview }: { compact?: 
             />
           )}
         </div>
-        {validEvent && showCode && (
+        {validEvent && showCode && !compact && (
           <div className="h-[38%] min-h-[180px] shrink-0">
+            <EventCodePanel onClose={() => toggleCode(false)} />
+          </div>
+        )}
+        {/* Telefonda kod to'liq ekranda ochiladi. */}
+        {validEvent && showCode && compact && (
+          <div className="fixed inset-0 z-[57] flex flex-col bg-panel pt-[env(safe-area-inset-top)]">
             <EventCodePanel onClose={() => toggleCode(false)} />
           </div>
         )}
@@ -336,7 +347,7 @@ export default function LogicEditor({ compact = false, onPreview }: { compact?: 
 
 /**
  * Sketchware uslubidagi palitra: pastki panel, chapda bloklar ro'yxati
- * (Blockly flyout â€” FsFlyout), o'ngda rangli kategoriyalar ustuni va
+ * (Blockly flyout — FsFlyout), o'ngda rangli kategoriyalar ustuni va
  * palitrani ochib-yopuvchi "pazl" tugmasi.
  */
 function BlockPalette({
@@ -397,40 +408,36 @@ function BlockPalette({
   );
 }
 
-/** Telefon uchun: hodisa tanlash ro'yxati va o'zgaruvchi qo'shish. */
+/** Telefon: bloklar muharriri sarlavhasi — orqaga (hodisalar ro'yxati), hodisa nomi va amallar. */
 function EventPicker({
   onAddVar,
-  codeOpen,
   onCode,
   onPreview,
+  onBack,
 }: {
   onAddVar: () => void;
-  codeOpen: boolean;
   onCode: () => void;
   onPreview?: () => void;
+  onBack?: () => void;
 }) {
   const screen = useScreen();
   const eventKey = useEditor((s) => s.eventKey);
-  const openEvent = useEditor((s) => s.openEvent);
-  const items: [string, string][] = [[SCREEN_INIT, eventTitle(screen, SCREEN_INIT)]];
-  for (const n of walk(screen.root))
-    for (const e of specOf(n.type).events) items.push([`${n.id}:${e.key}`, eventTitle(screen, `${n.id}:${e.key}`)]);
+  const count = screen.events[eventKey]?.length ?? 0;
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-3 py-2">
-      <Icon name="bolt" size={20} className="shrink-0 text-amber-500" fill />
-      <select className="field !h-10 min-w-0 flex-1" value={eventKey} onChange={(e) => openEvent(e.target.value)}>
-        {items.map(([k, label]) => (
-          <option key={k} value={k}>
-            {label}
-            {screen.events[k]?.length ? ` (${screen.events[k].length})` : ""}
-          </option>
-        ))}
-      </select>
-      <IconButton icon="data_object" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={40} className="border border-line-strong" />
-      <IconButton icon="code" title="Hodisa kodi" onClick={onCode} active={codeOpen} size={40} className="border border-line-strong" />
+    <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-line bg-panel pl-1 pr-2">
+      {onBack && <IconButton icon="arrow_back" title="Hodisalar" onClick={onBack} size={40} />}
+      <Icon name="bolt" size={18} className="ml-1 shrink-0 text-amber-500" fill />
+      <div className="min-w-0 flex-1 pl-1">
+        <div className="truncate text-[14px] font-semibold leading-tight">{eventTitle(screen, eventKey)}</div>
+        <div className="truncate text-[11px] text-muted">
+          {screen.name} · {count} blok
+        </div>
+      </div>
+      <IconButton icon="data_object" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={38} />
+      <IconButton icon="code" title="Kodni ko'rish" onClick={onCode} size={38} />
       {onPreview && (
-        <button onClick={onPreview} aria-label="Preview" className="grid h-10 w-10 shrink-0 place-items-center rounded-[9px] bg-text text-white">
-          <Icon name="play_arrow" size={22} fill />
+        <button onClick={onPreview} aria-label="Preview" className="ml-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-text text-white">
+          <Icon name="play_arrow" size={21} fill />
         </button>
       )}
     </div>
@@ -481,7 +488,7 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
           <div key={v.name} className="group flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-panel-3">
             <span className="rounded bg-[#EE7D16] px-1.5 py-px text-[10px] font-semibold text-white">{typeLabel[v.type]}</span>
             <span className="flex-1 truncate font-medium">
-              {v.name} <span className="font-normal text-muted">= {v.initial || "â€”"}</span>
+              {v.name} <span className="font-normal text-muted">= {v.initial || "—"}</span>
             </span>
             <button
               title="O'chirish"
@@ -509,61 +516,5 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
         ))}
       </div>
     </aside>
-  );
-}
-
-function AddVarModal({ onClose }: { onClose: () => void }) {
-  const screen = useScreen();
-  const [name, setName] = useState("");
-  const [type, setType] = useState("number");
-  const [initial, setInitial] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const hints: Record<string, string> = { number: "0", text: "Salom", bool: "true yoki false", list: "olma, nok, 3" };
-  const submit = () => {
-    const n = name.trim();
-    const e = validateIdentifier(n) ?? (usedNames(screen).has(n) ? "Bu nom band" : null);
-    if (e) return setErr(e);
-    useEditor.getState().mutate((_, s) => void s.variables.push({ name: n, type, initial: initial.trim() }));
-    onClose();
-  };
-  return (
-    <Modal
-      title="Yangi o'zgaruvchi"
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>Bekor</Button>
-          <Button variant="primary" onClick={submit}>Qo&apos;shish</Button>
-        </>
-      }
-    >
-      <label className="block">
-        <span className="field-label">Nomi</span>
-        <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
-      </label>
-      <div className="grid grid-cols-4 gap-1 rounded-lg bg-panel-2 p-1">
-        {(
-          [
-            ["number", "Son"],
-            ["text", "Matn"],
-            ["bool", "Ha/Yo'q"],
-            ["list", "Ro'yxat"],
-          ] as const
-        ).map(([t, l]) => (
-          <button
-            key={t}
-            onClick={() => setType(t)}
-            className={`rounded-md py-1.5 text-[13px] ${type === t ? "bg-accent text-white" : "text-muted hover:text-text"}`}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-      <label className="block">
-        <span className="field-label">Boshlang&apos;ich qiymat</span>
-        <input className="field" value={initial} placeholder={hints[type]} onChange={(e) => setInitial(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-      </label>
-    </Modal>
   );
 }

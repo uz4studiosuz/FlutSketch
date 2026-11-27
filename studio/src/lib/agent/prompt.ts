@@ -1,0 +1,89 @@
+// SketchAgent tizim yo'riqnomasi: katalog (widget/blok imzolari) va qoidalar.
+import { catalog, customSpecs, type BlockSpec } from "../catalog";
+import { findNode, type Project, type ScreenModel } from "../model";
+import { screenState } from "./tools";
+
+let widgetsText: string | null = null;
+
+function widgetCatalog(): string {
+  if (widgetsText) return widgetsText;
+  widgetsText = catalog.widgets
+    .map((w) => {
+      const kids = w.maxChildren === -1 ? " [ko'p bola]" : w.maxChildren === 1 ? " [1 bola]" : "";
+      const props = w.props
+        .map((p) => {
+          const t = p.type === "choice" ? p.choices.join("|") : p.type;
+          return `${p.key}:${t}`;
+        })
+        .join(", ");
+      const ev = w.events.length ? ` events: ${w.events.map((e) => e.key).join(",")}` : "";
+      return `- ${w.type}${kids} — ${w.label}. props: ${props}${ev}`;
+    })
+    .join("\n");
+  return widgetsText;
+}
+
+function blockSig(b: BlockSpec): string {
+  const parts = b.parts
+    .map((p) => {
+      switch (p.kind) {
+        case "label":
+          return `"${p.text}"`;
+        case "input":
+          return `${p.name}:input(${p.valueKind})`;
+        case "field":
+          if (p.fieldKind === "choice") return `${p.name}:field(${p.options.join("|")})`;
+          if (p.fieldKind === "widget") return `${p.name}:widget${p.filter.length ? `(${p.filter.join("|")})` : ""}`;
+          if (p.fieldKind === "var") return `${p.name}:var${p.filter.length ? `(${p.filter.join("|")})` : ""}`;
+          return `${p.name}:${p.fieldKind}`;
+        case "stack":
+          return `${p.name}:stack`;
+      }
+    })
+    .join(" ");
+  const out = b.shape === "statement" || b.shape === "cblock" ? "" : ` → ${b.output}`;
+  return `- ${b.type} (${b.category}, ${b.shape}): ${parts}${out}`;
+}
+
+const RULES = `Sen — SketchAgent, FlutSketch (Sketchware uslubidagi vizual Flutter muharriri) ichidagi yordamchisan.
+Foydalanuvchi ilovani so'z bilan tasvirlaydi, sen esa uni ASBOBLAR orqali quraysan: widgetlar, xususiyatlar, o'zgaruvchilar va hodisa bloklari.
+
+Qoidalar:
+1. Faqat asboblar bilan ishlang. Kod yozib ko'rsatmang — loyihaga qo'llang.
+2. Ekran ildizi — "root" (Column). Widgetlar daraxt: konteynerlar (column, row, container, card, stack, grid ...) ichiga parent orqali qo'ying.
+3. Widgetlarga ma'noli camelCase nom bering (titleText, saveButton, taskInput). Bloklarda widget va o'zgaruvchiga NOMI bilan murojaat qiling.
+4. Matnda o'zgaruvchini {nom} bilan ko'rsatish mumkin: "Hisob: {count}" — o'zgaruvchi o'zgarsa matn o'zi yangilanadi.
+5. Bloklar JSON: {"type":"...","fields":{...},"inputs":{...},"stacks":{"do":[...]}}.
+   - input ga oddiy qiymat ("Salom", 5, true) yoki ichki blok ({"type":"get_var","fields":{"var":"count"}}) qo'yiladi.
+   - field: widget/var/screen — nomi; choice — variantlardan biri.
+   - Misol: [{"type":"set_var","fields":{"var":"count"},"inputs":{"value":{"type":"math","fields":{"op":"+"},"inputs":{"a":{"type":"get_var","fields":{"var":"count"}},"b":1}}}}]
+   - Ro'yxatga element: {"type":"list_add","fields":{"var":"tasks"},"inputs":{"value":{"type":"get_text","fields":{"widget":"taskInput"}}}}
+6. O'zgaruvchini blokda ishlatishdan OLDIN add_variable bilan yarating. ListView manbasi (source) — list o'zgaruvchi nomi.
+7. Ma'lumot saqlanishi kerak bo'lsa SharedPreferences bloklarini ishlating (save_data / load_data, ekran init da yuklash).
+8. Dizayn: toza, zamonaviy. Umumiy bezak (har qanday widget uchun) kalitlari:
+   stPadT/R/B/L, stMarT/R/B/L (son), stBg, stBg2 (#RRGGBB, gradient), stGrad (vertical|horizontal|diagonal),
+   stRadTL/TR/BR/BL (burchak radiusi), stBorderW, stBorderC, stShadow (sm|md|lg), stOpacity (0-100),
+   stWMode (auto|fixed|fill), stW, stHMode (auto|fixed), stH, stAlign (topLeft…bottomRight).
+   Kartochkalar: oq fon, radius 16, padding 12-16, yumshoq soya yoki ingichka chegara. Ranglar uyg'un bo'lsin.
+9. Mavjud loyihani o'zgartirishda avval holatni ko'rib chiqing (u quyida berilgan; boshqa ekran uchun get_project).
+10. Xato qaytsa — sababini o'qib, tuzatib qayta chaqiring. Bir xil xatoni takrorlamang.
+11. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
+
+export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
+  const custom = customSpecs();
+  const sel = selectedId ? findNode(s, selectedId) : null;
+  return `${RULES}
+
+## Widgetlar
+${widgetCatalog()}
+
+## Bloklar
+${catalog.blocks.map(blockSig).join("\n")}${custom.length ? `\n${custom.map(blockSig).join("\n")}` : ""}
+
+## Ikonkalar
+${catalog.icons.join(", ")}
+
+## Joriy holat
+Joriy ekran: ${s.name}.${sel ? ` Foydalanuvchi tanlagan widget: ${sel.name} (${sel.type}, id ${sel.id}).` : ""}
+${JSON.stringify(screenState(p, s))}`;
+}

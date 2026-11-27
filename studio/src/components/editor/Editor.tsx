@@ -22,6 +22,7 @@ const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">Bloklar yuklanmoqda…</div>,
 });
 const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
+const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 const TREE_KEY = "fs.ui.tree";
 
@@ -36,6 +37,7 @@ export default function Editor() {
   const { setTab, setRunning, setDevice, undo, redo, restart } = useEditor.getState();
   const [settings, setSettings] = useState(false);
   const [building, setBuilding] = useState(false);
+  const [agent, setAgent] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
   const dragType = useEditor((s) => s.dragType);
   const narrow = useNarrow();
@@ -151,6 +153,14 @@ export default function Editor() {
                 Sinab ko&apos;rish
               </Button>
             ))}
+          <button
+            onClick={() => setAgent(!agent)}
+            className={`flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium transition ${
+              agent ? "bg-text text-white" : "border border-line-strong bg-panel text-text shadow-card hover:bg-panel-2"
+            }`}
+          >
+            <Icon name="auto_awesome" size={18} fill={agent} className={agent ? "" : "text-accent"} /> SketchAgent
+          </button>
           <Button variant="primary" icon="android" onClick={() => setBuilding(true)}>
             APK yig&apos;ish
           </Button>
@@ -207,6 +217,11 @@ export default function Editor() {
       </div>
 
       <PreviewHost />
+      {agent && (
+        <aside className="fixed inset-y-0 right-0 z-[55] w-[400px] max-w-full border-l border-line shadow-pop">
+          <AgentPanel onClose={() => setAgent(false)} />
+        </aside>
+      )}
       {settings && <ProjectSettingsModal onClose={() => setSettings(false)} />}
       {building && <BuildModal onClose={() => setBuilding(false)} />}
       <ContextMenu />

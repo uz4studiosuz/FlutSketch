@@ -32,6 +32,8 @@ interface EditorState {
   /** O'ng tugma menyusi (sahifa koordinatalarida). */
   menu: { nodeId: string; x: number; y: number } | null;
   saved: boolean;
+  /** openEvent har chaqirilganda oshadi (telefonda bloklar muharririni ochish uchun). */
+  eventOpenSeq: number;
   undoStack: Project[];
   redoStack: Project[];
 
@@ -84,6 +86,7 @@ export const useEditor = create<EditorState>((set, get) => {
     dragMoveId: null,
     menu: null,
     saved: true,
+    eventOpenSeq: 0,
     undoStack: [],
     redoStack: [],
 
@@ -104,12 +107,15 @@ export const useEditor = create<EditorState>((set, get) => {
       const { project, screenId, undoStack } = get();
       if (!project) return;
       const now = Date.now();
-      const merge = coalesce !== undefined && coalesce === lastCoalesce && now - lastAt < 1500;
-      lastCoalesce = coalesce;
-      lastAt = now;
+      // `agent:` — bitta agent ishi vaqtidan qat'i nazar bitta undo qadami.
+      const merge =
+        coalesce !== undefined && coalesce === lastCoalesce && (now - lastAt < 1500 || coalesce.startsWith("agent:"));
       const next = clone(project);
       const screen = screenById(next, screenId) ?? next.screens[0];
+      // fn xato bersa loyiha o'zgarmaydi va birlashtirish holati ham saqlanadi.
       fn(next, screen);
+      lastCoalesce = coalesce;
+      lastAt = now;
       set({
         project: next,
         undoStack: merge ? undoStack : [...undoStack.slice(-99), project],
@@ -148,7 +154,7 @@ export const useEditor = create<EditorState>((set, get) => {
     restart: () => set((st) => ({ runKey: st.runKey + 1, console: [] })),
     setDevice: (device) => set({ device }),
     openScreen: (id) => set({ screenId: id, selectedId: null, eventKey: SCREEN_INIT }),
-    openEvent: (key) => set({ eventKey: key, tab: "logic" }),
+    openEvent: (key) => set((st) => ({ eventKey: key, tab: "logic", eventOpenSeq: st.eventOpenSeq + 1 })),
     log: (text, error = false) =>
       set((st) => ({ console: [...st.console.slice(-299), { text, error, time: Date.now() }] })),
     clearConsole: () => set({ console: [] }),

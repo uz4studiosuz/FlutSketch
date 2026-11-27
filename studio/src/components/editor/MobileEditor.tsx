@@ -24,6 +24,8 @@ const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">Bloklar yuklanmoqda…</div>,
 });
 const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
+const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
+const EventList = dynamic(() => import("../logic/EventList"), { ssr: false });
 
 type Sheet = "palette" | "tree" | "props" | "preview" | null;
 
@@ -118,6 +120,16 @@ export default function MobileEditor() {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const [building, setBuilding] = useState(false);
+  const [agent, setAgent] = useState(false);
+  // Mantiq: hodisalar ro'yxati yoki tanlangan hodisaning bloklar muharriri.
+  const [logicOpen, setLogicOpen] = useState(false);
+  const eventOpenSeq = useEditor((s) => s.eventOpenSeq);
+  const [seenSeq, setSeenSeq] = useState(eventOpenSeq);
+  if (eventOpenSeq !== seenSeq) {
+    // openEvent (widget "Mantiq" tugmasi, hodisalar ro'yxati) — muharrirni ochadi.
+    setSeenSeq(eventOpenSeq);
+    setLogicOpen(true);
+  }
   const [dragging, setDragging] = useState(false);
   const [sound, setSound] = useState(isSoundOn);
 
@@ -172,6 +184,13 @@ export default function MobileEditor() {
             <ScreenMenu compact />
           </div>
         </div>
+        <button
+          onClick={() => setAgent(true)}
+          aria-label="SketchAgent"
+          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[conic-gradient(from_210deg,#6e56f8,#ec4899,#f59e0b,#6e56f8)] text-white shadow-[0_2px_8px_rgb(110_86_248/0.35)] active:scale-95"
+        >
+          <Icon name="auto_awesome" size={20} fill />
+        </button>
         <IconButton icon="undo" title="Bekor qilish" onClick={undo} disabled={!canUndo} size={38} />
         <IconButton icon="redo" title="Qaytarish" onClick={redo} disabled={!canRedo} size={38} />
         <div className="relative">
@@ -241,7 +260,11 @@ export default function MobileEditor() {
 
         {tab === "logic" && (
           <div className="flex h-full flex-col">
-            <LogicEditor compact onPreview={() => setSheet("preview")} />
+            {logicOpen ? (
+              <LogicEditor compact onPreview={() => setSheet("preview")} onBack={() => setLogicOpen(false)} />
+            ) : (
+              <EventList onOpen={(k) => openEvent(k)} />
+            )}
           </div>
         )}
 
@@ -309,6 +332,7 @@ export default function MobileEditor() {
             key={t}
             onClick={() => {
               setSheet(null);
+              if (t === "logic") setLogicOpen(false);
               setTab(t);
             }}
             className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
@@ -371,6 +395,11 @@ export default function MobileEditor() {
       )}
 
       <PreviewHost />
+      {agent && (
+        <div className="fixed inset-0 z-[58]">
+          <AgentPanel mobile onClose={() => setAgent(false)} />
+        </div>
+      )}
       {settings && <ProjectSettingsModal onClose={() => setSettings(false)} />}
       {building && <BuildModal onClose={() => setBuilding(false)} />}
     </div>

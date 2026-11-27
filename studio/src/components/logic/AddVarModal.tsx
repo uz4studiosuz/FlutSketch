@@ -1,0 +1,66 @@
+"use client";
+
+import { useState } from "react";
+
+import { validateIdentifier } from "@/lib/model";
+import { useEditor, useScreen } from "@/lib/store";
+import { usedNames } from "@/lib/tree";
+
+import { Button, Modal } from "../ui";
+
+/** Yangi ekran o'zgaruvchisi (son, matn, ha/yo'q, ro'yxat). */
+export default function AddVarModal({ onClose }: { onClose: () => void }) {
+  const screen = useScreen();
+  const [name, setName] = useState("");
+  const [type, setType] = useState("number");
+  const [initial, setInitial] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const hints: Record<string, string> = { number: "0", text: "Salom", bool: "true yoki false", list: "olma, nok, 3" };
+  const submit = () => {
+    const n = name.trim();
+    const e = validateIdentifier(n) ?? (usedNames(screen).has(n) ? "Bu nom band" : null);
+    if (e) return setErr(e);
+    useEditor.getState().mutate((_, s) => void s.variables.push({ name: n, type, initial: initial.trim() }));
+    onClose();
+  };
+  return (
+    <Modal
+      title="Yangi o'zgaruvchi"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Bekor</Button>
+          <Button variant="primary" onClick={submit}>Qo&apos;shish</Button>
+        </>
+      }
+    >
+      <label className="block">
+        <span className="field-label">Nomi</span>
+        <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
+      </label>
+      <div className="grid grid-cols-4 gap-1 rounded-lg bg-panel-2 p-1">
+        {(
+          [
+            ["number", "Son"],
+            ["text", "Matn"],
+            ["bool", "Ha/Yo'q"],
+            ["list", "Ro'yxat"],
+          ] as const
+        ).map(([t, l]) => (
+          <button
+            key={t}
+            onClick={() => setType(t)}
+            className={`rounded-md py-1.5 text-[13px] ${type === t ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+      <label className="block">
+        <span className="field-label">Boshlang&apos;ich qiymat</span>
+        <input className="field" value={initial} placeholder={hints[type]} onChange={(e) => setInitial(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+      </label>
+    </Modal>
+  );
+}

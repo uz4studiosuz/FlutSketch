@@ -1,0 +1,513 @@
+// SketchAgent asboblari: model faqat shular orqali loyihani o'zgartiradi.
+// Har bir qiymat katalog bo'yicha tekshiriladi; xato bo'lsa sababi modelga
+// qaytariladi va u o'zi tuzatadi. Bir agent ishi — bitta "undo" qadami.
+import { blockSpecOf, catalog, specOf, type BlockPart } from "../catalog";
+import {
+  SCREEN_INIT,
+  createScreen,
+  findNode,
+  newId,
+  parentOf,
+  validateIdentifier,
+  walk,
+  type Block,
+  type Project,
+  type ScreenModel,
+  type WidgetNode,
+} from "../model";
+import { useEditor } from "../store";
+import * as tree from "../tree";
+import type { ToolDef } from "./providers";
+
+const STYLE_KEYS = [
+  "stPadT", "stPadR", "stPadB", "stPadL", "stMarT", "stMarR", "stMarB", "stMarL",
+  "stBg", "stBg2", "stGrad", "stRadTL", "stRadTR", "stRadBR", "stRadBL",
+  "stBorderW", "stBorderC", "stShadow", "stOpacity", "stWMode", "stW", "stHMode", "stH", "stAlign",
+];
+const STYLE_COLORS = new Set(["stBg", "stBg2", "stBorderC"]);
+const STYLE_CHOICES: Record<string, string[]> = {
+  stGrad: ["vertical", "horizontal", "diagonal"],
+  stShadow: ["sm", "md", "lg"],
+  stWMode: ["auto", "fixed", "fill"],
+  stHMode: ["auto", "fixed"],
+  stAlign: ["topLeft", "topCenter", "topRight", "centerLeft", "center", "centerRight", "bottomLeft", "bottomCenter", "bottomRight"],
+};
+
+const str = { type: "string" } as const;
+
+export const TOOLS: ToolDef[] = [
+  {
+    name: "get_project",
+    description: "Ekran holatini o'qish: widget daraxti (id, type, name, props), o'zgaruvchilar va hodisa bloklari. Boshqa ekranni ko'rish uchun screen bering.",
+    parameters: { type: "object", properties: { screen: { ...str, description: "Ekran nomi (bo'sh — joriy)" } } },
+  },
+  {
+    name: "add_widget",
+    description: "Yangi widget qo'shish. parent — konteyner widget nomi yoki id (bo'sh — ekran ildizi). props_json — xususiyatlar JSON obyekti matni.",
+    parameters: {
+      type: "object",
+      properties: {
+        type: { ...str, description: "Widget turi (katalogdan)" },
+        parent: str,
+        index: { type: "number", description: "O'rni (bo'sh — oxiriga)" },
+        name: { ...str, description: "Kodda nom (camelCase, ixtiyoriy)" },
+        props_json: { ...str, description: 'Masalan {"text":"Saqlash","color":"#2E7D32"}' },
+        screen: str,
+      },
+      required: ["type"],
+    },
+  },
+  {
+    name: "update_widget",
+    description: "Widget xususiyatlarini o'zgartirish (props_json da null — xususiyatni o'chirish) yoki nomini o'zgartirish.",
+    parameters: {
+      type: "object",
+      properties: { widget: { ...str, description: "Widget nomi yoki id" }, props_json: str, name: str, screen: str },
+      required: ["widget"],
+    },
+  },
+  {
+    name: "delete_widget",
+    description: "Widgetni (ichidagilari va hodisalari bilan) o'chirish.",
+    parameters: { type: "object", properties: { widget: str, screen: str }, required: ["widget"] },
+  },
+  {
+    name: "move_widget",
+    description: "Widgetni boshqa konteynerga yoki boshqa o'ringa ko'chirish.",
+    parameters: {
+      type: "object",
+      properties: { widget: str, parent: { ...str, description: "Yangi ota konteyner (bo'sh — ildiz)" }, index: { type: "number" }, screen: str },
+      required: ["widget"],
+    },
+  },
+  {
+    name: "add_variable",
+    description: "Ekran o'zgaruvchisi qo'shish yoki yangilash. type: number | text | bool | list. list uchun initial: 'olma, nok'.",
+    parameters: {
+      type: "object",
+      properties: { name: str, type: str, initial: str, screen: str },
+      required: ["name", "type"],
+    },
+  },
+  {
+    name: "set_event_blocks",
+    description:
+      "Hodisaga bloklar yozish. widget — widget nomi/id yoki 'screen' (ekran ochilganda). event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks_json — bloklar massivi JSON matni. mode: replace (standart) yoki append.",
+    parameters: {
+      type: "object",
+      properties: { widget: str, event: str, blocks_json: str, mode: str, screen: str },
+      required: ["widget", "event", "blocks_json"],
+    },
+  },
+  {
+    name: "add_screen",
+    description: "Yangi ekran qo'shish (name — kichik harflar, masalan settings).",
+    parameters: { type: "object", properties: { name: str, title: str }, required: ["name"] },
+  },
+  {
+    name: "update_screen",
+    description: "Ekran sozlamalari: title, bgColor (#RRGGBB), showAppBar, scrollable, root_props_json (ildiz Column: padding, spacing, mainAxis, crossAxis).",
+    parameters: {
+      type: "object",
+      properties: { screen: str, title: str, bgColor: str, showAppBar: { type: "boolean" }, scrollable: { type: "boolean" }, root_props_json: str },
+    },
+  },
+  {
+    name: "update_project",
+    description: "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema).",
+    parameters: { type: "object", properties: { name: str, primaryColor: str, dark: { type: "boolean" } } },
+  },
+];
+
+// ---------------------------------------------------------------- yordamchilar
+
+class ToolError extends Error {}
+
+const HEX = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+function parseJson<T>(v: unknown, what: string): T {
+  if (v === undefined || v === null || v === "") return {} as T;
+  if (typeof v === "object") return v as T;
+  try {
+    return JSON.parse(String(v)) as T;
+  } catch {
+    throw new ToolError(`${what} — yaroqli JSON emas`);
+  }
+}
+
+function screenOf(p: Project, ref: unknown): ScreenModel {
+  const st = useEditor.getState();
+  if (typeof ref === "string" && ref.trim()) {
+    const s = p.screens.find((x) => x.name === ref.trim() || x.id === ref.trim());
+    if (!s) throw new ToolError(`"${ref}" ekrani yo'q. Mavjud: ${p.screens.map((x) => x.name).join(", ")}`);
+    return s;
+  }
+  return p.screens.find((x) => x.id === st.screenId) ?? p.screens[0];
+}
+
+function nodeOf(s: ScreenModel, ref: unknown, allowRoot = false): WidgetNode {
+  const r = String(ref ?? "").trim();
+  if (!r || r === "root") {
+    if (allowRoot) return s.root;
+    throw new ToolError("Widget ko'rsatilmagan");
+  }
+  for (const n of walk(s.root)) if (n.id === r || n.name === r) return n;
+  throw new ToolError(`"${r}" widgeti topilmadi. get_project bilan nomlarni tekshiring`);
+}
+
+function applyProps(node: WidgetNode, props: Record<string, unknown>, warn: string[]) {
+  const spec = specOf(node.type);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === null) {
+      delete node.props[k];
+      continue;
+    }
+    const ps = spec.props.find((x) => x.key === k);
+    if (ps) {
+      switch (ps.type) {
+        case "number": {
+          const n = Number(v);
+          if (Number.isNaN(n)) warn.push(`${k}: son kerak`);
+          else node.props[k] = n;
+          break;
+        }
+        case "boolean":
+          node.props[k] = v === true || v === "true";
+          break;
+        case "choice":
+          if (ps.choices.includes(String(v))) node.props[k] = String(v);
+          else warn.push(`${k}: faqat ${ps.choices.join(" | ")}`);
+          break;
+        case "color":
+          if (v === "" || HEX.test(String(v))) node.props[k] = String(v).toUpperCase();
+          else warn.push(`${k}: #RRGGBB rang kerak`);
+          break;
+        case "icon":
+          if (v === "" || catalog.icons.includes(String(v))) node.props[k] = String(v);
+          else warn.push(`${k}: ikonka ro'yxatdan bo'lsin`);
+          break;
+        default:
+          node.props[k] = String(v);
+      }
+      if (k === "weight") delete node.props.bold;
+    } else if (STYLE_KEYS.includes(k)) {
+      if (STYLE_COLORS.has(k)) {
+        if (HEX.test(String(v))) node.props[k] = String(v).toUpperCase();
+        else warn.push(`${k}: #RRGGBB rang kerak`);
+      } else if (STYLE_CHOICES[k]) {
+        if (STYLE_CHOICES[k].includes(String(v))) node.props[k] = String(v);
+        else warn.push(`${k}: faqat ${STYLE_CHOICES[k].join(" | ")}`);
+      } else {
+        const n = Number(v);
+        if (Number.isNaN(n)) warn.push(`${k}: son kerak`);
+        else node.props[k] = n;
+      }
+    } else {
+      warn.push(`"${node.type}" da "${k}" xususiyati yo'q`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- bloklar
+
+interface AgentBlock {
+  type?: string;
+  fields?: Record<string, unknown>;
+  inputs?: Record<string, unknown>;
+  stacks?: Record<string, unknown>;
+}
+
+function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path: string): Block {
+  const type = String(j?.type ?? "");
+  const spec = blockSpecOf(type);
+  if (!spec) throw new ToolError(`${path}: "${type}" bloki yo'q`);
+  const b: Block = { id: newId(), type, fields: {}, inputs: {}, stacks: {} };
+  const f = j.fields ?? {};
+  const ins = j.inputs ?? {};
+  const sts = j.stacks ?? {};
+
+  const field = (part: BlockPart) => {
+    const v = f[part.name];
+    if (v === undefined || v === null || v === "") {
+      if (part.fieldKind === "choice") b.fields[part.name] = part.options[0];
+      else if (part.fieldKind !== "code") warn.push(`${path}.${type}: "${part.name}" tanlanmagan`);
+      return;
+    }
+    const sv = String(v);
+    switch (part.fieldKind) {
+      case "widget": {
+        const n = [...walk(s.root)].find((x) => x.id === sv || x.name === sv);
+        if (!n) throw new ToolError(`${path}.${type}: "${sv}" widgeti yo'q`);
+        if (part.filter.length && !part.filter.includes(n.type))
+          throw new ToolError(`${path}.${type}: "${sv}" (${n.type}) mos emas, kerak: ${part.filter.join("/")}`);
+        b.fields[part.name] = n.id;
+        break;
+      }
+      case "var":
+        if (!s.variables.some((x) => x.name === sv)) throw new ToolError(`${path}.${type}: "${sv}" o'zgaruvchisi yo'q — avval add_variable`);
+        b.fields[part.name] = sv;
+        break;
+      case "screen": {
+        const t = p.screens.find((x) => x.id === sv || x.name === sv);
+        if (!t) throw new ToolError(`${path}.${type}: "${sv}" ekrani yo'q`);
+        b.fields[part.name] = t.id;
+        break;
+      }
+      case "choice":
+        if (!part.options.includes(sv)) throw new ToolError(`${path}.${type}.${part.name}: faqat ${part.options.join(" | ")}`);
+        b.fields[part.name] = sv;
+        break;
+      default:
+        b.fields[part.name] = sv;
+    }
+  };
+
+  for (const part of spec.parts) {
+    if (part.kind === "field") field(part);
+    else if (part.kind === "input") {
+      const v = ins[part.name] ?? f[part.name];
+      if (v && typeof v === "object") {
+        b.inputs[part.name] = toBlock(v as AgentBlock, s, p, warn, `${path}.${part.name}`);
+      } else if (v !== undefined && v !== null) {
+        if (part.valueKind === "bool") {
+          b.inputs[part.name] = { id: newId(), type: "bool_lit", fields: { value: String(v === true || v === "true") }, inputs: {}, stacks: {} };
+        } else b.fields[part.name] = String(v);
+      } else if (part.def !== null && part.def !== undefined) {
+        b.fields[part.name] = String(part.def);
+      }
+    } else if (part.kind === "stack") {
+      const list = sts[part.name];
+      b.stacks[part.name] = Array.isArray(list) ? list.map((x, i) => toBlock(x as AgentBlock, s, p, warn, `${path}.${part.name}[${i}]`)) : [];
+    }
+  }
+  return b;
+}
+
+/** Bloklarni o'qiladigan JSON ga (id siz, widget nomlari bilan). */
+function blockOut(b: Block, s: ScreenModel): unknown {
+  const fields: Record<string, unknown> = {};
+  const spec = blockSpecOf(b.type);
+  for (const [k, v] of Object.entries(b.fields)) {
+    const part = spec?.parts.find((x) => x.name === k);
+    fields[k] = part?.fieldKind === "widget" ? (findNode(s, String(v))?.name ?? v) : v;
+  }
+  return {
+    type: b.type,
+    ...(Object.keys(fields).length ? { fields } : {}),
+    ...(Object.keys(b.inputs).length ? { inputs: Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [k, blockOut(v, s)])) } : {}),
+    ...(Object.keys(b.stacks).length
+      ? { stacks: Object.fromEntries(Object.entries(b.stacks).map(([k, v]) => [k, v.map((x) => blockOut(x, s))])) }
+      : {}),
+  };
+}
+
+function nodeOut(n: WidgetNode): unknown {
+  return {
+    id: n.id,
+    type: n.type,
+    name: n.name,
+    props: n.props,
+    ...(n.children.length ? { children: n.children.map(nodeOut) } : {}),
+  };
+}
+
+/** Ekranning to'liq holati (model uchun). */
+export function screenState(p: Project, s: ScreenModel): unknown {
+  const events: Record<string, unknown> = {};
+  for (const [k, list] of Object.entries(s.events)) {
+    if (!list.length) continue;
+    const [id, ev] = k.split(":");
+    const label = k === SCREEN_INIT ? "screen.init" : `${findNode(s, id)?.name ?? id}.${ev}`;
+    events[label] = list.map((b) => blockOut(b, s));
+  }
+  return {
+    project: { name: p.name, packageId: p.packageId, primaryColor: p.primaryColor, dark: p.dark },
+    screens: p.screens.map((x) => x.name),
+    screen: {
+      name: s.name,
+      title: s.title,
+      showAppBar: s.showAppBar,
+      scrollable: s.scrollable,
+      bgColor: s.bgColor,
+      variables: s.variables,
+      tree: nodeOut(s.root),
+      events,
+    },
+  };
+}
+
+// ---------------------------------------------------------------- bajaruvchi
+
+export interface ToolOutcome {
+  ok: boolean;
+  result: string;
+  /** Chatda ko'rsatiladigan qisqa yozuv. */
+  summary: string;
+}
+
+const W = (t: string) => specOf(t).label;
+
+export function execTool(name: string, args: Record<string, unknown>, coalesce: string): ToolOutcome {
+  const st = useEditor.getState();
+  const warn: string[] = [];
+  try {
+    if (name === "get_project") {
+      const p = st.project!;
+      const s = screenOf(p, args.screen);
+      return { ok: true, result: JSON.stringify(screenState(p, s)), summary: `Loyiha o'qildi (${s.name})` };
+    }
+
+    let out: Record<string, unknown> = {};
+    let summary = "";
+    st.mutate((p) => {
+      switch (name) {
+        case "add_widget": {
+          const s = screenOf(p, args.screen);
+          const type = String(args.type ?? "");
+          if (!catalog.widgets.some((w) => w.type === type)) {
+            throw new ToolError(`"${type}" widget turi yo'q. Mavjud: ${catalog.widgets.map((w) => w.type).join(", ")}`);
+          }
+          const parent = nodeOf(s, args.parent, true);
+          if (specOf(parent.type).maxChildren === 0) throw new ToolError(`"${parent.name}" (${parent.type}) ichiga widget qo'yib bo'lmaydi`);
+          if (!tree.hasRoom(parent)) throw new ToolError(`"${parent.name}" (${parent.type}) faqat bitta bola oladi va u band`);
+          const node = tree.createNode(s, type);
+          const want = typeof args.name === "string" ? args.name.trim() : "";
+          if (want) {
+            const e = validateIdentifier(want) ?? (tree.usedNames(s).has(want) ? "bu nom band" : null);
+            if (e) warn.push(`nom "${want}": ${e} — "${node.name}" ishlatildi`);
+            else node.name = want;
+          }
+          applyProps(node, parseJson(args.props_json, "props_json"), warn);
+          const idx = typeof args.index === "number" ? Math.max(0, Math.min(args.index, parent.children.length)) : parent.children.length;
+          parent.children.splice(idx, 0, node);
+          out = { id: node.id, name: node.name, parent: parent.name };
+          summary = `+ ${W(type)}: ${node.name}`;
+          break;
+        }
+        case "update_widget": {
+          const s = screenOf(p, args.screen);
+          const n = nodeOf(s, args.widget);
+          applyProps(n, parseJson(args.props_json, "props_json"), warn);
+          if (typeof args.name === "string" && args.name.trim() && args.name.trim() !== n.name) {
+            const want = args.name.trim();
+            const e = validateIdentifier(want) ?? (tree.usedNames(s).has(want) ? "bu nom band" : null);
+            if (e) warn.push(`nom: ${e}`);
+            else n.name = want;
+          }
+          out = { id: n.id, name: n.name, props: n.props };
+          summary = `✎ ${n.name}`;
+          break;
+        }
+        case "delete_widget": {
+          const s = screenOf(p, args.screen);
+          const n = nodeOf(s, args.widget);
+          tree.deleteNode(s, n.id);
+          out = { deleted: n.name };
+          summary = `− ${n.name}`;
+          break;
+        }
+        case "move_widget": {
+          const s = screenOf(p, args.screen);
+          const n = nodeOf(s, args.widget);
+          const target = nodeOf(s, args.parent, true);
+          if ([...walk(n)].some((x) => x.id === target.id)) throw new ToolError("Widgetni o'z ichiga ko'chirib bo'lmaydi");
+          if (specOf(target.type).maxChildren === 0) throw new ToolError(`"${target.name}" konteyner emas`);
+          const old = parentOf(s, n.id)!;
+          old.children = old.children.filter((c) => c.id !== n.id);
+          if (!tree.hasRoom(target)) throw new ToolError(`"${target.name}" da joy yo'q`);
+          const idx = typeof args.index === "number" ? Math.max(0, Math.min(args.index, target.children.length)) : target.children.length;
+          target.children.splice(idx, 0, n);
+          out = { moved: n.name, parent: target.name };
+          summary = `↪ ${n.name} → ${target.name}`;
+          break;
+        }
+        case "add_variable": {
+          const s = screenOf(p, args.screen);
+          const vname = String(args.name ?? "").trim();
+          const type = String(args.type ?? "");
+          if (!["number", "text", "bool", "list"].includes(type)) throw new ToolError("type: number | text | bool | list");
+          const existing = s.variables.find((v) => v.name === vname);
+          if (existing) {
+            existing.type = type;
+            existing.initial = String(args.initial ?? "");
+          } else {
+            const e = validateIdentifier(vname) ?? (tree.usedNames(s).has(vname) ? "bu nom widgetda band" : null);
+            if (e) throw new ToolError(`o'zgaruvchi nomi: ${e}`);
+            s.variables.push({ name: vname, type, initial: String(args.initial ?? "") });
+          }
+          out = { name: vname, type };
+          summary = `{ } ${vname}: ${type}`;
+          break;
+        }
+        case "set_event_blocks": {
+          const s = screenOf(p, args.screen);
+          const wref = String(args.widget ?? "").trim();
+          let key: string;
+          let label: string;
+          if (!wref || wref === "screen") {
+            key = SCREEN_INIT;
+            label = "Ekran ochilganda";
+          } else {
+            const n = nodeOf(s, wref);
+            const ev = String(args.event ?? "").trim();
+            const events = specOf(n.type).events.map((e) => e.key);
+            if (!events.includes(ev)) throw new ToolError(`"${n.name}" (${n.type}) hodisalari: ${events.join(", ") || "yo'q"}`);
+            key = `${n.id}:${ev}`;
+            label = `${n.name}.${ev}`;
+          }
+          const raw = parseJson<unknown>(args.blocks_json, "blocks_json");
+          const list = Array.isArray(raw) ? raw : [raw];
+          const blocks = list.map((x, i) => toBlock(x as AgentBlock, s, p, warn, `[${i}]`));
+          s.events[key] = args.mode === "append" ? [...(s.events[key] ?? []), ...blocks] : blocks;
+          // Blockly ish maydoni stekdan qayta quriladi.
+          if (p.blockly) delete p.blockly[`${s.id}|${key}`];
+          const count = blocks.reduce((a, b) => a + JSON.stringify(b).split('"type"').length - 1, 0);
+          out = { event: label, blocks: count };
+          summary = `⚡ ${label}: ${count} blok`;
+          break;
+        }
+        case "add_screen": {
+          const sname = String(args.name ?? "").trim();
+          const e = validateIdentifier(sname) ?? (sname !== sname.toLowerCase() ? "kichik harflar bilan" : null) ?? (p.screens.some((x) => x.name === sname) ? "band" : null);
+          if (e) throw new ToolError(`ekran nomi: ${e}`);
+          const s = createScreen(sname, String(args.title ?? sname));
+          p.screens.push(s);
+          out = { name: sname };
+          summary = `▣ Ekran: ${sname}`;
+          break;
+        }
+        case "update_screen": {
+          const s = screenOf(p, args.screen);
+          if (typeof args.title === "string") s.title = args.title;
+          if (typeof args.bgColor === "string") {
+            if (args.bgColor === "" || HEX.test(args.bgColor)) s.bgColor = args.bgColor.toUpperCase();
+            else warn.push("bgColor: #RRGGBB kerak");
+          }
+          if (typeof args.showAppBar === "boolean") s.showAppBar = args.showAppBar;
+          if (typeof args.scrollable === "boolean") s.scrollable = args.scrollable;
+          if (args.root_props_json) applyProps(s.root, parseJson(args.root_props_json, "root_props_json"), warn);
+          out = { screen: s.name };
+          summary = `▣ ${s.name} sozlandi`;
+          break;
+        }
+        case "update_project": {
+          if (typeof args.name === "string" && args.name.trim()) p.name = args.name.trim().slice(0, 60);
+          if (typeof args.primaryColor === "string") {
+            if (HEX.test(args.primaryColor)) p.primaryColor = args.primaryColor.toUpperCase();
+            else warn.push("primaryColor: #RRGGBB kerak");
+          }
+          if (typeof args.dark === "boolean") p.dark = args.dark;
+          out = { name: p.name, primaryColor: p.primaryColor, dark: p.dark };
+          summary = "⚙ Loyiha sozlandi";
+          break;
+        }
+        default:
+          throw new ToolError(`"${name}" asbobi yo'q`);
+      }
+    }, coalesce);
+    return { ok: true, result: JSON.stringify({ ok: true, ...out, ...(warn.length ? { warnings: warn } : {}) }), summary };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, result: JSON.stringify({ ok: false, error: msg }), summary: `✕ ${name}: ${msg}` };
+  }
+}
