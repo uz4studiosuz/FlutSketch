@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { bridge } from "@/lib/bridge";
 import { catalog, specOf, symbolName } from "@/lib/catalog";
@@ -8,7 +8,7 @@ import { walk, type WidgetNode } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
-import { Icon, PanelHeader } from "../ui";
+import { Icon, IconButton, SectionTitle } from "../ui";
 
 /** Daraxt ichida ko'chirilayotgan tugun (dragover paytida data o'qib bo'lmaydi). */
 let movingId: string | null = null;
@@ -20,6 +20,10 @@ function currentPayload(): tree.DropPayload | null {
   return null;
 }
 
+const shortLabel = (label: string) => label.replace(/\s*\(.*\)$/, "");
+
+// ------------------------------------------------------------------ Palitra
+
 export function Palette() {
   const [query, setQuery] = useState("");
   const setDragType = useEditor((s) => s.setDragType);
@@ -29,29 +33,33 @@ export function Palette() {
     groups.set(w.category, [...(groups.get(w.category) ?? []), w]);
   }
 
-  const addToSelection = (type: string) => {
+  const add = (type: string) => {
     const st = useEditor.getState();
     let added: string | null = null;
     st.mutate((_, s) => {
-      const target = st.selectedId ?? s.root.id;
-      added =
-        tree.drop(s, target, { newType: type }) ??
-        (tree.hasRoom(s.root) ? tree.drop(s, s.root.id, { newType: type }) : null);
+      added = tree.addSmart(s, st.selectedId, type);
     });
     if (added) st.select(added);
   };
 
   return (
-    <div className="flex min-h-0 flex-[3] flex-col">
-      <PanelHeader icon="widgets" title="Widgetlar" />
-      <div className="px-3 pt-3">
-        <input className="field" placeholder="Qidirish…" value={query} onChange={(e) => setQuery(e.target.value)} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="px-4 pb-3 pt-4">
+        <div className="relative">
+          <Icon name="search" size={18} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+          <input
+            className="field !pl-8"
+            placeholder="Widget qidirish"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
         {[...groups.entries()].map(([cat, items]) => (
-          <div key={cat}>
-            <div className="mb-1.5 mt-4 text-[10px] font-semibold uppercase tracking-widest text-muted">{cat}</div>
-            <div className="grid grid-cols-2 gap-1.5">
+          <div key={cat} className="mb-4">
+            <SectionTitle>{cat}</SectionTitle>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
               {items.map((w) => (
                 <button
                   key={w.type}
@@ -65,12 +73,17 @@ export function Palette() {
                     setDragType(null);
                     bridge.send({ type: "dragLeave" });
                   }}
-                  onClick={() => addToSelection(w.type)}
+                  onClick={() => add(w.type)}
                   title={`${w.label} — sudrang yoki bosing`}
-                  className="flex cursor-grab flex-col items-center gap-1 rounded-lg border border-line bg-panel-2 px-1 py-2.5 text-center text-[11px] leading-tight text-text/90 transition hover:border-accent/60 hover:bg-panel-3 active:cursor-grabbing"
+                  className="group relative flex cursor-grab flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text transition hover:bg-panel-3 active:cursor-grabbing"
                 >
-                  <Icon name={symbolName(w.icon)} className="text-accent" />
-                  {w.label.replace(/\s*\(.*\)$/, "")}
+                  <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-panel text-accent shadow-card ring-1 ring-line">
+                    <Icon name={symbolName(w.icon)} size={20} />
+                  </span>
+                  {shortLabel(w.label)}
+                  <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-white opacity-0 transition group-hover:opacity-100">
+                    <Icon name="add" size={14} />
+                  </span>
                 </button>
               ))}
             </div>
@@ -81,38 +94,143 @@ export function Palette() {
   );
 }
 
-export function TreePanel() {
+// ------------------------------------------------------------------ Daraxt
+
+interface Hover {
+  id: string;
+  pos: tree.DropPos;
+}
+
+const INDENT = 16;
+
+export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const screen = useScreen();
-  const rows: { node: WidgetNode; depth: number }[] = [];
-  const add = (n: WidgetNode, depth: number) => {
-    rows.push({ node: n, depth });
-    n.children.forEach((c) => add(c, depth + 1));
+  const selectedId = useEditor((s) => s.selectedId);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [hover, setHover] = useState<Hover | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const count = [...walk(screen.root)].length - 1;
+
+  // Kanvasda tanlangan tugunning ota-onalarini ochib, ko'rinadigan qilamiz.
+  useEffect(() => {
+    if (!selectedId) return;
+    const path: string[] = [];
+    const find = (n: WidgetNode): boolean => {
+      if (n.id === selectedId) return true;
+      for (const c of n.children) if (find(c)) return path.push(n.id), true;
+      return false;
+    };
+    find(screen.root);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- tashqi tanlovga moslash
+    setCollapsed((prev) => (path.some((id) => prev.has(id)) ? new Set([...prev].filter((x) => !path.includes(x))) : prev));
+    requestAnimationFrame(() =>
+      listRef.current?.querySelector(`[data-node="${selectedId}"]`)?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [selectedId, screen.root]);
+
+  const rows: { node: WidgetNode; depth: number; parent: WidgetNode | null }[] = [];
+  const add = (n: WidgetNode, depth: number, parent: WidgetNode | null) => {
+    rows.push({ node: n, depth, parent });
+    if (!collapsed.has(n.id)) n.children.forEach((c) => add(c, depth + 1, n));
   };
-  add(screen.root, 0);
+  add(screen.root, 0, null);
+
+  const toggle = (id: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   return (
-    <div className="flex min-h-0 flex-[2] flex-col border-t border-line">
-      <PanelHeader icon="account_tree" title="Daraxt" right={<span className="normal-case tracking-normal">{rows.length - 1}</span>} />
-      <div className="min-h-0 flex-1 overflow-auto py-1">
-        {rows.map((r) => (
-          <TreeRow key={r.node.id} node={r.node} depth={r.depth} />
-        ))}
-      </div>
+    <div className={`flex flex-col border-t border-line ${open ? "min-h-0 flex-1" : ""}`}>
+      <button onClick={onToggle} className="flex h-11 shrink-0 items-center gap-2 px-4 hover:bg-panel-2">
+        <Icon name={open ? "expand_more" : "chevron_right"} size={18} className="text-muted" />
+        <span className="flex-1 text-left text-[13px] font-semibold">Daraxt</span>
+        <span className="rounded-md bg-panel-3 px-1.5 text-[11px] font-medium text-muted">{count}</span>
+        {open && (
+          <span
+            role="button"
+            title="Hammasini yig'ish"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCollapsed(new Set([...walk(screen.root)].filter((n) => n.children.length > 0 && n.id !== screen.root.id).map((n) => n.id)));
+            }}
+            className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text"
+          >
+            <Icon name="unfold_less" size={16} />
+          </span>
+        )}
+      </button>
+      {open && (
+        <div ref={listRef} className="min-h-0 flex-1 overflow-auto px-2 pb-3" onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(null);
+        }}>
+          {rows.map((r) => (
+            <TreeRow
+              key={r.node.id}
+              node={r.node}
+              depth={r.depth}
+              isRoot={r.node.id === screen.root.id}
+              collapsed={collapsed.has(r.node.id)}
+              onToggle={() => toggle(r.node.id)}
+              hover={hover?.id === r.node.id ? hover.pos : null}
+              setHover={setHover}
+              onDropped={(id, pos) => {
+                if (pos === "inside") setCollapsed((prev) => new Set([...prev].filter((x) => x !== id)));
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function TreeRow({ node, depth }: { node: WidgetNode; depth: number }) {
+function TreeRow({
+  node,
+  depth,
+  isRoot,
+  collapsed,
+  onToggle,
+  hover,
+  setHover,
+  onDropped,
+}: {
+  node: WidgetNode;
+  depth: number;
+  isRoot: boolean;
+  collapsed: boolean;
+  onToggle: () => void;
+  hover: tree.DropPos | null;
+  setHover: (h: Hover | null) => void;
+  onDropped: (id: string, pos: tree.DropPos) => void;
+}) {
   const screen = useScreen();
   const selected = useEditor((s) => s.selectedId === node.id);
-  const [over, setOver] = useState<"ok" | "no" | null>(null);
-  const isRoot = node.id === screen.root.id;
   const spec = specOf(node.type);
+  const container = spec.maxChildren !== 0;
   const hasLogic = Object.entries(screen.events).some(([k, v]) => k.startsWith(`${node.id}:`) && v.length > 0);
-  const childCount = [...walk(node)].length - 1;
+  const hidden = node.props.visible === false;
+
+  /** Kursor qatorning qaysi qismida: tepa — oldiga, past — keyiniga, o'rta — ichiga. */
+  const posAt = (e: React.DragEvent): tree.DropPos | null => {
+    const p = currentPayload();
+    if (!p) return null;
+    if (isRoot) return tree.canDrop(screen, node.id, p, "inside") ? "inside" : null;
+    const r = e.currentTarget.getBoundingClientRect();
+    const f = (e.clientY - r.top) / r.height;
+    const order: tree.DropPos[] =
+      container && f > 0.28 && f < 0.72 ? ["inside", f < 0.5 ? "before" : "after"] : [f < 0.5 ? "before" : "after", "inside"];
+    return order.find((pos) => tree.canDrop(screen, node.id, p, pos)) ?? null;
+  };
+
+  const left = 8 + depth * INDENT;
 
   return (
     <div
+      data-node={node.id}
       draggable={!isRoot}
       onDragStart={(e) => {
         movingId = node.id;
@@ -121,39 +239,94 @@ function TreeRow({ node, depth }: { node: WidgetNode; depth: number }) {
       }}
       onDragEnd={() => {
         movingId = null;
-        setOver(null);
+        setHover(null);
       }}
       onDragOver={(e) => {
-        const p = currentPayload();
-        const ok = !!p && tree.canDrop(screen, node.id, p);
-        if (ok) e.preventDefault();
-        setOver(ok ? "ok" : "no");
+        const pos = posAt(e);
+        if (pos) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = movingId ? "move" : "copy";
+        }
+        setHover(pos ? { id: node.id, pos } : null);
       }}
-      onDragLeave={() => setOver(null)}
       onDrop={(e) => {
         e.preventDefault();
-        setOver(null);
+        const pos = posAt(e);
         const p = currentPayload();
         movingId = null;
+        setHover(null);
         useEditor.getState().setDragType(null);
-        if (p) useEditor.getState().applyDrop(node.id, p);
+        if (p && pos) {
+          useEditor.getState().applyDrop(node.id, p, pos);
+          onDropped(node.id, pos);
+        }
       }}
       onClick={() => useEditor.getState().select(node.id)}
-      className={`flex cursor-pointer items-center gap-1.5 py-1 pr-2 text-[13px] ${
-        over === "ok"
-          ? "bg-emerald-500/15"
+      className={`group relative flex h-8 cursor-pointer items-center gap-1.5 rounded-lg pr-2 text-[13px] transition-colors ${
+        hover === "inside"
+          ? "bg-accent-soft ring-1 ring-accent"
           : selected
-            ? "bg-accent/20 text-text"
-            : "text-text/85 hover:bg-panel-3"
+            ? "bg-accent-soft text-accent-ink"
+            : "hover:bg-panel-3"
       }`}
-      style={{ paddingLeft: 10 + depth * 14 }}
+      style={{ paddingLeft: left }}
     >
-      <Icon name={symbolName(spec.icon)} size={16} className={selected ? "text-accent" : "text-muted"} />
-      <span className="flex-1 truncate">{isRoot ? "Ekran (root)" : node.name}</span>
-      {hasLogic && <Icon name="bolt" size={14} className="text-amber-400" />}
-      {spec.maxChildren !== 0 && !isRoot && childCount === 0 && (
-        <span className="text-[10px] text-muted">bo&apos;sh</span>
+      {/* Chuqurlik chiziqlari */}
+      {Array.from({ length: depth }, (_, i) => (
+        <span key={i} className="pointer-events-none absolute bottom-0 top-0 w-px bg-line" style={{ left: 8 + i * INDENT + 8 }} />
+      ))}
+
+      {node.children.length > 0 ? (
+        <span
+          role="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          className="relative z-[1] grid h-5 w-5 place-items-center rounded text-muted hover:bg-panel-3 hover:text-text"
+        >
+          <Icon name={collapsed ? "chevron_right" : "expand_more"} size={16} />
+        </span>
+      ) : (
+        <span className="w-5" />
+      )}
+      <Icon name={symbolName(spec.icon)} size={17} className={selected ? "text-accent" : "text-muted"} />
+      <span className={`flex-1 truncate ${hidden ? "text-faint line-through" : ""} ${selected ? "font-medium" : ""}`}>
+        {isRoot ? "Ekran" : node.name}
+      </span>
+      {hasLogic && <Icon name="bolt" size={15} fill className="text-amber-500" />}
+      {!isRoot && (
+        <span
+          role="button"
+          title="O'chirish"
+          onClick={(e) => {
+            e.stopPropagation();
+            const st = useEditor.getState();
+            let next: string | null = null;
+            st.mutate((_, s) => {
+              next = tree.deleteNode(s, node.id);
+            });
+            st.select(next);
+          }}
+          className="hidden h-6 w-6 place-items-center rounded-md text-faint hover:bg-panel hover:text-danger group-hover:grid"
+        >
+          <Icon name="delete" size={15} />
+        </span>
+      )}
+
+      {/* "Shu yerga tushadi" chizig'i */}
+      {(hover === "before" || hover === "after") && (
+        <span
+          className="pointer-events-none absolute right-1 z-[2] h-[2px] rounded-full bg-accent"
+          style={{ left: left + 20, [hover === "before" ? "top" : "bottom"]: -1 }}
+        >
+          <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full border-2 border-accent bg-panel" />
+        </span>
       )}
     </div>
   );
+}
+
+export function TreeToggleButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  return <IconButton icon="account_tree" title={open ? "Daraxtni yashirish" : "Daraxtni ko'rsatish"} active={open} onClick={onClick} />;
 }

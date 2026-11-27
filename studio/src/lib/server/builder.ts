@@ -1,0 +1,205 @@
+import "server-only";
+
+// Bulutli APK yig'ish: GitHub Actions builder reposi bilan ishlash.
+// Sozlash: /builder/README.md
+
+const API = "https://api.github.com";
+
+export interface BuilderConfig {
+  token: string;
+  repo: string;
+  branch: string;
+  accessKey: string | null;
+}
+
+export function builderConfig(): BuilderConfig | null {
+  const token = process.env.GITHUB_TOKEN;
+  const repo = process.env.BUILDER_REPO;
+  if (!token || !repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+  return {
+    token,
+    repo,
+    branch: process.env.BUILDER_BRANCH || "main",
+    accessKey: process.env.BUILD_ACCESS_KEY || null,
+  };
+}
+
+export class BuildError extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message);
+  }
+}
+
+async function gh<T>(cfg: BuilderConfig, path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API}/repos/${cfg.repo}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json",
+      ...init.headers,
+    },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new BuildError(`GitHub API ${res.status}: ${text.slice(0, 200)}`, 502);
+  }
+  return (await res.json()) as T;
+}
+
+// ------------------------------------------------------------- tekshiruvlar
+
+const PKG_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+const NAME_RE = /^[a-z][a-z0-9_]*$/;
+/** Faqat lib/ ichidagi .dart fayllar qabul qilinadi (workflow va boshqa fayllarni yozib bo'lmaydi). */
+const PATH_RE = /^lib\/(?:[a-z0-9_]+\/)*[a-z0-9_]+\.dart$/;
+const MAX_FILES = 200;
+const MAX_BYTES = 2_000_000;
+export const ID_RE = /^b[a-z0-9]{8,24}$/;
+
+export interface BuildRequest {
+  packageId: string;
+  appName: string;
+  files: { path: string; content: string }[];
+}
+
+export function validateRequest(body: unknown): BuildRequest {
+  const b = body as Partial<BuildRequest> | null;
+  if (!b || typeof b !== "object") throw new BuildError("Noto'g'ri so'rov");
+  if (typeof b.packageId !== "string" || !PKG_RE.test(b.packageId)) throw new BuildError("Paket nomi noto'g'ri");
+  if (typeof b.appName !== "string" || b.appName.length > 60) throw new BuildError("Ilova nomi noto'g'ri");
+  if (!Array.isArray(b.files) || b.files.length === 0 || b.files.length > MAX_FILES) throw new BuildError("Fayllar ro'yxati noto'g'ri");
+  let total = 0;
+  for (const f of b.files) {
+    if (!f || typeof f.path !== "string" || typeof f.content !== "string") throw new BuildError("Fayl noto'g'ri");
+    if (!PATH_RE.test(f.path)) throw new BuildError(`Ruxsat etilmagan fayl: ${f.path.slice(0, 80)}`);
+    total += f.content.length;
+  }
+  if (total > MAX_BYTES) throw new BuildError("Loyiha juda katta");
+  if (!b.files.some((f) => f.path === "lib/main.dart")) throw new BuildError("lib/main.dart topilmadi");
+  return b as BuildRequest;
+}
+
+function dartName(packageId: string): string {
+  const last = packageId.split(".").pop()!.replace(/[^a-z0-9_]/g, "_");
+  return NAME_RE.test(last) ? last : `app_${last}`;
+}
+
+/** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
+function pubspec(name: string, appName: string): string {
+  const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutSketch app";
+  return `name: ${name}
+description: "${desc}"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+`;
+}
+
+// ------------------------------------------------------------- amallar
+
+export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise<string> {
+  const id = `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const org = req.packageId.slice(0, req.packageId.lastIndexOf("."));
+  const name = dartName(req.packageId);
+
+  const ref = await gh<{ object: { sha: string } }>(cfg, `/git/ref/heads/${encodeURIComponent(cfg.branch)}`);
+  const base = await gh<{ tree: { sha: string } }>(cfg, `/git/commits/${ref.object.sha}`);
+  const entries = [
+    ...req.files.map((f) => ({ path: `app/${f.path}`, content: f.content })),
+    { path: "app/pubspec.yaml", content: pubspec(name, req.appName) },
+    { path: "app/fsbuild.json", content: JSON.stringify({ org, name }) },
+  ];
+  const tree = await gh<{ sha: string }>(cfg, "/git/trees", {
+    method: "POST",
+    body: JSON.stringify({
+      base_tree: base.tree.sha,
+      tree: entries.map((e) => ({ path: e.path, mode: "100644", type: "blob", content: e.content })),
+    }),
+  });
+  const commit = await gh<{ sha: string }>(cfg, "/git/commits", {
+    method: "POST",
+    body: JSON.stringify({ message: `FlutSketch build ${id}`, tree: tree.sha, parents: [ref.object.sha] }),
+  });
+  await gh(cfg, "/git/refs", {
+    method: "POST",
+    body: JSON.stringify({ ref: `refs/heads/build/${id}`, sha: commit.sha }),
+  });
+  return id;
+}
+
+interface Run {
+  id: number;
+  status: string;
+  conclusion: string | null;
+  html_url: string;
+  created_at: string;
+}
+
+async function findRun(cfg: BuilderConfig, id: string): Promise<Run | null> {
+  const r = await gh<{ workflow_runs: Run[] }>(
+    cfg,
+    `/actions/runs?branch=${encodeURIComponent(`build/${id}`)}&event=push&per_page=1`,
+  );
+  return r.workflow_runs[0] ?? null;
+}
+
+export interface BuildStatus {
+  state: "queued" | "running" | "success" | "failed";
+  url: string | null;
+  artifact: boolean;
+}
+
+export async function buildStatus(cfg: BuilderConfig, id: string): Promise<BuildStatus> {
+  const run = await findRun(cfg, id);
+  if (!run) return { state: "queued", url: null, artifact: false };
+  if (run.status !== "completed") {
+    return { state: run.status === "in_progress" ? "running" : "queued", url: run.html_url, artifact: false };
+  }
+  if (run.conclusion !== "success") return { state: "failed", url: run.html_url, artifact: false };
+  const a = await gh<{ artifacts: { id: number; name: string; expired: boolean }[] }>(cfg, `/actions/runs/${run.id}/artifacts`);
+  return { state: "success", url: run.html_url, artifact: a.artifacts.some((x) => x.name === "apk" && !x.expired) };
+}
+
+/** Artifact uchun qisqa muddatli imzolangan havola (GitHub 302 qaytaradi). */
+export async function artifactUrl(cfg: BuilderConfig, id: string): Promise<string> {
+  const run = await findRun(cfg, id);
+  if (!run || run.conclusion !== "success") throw new BuildError("Yig'ish tugamagan", 404);
+  const a = await gh<{ artifacts: { id: number; name: string; expired: boolean }[] }>(cfg, `/actions/runs/${run.id}/artifacts`);
+  const art = a.artifacts.find((x) => x.name === "apk" && !x.expired);
+  if (!art) throw new BuildError("APK topilmadi yoki muddati o'tgan", 404);
+  const res = await fetch(`${API}/repos/${cfg.repo}/actions/artifacts/${art.id}/zip`, {
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json" },
+    redirect: "manual",
+    cache: "no-store",
+  });
+  const loc = res.headers.get("location");
+  if (!loc) throw new BuildError("Yuklab olish havolasi olinmadi", 502);
+  return loc;
+}
+
+export function checkAccess(cfg: BuilderConfig, req: Request) {
+  if (cfg.accessKey && req.headers.get("x-build-key") !== cfg.accessKey) {
+    throw new BuildError("Kirish kaliti noto'g'ri", 401);
+  }
+}
+
+export function errorResponse(e: unknown): Response {
+  if (e instanceof BuildError) return Response.json({ error: e.message }, { status: e.status });
+  console.error(e);
+  return Response.json({ error: "Server xatosi" }, { status: 500 });
+}

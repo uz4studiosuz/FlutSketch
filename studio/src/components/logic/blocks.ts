@@ -18,6 +18,58 @@ const TEXT = "fs_text";
 
 type Option = [string, string];
 
+/** Sketchware uslubidagi tur nomlari: "Text : greetingText". */
+const WIDGET_CLASS: Record<string, string> = {
+  column: "Column", row: "Row", container: "Container", card: "Card", expanded: "Expanded",
+  spacer: "SizedBox", divider: "Divider", text: "Text", button: "Button", textfield: "TextField",
+  image: "Image", icon: "Icon", switch: "Switch", checkbox: "Checkbox", progress: "Progress",
+};
+const VAR_CLASS: Record<string, string> = { number: "Number", text: "String", bool: "Boolean", list: "List" };
+
+// ---------------------------------------------------------------- renderer
+
+/**
+ * Sketchware/Scratch 2 ga o'xshash ixcham renderer: kichik balandlik,
+ * deyarli to'g'ri burchaklar, kichik tishlar va ingichka C-blok qo'llari.
+ */
+class FsConstants extends Blockly.zelos.ConstantProvider {
+  constructor() {
+    super(3);
+    this.CORNER_RADIUS = 2;
+    this.NOTCH_WIDTH = 15;
+    this.NOTCH_HEIGHT = 4;
+    this.NOTCH_OFFSET_LEFT = 10;
+    this.STATEMENT_INPUT_NOTCH_OFFSET = 10;
+    this.STATEMENT_BOTTOM_SPACER = -this.NOTCH_HEIGHT;
+    this.TOP_ROW_MIN_HEIGHT = 2;
+    this.BOTTOM_ROW_MIN_HEIGHT = 2;
+    this.MIN_BLOCK_HEIGHT = 28;
+    this.DUMMY_INPUT_MIN_HEIGHT = 20;
+    this.STATEMENT_INPUT_PADDING_LEFT = 14;
+    this.STATEMENT_INPUT_SPACER_MIN_WIDTH = 60;
+    this.EMPTY_STATEMENT_INPUT_HEIGHT = 16;
+    this.BOTTOM_ROW_AFTER_STATEMENT_MIN_HEIGHT = 14;
+    this.TOP_ROW_PRECEDES_STATEMENT_MIN_HEIGHT = 6;
+    this.START_HAT_HEIGHT = 14;
+    this.START_HAT_WIDTH = 80;
+    this.SELECTED_GLOW_COLOUR = "#6e56f8";
+  }
+}
+
+class FsRenderer extends Blockly.zelos.Renderer {
+  protected override makeConstants_() {
+    return new FsConstants();
+  }
+}
+
+export const RENDERER = "fsCompact";
+let rendererRegistered = false;
+export function registerRenderer() {
+  if (rendererRegistered) return;
+  rendererRegistered = true;
+  Blockly.blockRendering.register(RENDERER, FsRenderer);
+}
+
 function dropdownOptions(part: BlockPart, current: string | null): Option[] {
   const s = ctx.screen;
   let opts: Option[] = [];
@@ -25,17 +77,17 @@ function dropdownOptions(part: BlockPart, current: string | null): Option[] {
     case "var":
       opts = (s?.variables ?? [])
         .filter((v) => part.filter.length === 0 || part.filter.includes(v.type))
-        .map((v) => [v.name, v.name]);
+        .map((v) => [`${VAR_CLASS[v.type] ?? v.type} : ${v.name}`, v.name]);
       break;
     case "widget":
       opts = s
         ? [...walk(s.root)]
             .filter((n) => n.id !== s.root.id && (part.filter.length === 0 || part.filter.includes(n.type)))
-            .map((n) => [n.name, n.id])
+            .map((n) => [`${WIDGET_CLASS[n.type] ?? n.type} : ${n.name}`, n.id])
         : [];
       break;
     case "screen":
-      opts = (ctx.project?.screens ?? []).map((x) => [x.name, x.id]);
+      opts = (ctx.project?.screens ?? []).map((x) => [`Screen : ${x.name}`, x.id]);
       break;
     default:
       opts = part.options.map((o, i) => [part.optionLabels[i] ?? o, o]);
@@ -69,6 +121,7 @@ export function defineBlocks() {
     init(this: Blockly.Block) {
       this.appendDummyInput().appendField(new Blockly.FieldNumber(0), "V");
       this.setOutput(true, null);
+      this.setOutputShape(2); // dumaloq — son
       this.setColour("#ffffff");
     },
   };
@@ -76,14 +129,15 @@ export function defineBlocks() {
     init(this: Blockly.Block) {
       this.appendDummyInput().appendField(new Blockly.FieldTextInput(""), "V");
       this.setOutput(true, null);
+      this.setOutputShape(3); // to'rtburchak — matn
       this.setColour("#ffffff");
     },
   };
   Blockly.Blocks[EVENT_HAT] = {
     init(this: Blockly.BlockSvg) {
-      this.appendDummyInput().appendField("⚡").appendField(ctx.eventLabel || "Hodisa", "LABEL");
+      this.appendDummyInput().appendField(ctx.eventLabel || "event", "LABEL");
       this.setNextStatement(true);
-      this.setColour("#CF8B17");
+      this.setColour("#C88330");
       this.setDeletable(false);
       this.hat = "cap";
       this.setTooltip("Hodisa sodir bo'lganda ostidagi bloklar ishlaydi");
@@ -258,7 +312,18 @@ export function workspaceToStack(ws: Blockly.Workspace): Block[] {
   return hat ? chainToModel(hat.getNextBlock()) : [];
 }
 
+/** Shlyapa blok yozuvi (Sketchware: "When button1 clicked", "On activity create"). */
 export function eventLabel(s: ScreenModel, key: string): string {
+  if (key === "screen:init") return "On screen create";
+  const [id, ev] = key.split(":");
+  const n = [...walk(s.root)].find((x) => x.id === id);
+  if (!n) return key;
+  const verb: Record<string, string> = { pressed: "clicked", tap: "clicked", changed: "changed", submitted: "submitted" };
+  return `When ${n.name} ${verb[ev] ?? ev}`;
+}
+
+/** Ro'yxatdagi (UI) o'zbekcha nom. */
+export function eventTitle(s: ScreenModel, key: string): string {
   if (key === "screen:init") return "Ekran ochilganda";
   const [id, ev] = key.split(":");
   const n = [...walk(s.root)].find((x) => x.id === id);

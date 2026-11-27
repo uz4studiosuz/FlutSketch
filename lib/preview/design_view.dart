@@ -62,56 +62,55 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   void fire(WidgetNode n, String event) {}
 
+  /// Studiya aksent rangi (tanlash va tashlash ko'rsatkichi).
+  static const _accent = Color(0xFF6E56F8);
+
   @override
   Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) {
-    final scheme = Theme.of(context).colorScheme;
     final isRoot = n.id == screen.root.id;
     final selected = _state.selectedId == n.id;
-    final external = _state.hoverId == n.id;
-    // Builder ichida faqat `content` ishlatiladi (closure qayta tayinlanmasin).
+    final hover = _state.hover?.id == n.id ? _state.hover : null;
+    final horizontal = parent?.type == 'row';
     final Widget content = specOf(n.type).isContainer ? w : IgnorePointer(child: w);
 
-    Widget inner = DragTarget<String>(
-      onWillAcceptWithDetails: (d) => canDrop(screen, n.id, moveId: d.data),
-      onAcceptWithDetails: (d) => _state.dropIntent(n.id, moveId: d.data),
-      builder: (context, candidates, _) {
-        final hover = candidates.isNotEmpty || external;
-        final boxed = DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            color: hover ? Colors.green.withValues(alpha: 0.10) : null,
-            border: Border.all(
-              color: hover
-                  ? Colors.green
-                  : selected
-                  ? scheme.primary
-                  : Colors.transparent,
-              width: 2,
-            ),
-          ),
-          child: content,
-        );
-        if (!selected || isRoot) return boxed;
-        return Stack(
-          fit: StackFit.passthrough,
-          clipBehavior: Clip.none,
-          children: [
-            boxed,
+    final inside = hover?.pos == DropPos.inside;
+    Widget inner = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        color: inside ? _accent.withValues(alpha: 0.08) : null,
+        borderRadius: BorderRadius.circular(2),
+        border: Border.all(
+          color: inside || selected ? _accent : Colors.transparent,
+          width: inside ? 2 : 1.5,
+        ),
+      ),
+      child: content,
+    );
+
+    final line = hover != null && hover.pos != DropPos.inside;
+    if ((selected && !isRoot) || line) {
+      inner = Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          inner,
+          if (line) _insertLine(hover.pos == DropPos.before, horizontal),
+          if (selected && !isRoot)
             Positioned(
               left: 0,
               top: -18,
               child: IgnorePointer(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4)),
-                  child: Text(n.name, style: TextStyle(color: scheme.onPrimary, fontSize: 11)),
+                  decoration: BoxDecoration(color: _accent, borderRadius: BorderRadius.circular(4)),
+                  child: Text(n.name, style: const TextStyle(color: Colors.white, fontSize: 11)),
                 ),
               ),
             ),
-          ],
-        );
-      },
-    );
+        ],
+      );
+    }
+
     inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _state.select(n.id),
@@ -120,13 +119,16 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     if (!isRoot) {
       inner = Draggable<String>(
         data: n.id,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        onDragUpdate: (d) => _state.internalDragUpdate(d.globalPosition, n.id),
+        onDragEnd: (_) => _state.internalDragEnd(n.id),
         feedback: Material(
           elevation: 6,
           borderRadius: BorderRadius.circular(8),
-          color: scheme.primaryContainer,
+          color: _accent,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Text(n.name, style: TextStyle(color: scheme.onPrimaryContainer)),
+            child: Text(n.name, style: const TextStyle(color: Colors.white, fontSize: 12)),
           ),
         ),
         childWhenDragging: Opacity(opacity: 0.35, child: inner),
@@ -136,6 +138,22 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     return MetaData(metaData: NodeMeta(n.id), behavior: HitTestBehavior.translucent, child: inner);
   }
 
+  /// "Shu yerga tushadi" chizig'i: oldida/keyinida, Row ichida vertikal.
+  Widget _insertLine(bool before, bool horizontal) {
+    const t = 3.0;
+    final bar = IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: _accent,
+          borderRadius: BorderRadius.circular(2),
+          boxShadow: [BoxShadow(color: _accent.withValues(alpha: 0.35), blurRadius: 6)],
+        ),
+      ),
+    );
+    return horizontal
+        ? Positioned(top: 0, bottom: 0, width: t, left: before ? -t : null, right: before ? null : -t, child: bar)
+        : Positioned(left: 0, right: 0, height: t, top: before ? -t : null, bottom: before ? null : -t, child: bar);
+  }
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);

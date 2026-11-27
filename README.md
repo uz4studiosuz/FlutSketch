@@ -41,6 +41,26 @@ npm run dev            # http://localhost:3000
 
 Production: `npm run build && npm start`.
 
+## Vercel'ga joylash
+
+1. Vercel → **New Project** → shu GitHub repo.
+2. **Root Directory**: `studio` (Framework: Next.js avtomatik aniqlanadi).
+3. Deploy. Boshqa sozlash shart emas.
+
+Flutter preview (`studio/public/preview`, ~4 MB) repoga oldindan yig'ilgan holda
+kiritilgan — Vercel'da Flutter o'rnatish kerak emas. CanvasKit Google CDN
+(`gstatic.com`) dan yuklanadi. Dart kodi o'zgarganda lokalda
+`npm run catalog && npm run preview:build` ni ishga tushirib, natijani commit qiling.
+
+Loyihalar foydalanuvchi brauzerida (localStorage) saqlanadi — server/DB kerak emas.
+
+### Bulutda APK yig'ish (ixtiyoriy)
+
+`builder/README.md` dagi qadamlar: alohida GitHub repo + workflow, so'ng Vercel'da
+`GITHUB_TOKEN`, `BUILDER_REPO`, (ixtiyoriy) `BUILD_ACCESS_KEY` o'zgaruvchilari.
+Sozlanmasa, studiya "GitHub Actions" va "Kompyuterda" usullarini taklif qiladi —
+eksport qilingan ZIP ichida tayyor `.github/workflows/build-apk.yml` bor.
+
 ## Tuzilma
 
 | Papka | Vazifasi |

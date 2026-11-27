@@ -17,8 +17,18 @@ bool hasRoom(WidgetNode n) {
   return s.maxChildren == -1 || n.children.length < s.maxChildren;
 }
 
+/// Tashlash joyi: [target] ning oldi, keyini yoki ichi.
+enum DropPos { before, after, inside }
+
+DropPos? dropPosFromName(String? s) => switch (s) {
+  'before' => DropPos.before,
+  'after' => DropPos.after,
+  'inside' => DropPos.inside,
+  _ => null,
+};
+
 /// [newType] — palitradan yangi widget, [moveId] — mavjud widgetni ko'chirish.
-bool canDrop(ScreenModel s, String targetId, {String? newType, String? moveId}) {
+bool canDrop(ScreenModel s, String targetId, {String? newType, String? moveId, DropPos pos = DropPos.inside}) {
   final target = s.findNode(targetId);
   if (target == null) return false;
   if (moveId != null) {
@@ -26,7 +36,9 @@ bool canDrop(ScreenModel s, String targetId, {String? newType, String? moveId}) 
     if (moving == null || moving.id == s.root.id || moving.id == targetId) return false;
     if (moving.walk().any((n) => n.id == targetId)) return false;
   }
-  if (specOf(target.type).isContainer && hasRoom(target)) return true;
+  if (pos == DropPos.inside) {
+    return specOf(target.type).isContainer && hasRoom(target);
+  }
   final parent = s.parentOf(targetId);
   if (parent == null) return false;
   if (moveId != null && s.parentOf(moveId)?.id == parent.id) return true;

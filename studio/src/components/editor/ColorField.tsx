@@ -38,7 +38,7 @@ export default function ColorField({
         className="field flex items-center gap-2 text-left"
       >
         <span
-          className="grid h-5 w-5 place-items-center rounded-full border border-white/20"
+          className="grid h-5 w-5 place-items-center rounded-full border border-line-strong"
           style={{ background: css || "transparent" }}
         >
           {!value && <Icon name="format_color_reset" size={14} className="text-muted" />}
@@ -46,7 +46,7 @@ export default function ColorField({
         {value || "Tema rangi"}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-line bg-panel-2 p-3 shadow-2xl">
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-line bg-panel p-3 shadow-pop">
           <div className="grid grid-cols-8 gap-1.5">
             <button
               title="Tema rangi"
@@ -66,7 +66,7 @@ export default function ColorField({
                   onChange(s);
                   setOpen(false);
                 }}
-                className={`aspect-square rounded-full border ${s === value ? "border-accent ring-2 ring-accent" : "border-white/15"}`}
+                className={`aspect-square rounded-full border ${s === value ? "border-accent ring-2 ring-accent" : "border-black/10"}`}
                 style={{ background: s }}
               />
             ))}
@@ -90,7 +90,7 @@ export default function ColorField({
                 onChange(hex);
                 setOpen(false);
               }}
-              className="rounded-lg bg-accent px-3 text-[13px] text-white disabled:opacity-40"
+              className="rounded-[10px] bg-accent px-3 text-[13px] font-medium text-white disabled:opacity-40"
             >
               OK
             </button>

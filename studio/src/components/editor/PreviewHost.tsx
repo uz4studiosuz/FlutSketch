@@ -72,6 +72,7 @@ export default function PreviewHost() {
           st.applyDrop(
             m.targetId as string,
             m.moveId ? { moveId: m.moveId as string } : { newType: m.newType as string },
+            (m.position as "before" | "after" | "inside") ?? "inside",
           );
           break;
         case "console":

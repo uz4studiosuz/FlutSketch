@@ -1,54 +1,79 @@
 "use client";
 
-import { catalog, specOf, symbolName, type PropSpec } from "@/lib/catalog";
-import { findNode, validateIdentifier, type WidgetNode } from "@/lib/model";
-import { useEditor, useScreen } from "@/lib/store";
-import * as tree from "@/lib/tree";
 import { useState } from "react";
 
-import { Icon, IconButton, PanelHeader, TextInput } from "../ui";
+import { catalog, specOf, symbolName, type PropSpec } from "@/lib/catalog";
+import { findNode, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
+import { useEditor, useScreen } from "@/lib/store";
+import * as tree from "@/lib/tree";
+
+import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 
 export default function PropsPanel() {
   const screen = useScreen();
   const selectedId = useEditor((s) => s.selectedId);
   const node = findNode(screen, selectedId);
+  return node && node.id !== screen.root.id ? <NodeProps key={node.id} node={node} /> : <ScreenProps />;
+}
+
+function Header({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
   return (
-    <div className="flex h-full flex-col">
-      <PanelHeader icon="tune" title="Xususiyatlar" />
-      <div className="min-h-0 flex-1 overflow-auto p-4">
-        {!node || node.id === screen.root.id ? <ScreenProps /> : <NodeProps key={node.id} node={node} />}
+    <div className="flex items-center gap-3 px-4 pb-3 pt-4">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white shadow-[0_2px_6px_rgb(110_86_248/0.35)]">
+        <Icon name={icon} size={22} />
+      </span>
+      <div className="min-w-0">
+        <div className="truncate text-[14px] font-semibold tracking-tight">{title}</div>
+        <div className="truncate text-[12px] text-muted">{subtitle}</div>
       </div>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="mb-5">
-      <h3 className="mb-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted">{title}</h3>
-      <div className="space-y-3">{children}</div>
+    <label className="block">
+      <span className="field-label">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function ToggleRow({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="flex-1 text-[13px] font-medium">
+        {label}
+        {hint && <span className="block text-[12px] font-normal text-muted">{hint}</span>}
+      </span>
+      <Toggle value={value} onChange={onChange} />
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-b border-line px-4 py-4 last:border-0">
+      <SectionTitle>{title}</SectionTitle>
+      <div className="mt-3 space-y-3.5">{children}</div>
     </section>
   );
 }
 
-function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
+function EventButton({ label, count, onClick }: { label: string; count: number; onClick: () => void }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3">
-      <span className="flex-1 text-[13px]">
-        {label}
-        {hint && <span className="block text-[11px] text-muted">{hint}</span>}
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-panel px-3 py-2.5 text-left text-[13px] font-medium shadow-card transition hover:border-accent/40 hover:bg-panel-2"
+    >
+      <span className={`grid h-7 w-7 place-items-center rounded-lg ${count ? "bg-amber-50 text-amber-500" : "bg-panel-3 text-muted"}`}>
+        <Icon name="bolt" size={17} fill={count > 0} />
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        onClick={() => onChange(!value)}
-        className={`relative h-5 w-9 rounded-full transition ${value ? "bg-accent" : "bg-panel-3"}`}
-      >
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${value ? "left-[18px]" : "left-0.5"}`} />
-      </button>
-    </label>
+      <span className="flex-1">{label}</span>
+      {count > 0 && <span className="rounded-md bg-panel-3 px-1.5 text-[11px] text-muted">{count} blok</span>}
+      <Icon name="chevron_right" size={18} className="text-faint" />
+    </button>
   );
 }
 
@@ -58,39 +83,34 @@ function ScreenProps() {
   const openEvent = useEditor((s) => s.openEvent);
   const rootSpec = specOf("column");
   return (
-    <>
-      <Section title="Ekran">
-        <label className="block">
-          <span className="field-label">Sarlavha</span>
-          <TextInput value={screen.title} onChange={(v) => mutate((_, s) => void (s.title = v), "screen.title")} />
-        </label>
-        <Toggle label="AppBar ko'rsatish" value={screen.showAppBar} onChange={(v) => mutate((_, s) => void (s.showAppBar = v))} />
-        <Toggle
-          label="Aylantiriladigan (scroll)"
-          hint="O'chirilsa, ustunda Expanded ishlaydi"
-          value={screen.scrollable}
-          onChange={(v) => mutate((_, s) => void (s.scrollable = v))}
-        />
-        <ColorField label="Fon rangi" value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
-      </Section>
-      <Section title="Asosiy ustun (root)">
-        {rootSpec.props
-          .filter((p) => p.key !== "visible")
-          .map((p) => (
-            <PropEditor key={p.key} node={screen.root} spec={p} />
-          ))}
-      </Section>
-      <Section title="Hodisalar">
-        <button
-          onClick={() => openEvent("screen:init")}
-          className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] hover:border-accent/60"
-        >
-          <Icon name="bolt" size={18} className="text-amber-400" />
-          Ekran ochilganda
-          <Icon name="chevron_right" size={18} className="ml-auto text-muted" />
-        </button>
-      </Section>
-    </>
+    <div className="flex h-full flex-col">
+      <Header icon="smartphone" title={screen.title || screen.name} subtitle={`Ekran · ${screen.name}`} />
+      <div className="min-h-0 flex-1 overflow-auto border-t border-line">
+        <Group title="Ekran">
+          <Field label="Sarlavha">
+            <TextInput value={screen.title} onChange={(v) => mutate((_, s) => void (s.title = v), "screen.title")} />
+          </Field>
+          <ToggleRow label="AppBar" value={screen.showAppBar} onChange={(v) => mutate((_, s) => void (s.showAppBar = v))} />
+          <ToggleRow
+            label="Aylantirish (scroll)"
+            hint="O'chirilsa, ustunda Expanded ishlaydi"
+            value={screen.scrollable}
+            onChange={(v) => mutate((_, s) => void (s.scrollable = v))}
+          />
+          <ColorField label="Fon rangi" value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
+        </Group>
+        <Group title="Joylashuv">
+          {rootSpec.props
+            .filter((p) => p.key !== "visible")
+            .map((p) => (
+              <PropEditor key={p.key} node={screen.root} spec={p} />
+            ))}
+        </Group>
+        <Group title="Hodisalar">
+          <EventButton label="Ekran ochilganda" count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
+        </Group>
+      </div>
+    </div>
   );
 }
 
@@ -98,7 +118,9 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const screen = useScreen();
   const { mutate, select, openEvent } = useEditor.getState();
   const spec = specOf(node.type);
+  const [tab, setTab] = useState<"props" | "events">("props");
   const [nameErr, setNameErr] = useState<string | null>(null);
+  const horizontal = parentOf(screen, node.id)?.type === "row";
 
   const act = (fn: (s: typeof screen) => string | null | boolean) => {
     let res: string | null | boolean = null;
@@ -108,75 +130,83 @@ function NodeProps({ node }: { node: WidgetNode }) {
     if (typeof res === "string") select(res);
   };
 
+  const eventsCount = spec.events.reduce((a, e) => a + (screen.events[`${node.id}:${e.key}`]?.length ?? 0), 0);
+
   return (
-    <>
-      <div className="mb-4 flex items-center gap-2">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-accent/15 text-accent">
-          <Icon name={symbolName(spec.icon)} />
-        </div>
-        <div className="flex-1">
-          <div className="text-[13px] font-semibold">{spec.label}</div>
-          <div className="text-[11px] text-muted">{node.name}</div>
-        </div>
-      </div>
-      <div className="mb-5 flex flex-wrap gap-1 rounded-lg bg-panel-2 p-1">
-        <IconButton icon="arrow_upward" title="Yuqoriga" onClick={() => act((s) => tree.moveNode(s, node.id, -1))} />
-        <IconButton icon="arrow_downward" title="Pastga" onClick={() => act((s) => tree.moveNode(s, node.id, 1))} />
+    <div className="flex h-full flex-col">
+      <Header icon={symbolName(spec.icon)} title={node.name} subtitle={spec.label} />
+
+      {/* Amallar: Row ichida chap/o'ng, boshqa joyda tepa/past */}
+      <div className="mx-4 mb-3 flex items-center gap-0.5 rounded-xl border border-line bg-panel-2 p-1">
+        <IconButton
+          icon={horizontal ? "arrow_back" : "arrow_upward"}
+          title={horizontal ? "Chapga" : "Yuqoriga"}
+          onClick={() => act((s) => tree.moveNode(s, node.id, -1))}
+        />
+        <IconButton
+          icon={horizontal ? "arrow_forward" : "arrow_downward"}
+          title={horizontal ? "O'ngga" : "Pastga"}
+          onClick={() => act((s) => tree.moveNode(s, node.id, 1))}
+        />
+        <span className="mx-1 h-5 w-px bg-line" />
         <IconButton icon="content_copy" title="Nusxa (Ctrl+D)" onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
         <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
-        <IconButton
-          icon="delete"
-          title="O'chirish (Delete)"
-          className="ml-auto hover:!text-red-400"
-          onClick={() => act((s) => tree.deleteNode(s, node.id))}
-        />
+        <IconButton icon="arrow_upward_alt" title="Ota-onani tanlash" onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
+        <div className="flex-1" />
+        <IconButton icon="delete" title="O'chirish (Delete)" className="hover:!bg-red-50 hover:!text-danger" onClick={() => act((s) => tree.deleteNode(s, node.id))} />
       </div>
 
-      <Section title="Identifikator">
-        <label className="block">
-          <span className="field-label">Nom (kodda)</span>
-          <TextInput
-            value={node.name}
-            onCommit={(v) => {
-              const err =
-                v === node.name
-                  ? null
-                  : (validateIdentifier(v) ?? (tree.usedNames(screen).has(v) ? "Bu nom band" : null));
-              setNameErr(err);
-              if (!err && v !== node.name) mutate((_, s) => void (findNode(s, node.id)!.name = v));
-            }}
-          />
-          {nameErr && <span className="mt-1 block text-[12px] text-red-400">{nameErr}</span>}
-        </label>
-      </Section>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "props", label: "Xususiyatlar" },
+          {
+            value: "events",
+            label: (
+              <span className="flex items-center gap-1.5">
+                Hodisalar
+                {eventsCount > 0 && <span className="rounded-full bg-accent-soft px-1.5 text-[11px] text-accent">{eventsCount}</span>}
+              </span>
+            ),
+          },
+        ]}
+      />
 
-      <Section title="Xususiyatlar">
-        {spec.props.map((p) => (
-          <PropEditor key={p.key} node={node} spec={p} />
-        ))}
-      </Section>
-
-      {spec.events.length > 0 && (
-        <Section title="Hodisalar">
-          {spec.events.map((e) => {
-            const key = `${node.id}:${e.key}`;
-            const count = screen.events[key]?.length ?? 0;
-            return (
-              <button
-                key={e.key}
-                onClick={() => openEvent(key)}
-                className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] hover:border-accent/60"
-              >
-                <Icon name="bolt" size={18} className={count ? "text-amber-400" : "text-muted"} />
-                {e.label}
-                {count > 0 && <span className="rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-300">{count}</span>}
-                <Icon name="chevron_right" size={18} className="ml-auto text-muted" />
-              </button>
-            );
-          })}
-        </Section>
-      )}
-    </>
+      <div className="min-h-0 flex-1 overflow-auto">
+        {tab === "props" ? (
+          <>
+            <Group title="Identifikator">
+              <Field label="Nom (kodda)">
+                <TextInput
+                  value={node.name}
+                  onCommit={(v) => {
+                    const err =
+                      v === node.name ? null : (validateIdentifier(v) ?? (tree.usedNames(screen).has(v) ? "Bu nom band" : null));
+                    setNameErr(err);
+                    if (!err && v !== node.name) mutate((_, s) => void (findNode(s, node.id)!.name = v));
+                  }}
+                />
+                {nameErr && <span className="mt-1.5 block text-[12px] text-danger">{nameErr}</span>}
+              </Field>
+            </Group>
+            <Group title="Xususiyatlar">
+              {spec.props.map((p) => (
+                <PropEditor key={p.key} node={node} spec={p} />
+              ))}
+            </Group>
+          </>
+        ) : (
+          <Group title="Hodisalar">
+            {spec.events.length === 0 && <p className="text-[13px] text-muted">Bu widgetda hodisa yo&apos;q.</p>}
+            {spec.events.map((e) => {
+              const key = `${node.id}:${e.key}`;
+              return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
+            })}
+          </Group>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -186,33 +216,38 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
     <div className="relative">
       <IconButton icon="select_all" title="O'rab olish" onClick={() => setOpen(!open)} active={open} />
       {open && (
-        <div className="absolute left-0 top-9 z-20 w-48 overflow-hidden rounded-lg border border-line bg-panel-2 shadow-xl">
-          {(
-            [
-              ["container", "Konteyner bilan"],
-              ["card", "Karta bilan"],
-              ["row", "Qator bilan"],
-              ["column", "Ustun bilan"],
-              ["expanded", "Expanded bilan"],
-            ] as const
-          ).map(([t, l]) => (
-            <button
-              key={t}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-panel-3"
-              onClick={() => {
-                setOpen(false);
-                onPick(t);
-              }}
-            >
-              <Icon name={symbolName(specOf(t).icon)} size={16} className="text-muted" />
-              {l}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-10 z-30 w-52 overflow-hidden rounded-xl border border-line bg-panel p-1 shadow-pop">
+            {(
+              [
+                ["container", "Konteyner bilan o'rash"],
+                ["card", "Karta bilan o'rash"],
+                ["row", "Qator bilan o'rash"],
+                ["column", "Ustun bilan o'rash"],
+                ["expanded", "Expanded bilan o'rash"],
+              ] as const
+            ).map(([t, l]) => (
+              <button
+                key={t}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-panel-3"
+                onClick={() => {
+                  setOpen(false);
+                  onPick(t);
+                }}
+              >
+                <Icon name={symbolName(specOf(t).icon)} size={17} className="text-muted" />
+                {l}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
 }
+
+const ICON_ALIASES: Record<string, string> = { camera_alt: "photo_camera", flutter_dash: "flutter_dash" };
 
 function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
   const mutate = useEditor((s) => s.mutate);
@@ -228,15 +263,13 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
     case "text":
     case "multiline":
       return (
-        <label className="block">
-          <span className="field-label">{spec.label}</span>
+        <Field label={spec.label}>
           <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />
-        </label>
+        </Field>
       );
     case "number":
       return (
-        <label className="block">
-          <span className="field-label">{spec.label}</span>
+        <Field label={spec.label}>
           <TextInput
             value={value === undefined || value === null ? "" : String(value)}
             placeholder="avto"
@@ -246,14 +279,30 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
               if (!Number.isNaN(n)) set(n);
             }}
           />
-        </label>
+        </Field>
       );
     case "boolean":
-      return <Toggle label={spec.label} value={value === true} onChange={set} />;
+      return <ToggleRow label={spec.label} value={value === true} onChange={set} />;
     case "choice":
-      return (
-        <label className="block">
+      return spec.choices.length <= 4 ? (
+        <div>
           <span className="field-label">{spec.label}</span>
+          <div className="flex rounded-[10px] bg-panel-3 p-[3px]">
+            {spec.choices.map((c, i) => (
+              <button
+                key={c}
+                onClick={() => set(c)}
+                className={`flex-1 rounded-[8px] px-1 py-1.5 text-[12px] font-medium transition ${
+                  (value ?? spec.choices[0]) === c ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"
+                }`}
+              >
+                {spec.choiceLabels[i] ?? c}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Field label={spec.label}>
           <select className="field" value={String(value ?? spec.choices[0])} onChange={(e) => set(e.target.value)}>
             {spec.choices.map((c, i) => (
               <option key={c} value={c}>
@@ -261,7 +310,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
               </option>
             ))}
           </select>
-        </label>
+        </Field>
       );
     case "color":
       return <ColorField label={spec.label} value={String(value ?? "")} onChange={set} />;
@@ -269,17 +318,17 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       return (
         <div>
           <span className="field-label">{spec.label}</span>
-          <div className="grid grid-cols-8 gap-1 rounded-lg border border-line bg-panel-2 p-1.5">
+          <div className="grid grid-cols-8 gap-1 rounded-xl border border-line bg-panel-2 p-1.5">
             {catalog.icons.map((ic) => (
               <button
                 key={ic}
                 title={ic}
                 onClick={() => set(ic)}
-                className={`grid aspect-square place-items-center rounded-md ${
-                  value === ic ? "bg-accent text-white" : "text-muted hover:bg-panel-3 hover:text-text"
+                className={`grid aspect-square place-items-center rounded-lg ${
+                  value === ic ? "bg-accent text-white" : "text-muted hover:bg-panel hover:text-text"
                 }`}
               >
-                <Icon name={ic === "camera_alt" ? "photo_camera" : ic === "flutter_dash" ? "flutter" : ic} size={18} />
+                <Icon name={ICON_ALIASES[ic] ?? ic} size={18} />
               </button>
             ))}
           </div>

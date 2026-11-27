@@ -827,37 +827,37 @@
     {
       "key": "view",
       "label": "Ko'rinish",
-      "color": "#4C7BF4",
-      "icon": "widgets_outlined"
+      "color": "#4A6CD4",
+      "icon": "widgets"
     },
     {
       "key": "var",
       "label": "O'zgaruvchi",
-      "color": "#F08C2E",
+      "color": "#EE7D16",
       "icon": "data_object"
     },
     {
       "key": "list",
       "label": "Ro'yxat",
-      "color": "#D9534F",
+      "color": "#CC5B22",
       "icon": "list_alt"
     },
     {
       "key": "control",
       "label": "Boshqaruv",
-      "color": "#E6A800",
-      "icon": "account_tree_outlined"
+      "color": "#E1A92A",
+      "icon": "account_tree"
     },
     {
       "key": "operator",
       "label": "Operator",
-      "color": "#3FAE5A",
-      "icon": "calculate_outlined"
+      "color": "#5CB712",
+      "icon": "calculate"
     },
     {
       "key": "action",
       "label": "Amallar",
-      "color": "#8E5BD8",
+      "color": "#8A55D7",
       "icon": "bolt"
     }
   ],
@@ -867,7 +867,7 @@
       "category": "view",
       "shape": "statement",
       "output": "any",
-      "help": "Text, Button yoki kiritish maydoni matnini o'zgartiradi",
+      "help": "Text, Button yoki TextField matnini o'zgartiradi",
       "parts": [
         {
           "kind": "field",
@@ -887,7 +887,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "matni =",
+          "text": "setText",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -913,7 +913,7 @@
       "category": "view",
       "shape": "statement",
       "output": "any",
-      "help": "",
+      "help": "Widgetni ko'rsatadi yoki yashiradi",
       "parts": [
         {
           "kind": "field",
@@ -929,7 +929,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "ko'rinadi =",
+          "text": "setVisible",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -974,7 +974,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "holati =",
+          "text": "setChecked",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1018,7 +1018,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "matni",
+          "text": "getText",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1052,7 +1052,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "yoqilganmi",
+          "text": "isChecked",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1072,7 +1072,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "o'rnat",
+          "text": "set",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1094,7 +1094,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "=",
+          "text": "to",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1123,17 +1123,6 @@
       "help": "Son o'zgaruvchiga qiymat qo'shadi (manfiy bo'lsa ayiradi)",
       "parts": [
         {
-          "kind": "label",
-          "name": "",
-          "text": "o'zgartir",
-          "valueKind": "",
-          "def": null,
-          "fieldKind": "",
-          "filter": [],
-          "options": [],
-          "optionLabels": []
-        },
-        {
           "kind": "field",
           "name": "var",
           "text": "",
@@ -1149,7 +1138,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "ga",
+          "text": "increase",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1198,22 +1187,9 @@
       "help": "",
       "parts": [
         {
-          "kind": "field",
-          "name": "var",
-          "text": "",
-          "valueKind": "",
-          "def": null,
-          "fieldKind": "var",
-          "filter": [
-            "list"
-          ],
-          "options": [],
-          "optionLabels": []
-        },
-        {
           "kind": "label",
           "name": "",
-          "text": "ga qo'sh",
+          "text": "add",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1231,16 +1207,18 @@
           "filter": [],
           "options": [],
           "optionLabels": []
-        }
-      ]
-    },
-    {
-      "type": "list_remove_at",
-      "category": "list",
-      "shape": "statement",
-      "output": "any",
-      "help": "",
-      "parts": [
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
         {
           "kind": "field",
           "name": "var",
@@ -1253,11 +1231,20 @@
           ],
           "options": [],
           "optionLabels": []
-        },
+        }
+      ]
+    },
+    {
+      "type": "list_remove_at",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "dan o'chir #",
+          "text": "delete at",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1273,6 +1260,30 @@
           "def": "1",
           "fieldKind": "",
           "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
           "options": [],
           "optionLabels": []
         }
@@ -1286,6 +1297,17 @@
       "help": "",
       "parts": [
         {
+          "kind": "label",
+          "name": "",
+          "text": "clear",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
           "kind": "field",
           "name": "var",
           "text": "",
@@ -1295,17 +1317,6 @@
           "filter": [
             "list"
           ],
-          "options": [],
-          "optionLabels": []
-        },
-        {
-          "kind": "label",
-          "name": "",
-          "text": "ni tozala",
-          "valueKind": "",
-          "def": null,
-          "fieldKind": "",
-          "filter": [],
           "options": [],
           "optionLabels": []
         }
@@ -1319,22 +1330,9 @@
       "help": "",
       "parts": [
         {
-          "kind": "field",
-          "name": "var",
-          "text": "",
-          "valueKind": "",
-          "def": null,
-          "fieldKind": "var",
-          "filter": [
-            "list"
-          ],
-          "options": [],
-          "optionLabels": []
-        },
-        {
           "kind": "label",
           "name": "",
-          "text": "element #",
+          "text": "get at",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1352,16 +1350,18 @@
           "filter": [],
           "options": [],
           "optionLabels": []
-        }
-      ]
-    },
-    {
-      "type": "list_length",
-      "category": "list",
-      "shape": "reporter",
-      "output": "num",
-      "help": "",
-      "parts": [
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
         {
           "kind": "field",
           "name": "var",
@@ -1374,15 +1374,37 @@
           ],
           "options": [],
           "optionLabels": []
-        },
+        }
+      ]
+    },
+    {
+      "type": "list_length",
+      "category": "list",
+      "shape": "reporter",
+      "output": "num",
+      "help": "",
+      "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "uzunligi",
+          "text": "length of",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
           "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
           "options": [],
           "optionLabels": []
         }
@@ -1411,7 +1433,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "da bor",
+          "text": "contains",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1442,7 +1464,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "agar",
+          "text": "if",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1464,7 +1486,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "bo'lsa",
+          "text": "then",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1495,7 +1517,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "agar",
+          "text": "if",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1517,7 +1539,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "bo'lsa",
+          "text": "then",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1539,7 +1561,7 @@
         {
           "kind": "stack",
           "name": "else",
-          "text": "aks holda",
+          "text": "else",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1559,7 +1581,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "takrorla",
+          "text": "repeat",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1573,17 +1595,6 @@
           "text": "",
           "valueKind": "num",
           "def": "10",
-          "fieldKind": "",
-          "filter": [],
-          "options": [],
-          "optionLabels": []
-        },
-        {
-          "kind": "label",
-          "name": "",
-          "text": "marta",
-          "valueKind": "",
-          "def": null,
           "fieldKind": "",
           "filter": [],
           "options": [],
@@ -1612,7 +1623,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "toki",
+          "text": "repeat while",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1625,17 +1636,6 @@
           "name": "cond",
           "text": "",
           "valueKind": "bool",
-          "def": null,
-          "fieldKind": "",
-          "filter": [],
-          "options": [],
-          "optionLabels": []
-        },
-        {
-          "kind": "label",
-          "name": "",
-          "text": "takrorla",
-          "valueKind": "",
           "def": null,
           "fieldKind": "",
           "filter": [],
@@ -1665,7 +1665,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "kut",
+          "text": "wait",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1702,12 +1702,12 @@
       "category": "control",
       "shape": "statement",
       "output": "any",
-      "help": "",
+      "help": "Hodisani shu yerda to'xtatadi",
       "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "to'xtat (return)",
+          "text": "return",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1752,10 +1752,10 @@
           ],
           "optionLabels": [
             "+",
-            "−",
+            "-",
             "×",
-            "÷",
-            "qoldiq"
+            "/",
+            "%"
           ]
         },
         {
@@ -1858,8 +1858,8 @@
             "||"
           ],
           "optionLabels": [
-            "va",
-            "yoki"
+            "and",
+            "or"
           ]
         },
         {
@@ -1885,7 +1885,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "emas",
+          "text": "not",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1926,8 +1926,8 @@
             "false"
           ],
           "optionLabels": [
-            "rost",
-            "yolg'on"
+            "true",
+            "false"
           ]
         }
       ]
@@ -1942,7 +1942,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "birlashtir",
+          "text": "join",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -1956,6 +1956,17 @@
           "text": "",
           "valueKind": "text",
           "def": "Salom, ",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "and",
+          "valueKind": "",
+          "def": null,
           "fieldKind": "",
           "filter": [],
           "options": [],
@@ -1984,7 +1995,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "uzunligi",
+          "text": "length of",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2015,7 +2026,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "songa",
+          "text": "toNumber",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2046,7 +2057,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "tasodifiy",
+          "text": "pick random",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2068,7 +2079,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "dan",
+          "text": "to",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2082,17 +2093,6 @@
           "text": "",
           "valueKind": "num",
           "def": "10",
-          "fieldKind": "",
-          "filter": [],
-          "options": [],
-          "optionLabels": []
-        },
-        {
-          "kind": "label",
-          "name": "",
-          "text": "gacha",
-          "valueKind": "",
-          "def": null,
           "fieldKind": "",
           "filter": [],
           "options": [],
@@ -2123,11 +2123,11 @@
             "sqrt"
           ],
           "optionLabels": [
-            "yaxlitla",
-            "pastga",
-            "yuqoriga",
-            "modul",
-            "ildiz"
+            "round",
+            "floor",
+            "ceil",
+            "abs",
+            "sqrt"
           ]
         },
         {
@@ -2148,12 +2148,12 @@
       "category": "action",
       "shape": "statement",
       "output": "any",
-      "help": "",
+      "help": "Ekranning pastida qisqa xabar (SnackBar)",
       "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "xabar ko'rsat",
+          "text": "showMessage",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2184,7 +2184,7 @@
         {
           "kind": "label",
           "name": "",
-          "text": "dialog",
+          "text": "Dialog show title",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2198,6 +2198,17 @@
           "text": "",
           "valueKind": "text",
           "def": "Diqqat",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "message",
+          "valueKind": "",
+          "def": null,
           "fieldKind": "",
           "filter": [],
           "options": [],
@@ -2221,12 +2232,12 @@
       "category": "action",
       "shape": "statement",
       "output": "any",
-      "help": "",
+      "help": "Boshqa ekranga o'tadi",
       "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "ekranga o't",
+          "text": "Intent open",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2252,12 +2263,12 @@
       "category": "action",
       "shape": "statement",
       "output": "any",
-      "help": "",
+      "help": "Joriy ekranni yopib, oldingisiga qaytadi",
       "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "orqaga qayt",
+          "text": "finish",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2272,12 +2283,12 @@
       "category": "action",
       "shape": "statement",
       "output": "any",
-      "help": "",
+      "help": "Konsolga yozadi",
       "parts": [
         {
           "kind": "label",
           "name": "",
-          "text": "konsolga yoz",
+          "text": "print",
           "valueKind": "",
           "def": null,
           "fieldKind": "",
@@ -2344,22 +2355,22 @@
   "sampleProject": {
     "format": "flutsketch",
     "formatVersion": 1,
-    "id": "hojrrc00i0f7j61t",
+    "id": "hojt4grn3m45w3yc",
     "name": "Hisoblagich",
     "packageId": "uz.flutsketch.counter",
     "primaryColor": "#3F51B5",
     "dark": false,
-    "updatedAt": 1795775246128,
+    "updatedAt": 1795778216977,
     "screens": [
       {
-        "id": "hojrrc02tfo4oher",
+        "id": "hojt4grnvhpwypj8",
         "name": "main",
         "title": "Hisoblagich",
         "showAppBar": true,
         "scrollable": true,
         "bgColor": "",
         "root": {
-          "id": "hojrrc02tfwa12mu",
+          "id": "hojt4grnvhcy02pf",
           "type": "column",
           "name": "root",
           "props": {
@@ -2369,7 +2380,7 @@
           },
           "children": [
             {
-              "id": "hojrrc06sh6pqpdn",
+              "id": "hojt4grqvzgnaihk",
               "type": "icon",
               "name": "logo",
               "props": {
@@ -2381,7 +2392,7 @@
               "children": []
             },
             {
-              "id": "hojrrc03l7u0qgdj",
+              "id": "hojt4gron73bn07g",
               "type": "text",
               "name": "countText",
               "props": {
@@ -2395,7 +2406,7 @@
               "children": []
             },
             {
-              "id": "hojrrc06sh84b38t",
+              "id": "hojt4grqvzgu56n7",
               "type": "row",
               "name": "buttonsRow",
               "props": {
@@ -2407,7 +2418,7 @@
               },
               "children": [
                 {
-                  "id": "hojrrc06shyo3o3s",
+                  "id": "hojt4grqvzmzkd5n",
                   "type": "button",
                   "name": "minusButton",
                   "props": {
@@ -2419,7 +2430,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojrrc06shxueg14",
+                  "id": "hojt4grqvz2bk7xt",
                   "type": "button",
                   "name": "plusButton",
                   "props": {
@@ -2433,7 +2444,7 @@
               ]
             },
             {
-              "id": "hojrrc06shcommhe",
+              "id": "hojt4grqvz8ubh69",
               "type": "button",
               "name": "resetButton",
               "props": {
@@ -2445,7 +2456,7 @@
               "children": []
             },
             {
-              "id": "hojrrc06shb7tz1m",
+              "id": "hojt4grqvzjufaxk",
               "type": "divider",
               "name": "divider1",
               "props": {
@@ -2456,7 +2467,7 @@
               "children": []
             },
             {
-              "id": "hojrrc06shbil6q5",
+              "id": "hojt4grqvztx6o3j",
               "type": "textfield",
               "name": "nameInput",
               "props": {
@@ -2470,7 +2481,7 @@
               "children": []
             },
             {
-              "id": "hojrrc06shdhxyfr",
+              "id": "hojt4grqvz4916ap",
               "type": "button",
               "name": "greetButton",
               "props": {
@@ -2482,7 +2493,7 @@
               "children": []
             },
             {
-              "id": "hojrrc06shu9xph6",
+              "id": "hojt4grqvz38qjon",
               "type": "text",
               "name": "greetingText",
               "props": {
@@ -2496,7 +2507,7 @@
               "children": []
             },
             {
-              "id": "hojrrc06sh74khtl",
+              "id": "hojt4grqvzrcl6eg",
               "type": "button",
               "name": "aboutButton",
               "props": {
@@ -2517,9 +2528,9 @@
           }
         ],
         "events": {
-          "hojrrc06shxueg14:pressed": [
+          "hojt4grqvz2bk7xt:pressed": [
             {
-              "id": "hojrrc07y89owa96",
+              "id": "hojt4grrs8wg31oh",
               "type": "change_var",
               "fields": {
                 "value": "1",
@@ -2529,14 +2540,14 @@
               "stacks": {}
             }
           ],
-          "hojrrc06shyo3o3s:pressed": [
+          "hojt4grqvzmzkd5n:pressed": [
             {
-              "id": "hojrrc08q646xhza",
+              "id": "hojt4grrs85kfwrq",
               "type": "if",
               "fields": {},
               "inputs": {
                 "cond": {
-                  "id": "hojrrc08q6cdtzm1",
+                  "id": "hojt4grrs86h816f",
                   "type": "compare",
                   "fields": {
                     "a": "",
@@ -2545,7 +2556,7 @@
                   },
                   "inputs": {
                     "a": {
-                      "id": "hojrrc08q668qqsx",
+                      "id": "hojt4grrs8p8egnp",
                       "type": "get_var",
                       "fields": {
                         "var": "count"
@@ -2560,7 +2571,7 @@
               "stacks": {
                 "do": [
                   {
-                    "id": "hojrrc08q6txgpn1",
+                    "id": "hojt4grrs8w7vl4e",
                     "type": "change_var",
                     "fields": {
                       "value": "-1",
@@ -2573,9 +2584,9 @@
               }
             }
           ],
-          "hojrrc06shcommhe:pressed": [
+          "hojt4grqvz8ubh69:pressed": [
             {
-              "id": "hojrrc08q6wvyseg",
+              "id": "hojt4grrs818wznp",
               "type": "set_var",
               "fields": {
                 "value": "0",
@@ -2585,7 +2596,7 @@
               "stacks": {}
             },
             {
-              "id": "hojrrc08q6mmq5ut",
+              "id": "hojt4grrs8sx5uif",
               "type": "snackbar",
               "fields": {
                 "text": "Hisob nolga tushirildi"
@@ -2594,14 +2605,14 @@
               "stacks": {}
             }
           ],
-          "hojrrc06shdhxyfr:pressed": [
+          "hojt4grqvz4916ap:pressed": [
             {
-              "id": "hojrrc08q6hj6sg1",
+              "id": "hojt4grrs8ew52e6",
               "type": "if_else",
               "fields": {},
               "inputs": {
                 "cond": {
-                  "id": "hojrrc08q6vef5l4",
+                  "id": "hojt4grrs8mhtpc9",
                   "type": "compare",
                   "fields": {
                     "a": "",
@@ -2610,10 +2621,10 @@
                   },
                   "inputs": {
                     "a": {
-                      "id": "hojrrc08q6t6ulkh",
+                      "id": "hojt4grrs892qd0i",
                       "type": "get_text",
                       "fields": {
-                        "widget": "hojrrc06shbil6q5"
+                        "widget": "hojt4grqvztx6o3j"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -2625,7 +2636,7 @@
               "stacks": {
                 "do": [
                   {
-                    "id": "hojrrc08q6o9ghv7",
+                    "id": "hojt4grrs82mnnz0",
                     "type": "dialog",
                     "fields": {
                       "title": "Xato",
@@ -2637,15 +2648,15 @@
                 ],
                 "else": [
                   {
-                    "id": "hojrrc08q6tkybod",
+                    "id": "hojt4grrs8xcpg6b",
                     "type": "set_text",
                     "fields": {
                       "value": "Salom",
-                      "widget": "hojrrc06shu9xph6"
+                      "widget": "hojt4grqvz38qjon"
                     },
                     "inputs": {
                       "value": {
-                        "id": "hojrrc08q6h8fk9f",
+                        "id": "hojt4grrs8qbtkcw",
                         "type": "join",
                         "fields": {
                           "a": "Salom, ",
@@ -2653,10 +2664,10 @@
                         },
                         "inputs": {
                           "b": {
-                            "id": "hojrrc08q6d87rp7",
+                            "id": "hojt4grrs8lj72fe",
                             "type": "get_text",
                             "fields": {
-                              "widget": "hojrrc06shbil6q5"
+                              "widget": "hojt4grqvztx6o3j"
                             },
                             "inputs": {},
                             "stacks": {}
@@ -2668,17 +2679,17 @@
                     "stacks": {}
                   },
                   {
-                    "id": "hojrrc08q6e6b2jz",
+                    "id": "hojt4grrs8kdp4vd",
                     "type": "print",
                     "fields": {
                       "value": "log"
                     },
                     "inputs": {
                       "value": {
-                        "id": "hojrrc08q6hkhykv",
+                        "id": "hojt4grrs85mrigx",
                         "type": "get_text",
                         "fields": {
-                          "widget": "hojrrc06shbil6q5"
+                          "widget": "hojt4grqvztx6o3j"
                         },
                         "inputs": {},
                         "stacks": {}
@@ -2690,12 +2701,12 @@
               }
             }
           ],
-          "hojrrc06sh74khtl:pressed": [
+          "hojt4grqvzrcl6eg:pressed": [
             {
-              "id": "hojrrc08q6to1sx9",
+              "id": "hojt4grrs8yr8nm3",
               "type": "navigate",
               "fields": {
-                "screen": "hojrrc03l7fn0t9u"
+                "screen": "hojt4gron7gnj3jf"
               },
               "inputs": {},
               "stacks": {}
@@ -2704,14 +2715,14 @@
         }
       },
       {
-        "id": "hojrrc03l7fn0t9u",
+        "id": "hojt4gron7gnj3jf",
         "name": "about",
         "title": "Ilova haqida",
         "showAppBar": true,
         "scrollable": true,
         "bgColor": "",
         "root": {
-          "id": "hojrrc03l7t4u5n2",
+          "id": "hojt4gron79nzydw",
           "type": "column",
           "name": "root",
           "props": {
@@ -2721,7 +2732,7 @@
           },
           "children": [
             {
-              "id": "hojrrc08q68ud08b",
+              "id": "hojt4grrs8ubpb5z",
               "type": "text",
               "name": "aboutTitle",
               "props": {
@@ -2735,7 +2746,7 @@
               "children": []
             },
             {
-              "id": "hojrrc08q61urj1n",
+              "id": "hojt4grrs8onpz26",
               "type": "text",
               "name": "aboutBody",
               "props": {
@@ -2749,7 +2760,7 @@
               "children": []
             },
             {
-              "id": "hojrrc08q66aah9w",
+              "id": "hojt4grrs86gqgad",
               "type": "button",
               "name": "backButton",
               "props": {
@@ -2764,9 +2775,9 @@
         },
         "variables": [],
         "events": {
-          "hojrrc08q66aah9w:pressed": [
+          "hojt4grrs86gqgad:pressed": [
             {
-              "id": "hojrrc08q6bpeknc",
+              "id": "hojt4grrs8w0202t",
               "type": "go_back",
               "fields": {},
               "inputs": {},

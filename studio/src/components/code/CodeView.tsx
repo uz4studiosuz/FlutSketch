@@ -1,6 +1,5 @@
 "use client";
 
-import JSZip from "jszip";
 import { useEffect, useMemo, useState } from "react";
 import type { HighlighterGeneric } from "shiki";
 
@@ -8,6 +7,7 @@ import { bridge, type GeneratedFile } from "@/lib/bridge";
 import { dartPackage } from "@/lib/model";
 import { downloadBlob } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
+import { buildProjectZip } from "@/lib/zip";
 
 import { Button, Icon } from "../ui";
 
@@ -15,7 +15,7 @@ import { Button, Icon } from "../ui";
 let highlighter: Promise<HighlighterGeneric<any, any>> | null = null;
 function getHighlighter() {
   highlighter ??= import("shiki").then((m) =>
-    m.createHighlighter({ themes: ["github-dark-default"], langs: ["dart", "yaml", "markdown"] }),
+    m.createHighlighter({ themes: ["github-light-default"], langs: ["dart", "yaml", "markdown"] }),
   );
   return highlighter;
 }
@@ -52,7 +52,7 @@ export default function CodeView() {
     if (!file) return;
     let alive = true;
     getHighlighter().then((h) => {
-      if (alive) setHtml(h.codeToHtml(file.content, { lang: langOf(file.path), theme: "github-dark-default" }));
+      if (alive) setHtml(h.codeToHtml(file.content, { lang: langOf(file.path), theme: "github-light-default" }));
     });
     return () => {
       alive = false;
@@ -61,11 +61,7 @@ export default function CodeView() {
 
   const downloadZip = async () => {
     if (!result) return;
-    const zip = new JSZip();
-    const root = dartPackage(project);
-    for (const f of result.files) zip.file(`${root}/${f.path}`, f.content);
-    zip.file(`${root}/${root}.flutsketch.json`, JSON.stringify({ ...project, blockly: undefined }, null, 2));
-    downloadBlob(`${root}.zip`, await zip.generateAsync({ type: "blob" }));
+    downloadBlob(`${dartPackage(project)}.zip`, await buildProjectZip(project, result.files));
   };
 
   const groups = useMemo(() => {
@@ -80,10 +76,10 @@ export default function CodeView() {
   return (
     <div className="flex min-w-0 flex-1">
       <aside className="flex w-72 shrink-0 flex-col border-r border-line bg-panel">
-        <div className="flex h-9 items-center gap-2 border-b border-line px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-          <Icon name="folder_open" size={16} /> {dartPackage(project)}
+        <div className="flex h-11 items-center gap-2 border-b border-line px-4 text-[13px] font-semibold">
+          <Icon name="folder_open" size={18} className="text-muted" /> {dartPackage(project)}
         </div>
-        <div className="min-h-0 flex-1 overflow-auto py-2">
+        <div className="min-h-0 flex-1 overflow-auto px-2 py-2">
           {!result && <p className="px-3 text-[13px] text-muted">Kod generatsiya qilinmoqda…</p>}
           {groups.map(([dir, files]) => (
             <div key={dir} className="mb-1">
@@ -96,10 +92,10 @@ export default function CodeView() {
                 <button
                   key={f.path}
                   onClick={() => setSelected(f.path)}
-                  className={`flex w-full items-center gap-2 py-1 pr-3 text-left text-[13px] ${
-                    file?.path === f.path ? "bg-accent/20 text-text" : "text-text/85 hover:bg-panel-3"
+                  className={`flex h-8 w-full items-center gap-2 rounded-lg pr-3 text-left text-[13px] ${
+                    file?.path === f.path ? "bg-accent-soft font-medium text-accent-ink" : "text-text hover:bg-panel-3"
                   }`}
-                  style={{ paddingLeft: dir ? 30 : 12 }}
+                  style={{ paddingLeft: dir ? 30 : 10 }}
                 >
                   <Icon name={iconOf(f.path)} size={16} className="text-muted" />
                   {f.path.split("/").pop()}
@@ -109,7 +105,7 @@ export default function CodeView() {
           ))}
         </div>
         {result && result.warnings.length > 0 && (
-          <div className="m-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] text-amber-200">
+          <div className="m-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800">
             <div className="mb-1 font-semibold">Ogohlantirishlar ({result.warnings.length})</div>
             {result.warnings.slice(0, 6).map((w) => (
               <div key={w}>• {w}</div>
@@ -121,17 +117,17 @@ export default function CodeView() {
             Flutter loyiha (ZIP)
           </Button>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            Ochgach: <code className="text-text/80">flutter create .</code> → <code className="text-text/80">flutter run</code>
+            Ochgach: <code className="rounded bg-panel-3 px-1 text-text">flutter create .</code> → <code className="rounded bg-panel-3 px-1 text-text">flutter run</code>
           </p>
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col bg-[#0d1117]">
-        <div className="flex h-9 shrink-0 items-center gap-3 border-b border-line px-4 text-[12px] text-muted">
-          <span className="font-mono text-text/80">{file?.path}</span>
+      <main className="flex min-w-0 flex-1 flex-col bg-panel">
+        <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-5 text-[12px] text-muted">
+          <span className="font-mono text-[13px] text-text">{file?.path}</span>
           <span>{file ? file.content.split("\n").length : 0} qator</span>
           <button
-            className="ml-auto flex items-center gap-1 hover:text-text"
+            className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 font-medium hover:bg-panel-3 hover:text-text"
             onClick={() => {
               if (!file) return;
               navigator.clipboard.writeText(file.content);
@@ -143,7 +139,7 @@ export default function CodeView() {
             {copied ? "Nusxalandi" : "Nusxa olish"}
           </button>
         </div>
-        <div className="code-view min-h-0 flex-1 overflow-auto p-4" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="code-view min-h-0 flex-1 overflow-auto px-2 py-4" dangerouslySetInnerHTML={{ __html: html }} />
       </main>
     </div>
   );

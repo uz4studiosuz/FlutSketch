@@ -1,5 +1,6 @@
 import 'package:flutsketch/main.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/model/tree_ops.dart';
 import 'package:flutsketch/preview/bridge.dart';
 import 'package:flutsketch/preview/preview_state.dart';
 import 'package:flutter/material.dart';
@@ -42,7 +43,19 @@ void main() {
     await tester.pump();
     final intent = bridge.sent.lastWhere((m) => m['type'] == 'dropIntent');
     expect(intent['newType'], 'text');
-    expect(state.screen!.findNode(intent['targetId'] as String), isNotNull);
+    expect(state.screen!.findNode(intent['targetId'] as String)!.name, 'greetButton');
+
+    // Tugmaning yuqori qismi -> oldiga, pastki qismi -> keyiniga.
+    final rect = tester.getRect(find.text('Salomlash'));
+    final btnTop = state.targetAt(Offset(rect.center.dx, rect.top - 4), newType: 'text');
+    final btnBottom = state.targetAt(Offset(rect.center.dx, rect.bottom + 4), newType: 'text');
+    expect(btnTop?.pos, DropPos.before);
+    expect(btnBottom?.pos, DropPos.after);
+
+    // Row ichidagi tugma: chap/o'ng.
+    final plus = tester.getRect(find.text('+1'));
+    expect(state.targetAt(plus.centerLeft + const Offset(2, 0), newType: 'text')?.pos, DropPos.before);
+    expect(state.targetAt(plus.centerRight - const Offset(2, 0), newType: 'text')?.pos, DropPos.after);
   });
 
   testWidgets('ishga tushirish: bloklar ishlaydi, konsolga yozadi', (tester) async {

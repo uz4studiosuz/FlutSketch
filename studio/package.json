@@ -8,7 +8,7 @@
                     "start":  "next start",
                     "lint":  "eslint",
                     "catalog":  "cd .. \u0026\u0026 dart run tool/export_catalog.dart studio/src/generated/catalog.json",
-                    "preview:build":  "cd .. \u0026\u0026 flutter build web --release --base-href /preview/ -o studio/public/preview",
+                    "preview:build":  "cd .. \u0026\u0026 flutter build web --release --base-href /preview/ -o studio/public/preview \u0026\u0026 node -e \"require(\u0027fs\u0027).rmSync(\u0027studio/public/preview/canvaskit\u0027,{recursive:true,force:true})\"",
                     "typecheck":  "tsc --noEmit"
                 },
     "dependencies":  {
@@ -17,6 +17,7 @@
                          "next":  "16.4.6",
                          "react":  "19.3.0",
                          "react-dom":  "19.3.0",
+                         "server-only":  "^0.0.1",
                          "shiki":  "^4.6.0",
                          "zustand":  "^5.1.0"
                      },

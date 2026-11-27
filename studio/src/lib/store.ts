@@ -46,7 +46,7 @@ interface EditorState {
   log(text: string, error?: boolean): void;
   clearConsole(): void;
   setDragType(t: string | null): void;
-  applyDrop(targetId: string, payload: tree.DropPayload): void;
+  applyDrop(targetId: string, payload: tree.DropPayload, pos?: tree.DropPos): void;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -145,10 +145,10 @@ export const useEditor = create<EditorState>((set, get) => {
     clearConsole: () => set({ console: [] }),
     setDragType: (dragType) => set({ dragType }),
 
-    applyDrop: (targetId, payload) => {
+    applyDrop: (targetId, payload, pos = "inside") => {
       let newId: string | null = null;
       get().mutate((_, s) => {
-        newId = tree.drop(s, targetId, payload);
+        newId = tree.drop(s, targetId, payload, pos);
       });
       if (newId) set({ selectedId: newId });
     },

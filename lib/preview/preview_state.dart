@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../codegen/dart_generator.dart';
 import '../model/project.dart';
 import '../model/tree_ops.dart';
+import '../model/widget_catalog.dart';
 import 'bridge.dart';
 
 /// Hit-test uchun har bir widget tugunini belgilaydi.
@@ -24,9 +25,22 @@ class NodeMeta {
 /// Preview -> studiya:
 ///   ready      {}
 ///   select     {nodeId}
-///   dropIntent {targetId, newType? | moveId?}
+///   dropIntent {targetId, position: before|after|inside, newType? | moveId?}
 ///   console    {text, error}
 ///   generated  {reqId, files: [{path, content}], warnings}
+/// Drag paytida qayerga tushishi: tugun va joy (oldi/keyini/ichi).
+class DropTarget {
+  const DropTarget(this.id, this.pos);
+  final String id;
+  final DropPos pos;
+
+  @override
+  bool operator ==(Object other) => other is DropTarget && other.id == id && other.pos == pos;
+
+  @override
+  int get hashCode => Object.hash(id, pos);
+}
+
 class PreviewState extends ChangeNotifier {
   PreviewState(this.bridge) {
     bridge.listen(_onMessage);
@@ -37,7 +51,7 @@ class PreviewState extends ChangeNotifier {
   String screenId = '';
   String mode = 'design';
   String? selectedId;
-  String? hoverId;
+  DropTarget? hover;
   int runKey = 0;
 
   ScreenModel? get screen => project?.screenById(screenId) ?? project?.screens.firstOrNull;
@@ -53,13 +67,29 @@ class PreviewState extends ChangeNotifier {
     bridge.send({'type': 'select', 'nodeId': id});
   }
 
-  void dropIntent(String targetId, {String? newType, String? moveId}) {
+  void dropIntent(DropTarget t, {String? newType, String? moveId}) {
     bridge.send({
       'type': 'dropIntent',
-      'targetId': targetId,
+      'targetId': t.id,
+      'position': t.pos.name,
       'newType': ?newType,
       'moveId': ?moveId,
     });
+  }
+
+  void _setHover(DropTarget? t) {
+    if (t == hover) return;
+    hover = t;
+    notifyListeners();
+  }
+
+  /// Kanvas ichidagi drag (mavjud widgetni ko'chirish).
+  void internalDragUpdate(Offset global, String moveId) => _setHover(targetAt(global, moveId: moveId));
+
+  void internalDragEnd(String moveId) {
+    final t = hover;
+    _setHover(null);
+    if (t != null) dropIntent(t, moveId: moveId);
   }
 
   void _onMessage(Map<String, dynamic> m) {
@@ -73,23 +103,13 @@ class PreviewState extends ChangeNotifier {
         runKey = (m['runKey'] as num?)?.toInt() ?? runKey;
         notifyListeners();
       case 'dragHover':
-        final id = _targetAt(m);
-        if (id != hoverId) {
-          hoverId = id;
-          notifyListeners();
-        }
+        _setHover(_fromMessage(m));
       case 'dragDrop':
-        final id = _targetAt(m);
-        hoverId = null;
-        notifyListeners();
-        if (id != null) {
-          dropIntent(id, newType: m['newType'] as String?, moveId: m['moveId'] as String?);
-        }
+        final t = _fromMessage(m);
+        _setHover(null);
+        if (t != null) dropIntent(t, newType: m['newType'] as String?, moveId: m['moveId'] as String?);
       case 'dragLeave':
-        if (hoverId != null) {
-          hoverId = null;
-          notifyListeners();
-        }
+        _setHover(null);
       case 'generate':
         final p = project;
         if (p == null) return;
@@ -105,29 +125,48 @@ class PreviewState extends ChangeNotifier {
     }
   }
 
-  /// (x, y) nuqtadagi eng ichki widgetdan boshlab, tashlash mumkin bo'lgan
-  /// birinchi tugunni topadi.
-  String? _targetAt(Map<String, dynamic> m) {
+  DropTarget? _fromMessage(Map<String, dynamic> m) => targetAt(
+    Offset((m['x'] as num).toDouble(), (m['y'] as num).toDouble()),
+    newType: m['newType'] as String?,
+    moveId: m['moveId'] as String?,
+  );
+
+  /// Nuqta ostidagi eng ichki widgetdan boshlab mos tashlash joyini topadi.
+  /// Konteynerning o'rta qismi — ichiga; chetlari — oldiga/keyiniga
+  /// (Row ichida chap/o'ng, boshqa joyda tepa/past).
+  DropTarget? targetAt(Offset global, {String? newType, String? moveId}) {
     final s = screen;
     if (s == null || mode != 'design') return null;
-    final pos = Offset((m['x'] as num).toDouble(), (m['y'] as num).toDouble());
     final views = RendererBinding.instance.renderViews;
     if (views.isEmpty) return null;
     final result = HitTestResult();
-    views.first.hitTest(result, position: pos);
-    final newType = m['newType'] as String?;
-    final moveId = m['moveId'] as String?;
+    views.first.hitTest(result, position: global);
+    bool ok(String id, DropPos p) => canDrop(s, id, newType: newType, moveId: moveId, pos: p);
+
     for (final e in result.path) {
       final t = e.target;
-      if (t is RenderMetaData && t.metaData is NodeMeta) {
-        final id = (t.metaData as NodeMeta).id;
-        if (canDrop(s, id, newType: newType, moveId: moveId)) return id;
+      if (t is! RenderMetaData || t.metaData is! NodeMeta || !t.hasSize) continue;
+      final id = (t.metaData as NodeMeta).id;
+      final node = s.findNode(id);
+      if (node == null) continue;
+      if (id == s.root.id) {
+        if (ok(id, DropPos.inside)) return DropTarget(id, DropPos.inside);
+        continue;
       }
+      final local = t.globalToLocal(global);
+      final horizontal = s.parentOf(id)?.type == 'row';
+      final extent = horizontal ? t.size.width : t.size.height;
+      final frac = extent <= 0 ? 0.5 : (horizontal ? local.dx : local.dy) / extent;
+      final container = specOf(node.type).isContainer;
+      if (container && (node.children.isEmpty || (frac > 0.25 && frac < 0.75)) && ok(id, DropPos.inside)) {
+        return DropTarget(id, DropPos.inside);
+      }
+      final p = frac < 0.5 ? DropPos.before : DropPos.after;
+      if (ok(id, p)) return DropTarget(id, p);
     }
     return null;
   }
 }
-
 class PreviewScope extends InheritedNotifier<PreviewState> {
   const PreviewScope({super.key, required PreviewState state, required super.child})
     : super(notifier: state);

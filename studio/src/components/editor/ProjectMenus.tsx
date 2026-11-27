@@ -32,7 +32,7 @@ export function ScreenMenu() {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 py-1 text-[13px] hover:border-accent/60"
+        className="flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-medium text-text hover:bg-panel-3"
       >
         <Icon name="smartphone" size={16} className="text-muted" />
         {current.name}
@@ -41,9 +41,9 @@ export function ScreenMenu() {
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-10 z-40 w-64 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-2xl">
+          <div className="absolute left-0 top-9 z-40 w-64 overflow-hidden rounded-xl border border-line bg-panel p-1 shadow-pop">
             {project.screens.map((s, i) => (
-              <div key={s.id} className="group flex items-center hover:bg-panel-3">
+              <div key={s.id} className="group flex items-center rounded-lg hover:bg-panel-3">
                 <button
                   className="flex flex-1 items-center gap-2 px-3 py-2 text-left text-[13px]"
                   onClick={() => {
@@ -57,14 +57,14 @@ export function ScreenMenu() {
                   </span>
                 </button>
                 {i > 0 && (
-                  <button title="O'chirish" className="mr-2 hidden text-muted hover:text-red-400 group-hover:block" onClick={() => remove(s.id)}>
+                  <button title="O'chirish" className="mr-2 hidden text-muted hover:text-danger group-hover:block" onClick={() => remove(s.id)}>
                     <Icon name="delete" size={16} />
                   </button>
                 )}
               </div>
             ))}
             <button
-              className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-[13px] text-accent hover:bg-panel-3"
+              className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-line px-3 py-2 text-[13px] font-medium text-accent hover:bg-panel-3"
               onClick={() => {
                 setOpen(false);
                 setCreating(true);
@@ -111,7 +111,7 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
       <label className="block">
         <span className="field-label">Kod nomi (masalan: profile)</span>
         <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        {err && <span className="mt-1 block text-[12px] text-red-400">{err}</span>}
+        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
       </label>
       <label className="block">
         <span className="field-label">Sarlavha</span>
@@ -156,7 +156,7 @@ export function ProjectSettingsModal({ onClose }: { onClose: () => void }) {
       <label className="block">
         <span className="field-label">Paket (uz.kompaniya.ilova)</span>
         <input className="field" value={pkg} onChange={(e) => setPkg(e.target.value)} />
-        {err && <span className="mt-1 block text-[12px] text-red-400">{err}</span>}
+        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
       </label>
       <ColorField label="Asosiy rang" value={color} onChange={setColor} />
       <label className="flex items-center gap-2 text-[13px]">

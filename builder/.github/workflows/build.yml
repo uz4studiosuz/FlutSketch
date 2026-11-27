@@ -1,0 +1,63 @@
+# FlutSketch bulutli APK yig'uvchisi.
+#
+# Studiya (/api/build) har bir yig'ish uchun `build/<id>` branch yaratadi va
+# generatsiya qilingan Flutter kodini `app/` papkasiga qo'yadi. Bu workflow
+# APK ni yig'adi, "apk" artifact sifatida yuklaydi va branchni o'chiradi.
+#
+# Xavfsizlik: workflow hech qanday secret ishlatmaydi; `app/pubspec.yaml`
+# server tomonidan yoziladi (begona paketlar qo'shib bo'lmaydi).
+name: FlutSketch APK
+
+on:
+  push:
+    branches: ["build/**"]
+
+permissions:
+  contents: write # faqat yig'ish branchini o'chirish uchun
+  actions: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android loyihasini yaratish
+        working-directory: app
+        run: |
+          ORG=$(jq -r .org fsbuild.json)
+          NAME=$(jq -r .name fsbuild.json)
+          flutter create --org "$ORG" --project-name "$NAME" --platforms android .
+
+      - name: APK yig'ish
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
+
+      - name: Yig'ish branchini o'chirish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${{ github.ref_name }}" || true

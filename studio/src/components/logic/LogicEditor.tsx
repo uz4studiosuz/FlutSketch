@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as Blockly from "blockly/core";
 import * as Uz from "blockly/msg/uz";
@@ -11,29 +11,38 @@ import { usedNames } from "@/lib/tree";
 import { validateIdentifier } from "@/lib/model";
 
 import { Button, Icon, IconButton, Modal } from "../ui";
-import { buildToolbox, ctx, defineBlocks, eventLabel, stackToWorkspaceState, workspaceToStack } from "./blocks";
+import {
+  RENDERER,
+  buildToolbox,
+  ctx,
+  defineBlocks,
+  eventLabel,
+  eventTitle,
+  registerRenderer,
+  stackToWorkspaceState,
+  workspaceToStack,
+} from "./blocks";
 
 Blockly.setLocale(Uz as unknown as Record<string, string>);
 
-const theme = Blockly.Theme.defineTheme("fsDark", {
-  name: "fsDark",
+const theme = Blockly.Theme.defineTheme("fsLight", {
+  name: "fsLight",
   base: Blockly.Themes.Classic,
   componentStyles: {
-    workspaceBackgroundColour: "#0f1115",
-    toolboxBackgroundColour: "#161920",
-    toolboxForegroundColour: "#e6e8ee",
-    flyoutBackgroundColour: "#1c2029",
-    flyoutForegroundColour: "#c8ccd6",
+    workspaceBackgroundColour: "#ffffff",
+    toolboxBackgroundColour: "#ffffff",
+    toolboxForegroundColour: "#17171c",
+    flyoutBackgroundColour: "#f5f5f7",
+    flyoutForegroundColour: "#74747f",
     flyoutOpacity: 1,
-    scrollbarColour: "#3a4050",
-    insertionMarkerColour: "#ffffff",
-    insertionMarkerOpacity: 0.3,
-    scrollbarOpacity: 0.6,
-    cursorColour: "#d0d0d0",
+    scrollbarColour: "#c9c9d2",
+    scrollbarOpacity: 0.7,
+    insertionMarkerColour: "#000000",
+    insertionMarkerOpacity: 0.2,
+    cursorColour: "#6e56f8",
   },
-  fontStyle: { family: "Geist, system-ui, sans-serif", weight: "600", size: 11 },
+  fontStyle: { family: "Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
 });
-
 const stateKey = (screenId: string, eventKey: string) => `${screenId}|${eventKey}`;
 
 export default function LogicEditor() {
@@ -58,16 +67,17 @@ export default function LogicEditor() {
 
   // Ish maydonini bir marta yaratish
   useEffect(() => {
+    registerRenderer();
     defineBlocks();
     const w = Blockly.inject(host.current!, {
       toolbox: buildToolbox(),
-      renderer: "zelos",
+      renderer: RENDERER,
       theme,
       trashcan: true,
       sounds: false,
       move: { scrollbars: true, drag: true, wheel: true },
-      zoom: { controls: true, wheel: false, startScale: 0.8, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },
-      grid: { spacing: 24, length: 2, colour: "#2a3040", snap: true },
+      zoom: { controls: true, wheel: false, startScale: 1, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },
+      grid: { spacing: 20, length: 2, colour: "#e3e3e9", snap: true },
     });
     w.registerButtonCallback("ADD_VAR", () => setAddVar(true));
     w.addChangeListener((e) => {
@@ -115,7 +125,7 @@ export default function LogicEditor() {
   useEffect(() => {
     const w = ws.current;
     if (!w || !validEvent) return;
-    // Oldingi hodisadagi saqlanmagan o'zgarish bo'lsa — avval o'shani yozamiz.
+    // Oldingi hodisadagi saqlanmagan o'zgarish bo'lsa â€” avval o'shani yozamiz.
     const hadPending = pending.current !== null;
     flushPending();
     const json = saved ? JSON.stringify(saved) : "";
@@ -174,53 +184,51 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
   const screen = useScreen();
   const eventKey = useEditor((s) => s.eventKey);
   const { openEvent, mutate } = useEditor.getState();
-  const items: [string, string, string][] = [[SCREEN_INIT, "Ekran ochilganda", "smartphone"]];
+  const items: [string, string, string][] = [[SCREEN_INIT, eventTitle(screen, SCREEN_INIT), "smartphone"]];
   for (const n of walk(screen.root))
-    for (const e of specOf(n.type).events) items.push([`${n.id}:${e.key}`, `${n.name} · ${e.label}`, symbolName(specOf(n.type).icon)]);
+    for (const e of specOf(n.type).events)
+      items.push([`${n.id}:${e.key}`, eventTitle(screen, `${n.id}:${e.key}`), symbolName(specOf(n.type).icon)]);
 
-  const typeLabel: Record<string, string> = { number: "son", text: "matn", bool: "ha/yo'q", list: "ro'yxat" };
+  const typeLabel: Record<string, string> = { number: "Number", text: "String", bool: "Boolean", list: "List" };
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-panel">
-      <div className="flex h-9 items-center gap-2 border-b border-line px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-        <Icon name="bolt" size={16} /> Hodisalar
+    <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4 text-[13px] font-semibold">
+        <Icon name="bolt" size={18} className="text-muted" /> Hodisalar
       </div>
-      <div className="min-h-0 flex-1 overflow-auto py-1">
+      <div className="min-h-0 flex-1 overflow-auto p-2">
         {items.map(([k, label, icon]) => {
           const count = screen.events[k]?.length ?? 0;
           return (
             <button
               key={k}
               onClick={() => openEvent(k)}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] ${
-                eventKey === k ? "bg-accent/20 text-text" : "text-text/85 hover:bg-panel-3"
+              className={`flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors ${
+                eventKey === k ? "bg-accent-soft font-medium text-accent-ink" : "text-text hover:bg-panel-3"
               }`}
             >
-              <Icon name={icon} size={16} className="text-muted" />
+              <Icon name={icon} size={17} className={eventKey === k ? "text-accent" : "text-muted"} />
               <span className="flex-1 truncate">{label}</span>
-              {count > 0 && (
-                <span className="rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-300">{count}</span>
-              )}
+              {count > 0 && <span className="rounded-md bg-amber-50 px-1.5 text-[11px] font-medium text-amber-600">{count}</span>}
             </button>
           );
         })}
       </div>
-      <div className="max-h-[40%] overflow-auto border-t border-line">
-        <div className="flex h-9 items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-          <Icon name="data_object" size={16} />
+      <div className="max-h-[42%] overflow-auto border-t border-line p-2">
+        <div className="flex h-8 items-center gap-2 px-2 text-[13px] font-semibold">
           <span className="flex-1">O&apos;zgaruvchilar</span>
-          <IconButton icon="add" title="O'zgaruvchi qo'shish" onClick={onAddVar} />
+          <IconButton icon="add" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={28} />
         </div>
-        {screen.variables.length === 0 && <p className="px-3 pb-3 text-[12px] text-muted">Hali yo&apos;q</p>}
+        {screen.variables.length === 0 && <p className="px-2 pb-2 text-[12px] text-muted">Hali yo&apos;q</p>}
         {screen.variables.map((v) => (
-          <div key={v.name} className="group flex items-center gap-2 px-3 py-1 text-[13px]">
-            <span className="h-2 w-2 rounded-full bg-[#F08C2E]" />
-            <span className="flex-1 truncate">
-              {v.name} <span className="text-[11px] text-muted">{typeLabel[v.type]} = {v.initial || "—"}</span>
+          <div key={v.name} className="group flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-panel-3">
+            <span className="rounded bg-[#EE7D16] px-1.5 py-px text-[10px] font-semibold text-white">{typeLabel[v.type]}</span>
+            <span className="flex-1 truncate font-medium">
+              {v.name} <span className="font-normal text-muted">= {v.initial || "â€”"}</span>
             </span>
             <button
               title="O'chirish"
-              className="hidden text-muted hover:text-red-400 group-hover:block"
+              className="hidden text-muted hover:text-danger group-hover:block"
               onClick={() =>
                 mutate((p, s) => {
                   s.variables = s.variables.filter((x) => x.name !== v.name);
@@ -275,7 +283,7 @@ function AddVarModal({ onClose }: { onClose: () => void }) {
       <label className="block">
         <span className="field-label">Nomi</span>
         <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        {err && <span className="mt-1 block text-[12px] text-red-400">{err}</span>}
+        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
       </label>
       <div className="grid grid-cols-4 gap-1 rounded-lg bg-panel-2 p-1">
         {(

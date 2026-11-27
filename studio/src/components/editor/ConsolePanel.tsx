@@ -16,22 +16,24 @@ export default function ConsolePanel({ className = "" }: { className?: string })
   }, [lines]);
 
   return (
-    <div className={`flex flex-col bg-[#0b0d11] ${className}`}>
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3 text-[12px] text-muted">
+    <div className={`flex flex-col bg-panel ${className}`}>
+      <div className="flex h-9 shrink-0 items-center gap-2 px-4 text-[12px] font-medium text-muted">
         <Icon name="terminal" size={16} />
         <span className="flex-1">Konsol</span>
-        <button onClick={clear} className="hover:text-text">
-          tozalash
-        </button>
+        {lines.length > 0 && (
+          <button onClick={clear} className="rounded-md px-1.5 py-0.5 hover:bg-panel-3 hover:text-text">
+            Tozalash
+          </button>
+        )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-[12px] leading-relaxed">
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-2 font-mono text-[12px] leading-[1.7]">
         {lines.length === 0 ? (
-          <div className="text-[#4b5263]">&quot;konsolga yoz&quot; bloki natijalari va xatolar shu yerda</div>
+          <div className="text-faint">&quot;konsolga yoz&quot; bloki natijalari va xatolar shu yerda</div>
         ) : (
           lines.map((l, i) => (
-            <div key={i} className={l.error ? "text-red-400" : "text-[#c8ccd6]"}>
-              <span className="mr-2 text-[#4b5263]">{new Date(l.time).toLocaleTimeString("uz-UZ")}</span>
-              {l.text}
+            <div key={i} className={`flex gap-3 ${l.error ? "text-danger" : "text-text"}`}>
+              <span className="shrink-0 text-faint">{new Date(l.time).toLocaleTimeString("uz-UZ")}</span>
+              <span className="break-all">{l.text}</span>
             </div>
           ))
         )}
