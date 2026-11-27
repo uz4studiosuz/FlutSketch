@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
+import '../model/tree_ops.dart';
+import 'flutter_bits.dart';
 
 /// Renderer qayerda ishlayotganiga qarab qiymat va hodisalarni beradi:
 /// dizayn kanvasi yoki ishga tushirilgan preview.
@@ -26,15 +28,6 @@ ThemeData projectTheme(Project p) => ThemeData(
   ),
   useMaterial3: true,
 );
-
-/// Expanded faqat cheklangan Flex ichida ishlaydi. Kodgenerator ham shu
-/// qoidadan foydalanadi, shuning uchun preview va kod bir xil.
-bool expandedAllowed(ScreenModel s, WidgetNode? parent) {
-  if (parent == null) return false;
-  if (parent.type == 'row') return true;
-  if (parent.type == 'column') return !s.scrollable;
-  return false;
-}
 
 MainAxisAlignment mainAxisOf(dynamic v) => switch (v) {
   'center' => MainAxisAlignment.center,

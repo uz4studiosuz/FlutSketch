@@ -1,0 +1,34 @@
+// Sof Dart: widget daraxti qoidalari. Next.js studiyasidagi
+// `studio/src/lib/tree.ts` bilan bir xil bo'lishi kerak.
+import 'project.dart';
+import 'widget_catalog.dart';
+
+/// Expanded faqat cheklangan Flex ichida ishlaydi. Renderer ham, kod
+/// generatori ham shu qoidadan foydalanadi.
+bool expandedAllowed(ScreenModel s, WidgetNode? parent) {
+  if (parent == null) return false;
+  if (parent.type == 'row') return true;
+  if (parent.type == 'column') return !s.scrollable;
+  return false;
+}
+
+bool hasRoom(WidgetNode n) {
+  final s = specOf(n.type);
+  return s.maxChildren == -1 || n.children.length < s.maxChildren;
+}
+
+/// [newType] — palitradan yangi widget, [moveId] — mavjud widgetni ko'chirish.
+bool canDrop(ScreenModel s, String targetId, {String? newType, String? moveId}) {
+  final target = s.findNode(targetId);
+  if (target == null) return false;
+  if (moveId != null) {
+    final moving = s.findNode(moveId);
+    if (moving == null || moving.id == s.root.id || moving.id == targetId) return false;
+    if (moving.walk().any((n) => n.id == targetId)) return false;
+  }
+  if (specOf(target.type).isContainer && hasRoom(target)) return true;
+  final parent = s.parentOf(targetId);
+  if (parent == null) return false;
+  if (moveId != null && s.parentOf(moveId)?.id == parent.id) return true;
+  return hasRoom(parent);
+}

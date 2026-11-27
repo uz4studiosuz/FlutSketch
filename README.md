@@ -1,54 +1,66 @@
 # FlutSketch
 
-Bloklar bilan Flutter ilovalar yaratish uchun vizual muharrir (Web + Desktop).
-Sketchware g'oyasidan ilhomlangan, lekin Flutter uchun va o'z arxitekturasi bilan.
+Bloklar bilan Flutter ilovalar yaratish uchun vizual muharrir.
+Sketchware g'oyasidan ilhomlangan, Flutter uchun va o'z arxitekturasi bilan.
+
+## Arxitektura (gibrid)
+
+```
+┌──────────────── Next.js studiya (studio/) ────────────────┐
+│ Bosh sahifa · Muharrir UI · Blockly bloklari · Kod (Shiki) │
+│ Loyiha holati (zustand) · undo/redo · localStorage · ZIP   │
+│                         │ postMessage                      │
+│        ┌────────────────▼────────────────┐                 │
+│        │  Flutter preview engine (iframe) │  /preview/      │
+│        │  haqiqiy widgetlar · interpretator│                 │
+│        │  Dart kod generatori             │                 │
+│        └──────────────────────────────────┘                 │
+└────────────────────────────────────────────────────────────┘
+```
+
+- **Next.js (`studio/`)** — yengil va tez UI: loyihalar, palitra, daraxt,
+  xususiyatlar, Blockly asosidagi mantiq muharriri, kod ko'rinishi.
+- **Flutter (`lib/`)** — iframe ichidagi preview: dizaynni haqiqiy Flutter
+  widgetlari bilan chizadi, bloklarni kompilyatsiyasiz bajaradi va toza Dart
+  kodini generatsiya qiladi. Preview va eksport qilingan ilova bir xil ishlaydi.
+- **Yagona manba** — widget/blok kataloglari Dart'da (`lib/model/`) va
+  `tool/export_catalog.dart` orqali `studio/src/generated/catalog.json` ga
+  eksport qilinadi.
+
+Aloqa protokoli: `lib/preview/preview_state.dart` dagi izohda.
 
 ## Ishga tushirish
 
 ```
-flutter pub get
-flutter run -d chrome        # web
-flutter run -d windows       # desktop
-flutter build web --release  # sayt sifatida joylash uchun
+cd studio
+npm install
+npm run catalog        # Dart katalogini JSON ga eksport (Dart o'zgarganda)
+npm run preview:build  # Flutter preview -> studio/public/preview (Dart o'zgarganda)
+npm run dev            # http://localhost:3000
 ```
 
-## Imkoniyatlar (MVP)
-
-- **Dizayn**: 15 ta widget (Column, Row, Container, Card, Expanded, Text, Button,
-  TextField, Image, Icon, Switch, Checkbox, Divider, Progress, SizedBox), drag & drop,
-  widget daraxti, xususiyatlar paneli, telefon/planshet ko'rinishi, o'rab olish
-  (wrap), nusxa, tartiblash.
-- **Mantiq (bloklar)**: Scratch/Sketchware uslubidagi puzzle bloklar — o'zgaruvchilar
-  (son, matn, mantiqiy, ro'yxat), shartlar, sikllar, operatorlar, ro'yxatlar,
-  SnackBar, dialog, ekranlar orasida o'tish, kutish, konsol.
-- **Jonli preview**: bloklar interpretator orqali **kompilyatsiyasiz** darhol ishlaydi
-  (konsol va xatolar bilan).
-- **Reaktiv matn**: `Hisob: {count}` — o'zgaruvchi o'zgarsa matn avtomatik yangilanadi.
-- **Kod generatsiyasi**: toza, `flutter analyze` dan xatosiz o'tadigan Dart kodi;
-  ZIP eksport.
-- Undo/redo, avtomatik saqlash, loyihani JSON import/eksport, yorug'/qorong'i tema.
+Production: `npm run build && npm start`.
 
 ## Tuzilma
 
 | Papka | Vazifasi |
 |---|---|
-| `lib/model` | Loyiha modeli, widget va blok kataloglari, namuna loyiha |
-| `lib/editor` | Muharrir: kontroller (undo/redo, drag&drop), kanvas, panellar |
-| `lib/blocks` | Blok ko'rinishi va mantiq muharriri |
-| `lib/render` | Modeldan Flutter widget yasovchi umumiy renderer |
-| `lib/runtime` | Blok interpretatori va jonli preview |
-| `lib/codegen` | Dart kod generatori va kod ko'rinishi |
-| `lib/export` | ZIP / JSON saqlash (web va desktop) |
+| `lib/model` | Loyiha modeli, widget/blok kataloglari, daraxt qoidalari (sof Dart) |
+| `lib/render` | Modeldan Flutter widget yasovchi renderer |
+| `lib/runtime` | Blok interpretatori va jonli ishga tushirish |
+| `lib/codegen` | Dart kod generatori |
+| `lib/preview` | iframe ilovasi: dizayn rejimi, hit-test, postMessage ko'prigi |
+| `tool/` | Katalog eksporti |
+| `studio/src/lib` | TS model, daraxt amallari, store, bridge |
+| `studio/src/components` | Muharrir, Blockly, kod ko'rinishi |
 
-Yangi widget qo'shish: `widget_catalog.dart` (spec) → `node_renderer.dart` (chizish)
-→ `dart_generator.dart` (kod). Yangi blok: `block_catalog.dart` → `interpreter.dart`
-→ `dart_generator.dart`.
+Yangi widget: `widget_catalog.dart` → `node_renderer.dart` → `dart_generator.dart`
+→ `npm run catalog && npm run preview:build`.
+Yangi blok: `block_catalog.dart` → `interpreter.dart` → `dart_generator.dart` → shu buyruqlar.
 
 ## Testlar
 
 ```
-flutter test
+flutter test           # preview engine, interpretator, kod generatori
+cd studio && npm run typecheck && npm run lint
 ```
-
-Namuna loyiha uchun preview stsenariysi (tugmalar, dialog, navigatsiya) va
-kod generatsiyasi tekshiriladi.

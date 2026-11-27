@@ -1,0 +1,164 @@
+"use client";
+
+import { create } from "zustand";
+
+import { SCREEN_INIT, clone, findNode, screenById, type Project, type ScreenModel } from "./model";
+import { saveProject } from "./storage";
+import * as tree from "./tree";
+
+export type Tab = "design" | "logic" | "code";
+export type Device = "phone" | "tablet";
+
+export interface ConsoleLine {
+  text: string;
+  error: boolean;
+  time: number;
+}
+
+interface EditorState {
+  project: Project | null;
+  screenId: string;
+  selectedId: string | null;
+  eventKey: string;
+  tab: Tab;
+  running: boolean;
+  runKey: number;
+  device: Device;
+  console: ConsoleLine[];
+  /** Palitradan sudralayotgan widget turi (preview ustida overlay chiqadi). */
+  dragType: string | null;
+  saved: boolean;
+  undoStack: Project[];
+  redoStack: Project[];
+
+  load(p: Project): void;
+  /** Loyihani o'zgartirish: undo surati olinadi, avtomatik saqlanadi. */
+  mutate(fn: (p: Project, s: ScreenModel) => void, coalesce?: string): void;
+  undo(): void;
+  redo(): void;
+  select(id: string | null): void;
+  setTab(t: Tab): void;
+  setRunning(v: boolean): void;
+  restart(): void;
+  setDevice(d: Device): void;
+  openScreen(id: string): void;
+  openEvent(key: string): void;
+  log(text: string, error?: boolean): void;
+  clearConsole(): void;
+  setDragType(t: string | null): void;
+  applyDrop(targetId: string, payload: tree.DropPayload): void;
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let lastCoalesce: string | undefined;
+let lastAt = 0;
+
+export const useEditor = create<EditorState>((set, get) => {
+  const scheduleSave = () => {
+    set({ saved: false });
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const p = get().project;
+      if (p) set({ saved: saveProject(p) });
+    }, 500);
+  };
+
+  return {
+    project: null,
+    screenId: "",
+    selectedId: null,
+    eventKey: SCREEN_INIT,
+    tab: "design",
+    running: false,
+    runKey: 0,
+    device: "phone",
+    console: [],
+    dragType: null,
+    saved: true,
+    undoStack: [],
+    redoStack: [],
+
+    load: (p) =>
+      set({
+        project: p,
+        screenId: p.screens[0].id,
+        selectedId: null,
+        eventKey: SCREEN_INIT,
+        undoStack: [],
+        redoStack: [],
+        console: [],
+        running: false,
+        tab: "design",
+      }),
+
+    mutate: (fn, coalesce) => {
+      const { project, screenId, undoStack } = get();
+      if (!project) return;
+      const now = Date.now();
+      const merge = coalesce !== undefined && coalesce === lastCoalesce && now - lastAt < 1500;
+      lastCoalesce = coalesce;
+      lastAt = now;
+      const next = clone(project);
+      const screen = screenById(next, screenId) ?? next.screens[0];
+      fn(next, screen);
+      set({
+        project: next,
+        undoStack: merge ? undoStack : [...undoStack.slice(-99), project],
+        redoStack: [],
+      });
+      scheduleSave();
+    },
+
+    undo: () => {
+      const { undoStack, project, redoStack } = get();
+      const prev = undoStack.at(-1);
+      if (!prev || !project) return;
+      lastCoalesce = undefined;
+      set({ project: prev, undoStack: undoStack.slice(0, -1), redoStack: [...redoStack, project] });
+      get().select(get().selectedId);
+      scheduleSave();
+    },
+
+    redo: () => {
+      const { undoStack, project, redoStack } = get();
+      const next = redoStack.at(-1);
+      if (!next || !project) return;
+      lastCoalesce = undefined;
+      set({ project: next, redoStack: redoStack.slice(0, -1), undoStack: [...undoStack, project] });
+      scheduleSave();
+    },
+
+    select: (id) => {
+      const { project, screenId } = get();
+      const s = project && screenById(project, screenId);
+      set({ selectedId: s && findNode(s, id) ? id : null });
+    },
+
+    setTab: (tab) => set({ tab }),
+    setRunning: (running) => set((st) => ({ running, runKey: st.runKey + 1, console: running ? [] : st.console })),
+    restart: () => set((st) => ({ runKey: st.runKey + 1, console: [] })),
+    setDevice: (device) => set({ device }),
+    openScreen: (id) => set({ screenId: id, selectedId: null, eventKey: SCREEN_INIT }),
+    openEvent: (key) => set({ eventKey: key, tab: "logic" }),
+    log: (text, error = false) =>
+      set((st) => ({ console: [...st.console.slice(-299), { text, error, time: Date.now() }] })),
+    clearConsole: () => set({ console: [] }),
+    setDragType: (dragType) => set({ dragType }),
+
+    applyDrop: (targetId, payload) => {
+      let newId: string | null = null;
+      get().mutate((_, s) => {
+        newId = tree.drop(s, targetId, payload);
+      });
+      if (newId) set({ selectedId: newId });
+    },
+  };
+});
+
+/** Joriy ekran (project yuklangan bo'lishi shart). */
+export function useScreen(): ScreenModel {
+  return useEditor((st) => {
+    const p = st.project!;
+    return screenById(p, st.screenId) ?? p.screens[0];
+  });
+}

@@ -1,0 +1,150 @@
+// Loyiha modeli. JSON shakli Dart tomonidagi `lib/model/project.dart` bilan bir xil.
+
+export interface WidgetNode {
+  id: string;
+  type: string;
+  name: string;
+  props: Record<string, unknown>;
+  children: WidgetNode[];
+}
+
+export interface VariableDef {
+  name: string;
+  /** number | text | bool | list */
+  type: string;
+  initial: string;
+}
+
+export interface Block {
+  id: string;
+  type: string;
+  fields: Record<string, unknown>;
+  inputs: Record<string, Block>;
+  stacks: Record<string, Block[]>;
+}
+
+export interface ScreenModel {
+  id: string;
+  name: string;
+  title: string;
+  showAppBar: boolean;
+  scrollable: boolean;
+  bgColor: string;
+  root: WidgetNode;
+  variables: VariableDef[];
+  /** `screen:init` yoki `<nodeId>:<event>` */
+  events: Record<string, Block[]>;
+}
+
+export interface Project {
+  format: "flutsketch";
+  formatVersion: number;
+  id: string;
+  name: string;
+  packageId: string;
+  primaryColor: string;
+  dark: boolean;
+  updatedAt: number;
+  screens: ScreenModel[];
+  /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
+  blockly?: Record<string, unknown>;
+}
+
+export const SCREEN_INIT = "screen:init";
+
+export function newId(): string {
+  return Date.now().toString(36) + Math.floor(Math.random() * 0x7fffffff).toString(36);
+}
+
+export function* walk(n: WidgetNode): Generator<WidgetNode> {
+  yield n;
+  for (const c of n.children) yield* walk(c);
+}
+
+export function findNode(s: ScreenModel, id: string | null | undefined): WidgetNode | null {
+  if (!id) return null;
+  for (const n of walk(s.root)) if (n.id === id) return n;
+  return null;
+}
+
+export function parentOf(s: ScreenModel, id: string): WidgetNode | null {
+  for (const n of walk(s.root)) if (n.children.some((c) => c.id === id)) return n;
+  return null;
+}
+
+export function screenById(p: Project, id: string): ScreenModel | undefined {
+  return p.screens.find((s) => s.id === id);
+}
+
+export function createScreen(name: string, title: string): ScreenModel {
+  return {
+    id: newId(),
+    name,
+    title,
+    showAppBar: true,
+    scrollable: true,
+    bgColor: "",
+    root: {
+      id: newId(),
+      type: "column",
+      name: "root",
+      props: { padding: 16, spacing: 12, crossAxis: "stretch" },
+      children: [],
+    },
+    variables: [],
+    events: {},
+  };
+}
+
+export function createProject(name: string, packageId: string): Project {
+  return {
+    format: "flutsketch",
+    formatVersion: 1,
+    id: newId(),
+    name,
+    packageId,
+    primaryColor: "#3F51B5",
+    dark: false,
+    updatedAt: Date.now(),
+    screens: [createScreen("main", name)],
+  };
+}
+
+const RESERVED = new Set(
+  (
+    "abstract as assert async await break case catch class const continue covariant default deferred do " +
+    "dynamic else enum export extends extension external factory false final finally for function get hide " +
+    "if implements import in interface is late library mixin new null on operator part required rethrow " +
+    "return sealed set show static super switch sync this throw true try typedef var void when while with " +
+    "yield base context widget mounted build setState initState dispose root num int double bool String " +
+    "List Map print main key"
+  ).split(" "),
+);
+
+/** Kodda identifikator sifatida yaroqlimi. Xato matni yoki null. */
+export function validateIdentifier(s: string): string | null {
+  if (!s) return "Nom bo'sh bo'lmasin";
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(s)) return "Faqat lotin harflari, raqam va _ (harf bilan boshlansin)";
+  if (s.startsWith("fs")) return '"fs" bilan boshlanuvchi nomlar band';
+  if (RESERVED.has(s)) return `"${s}" — band so'z`;
+  return null;
+}
+
+export function isValidPackageId(s: string): boolean {
+  return /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(s);
+}
+
+export function dartPackage(p: Project): string {
+  const last = (p.packageId.split(".").pop() ?? "app").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  return !last || /^[0-9]/.test(last) ? `app_${last}` : last;
+}
+
+export function* walkBlocks(b: Block): Generator<Block> {
+  yield b;
+  for (const i of Object.values(b.inputs)) yield* walkBlocks(i);
+  for (const s of Object.values(b.stacks)) for (const x of s) yield* walkBlocks(x);
+}
+
+export function clone<T>(v: T): T {
+  return structuredClone(v);
+}

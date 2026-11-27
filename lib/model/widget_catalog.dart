@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+// Sof Dart: bu fayl Flutter ga bog'liq emas (katalog eksporti uchun).
 
 enum PropType { text, multiline, number, color, boolean, choice, icon }
 
@@ -45,11 +45,12 @@ class WidgetSpec {
 
   final String type;
   final String label;
-  final IconData icon;
+  /// Material ikonka nomi (Flutter `Icons` va Material Symbols bilan bir xil).
+  final String icon;
   final String category;
   final String namePrefix;
 
-  /// 0 — bola yo'q, 1 — bitta bola, -1 — cheksiz.
+  /// 0 â€” bola yo'q, 1 â€” bitta bola, -1 â€” cheksiz.
   final int maxChildren;
   final List<PropSpec> props;
   final List<EventSpec> events;
@@ -85,7 +86,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'column',
     label: 'Ustun (Column)',
-    icon: Icons.view_agenda_outlined,
+    icon: 'view_agenda_outlined',
     category: 'Joylashuv',
     namePrefix: 'column',
     maxChildren: -1,
@@ -100,7 +101,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'row',
     label: 'Qator (Row)',
-    icon: Icons.view_column_outlined,
+    icon: 'view_column_outlined',
     category: 'Joylashuv',
     namePrefix: 'row',
     maxChildren: -1,
@@ -115,7 +116,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'container',
     label: 'Konteyner',
-    icon: Icons.crop_square,
+    icon: 'crop_square',
     category: 'Joylashuv',
     namePrefix: 'container',
     maxChildren: 1,
@@ -141,7 +142,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'card',
     label: 'Karta (Card)',
-    icon: Icons.credit_card,
+    icon: 'credit_card',
     category: 'Joylashuv',
     namePrefix: 'card',
     maxChildren: 1,
@@ -156,7 +157,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'expanded',
     label: 'Kengaytir (Expanded)',
-    icon: Icons.open_in_full,
+    icon: 'open_in_full',
     category: 'Joylashuv',
     namePrefix: 'expanded',
     maxChildren: 1,
@@ -165,7 +166,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'spacer',
     label: 'Bo\'shliq (SizedBox)',
-    icon: Icons.space_bar,
+    icon: 'space_bar',
     category: 'Joylashuv',
     namePrefix: 'space',
     props: [
@@ -176,7 +177,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'divider',
     label: 'Chiziq (Divider)',
-    icon: Icons.horizontal_rule,
+    icon: 'horizontal_rule',
     category: 'Joylashuv',
     namePrefix: 'divider',
     props: [
@@ -188,7 +189,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'text',
     label: 'Matn (Text)',
-    icon: Icons.text_fields,
+    icon: 'text_fields',
     category: 'Asosiy',
     namePrefix: 'text',
     props: [
@@ -211,7 +212,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'button',
     label: 'Tugma (Button)',
-    icon: Icons.smart_button,
+    icon: 'smart_button',
     category: 'Asosiy',
     namePrefix: 'button',
     props: [
@@ -232,7 +233,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'textfield',
     label: 'Kiritish maydoni',
-    icon: Icons.input,
+    icon: 'input',
     category: 'Asosiy',
     namePrefix: 'input',
     props: [
@@ -255,7 +256,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'image',
     label: 'Rasm (Image)',
-    icon: Icons.image_outlined,
+    icon: 'image_outlined',
     category: 'Asosiy',
     namePrefix: 'image',
     props: [
@@ -278,7 +279,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'icon',
     label: 'Ikonka (Icon)',
-    icon: Icons.emoji_emotions_outlined,
+    icon: 'emoji_emotions_outlined',
     category: 'Asosiy',
     namePrefix: 'icon',
     props: [
@@ -292,7 +293,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'switch',
     label: 'Kalit (Switch)',
-    icon: Icons.toggle_on_outlined,
+    icon: 'toggle_on_outlined',
     category: 'Asosiy',
     namePrefix: 'switch',
     props: [
@@ -305,7 +306,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'checkbox',
     label: 'Belgi (Checkbox)',
-    icon: Icons.check_box_outlined,
+    icon: 'check_box_outlined',
     category: 'Asosiy',
     namePrefix: 'check',
     props: [
@@ -318,7 +319,7 @@ final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'progress',
     label: 'Yuklanish',
-    icon: Icons.donut_large,
+    icon: 'donut_large',
     category: 'Asosiy',
     namePrefix: 'progress',
     props: [
@@ -340,67 +341,59 @@ final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: 
 
 WidgetSpec specOf(String type) => _byType[type] ?? widgetCatalog.first;
 
-/// Ikonkalar ro'yxati: nom -> IconData. Kodda `Icons.<nom>` bo'lib chiqadi.
-const Map<String, IconData> kIcons = {
-  'star': Icons.star,
-  'favorite': Icons.favorite,
-  'home': Icons.home,
-  'settings': Icons.settings,
-  'person': Icons.person,
-  'search': Icons.search,
-  'add': Icons.add,
-  'remove': Icons.remove,
-  'delete': Icons.delete,
-  'edit': Icons.edit,
-  'check': Icons.check,
-  'close': Icons.close,
-  'menu': Icons.menu,
-  'info': Icons.info,
-  'warning': Icons.warning,
-  'email': Icons.email,
-  'phone': Icons.phone,
-  'lock': Icons.lock,
-  'shopping_cart': Icons.shopping_cart,
-  'notifications': Icons.notifications,
-  'camera_alt': Icons.camera_alt,
-  'image': Icons.image,
-  'map': Icons.map,
-  'location_on': Icons.location_on,
-  'share': Icons.share,
-  'send': Icons.send,
-  'arrow_back': Icons.arrow_back,
-  'arrow_forward': Icons.arrow_forward,
-  'refresh': Icons.refresh,
-  'play_arrow': Icons.play_arrow,
-  'pause': Icons.pause,
-  'music_note': Icons.music_note,
-  'calendar_today': Icons.calendar_today,
-  'access_time': Icons.access_time,
-  'thumb_up': Icons.thumb_up,
-  'chat': Icons.chat,
-  'language': Icons.language,
-  'school': Icons.school,
-  'work': Icons.work,
-  'flutter_dash': Icons.flutter_dash,
-};
 
-/// `#RRGGBB` yoki `#AARRGGBB` -> Color. Bo'sh bo'lsa null.
-Color? parseHexColor(dynamic v) {
+/// Icon widgeti uchun ruxsat etilgan ikonkalar (Flutter `Icons.<nom>`).
+const List<String> kIconNames = [
+  'star',
+  'favorite',
+  'home',
+  'settings',
+  'person',
+  'search',
+  'add',
+  'remove',
+  'delete',
+  'edit',
+  'check',
+  'close',
+  'menu',
+  'info',
+  'warning',
+  'email',
+  'phone',
+  'lock',
+  'shopping_cart',
+  'notifications',
+  'camera_alt',
+  'image',
+  'map',
+  'location_on',
+  'share',
+  'send',
+  'arrow_back',
+  'arrow_forward',
+  'refresh',
+  'play_arrow',
+  'pause',
+  'music_note',
+  'calendar_today',
+  'access_time',
+  'thumb_up',
+  'chat',
+  'language',
+  'school',
+  'work',
+  'flutter_dash',
+];
+
+/// `#RRGGBB` yoki `#AARRGGBB` -> ARGB int. Bo'sh/noto'g'ri bo'lsa null.
+int? parseHexArgb(dynamic v) {
   if (v is! String || v.isEmpty) return null;
   var s = v.replaceAll('#', '').trim();
   if (s.length == 6) s = 'FF$s';
   if (s.length != 8) return null;
-  final n = int.tryParse(s, radix: 16);
-  return n == null ? null : Color(n);
+  return int.tryParse(s, radix: 16);
 }
-
-String colorToHex(Color c) {
-  final v = c.toARGB32();
-  final a = (v >> 24) & 0xFF;
-  final rgb = (v & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
-  return a == 0xFF ? '#$rgb' : '#${a.toRadixString(16).padLeft(2, '0').toUpperCase()}$rgb';
-}
-
 double? numProp(Map<String, dynamic> p, String k) {
   final v = p[k];
   if (v is num) return v.toDouble();

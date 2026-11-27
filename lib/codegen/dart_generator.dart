@@ -1,7 +1,7 @@
 import '../model/block_catalog.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
-import '../render/node_renderer.dart' show expandedAllowed;
+import '../model/tree_ops.dart';
 import '../runtime/values.dart' show fsRuntimeSource, initialValue;
 
 class GeneratedFile {
@@ -41,9 +41,9 @@ String screenClass(ScreenModel s) => '${pascal(s.name)}Screen';
 String screenFile(ScreenModel s) => '${snake(s.name)}_screen.dart';
 
 String _colorLit(dynamic hex) {
-  final c = parseHexColor(hex);
+  final c = parseHexArgb(hex);
   if (c == null) return '';
-  return 'Color(0x${c.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()})';
+  return 'Color(0x${c.toRadixString(16).padLeft(8, '0').toUpperCase()})';
 }
 
 class DartGenerator {
@@ -817,7 +817,7 @@ class _ScreenGen {
         return _call('ClipRRect', ['borderRadius: BorderRadius.circular(${numLit(r)})', 'child: $img'], ind);
 
       case 'icon':
-        final name = kIcons.containsKey(p['icon']) ? p['icon'] : 'star';
+        final name = kIconNames.contains(p['icon']) ? p['icon'] : 'star';
         final args = <String>[
           'Icons.$name',
           'size: ${_n(n, 'size') ?? '24'}',

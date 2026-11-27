@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-
+// Sof Dart: Flutter ga bog'liq emas.
 import 'project.dart';
 
 enum BlockShape { statement, cblock, reporter, boolean }
@@ -65,17 +64,20 @@ class BlockCategory {
   const BlockCategory(this.key, this.label, this.color, this.icon);
   final String key;
   final String label;
-  final Color color;
-  final IconData icon;
+  /// ARGB rang.
+  final int color;
+
+  /// Material ikonka nomi.
+  final String icon;
 }
 
 const blockCategories = [
-  BlockCategory('view', 'Ko\'rinish', Color(0xFF4C7BF4), Icons.widgets_outlined),
-  BlockCategory('var', 'O\'zgaruvchi', Color(0xFFF08C2E), Icons.data_object),
-  BlockCategory('list', 'Ro\'yxat', Color(0xFFD9534F), Icons.list_alt),
-  BlockCategory('control', 'Boshqaruv', Color(0xFFE6A800), Icons.account_tree_outlined),
-  BlockCategory('operator', 'Operator', Color(0xFF3FAE5A), Icons.calculate_outlined),
-  BlockCategory('action', 'Amallar', Color(0xFF8E5BD8), Icons.bolt),
+  BlockCategory('view', 'Ko\'rinish', 0xFF4C7BF4, 'widgets_outlined'),
+  BlockCategory('var', 'O\'zgaruvchi', 0xFFF08C2E, 'data_object'),
+  BlockCategory('list', 'Ro\'yxat', 0xFFD9534F, 'list_alt'),
+  BlockCategory('control', 'Boshqaruv', 0xFFE6A800, 'account_tree_outlined'),
+  BlockCategory('operator', 'Operator', 0xFF3FAE5A, 'calculate_outlined'),
+  BlockCategory('action', 'Amallar', 0xFF8E5BD8, 'bolt'),
 ];
 
 BlockCategory categoryOf(String key) =>

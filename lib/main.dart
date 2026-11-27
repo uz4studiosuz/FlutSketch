@@ -1,51 +1,47 @@
 import 'package:flutter/material.dart';
 
-import 'home/home_page.dart';
-import 'storage/project_store.dart';
+import 'preview/bridge.dart';
+import 'preview/design_view.dart';
+import 'preview/preview_state.dart';
+import 'render/node_renderer.dart';
+import 'runtime/runtime_screen.dart';
 
+/// FlutSketch preview engine: Next.js studiyasi ichida iframe'da ishlaydi.
+/// Loyihani haqiqiy Flutter widgetlari bilan chizadi (dizayn rejimi) va
+/// bloklarni interpretator orqali bajaradi (ishga tushirish rejimi).
 void main() {
-  runApp(const FlutSketchApp());
+  final state = PreviewState(Bridge.platform());
+  runApp(PreviewRoot(state: state));
+  state.start();
 }
 
-class FlutSketchApp extends StatefulWidget {
-  const FlutSketchApp({super.key});
-
-  @override
-  State<FlutSketchApp> createState() => _FlutSketchAppState();
-}
-
-class _FlutSketchAppState extends State<FlutSketchApp> {
-  final store = ProjectStore();
-  ThemeMode mode = ThemeMode.light;
-
-  @override
-  void initState() {
-    super.initState();
-    store.getSetting('theme').then((v) {
-      if (v == 'dark' && mounted) setState(() => mode = ThemeMode.dark);
-    });
-  }
-
-  void _toggle() {
-    setState(() => mode = mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
-    store.setSetting('theme', mode == ThemeMode.dark ? 'dark' : 'light');
-  }
-
-  ThemeData _theme(Brightness b) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4C5FD5), brightness: b),
-    useMaterial3: true,
-    visualDensity: VisualDensity.compact,
-  );
+class PreviewRoot extends StatelessWidget {
+  const PreviewRoot({super.key, required this.state});
+  final PreviewState state;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'FlutSketch',
-      debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      themeMode: mode,
-      home: HomePage(store: store, onToggleTheme: _toggle, dark: mode == ThemeMode.dark),
+    return PreviewScope(
+      state: state,
+      child: ListenableBuilder(
+        listenable: state,
+        builder: (context, _) {
+          final project = state.project;
+          if (project == null || state.screen == null) {
+            return const Directionality(
+              textDirection: TextDirection.ltr,
+              child: ColoredBox(color: Color(0xFFF7F7FA)),
+            );
+          }
+          if (state.mode == 'run') return RunPreviewApp(state: state);
+          return MaterialApp(
+            key: const ValueKey('design'),
+            debugShowCheckedModeBanner: false,
+            theme: projectTheme(project),
+            home: const DesignView(),
+          );
+        },
+      ),
     );
   }
 }

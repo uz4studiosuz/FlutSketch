@@ -1,0 +1,112 @@
+// Widget daraxti amallari. Qoidalar Dart dagi `lib/model/tree_ops.dart` bilan bir xil.
+import { specOf, widgetDefaults } from "./catalog";
+import { findNode, newId, parentOf, walk, type ScreenModel, type WidgetNode } from "./model";
+
+export type DropPayload = { newType: string } | { moveId: string };
+
+export function hasRoom(n: WidgetNode): boolean {
+  const s = specOf(n.type);
+  return s.maxChildren === -1 || n.children.length < s.maxChildren;
+}
+
+export function usedNames(s: ScreenModel): Set<string> {
+  return new Set([...[...walk(s.root)].map((n) => n.name), ...s.variables.map((v) => v.name)]);
+}
+
+export function uniqueName(s: ScreenModel, prefix: string): string {
+  const used = usedNames(s);
+  let i = 1;
+  while (used.has(`${prefix}${i}`)) i++;
+  return `${prefix}${i}`;
+}
+
+export function createNode(s: ScreenModel, type: string): WidgetNode {
+  return { id: newId(), type, name: uniqueName(s, specOf(type).namePrefix), props: widgetDefaults(type), children: [] };
+}
+
+export function canDrop(s: ScreenModel, targetId: string, payload: DropPayload): boolean {
+  const target = findNode(s, targetId);
+  if (!target) return false;
+  const moveId = "moveId" in payload ? payload.moveId : null;
+  if (moveId) {
+    const moving = findNode(s, moveId);
+    if (!moving || moving.id === s.root.id || moving.id === targetId) return false;
+    if ([...walk(moving)].some((n) => n.id === targetId)) return false;
+  }
+  if (specOf(target.type).maxChildren !== 0 && hasRoom(target)) return true;
+  const parent = parentOf(s, targetId);
+  if (!parent) return false;
+  if (moveId && parentOf(s, moveId)?.id === parent.id) return true;
+  return hasRoom(parent);
+}
+
+/** Tashlash: konteyner bo'lsa ichiga, aks holda undan keyin. Yangi/ko'chirilgan tugun id sini qaytaradi. */
+export function drop(s: ScreenModel, targetId: string, payload: DropPayload): string | null {
+  if (!canDrop(s, targetId, payload)) return null;
+  const target = findNode(s, targetId)!;
+  const node = "newType" in payload ? createNode(s, payload.newType) : findNode(s, payload.moveId)!;
+
+  let parent: WidgetNode;
+  let index: number;
+  if (specOf(target.type).maxChildren !== 0 && hasRoom(target)) {
+    parent = target;
+    index = target.children.length;
+  } else {
+    parent = parentOf(s, targetId)!;
+    index = parent.children.indexOf(target) + 1;
+  }
+  if ("moveId" in payload) {
+    const oldParent = parentOf(s, node.id)!;
+    const oldIndex = oldParent.children.indexOf(node);
+    oldParent.children.splice(oldIndex, 1);
+    if (oldParent.id === parent.id && oldIndex < index) index--;
+  }
+  parent.children.splice(Math.max(0, Math.min(index, parent.children.length)), 0, node);
+  return node.id;
+}
+
+export function deleteNode(s: ScreenModel, id: string): string | null {
+  const parent = parentOf(s, id);
+  if (!parent) return null;
+  const node = findNode(s, id)!;
+  const ids = new Set([...walk(node)].map((n) => n.id));
+  parent.children = parent.children.filter((c) => c.id !== id);
+  for (const k of Object.keys(s.events)) if (ids.has(k.split(":")[0])) delete s.events[k];
+  return parent.id;
+}
+
+export function duplicateNode(s: ScreenModel, id: string): string | null {
+  const parent = parentOf(s, id);
+  if (!parent || !hasRoom(parent)) return null;
+  const node = findNode(s, id)!;
+  const copy = structuredClone(node);
+  for (const n of walk(copy)) n.name = "";
+  // Avval daraxtga qo'shamiz, shunda har bir yangi nom oldingilarini hisobga oladi.
+  parent.children.splice(parent.children.indexOf(node) + 1, 0, copy);
+  for (const n of walk(copy)) {
+    n.id = newId();
+    n.name = uniqueName(s, specOf(n.type).namePrefix);
+  }
+  return copy.id;
+}
+
+export function moveNode(s: ScreenModel, id: string, delta: number): boolean {
+  const parent = parentOf(s, id);
+  if (!parent) return false;
+  const i = parent.children.findIndex((c) => c.id === id);
+  const j = i + delta;
+  if (j < 0 || j >= parent.children.length) return false;
+  const [n] = parent.children.splice(i, 1);
+  parent.children.splice(j, 0, n);
+  return true;
+}
+
+export function wrapNode(s: ScreenModel, id: string, wrapperType: string): string | null {
+  const parent = parentOf(s, id);
+  if (!parent) return null;
+  const node = findNode(s, id)!;
+  const w = createNode(s, wrapperType);
+  parent.children[parent.children.indexOf(node)] = w;
+  w.children.push(node);
+  return w.id;
+}

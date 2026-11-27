@@ -1,0 +1,79 @@
+// Widget/blok kataloglari va namuna loyihani Next.js studiyasi uchun JSON
+// ga eksport qiladi. Dart — yagona manba; studiya shu faylni o'qiydi.
+//
+//   dart run tool/export_catalog.dart studio/src/generated/catalog.json
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutsketch/model/block_catalog.dart';
+import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/model/widget_catalog.dart';
+
+void main(List<String> args) {
+  final out = args.isNotEmpty ? args.first : 'studio/src/generated/catalog.json';
+  final json = {
+    'widgets': [
+      for (final w in widgetCatalog)
+        {
+          'type': w.type,
+          'label': w.label,
+          'icon': w.icon,
+          'category': w.category,
+          'namePrefix': w.namePrefix,
+          'maxChildren': w.maxChildren,
+          'props': [
+            for (final p in w.props)
+              {
+                'key': p.key,
+                'label': p.label,
+                'type': p.type.name,
+                'def': p.def,
+                'choices': p.choices,
+                'choiceLabels': p.choiceLabels,
+              },
+          ],
+          'events': [
+            for (final e in w.events) {'key': e.key, 'label': e.label},
+          ],
+        },
+    ],
+    'blockCategories': [
+      for (final c in blockCategories)
+        {
+          'key': c.key,
+          'label': c.label,
+          'color': '#${(c.color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+          'icon': c.icon,
+        },
+    ],
+    'blocks': [
+      for (final b in blockCatalog)
+        {
+          'type': b.type,
+          'category': b.category,
+          'shape': b.shape.name,
+          'output': b.output,
+          'help': b.help,
+          'parts': [
+            for (final p in b.parts)
+              {
+                'kind': p.kind.name,
+                'name': p.name,
+                'text': p.text,
+                'valueKind': p.valueKind,
+                'def': p.def,
+                'fieldKind': p.fieldKind,
+                'filter': p.filter,
+                'options': p.options,
+                'optionLabels': p.optionLabels,
+              },
+          ],
+        },
+    ],
+    'icons': kIconNames,
+    'sampleProject': sampleCounterProject().toJson(),
+  };
+  final file = File(out)..parent.createSync(recursive: true);
+  file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
+  stdout.writeln('Katalog yozildi: ${file.path}');
+}

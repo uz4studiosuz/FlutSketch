@@ -1,0 +1,268 @@
+// Blockly bloklarini Dart katalogidan avtomatik yaratish va loyiha modeli
+// (Block daraxti) bilan ikki tomonlama konvertatsiya.
+import * as Blockly from "blockly/core";
+
+import { blockSpecOf, catalog, categoryOf, specOf, type BlockPart } from "@/lib/catalog";
+import { newId, walk, type Block, type Project, type ScreenModel } from "@/lib/model";
+
+/** Dropdownlar joriy ekran ma'lumotlarini shu yerdan oladi. */
+export const ctx: { project: Project | null; screen: ScreenModel | null; eventLabel: string } = {
+  project: null,
+  screen: null,
+  eventLabel: "",
+};
+
+export const EVENT_HAT = "fs_event";
+const NUM = "fs_num";
+const TEXT = "fs_text";
+
+type Option = [string, string];
+
+function dropdownOptions(part: BlockPart, current: string | null): Option[] {
+  const s = ctx.screen;
+  let opts: Option[] = [];
+  switch (part.fieldKind) {
+    case "var":
+      opts = (s?.variables ?? [])
+        .filter((v) => part.filter.length === 0 || part.filter.includes(v.type))
+        .map((v) => [v.name, v.name]);
+      break;
+    case "widget":
+      opts = s
+        ? [...walk(s.root)]
+            .filter((n) => n.id !== s.root.id && (part.filter.length === 0 || part.filter.includes(n.type)))
+            .map((n) => [n.name, n.id])
+        : [];
+      break;
+    case "screen":
+      opts = (ctx.project?.screens ?? []).map((x) => [x.name, x.id]);
+      break;
+    default:
+      opts = part.options.map((o, i) => [part.optionLabels[i] ?? o, o]);
+  }
+  // Mavjud qiymat ro'yxatdan chiqib ketgan bo'lsa ham saqlanadi (xato o'rniga "?").
+  if (current && !opts.some((o) => o[1] === current)) opts.push(["?", current]);
+  if (opts.length === 0) opts.push([part.fieldKind === "var" ? "o'zgaruvchi yo'q" : part.fieldKind === "widget" ? "widget yo'q" : "—", ""]);
+  return opts;
+}
+
+function makeDropdown(part: BlockPart): Blockly.FieldDropdown {
+  return new Blockly.FieldDropdown(function (this: Blockly.FieldDropdown) {
+    // Konstruktor paytida qiymat hali yo'q.
+    let cur: string | null = null;
+    try {
+      cur = (this.getValue() as string | null) ?? null;
+    } catch {
+      cur = null;
+    }
+    return dropdownOptions(part, cur);
+  });
+}
+
+let defined = false;
+
+export function defineBlocks() {
+  if (defined) return;
+  defined = true;
+
+  Blockly.Blocks[NUM] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput().appendField(new Blockly.FieldNumber(0), "V");
+      this.setOutput(true, null);
+      this.setColour("#ffffff");
+    },
+  };
+  Blockly.Blocks[TEXT] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput().appendField(new Blockly.FieldTextInput(""), "V");
+      this.setOutput(true, null);
+      this.setColour("#ffffff");
+    },
+  };
+  Blockly.Blocks[EVENT_HAT] = {
+    init(this: Blockly.BlockSvg) {
+      this.appendDummyInput().appendField("⚡").appendField(ctx.eventLabel || "Hodisa", "LABEL");
+      this.setNextStatement(true);
+      this.setColour("#CF8B17");
+      this.setDeletable(false);
+      this.hat = "cap";
+      this.setTooltip("Hodisa sodir bo'lganda ostidagi bloklar ishlaydi");
+    },
+  };
+
+  for (const spec of catalog.blocks) {
+    Blockly.Blocks[spec.type] = {
+      init(this: Blockly.Block) {
+        const pending: [string | Blockly.Field, string | undefined][] = [];
+        const flush = (input: Blockly.Input) => {
+          for (const [f, n] of pending.splice(0)) input.appendField(f, n);
+        };
+        for (const part of spec.parts) {
+          switch (part.kind) {
+            case "label":
+              pending.push([part.text, undefined]);
+              break;
+            case "field":
+              pending.push([makeDropdown(part), part.name]);
+              break;
+            case "input":
+              flush(this.appendValueInput(part.name));
+              break;
+            case "stack": {
+              if (pending.length) flush(this.appendDummyInput());
+              const st = this.appendStatementInput(part.name);
+              if (part.text) st.appendField(part.text);
+              break;
+            }
+          }
+        }
+        if (pending.length) flush(this.appendDummyInput());
+
+        if (spec.shape === "statement" || spec.shape === "cblock") {
+          this.setPreviousStatement(true);
+          this.setNextStatement(spec.type !== "stop");
+        } else {
+          this.setOutput(true, spec.shape === "boolean" ? "Boolean" : null);
+        }
+        this.setInputsInline(true);
+        this.setColour(categoryOf(spec.category).color);
+        if (spec.help) this.setTooltip(spec.help);
+      },
+    };
+  }
+}
+
+// ---------------------------------------------------------------- toolbox
+
+function shadowFor(part: BlockPart, value?: unknown) {
+  if (part.valueKind === "bool") return undefined;
+  const v = value ?? part.def ?? "";
+  return part.valueKind === "num"
+    ? { type: NUM, fields: { V: Number(v) || 0 } }
+    : { type: TEXT, fields: { V: String(v) } };
+}
+
+export function buildToolbox(): Blockly.utils.toolbox.ToolboxDefinition {
+  return {
+    kind: "categoryToolbox",
+    contents: catalog.blockCategories.map((c) => ({
+      kind: "category",
+      name: c.label,
+      colour: c.color,
+      contents: [
+        ...(c.key === "var" || c.key === "list"
+          ? [{ kind: "button", text: "+ O'zgaruvchi yaratish", callbackKey: "ADD_VAR" }]
+          : []),
+        ...catalog.blocks
+          .filter((b) => b.category === c.key)
+          .map((b) => {
+            const inputs: Record<string, unknown> = {};
+            for (const p of b.parts) {
+              if (p.kind !== "input") continue;
+              const sh = shadowFor(p);
+              if (sh) inputs[p.name] = { shadow: sh };
+            }
+            return { kind: "block", type: b.type, inputs };
+          }),
+      ],
+    })),
+  } as Blockly.utils.toolbox.ToolboxDefinition;
+}
+
+// ---------------------------------------------------------------- Model -> Blockly
+
+type State = Record<string, unknown>;
+
+function blockState(b: Block): State | null {
+  const spec = blockSpecOf(b.type);
+  if (!spec) return null;
+  const fields: Record<string, unknown> = {};
+  const inputs: Record<string, unknown> = {};
+  for (const p of spec.parts) {
+    if (p.kind === "field") {
+      if (b.fields[p.name] !== undefined) fields[p.name] = b.fields[p.name];
+    } else if (p.kind === "input") {
+      const child = b.inputs[p.name] ? blockState(b.inputs[p.name]) : null;
+      const shadow = shadowFor(p, b.fields[p.name]);
+      if (child || shadow) inputs[p.name] = { ...(shadow ? { shadow } : {}), ...(child ? { block: child } : {}) };
+    } else if (p.kind === "stack") {
+      const chain = chainState(b.stacks[p.name] ?? []);
+      if (chain) inputs[p.name] = { block: chain };
+    }
+  }
+  return { type: b.type, id: b.id, fields, inputs };
+}
+
+function chainState(list: Block[]): State | null {
+  let head: State | null = null;
+  let tail: State | null = null;
+  for (const b of list) {
+    const s = blockState(b);
+    if (!s) continue;
+    if (tail) tail.next = { block: s };
+    else head = s;
+    tail = s;
+  }
+  return head;
+}
+
+/** Hodisa steki uchun ish maydoni holati (saqlangan holat bo'lmasa). */
+export function stackToWorkspaceState(stack: Block[]): State {
+  const hat: State = { type: EVENT_HAT, id: "hat", x: 40, y: 40, deletable: false };
+  const chain = chainState(stack);
+  if (chain) hat.next = { block: chain };
+  return { blocks: { languageVersion: 0, blocks: [hat] } };
+}
+
+// ---------------------------------------------------------------- Blockly -> Model
+
+function toModel(b: Blockly.Block): Block | null {
+  const spec = blockSpecOf(b.type);
+  if (!spec) return null;
+  const m: Block = { id: b.id || newId(), type: b.type, fields: {}, inputs: {}, stacks: {} };
+  for (const p of spec.parts) {
+    if (p.kind === "field") {
+      const v = b.getFieldValue(p.name);
+      if (v !== null && v !== "") m.fields[p.name] = v;
+    } else if (p.kind === "input") {
+      const conn = b.getInput(p.name)?.connection;
+      const target = conn?.targetBlock() ?? null;
+      if (target && (target.type === NUM || target.type === TEXT)) {
+        m.fields[p.name] = String(target.getFieldValue("V") ?? "");
+      } else if (target) {
+        const child = toModel(target);
+        if (child) m.inputs[p.name] = child;
+        // Ustidan yopilgan shadow ning qiymatini ham saqlaymiz.
+        const sh = conn?.getShadowState() as { fields?: { V?: unknown } } | null;
+        if (sh?.fields?.V !== undefined) m.fields[p.name] = String(sh.fields.V);
+      }
+    } else if (p.kind === "stack") {
+      m.stacks[p.name] = chainToModel(b.getInputTargetBlock(p.name));
+    }
+  }
+  return m;
+}
+
+function chainToModel(first: Blockly.Block | null): Block[] {
+  const out: Block[] = [];
+  for (let b = first; b; b = b.getNextBlock()) {
+    const m = toModel(b);
+    if (m) out.push(m);
+  }
+  return out;
+}
+
+/** Ish maydonidagi hodisa (shlyapa) ostidagi bloklar -> model steki. */
+export function workspaceToStack(ws: Blockly.Workspace): Block[] {
+  const hat = ws.getTopBlocks(false).find((b) => b.type === EVENT_HAT);
+  return hat ? chainToModel(hat.getNextBlock()) : [];
+}
+
+export function eventLabel(s: ScreenModel, key: string): string {
+  if (key === "screen:init") return "Ekran ochilganda";
+  const [id, ev] = key.split(":");
+  const n = [...walk(s.root)].find((x) => x.id === id);
+  if (!n) return key;
+  const e = specOf(n.type).events.find((x) => x.key === ev);
+  return `${n.name} · ${e?.label ?? ev}`;
+}

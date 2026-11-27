@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../editor/editor_controller.dart';
 import '../model/block_catalog.dart';
 import '../model/project.dart';
+import '../preview/preview_state.dart';
 import '../render/node_renderer.dart';
 import 'interpreter.dart';
 import 'values.dart';
@@ -10,24 +10,23 @@ import 'values.dart';
 /// Preview ichida ishlaydigan ilova: alohida MaterialApp (o'z Navigatori,
 /// SnackBar va dialoglari bilan) — chiqarilgan ilova kabi.
 class RunPreviewApp extends StatelessWidget {
-  const RunPreviewApp({super.key, required this.c});
-  final EditorController c;
+  const RunPreviewApp({super.key, required this.state});
+  final PreviewState state;
 
   @override
   Widget build(BuildContext context) {
-    final project = c.project;
+    final project = state.project!;
     return MaterialApp(
-      key: ValueKey('run-${c.runGeneration}-${c.screenId}'),
+      key: ValueKey('run-${state.runKey}-${state.screenId}'),
       debugShowCheckedModeBanner: false,
       theme: projectTheme(project),
-      home: RuntimeScreen(c: c, screenId: c.screenId),
+      home: RuntimeScreen(screenId: state.screenId),
     );
   }
 }
 
 class RuntimeScreen extends StatefulWidget {
-  const RuntimeScreen({super.key, required this.c, required this.screenId});
-  final EditorController c;
+  const RuntimeScreen({super.key, required this.screenId});
   final String screenId;
 
   @override
@@ -46,7 +45,7 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   final Map<String, TextEditingController> _controllers = {};
 
   @override
-  Project get project => widget.c.project;
+  Project get project => PreviewScope.read(context).project!;
 
   @override
   ScreenModel get screen => project.screenById(widget.screenId) ?? project.screens.first;
@@ -95,13 +94,13 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   }
 
   @override
-  void log(String text, {bool error = false}) => widget.c.log(text, error: error);
+  void log(String text, {bool error = false}) => PreviewScope.read(context).log(text, error: error);
 
   @override
   void navigate(String screenId) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => RuntimeScreen(c: widget.c, screenId: screenId),
+        builder: (_) => RuntimeScreen(screenId: screenId),
       ),
     );
   }
@@ -139,7 +138,8 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   @override
   Widget build(BuildContext context) {
-    // Ekran o'chirilgan bo'lsa
+    // Loyiha o'zgarsa qayta chizamiz (jonli tahrir).
+    PreviewScope.of(context);
     if (project.screenById(widget.screenId) == null) {
       return const Scaffold(body: Center(child: Text('Ekran topilmadi')));
     }
