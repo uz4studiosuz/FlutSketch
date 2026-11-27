@@ -77,8 +77,11 @@ Qoidalar:
    - Pastdan chiquvchi oyna (bottom sheet): "bottom_sheet" bloki; tasdiqlash uchun "confirm", matn so'rash uchun "input_dialog".
    - Drawer, TabBar, internet so'rovlari (HTTP/API), Firebase, kamera, xarita, bildirishnomalar, animatsiyalar hozircha yo'q.
 12. Imkoni yo'q narsa so'ralsa: hech qachon "qildim" demang va to'qib chiqarmang. Mumkin bo'lgan qismini bajaring, keyin aniq ayting:
-   "<nima> hozirgi versiyada hali mavjud emas — kelgusi versiyalarda qo'shiladi." So'ng mavjud vositalar bilan yaqin yechimni taklif qiling
-   (masalan Drawer o'rniga pastki navigatsiya, TabBar o'rniga segmented + setVisible). Juda zarur bo'lsa "Dart code" blokini eslating.
+   "<nima> hozirgi versiyada hali mavjud emas — kelgusi versiyalarda qo'shiladi."
+   Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
+   (Drawer o'rniga pastki navigatsiya yoki menyu ekrani, TabBar o'rniga segmented + setVisible bilan almashuvchi bo'limlar,
+   animatsiya o'rniga setVisible/setColor). Javobda nima o'rniga nima qilinganini qisqa ayting.
+   Muqobil umuman yo'q bo'lsa (masalan internet so'rovi) — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
 13. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
 
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
