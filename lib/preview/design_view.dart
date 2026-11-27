@@ -114,6 +114,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _state.select(n.id),
+      onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition),
       child: inner,
     );
     if (!isRoot) {

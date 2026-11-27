@@ -1,0 +1,131 @@
+import "server-only";
+
+// Kompyuterdagi Flutter SDK bilan APK yig'ish. Faqat studiya lokal ishga
+// tushirilganda (npm run dev yoki FS_LOCAL_BUILD=1) va localhost dan.
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { BuildError, dartName, pubspec, type BuildRequest } from "./builder";
+
+export const LOCAL_ID_RE = /^l[a-z0-9]{8,24}$/;
+
+export function localBuildEnabled(req: Request): boolean {
+  const allowed = process.env.NODE_ENV === "development" || process.env.FS_LOCAL_BUILD === "1";
+  if (!allowed) return false;
+  const host = new URL(req.url).hostname;
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1";
+}
+
+export function assertLocal(req: Request) {
+  if (!localBuildEnabled(req)) throw new BuildError("Lokal yig'ish faqat studiya kompyuterda ishga tushirilganda mavjud", 403);
+}
+
+interface Job {
+  state: "running" | "success" | "failed";
+  step: string;
+  log: string[];
+  dir: string;
+  apk: string | null;
+  startedAt: number;
+}
+
+// Dev server bitta jarayon — ishlar xotirada saqlanadi (HMR dan omon qolishi uchun globalThis).
+const g = globalThis as unknown as { __fsLocalJobs?: Map<string, Job>; __fsFlutter?: Promise<string | null> };
+const jobs = (g.__fsLocalJobs ??= new Map());
+
+function run(cmd: string, args: string[], cwd: string, onLine: (l: string) => void): Promise<number> {
+  return new Promise((resolve) => {
+    // Windows da `flutter` — .bat fayl, shuning uchun shell kerak. Argumentlar
+    // foydalanuvchi matnidan emas: org/nom qat'iy regex bilan tekshirilgan
+    // (faqat [a-z0-9_.]), shu sabab bitta buyruq satriga xavfsiz qo'shiladi.
+    if (!args.every((a) => /^[\w.\-/]+$/.test(a))) {
+      onLine(`Ruxsat etilmagan argument: ${args.join(" ")}`);
+      return resolve(-1);
+    }
+    const p = spawn([cmd, ...args].join(" "), { cwd, shell: true, env: process.env });
+    const feed = (b: Buffer) => b.toString().split(/\r?\n/).filter(Boolean).forEach(onLine);
+    p.stdout.on("data", feed);
+    p.stderr.on("data", feed);
+    p.on("error", (e) => {
+      onLine(String(e));
+      resolve(-1);
+    });
+    p.on("close", (code) => resolve(code ?? -1));
+  });
+}
+
+/** Flutter o'rnatilganmi (versiya satri yoki null). Natija keshlanadi. */
+export function flutterVersion(): Promise<string | null> {
+  g.__fsFlutter ??= new Promise((resolve) => {
+    let first: string | null = null;
+    run("flutter", ["--version"], os.tmpdir(), (l) => {
+      if (!first && l.startsWith("Flutter")) first = l.trim();
+    }).then((code) => resolve(code === 0 ? first ?? "Flutter" : null));
+  });
+  return g.__fsFlutter;
+}
+
+export function getJob(id: string): Job | undefined {
+  return jobs.get(id);
+}
+
+export async function startLocalBuild(req: BuildRequest): Promise<string> {
+  if (!(await flutterVersion())) throw new BuildError("Kompyuterda Flutter topilmadi (PATH da `flutter` yo'q)", 503);
+  for (const j of jobs.values()) if (j.state === "running") throw new BuildError("Boshqa yig'ish hali tugamagan", 409);
+
+  const id = `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const name = dartName(req.packageId);
+  const org = req.packageId.slice(0, req.packageId.lastIndexOf("."));
+  const dir = path.join(os.tmpdir(), "flutsketch-builds", id);
+  const job: Job = { state: "running", step: "Fayllar yozilmoqda", log: [], dir, apk: null, startedAt: Date.now() };
+  jobs.set(id, job);
+
+  const log = (l: string) => {
+    job.log.push(l);
+    if (job.log.length > 400) job.log.splice(0, job.log.length - 400);
+  };
+
+  (async () => {
+    try {
+      for (const f of req.files) {
+        const target = path.join(dir, ...f.path.split("/"));
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, f.content, "utf8");
+      }
+      await writeFile(path.join(dir, "pubspec.yaml"), pubspec(name, req.appName), "utf8");
+
+      job.step = "Android loyihasi yaratilmoqda";
+      if ((await run("flutter", ["create", "--org", org, "--project-name", name, "--platforms", "android", "."], dir, log)) !== 0) {
+        throw new Error("flutter create muvaffaqiyatsiz");
+      }
+
+      // Flutter shabloni Gradle ga 8 GB beradi — xotira kam kompyuterlarda daemon o'chib qoladi.
+      const props = path.join(dir, "android", "gradle.properties");
+      if (existsSync(props)) {
+        const freeGb = os.freemem() / 1024 ** 3;
+        const heap = freeGb >= 10 ? "6G" : freeGb >= 6 ? "4G" : "2G";
+        const text = await readFile(props, "utf8");
+        await writeFile(props, text.replace(/-Xmx\d+[gGmM]/, `-Xmx${heap}`).replace(/-XX:MaxMetaspaceSize=\d+[gGmM]/, "-XX:MaxMetaspaceSize=1G"));
+        log(`Gradle xotirasi: -Xmx${heap} (bo'sh xotira ${freeGb.toFixed(1)} GB)`);
+      }
+
+      job.step = "APK yig'ilmoqda (birinchi marta 3–6 daqiqa)";
+      if ((await run("flutter", ["build", "apk", "--release"], dir, log)) !== 0) throw new Error("flutter build apk muvaffaqiyatsiz");
+
+      const apk = path.join(dir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
+      if (!existsSync(apk)) throw new Error("APK fayli topilmadi");
+      job.apk = apk;
+      job.step = "Tayyor";
+      job.state = "success";
+    } catch (e) {
+      log(String(e instanceof Error ? e.message : e));
+      job.step = "Xato";
+      job.state = "failed";
+    }
+  })();
+
+  return id;
+}

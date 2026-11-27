@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as Blockly from "blockly/core";
 import * as Uz from "blockly/msg/uz";
@@ -69,11 +69,14 @@ export default function LogicEditor() {
   useEffect(() => {
     registerRenderer();
     defineBlocks();
+    // Ingichka scrollbar (aks holda bo'sh maydonda katta kulrang ustun bo'lib ko'rinadi).
+    Blockly.Scrollbar.scrollbarThickness = 8;
     const w = Blockly.inject(host.current!, {
       toolbox: buildToolbox(),
       renderer: RENDERER,
       theme,
       trashcan: true,
+      maxTrashcanContents: 0,
       sounds: false,
       move: { scrollbars: true, drag: true, wheel: true },
       zoom: { controls: true, wheel: false, startScale: 1, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'preview/bridge.dart';
 import 'preview/design_view.dart';
@@ -10,6 +12,8 @@ import 'runtime/runtime_screen.dart';
 /// Loyihani haqiqiy Flutter widgetlari bilan chizadi (dizayn rejimi) va
 /// bloklarni interpretator orqali bajaradi (ishga tushirish rejimi).
 void main() {
+  // O'ng tugma menyusini studiya chizadi — brauzer menyusi chiqmasin.
+  if (kIsWeb) BrowserContextMenu.disableContextMenu();
   final state = PreviewState(Bridge.platform());
   runApp(PreviewRoot(state: state));
   state.start();
@@ -38,6 +42,7 @@ class PreviewRoot extends StatelessWidget {
             key: const ValueKey('design'),
             debugShowCheckedModeBanner: false,
             theme: projectTheme(project),
+            builder: applyDeviceInsets,
             home: const DesignView(),
           );
         },

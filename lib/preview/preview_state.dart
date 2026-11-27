@@ -16,7 +16,7 @@ class NodeMeta {
 /// Studiya (Next.js) bilan aloqa protokoli:
 ///
 /// Studiya -> preview:
-///   sync       {project?, screenId, mode: design|run, selectedId, runKey}
+///   sync       {project?, screenId, mode: design|run, selectedId, runKey, safeTop, safeBottom}
 ///   dragHover  {x, y, newType? | moveId?}
 ///   dragDrop   {x, y, newType? | moveId?}
 ///   dragLeave  {}
@@ -25,6 +25,7 @@ class NodeMeta {
 /// Preview -> studiya:
 ///   ready      {}
 ///   select     {nodeId}
+///   contextMenu {nodeId, x, y}
 ///   dropIntent {targetId, position: before|after|inside, newType? | moveId?}
 ///   console    {text, error}
 ///   generated  {reqId, files: [{path, content}], warnings}
@@ -54,6 +55,10 @@ class PreviewState extends ChangeNotifier {
   DropTarget? hover;
   int runKey = 0;
 
+  /// Qurilma xavfsiz zonasi (iPhone: status bar va home indicator).
+  double safeTop = 0;
+  double safeBottom = 0;
+
   ScreenModel? get screen => project?.screenById(screenId) ?? project?.screens.firstOrNull;
 
   void start() => bridge.send({'type': 'ready'});
@@ -75,6 +80,13 @@ class PreviewState extends ChangeNotifier {
       'newType': ?newType,
       'moveId': ?moveId,
     });
+  }
+
+  /// O'ng tugma: studiya menyu ochadi (koordinatalar iframe ichida).
+  void contextMenu(String nodeId, Offset global) {
+    selectedId = nodeId;
+    notifyListeners();
+    bridge.send({'type': 'contextMenu', 'nodeId': nodeId, 'x': global.dx, 'y': global.dy});
   }
 
   void _setHover(DropTarget? t) {
@@ -101,6 +113,8 @@ class PreviewState extends ChangeNotifier {
         mode = m['mode'] as String? ?? mode;
         selectedId = m['selectedId'] as String?;
         runKey = (m['runKey'] as num?)?.toInt() ?? runKey;
+        safeTop = (m['safeTop'] as num?)?.toDouble() ?? safeTop;
+        safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         notifyListeners();
       case 'dragHover':
         _setHover(_fromMessage(m));
@@ -178,4 +192,15 @@ class PreviewScope extends InheritedNotifier<PreviewState> {
   /// Obunasiz o'qish (initState, callbacklar uchun).
   static PreviewState read(BuildContext context) =>
       context.getInheritedWidgetOfExactType<PreviewScope>()!.notifier!;
+}
+
+/// MaterialApp.builder uchun: qurilma xavfsiz zonasini MediaQuery ga beradi,
+/// shunda AppBar status bar ostiga, kontent home indicator dan yuqoriga tushadi.
+Widget applyDeviceInsets(BuildContext context, Widget? child) {
+  final state = PreviewScope.read(context);
+  final pad = EdgeInsets.only(top: state.safeTop, bottom: state.safeBottom);
+  return MediaQuery(
+    data: MediaQuery.of(context).copyWith(padding: pad, viewPadding: pad),
+    child: child ?? const SizedBox.shrink(),
+  );
 }

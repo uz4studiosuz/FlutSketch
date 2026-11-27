@@ -27,6 +27,10 @@ interface EditorState {
   console: ConsoleLine[];
   /** Palitradan sudralayotgan widget turi (preview ustida overlay chiqadi). */
   dragType: string | null;
+  /** Daraxtdan sudralayotgan mavjud widget. */
+  dragMoveId: string | null;
+  /** O'ng tugma menyusi (sahifa koordinatalarida). */
+  menu: { nodeId: string; x: number; y: number } | null;
   saved: boolean;
   undoStack: Project[];
   redoStack: Project[];
@@ -46,6 +50,9 @@ interface EditorState {
   log(text: string, error?: boolean): void;
   clearConsole(): void;
   setDragType(t: string | null): void;
+  setDragMoveId(id: string | null): void;
+  openMenu(nodeId: string, x: number, y: number): void;
+  closeMenu(): void;
   applyDrop(targetId: string, payload: tree.DropPayload, pos?: tree.DropPos): void;
 }
 
@@ -74,6 +81,8 @@ export const useEditor = create<EditorState>((set, get) => {
     device: "phone",
     console: [],
     dragType: null,
+    dragMoveId: null,
+    menu: null,
     saved: true,
     undoStack: [],
     redoStack: [],
@@ -144,6 +153,9 @@ export const useEditor = create<EditorState>((set, get) => {
       set((st) => ({ console: [...st.console.slice(-299), { text, error, time: Date.now() }] })),
     clearConsole: () => set({ console: [] }),
     setDragType: (dragType) => set({ dragType }),
+    setDragMoveId: (dragMoveId) => set({ dragMoveId }),
+    openMenu: (nodeId, x, y) => set({ menu: { nodeId, x, y }, selectedId: nodeId }),
+    closeMenu: () => set({ menu: null }),
 
     applyDrop: (targetId, payload, pos = "inside") => {
       let newId: string | null = null;

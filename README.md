@@ -1,86 +1,143 @@
+<div align="center">
+
 # FlutSketch
 
-Bloklar bilan Flutter ilovalar yaratish uchun vizual muharrir.
-Sketchware g'oyasidan ilhomlangan, Flutter uchun va o'z arxitekturasi bilan.
+**Bloklar bilan Flutter ilovalar yarating — kod yozmasdan.**
 
-## Arxitektura (gibrid)
+Ekranni sudrab yig'ing, mantiqni bloklar bilan yozing, natijani haqiqiy Flutter
+preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
 
-```
-┌──────────────── Next.js studiya (studio/) ────────────────┐
-│ Bosh sahifa · Muharrir UI · Blockly bloklari · Kod (Shiki) │
-│ Loyiha holati (zustand) · undo/redo · localStorage · ZIP   │
-│                         │ postMessage                      │
-│        ┌────────────────▼────────────────┐                 │
-│        │  Flutter preview engine (iframe) │  /preview/      │
-│        │  haqiqiy widgetlar · interpretator│                 │
-│        │  Dart kod generatori             │                 │
-│        └──────────────────────────────────┘                 │
-└────────────────────────────────────────────────────────────┘
-```
+[![License: MIT](https://img.shields.io/badge/License-MIT-6E56F8.svg)](LICENSE)
+![Flutter](https://img.shields.io/badge/Flutter-3.44-02569B?logo=flutter)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 
-- **Next.js (`studio/`)** — yengil va tez UI: loyihalar, palitra, daraxt,
-  xususiyatlar, Blockly asosidagi mantiq muharriri, kod ko'rinishi.
-- **Flutter (`lib/`)** — iframe ichidagi preview: dizaynni haqiqiy Flutter
-  widgetlari bilan chizadi, bloklarni kompilyatsiyasiz bajaradi va toza Dart
-  kodini generatsiya qiladi. Preview va eksport qilingan ilova bir xil ishlaydi.
-- **Yagona manba** — widget/blok kataloglari Dart'da (`lib/model/`) va
-  `tool/export_catalog.dart` orqali `studio/src/generated/catalog.json` ga
-  eksport qilinadi.
+[Imkoniyatlar](#imkoniyatlar) · [Tezkor start](#tezkor-start) · [Arxitektura](#arxitektura) · [APK](#apk-yigish) · [Deploy](#vercelga-joylash) · [Hissa qo'shish](CONTRIBUTING.md)
 
-Aloqa protokoli: `lib/preview/preview_state.dart` dagi izohda.
+</div>
 
-## Ishga tushirish
+> **English:** FlutSketch is an open-source visual builder for Flutter apps — drag & drop UI,
+> Sketchware-style logic blocks (Blockly), an instant live preview rendered by real Flutter
+> widgets, clean Dart code export and one-click APK builds. UI language: Uzbek.
 
-```
-cd studio
+---
+
+## Imkoniyatlar
+
+| | |
+|---|---|
+| **Vizual dizayn** | 15 ta widget, sudrab tashlash, *oldiga / keyiniga / ichiga* aniq ko'rsatkich chizig'i, widget daraxti, o'ng tugma menyusi, iPhone 15 Pro ramkasi |
+| **Mantiq bloklari** | Sketchware uslubidagi ixcham bloklar (Blockly): hodisalar, o'zgaruvchilar, ro'yxatlar, shartlar, sikllar, operatorlar, dialog, ekranlar orasida o'tish |
+| **Jonli preview** | Bloklar interpretator orqali **kompilyatsiyasiz** darhol ishlaydi — konsol va xatolar bilan |
+| **Reaktiv matn** | `Hisob: {count}` — o'zgaruvchi o'zgarsa matn o'zi yangilanadi |
+| **Toza kod** | Generatsiya qilingan Dart kodi `flutter analyze` dan **0 ogohlantirish** bilan o'tadi |
+| **APK** | Kompyuterdagi Flutter bilan bir tugmada, bulutda (GitHub Actions) yoki eksport qilingan workflow orqali |
+| **Qulayliklar** | Undo/redo, avtomatik saqlash, JSON import/eksport, ZIP eksport |
+
+## Tezkor start
+
+Talablar: **Node.js 20+**, **Flutter 3.44+** (faqat preview/Dart qismini o'zgartirsangiz yoki APK yig'sangiz).
+
+```bash
+git clone https://github.com/uz4studiosuz/FlutSketch.git
+cd FlutSketch/studio
 npm install
-npm run catalog        # Dart katalogini JSON ga eksport (Dart o'zgarganda)
-npm run preview:build  # Flutter preview -> studio/public/preview (Dart o'zgarganda)
-npm run dev            # http://localhost:3000
+npm run dev          # http://localhost:3000
 ```
 
-Production: `npm run build && npm start`.
+Bosh sahifada **"Namunani ochish"** — tayyor hisoblagich loyihasi.
 
-## Vercel'ga joylash
+## Arxitektura
 
-1. Vercel → **New Project** → shu GitHub repo.
-2. **Root Directory**: `studio` (Framework: Next.js avtomatik aniqlanadi).
-3. Deploy. Boshqa sozlash shart emas.
+```
+┌──────────────────── Next.js studiya (studio/) ────────────────────┐
+│ Bosh sahifa · Muharrir · Blockly · Kod ko'rinishi · APK oynasi     │
+│ Holat (zustand) · undo/redo · localStorage · /api/build*           │
+│                          │ postMessage (bir xil origin)            │
+│          ┌───────────────▼────────────────┐                        │
+│          │ Flutter preview engine (iframe) │  /preview/             │
+│          │ haqiqiy widgetlar · hit-test     │                        │
+│          │ blok interpretatori · Dart codegen│                       │
+│          └─────────────────────────────────┘                        │
+└────────────────────────────────────────────────────────────────────┘
+```
 
-Flutter preview (`studio/public/preview`, ~4 MB) repoga oldindan yig'ilgan holda
-kiritilgan — Vercel'da Flutter o'rnatish kerak emas. CanvasKit Google CDN
-(`gstatic.com`) dan yuklanadi. Dart kodi o'zgarganda lokalda
-`npm run catalog && npm run preview:build` ni ishga tushirib, natijani commit qiling.
+- **Next.js** — yengil va tez UI. Loyiha holati, daraxt amallari va undo/redo shu yerda.
+- **Flutter (iframe)** — dizaynni haqiqiy Flutter widgetlari bilan chizadi, bloklarni bajaradi va
+  kod generatsiya qiladi. Shuning uchun preview va eksport qilingan ilova **bir xil** ishlaydi.
+- **Yagona manba** — widget/blok kataloglari Dart'da (`lib/model/`), `npm run catalog` bilan
+  `studio/src/generated/catalog.json` ga eksport qilinadi.
 
-Loyihalar foydalanuvchi brauzerida (localStorage) saqlanadi — server/DB kerak emas.
+Aloqa protokoli: [`lib/preview/preview_state.dart`](lib/preview/preview_state.dart).
 
-### Bulutda APK yig'ish (ixtiyoriy)
-
-`builder/README.md` dagi qadamlar: alohida GitHub repo + workflow, so'ng Vercel'da
-`GITHUB_TOKEN`, `BUILDER_REPO`, (ixtiyoriy) `BUILD_ACCESS_KEY` o'zgaruvchilari.
-Sozlanmasa, studiya "GitHub Actions" va "Kompyuterda" usullarini taklif qiladi —
-eksport qilingan ZIP ichida tayyor `.github/workflows/build-apk.yml` bor.
-
-## Tuzilma
+### Tuzilma
 
 | Papka | Vazifasi |
 |---|---|
 | `lib/model` | Loyiha modeli, widget/blok kataloglari, daraxt qoidalari (sof Dart) |
 | `lib/render` | Modeldan Flutter widget yasovchi renderer |
-| `lib/runtime` | Blok interpretatori va jonli ishga tushirish |
+| `lib/runtime` | Blok interpretatori, jonli ishga tushirish |
 | `lib/codegen` | Dart kod generatori |
-| `lib/preview` | iframe ilovasi: dizayn rejimi, hit-test, postMessage ko'prigi |
+| `lib/preview` | iframe ilovasi: dizayn rejimi, drop-hit-test, postMessage ko'prigi |
 | `tool/` | Katalog eksporti |
-| `studio/src/lib` | TS model, daraxt amallari, store, bridge |
-| `studio/src/components` | Muharrir, Blockly, kod ko'rinishi |
+| `studio/src/lib` | TS model, daraxt amallari, store, bridge, server (APK) |
+| `studio/src/components` | Muharrir, Blockly, kod ko'rinishi, dialoglar |
+| `builder/` | Bulutli APK uchun GitHub Actions workflow |
+| `assets/` | Qurilma ramkalari (iPhone 15 Pro) |
 
-Yangi widget: `widget_catalog.dart` → `node_renderer.dart` → `dart_generator.dart`
-→ `npm run catalog && npm run preview:build`.
-Yangi blok: `block_catalog.dart` → `interpreter.dart` → `dart_generator.dart` → shu buyruqlar.
+### Yangi widget yoki blok qo'shish
+
+1. Katalog: `lib/model/widget_catalog.dart` yoki `lib/model/block_catalog.dart`
+2. Chizish/bajarish: `lib/render/node_renderer.dart` yoki `lib/runtime/interpreter.dart`
+3. Kod: `lib/codegen/dart_generator.dart`
+4. `cd studio && npm run catalog && npm run preview:build`
+
+Uchala qism bir xil semantikaga ega bo'lishi shart — preview va eksport farq qilmasin.
+
+## APK yig'ish
+
+Muharrirdagi **APK yig'ish** tugmasi uch usulni taklif qiladi:
+
+| Usul | Qachon |
+|---|---|
+| **Kompyuterda** | Studiya lokal ishga tushirilgan (`npm run dev`) va kompyuterda Flutter + Android SDK bor — bir tugma, jarayon logi, tayyor `.apk` |
+| **Bulutda** | Serverda GitHub builder repo sozlangan — [`builder/README.md`](builder/README.md) |
+| **GitHub Actions** | Eksport qilingan ZIP ichida tayyor `.github/workflows/build-apk.yml` — o'z reponingizga push qiling |
+
+> Xotira kam kompyuterlarda Flutter shabloni Gradle'ga 8 GB beradi va daemon o'chib qoladi.
+> Studiya buni avtomatik to'g'rilaydi (`-Xmx` bo'sh xotiraga qarab).
+
+## Vercel'ga joylash
+
+1. Vercel → **New Project** → shu repo
+2. **Root Directory:** `studio`
+3. Deploy — boshqa sozlash kerak emas
+
+Flutter preview (`studio/public/preview`, ~4 MB) repoga oldindan yig'ilgan holda kiritilgan,
+CanvasKit Google CDN'dan yuklanadi — Vercel'da Flutter o'rnatish shart emas.
+Loyihalar foydalanuvchi brauzerida (localStorage) saqlanadi.
+
+Bulutli APK uchun ixtiyoriy o'zgaruvchilar: `GITHUB_TOKEN`, `BUILDER_REPO`, `BUILDER_BRANCH`,
+`BUILD_ACCESS_KEY`. "Kompyuterda" usuli faqat lokal studiyada ishlaydi (xavfsizlik uchun).
 
 ## Testlar
 
-```
-flutter test           # preview engine, interpretator, kod generatori
+```bash
+flutter test                              # preview, interpretator, kod generatori, drop joylari
 cd studio && npm run typecheck && npm run lint
 ```
+
+## Yo'l xaritasi
+
+- [ ] Ro'yxat (ListView) va ma'lumotlarni bog'lash
+- [ ] Ko'proq widgetlar: TabBar, BottomNavigation, Drawer, Slider
+- [ ] HTTP so'rovlar, SharedPreferences, Firebase bloklari
+- [ ] Foydalanuvchi akkauntlari va loyihalarni bulutda saqlash
+- [ ] AI yordamchi: so'z bilan ekran va mantiq yaratish
+
+## Hissa qo'shish
+
+PR va issue'lar mamnuniyat bilan qabul qilinadi — [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Litsenziya
+
+[MIT](LICENSE). Sketchware Pro g'oyasidan ilhomlangan, lekin uning kodi ishlatilmagan.

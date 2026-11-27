@@ -166,3 +166,18 @@ body {
 .blocklyFlyoutBackground {
   fill-opacity: 1 !important;
 }
+/* Scrollbar: ingichka, faqat sichqoncha ish maydoni ustida bo'lganda ko'rinadi */
+.blocklyScrollbarBackground {
+  fill: transparent !important;
+  stroke: none !important;
+}
+.blocklyScrollbarHandle {
+  fill: #cfcfd8 !important;
+}
+.blocklyMainWorkspaceScrollbar {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.injectionDiv:hover .blocklyMainWorkspaceScrollbar {
+  opacity: 0.8;
+}

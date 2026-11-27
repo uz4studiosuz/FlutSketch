@@ -20,6 +20,7 @@ class RunPreviewApp extends StatelessWidget {
       key: ValueKey('run-${state.runKey}-${state.screenId}'),
       debugShowCheckedModeBanner: false,
       theme: projectTheme(project),
+      builder: applyDeviceInsets,
       home: RuntimeScreen(screenId: state.screenId),
     );
   }

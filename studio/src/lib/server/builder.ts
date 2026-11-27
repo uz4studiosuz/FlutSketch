@@ -85,13 +85,13 @@ export function validateRequest(body: unknown): BuildRequest {
   return b as BuildRequest;
 }
 
-function dartName(packageId: string): string {
+export function dartName(packageId: string): string {
   const last = packageId.split(".").pop()!.replace(/[^a-z0-9_]/g, "_");
   return NAME_RE.test(last) ? last : `app_${last}`;
 }
 
 /** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
-function pubspec(name: string, appName: string): string {
+export function pubspec(name: string, appName: string): string {
   const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutSketch app";
   return `name: ${name}
 description: "${desc}"

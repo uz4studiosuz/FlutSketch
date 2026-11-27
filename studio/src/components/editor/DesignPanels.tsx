@@ -20,6 +20,34 @@ function currentPayload(): tree.DropPayload | null {
   return null;
 }
 
+/** Sudrash paytida katta kartochka o'rniga kichik "ikonka + nom" ko'rinadi. */
+function setSmallDragImage(e: React.DragEvent, icon: string, label: string) {
+  const el = document.createElement("div");
+  el.style.cssText =
+    "position:fixed;top:-100px;left:-100px;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;" +
+    "border-radius:9px;background:#17171c;color:#fff;font:500 12px Inter,system-ui,sans-serif;" +
+    "box-shadow:0 6px 16px rgb(0 0 0/.18);white-space:nowrap";
+  el.innerHTML = `<span class="icon" style="font-size:16px">${icon}</span>`;
+  el.appendChild(document.createTextNode(label));
+  document.body.appendChild(el);
+  e.dataTransfer.setDragImage(el, 14, 14);
+  setTimeout(() => el.remove(), 0);
+}
+
+/** Daraxtdan ko'chirishni boshlash. */
+function beginMove(id: string) {
+  movingId = id;
+}
+
+/** Sudrash holatini tozalash (drop har doim ham manbaga dragend bermaydi). */
+export function endAllDrags() {
+  movingId = null;
+  const st = useEditor.getState();
+  if (st.dragType) st.setDragType(null);
+  if (st.dragMoveId) st.setDragMoveId(null);
+  bridge.send({ type: "dragLeave" });
+}
+
 const shortLabel = (label: string) => label.replace(/\s*\(.*\)$/, "");
 
 // ------------------------------------------------------------------ Palitra
@@ -67,12 +95,11 @@ export function Palette() {
                   onDragStart={(e) => {
                     e.dataTransfer.setData("text/plain", w.type);
                     e.dataTransfer.effectAllowed = "copy";
-                    setDragType(w.type);
+                    setSmallDragImage(e, symbolName(w.icon), shortLabel(w.label));
+                    // DOM ni dragstart ichida o'zgartirish drag ni to'xtatishi mumkin — keyingi tikda.
+                    setTimeout(() => setDragType(w.type), 0);
                   }}
-                  onDragEnd={() => {
-                    setDragType(null);
-                    bridge.send({ type: "dragLeave" });
-                  }}
+                  onDragEnd={endAllDrags}
                   onClick={() => add(w.type)}
                   title={`${w.label} — sudrang yoki bosing`}
                   className="group relative flex cursor-grab flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text transition hover:bg-panel-3 active:cursor-grabbing"
@@ -233,13 +260,20 @@ function TreeRow({
       data-node={node.id}
       draggable={!isRoot}
       onDragStart={(e) => {
-        movingId = node.id;
+        beginMove(node.id);
         e.dataTransfer.setData("text/plain", node.id);
         e.dataTransfer.effectAllowed = "move";
+        setSmallDragImage(e, symbolName(spec.icon), node.name);
+        // Kanvasga ham tashlash mumkin bo'lsin (preview ustida overlay chiqadi).
+        setTimeout(() => useEditor.getState().setDragMoveId(node.id), 0);
       }}
       onDragEnd={() => {
-        movingId = null;
         setHover(null);
+        endAllDrags();
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        useEditor.getState().openMenu(node.id, e.clientX, e.clientY);
       }}
       onDragOver={(e) => {
         const pos = posAt(e);
@@ -253,9 +287,8 @@ function TreeRow({
         e.preventDefault();
         const pos = posAt(e);
         const p = currentPayload();
-        movingId = null;
         setHover(null);
-        useEditor.getState().setDragType(null);
+        endAllDrags();
         if (p && pos) {
           useEditor.getState().applyDrop(node.id, p, pos);
           onDropped(node.id, pos);

@@ -33,7 +33,7 @@ function readJson<T>(k: string): T | null {
 }
 
 export default function BuildModal({ onClose }: { onClose: () => void }) {
-  const [mode, setMode] = useState<Mode>("cloud");
+  const [mode, setMode] = useState<Mode>("local");
   return (
     <Modal title="APK yig'ish" onClose={onClose} width={520}>
       <div className="-mx-5 -mt-4">
@@ -41,9 +41,9 @@ export default function BuildModal({ onClose }: { onClose: () => void }) {
           value={mode}
           onChange={setMode}
           items={[
+            { value: "local", label: "Kompyuterda" },
             { value: "cloud", label: "Bulutda" },
             { value: "github", label: "GitHub Actions" },
-            { value: "local", label: "Kompyuterda" },
           ]}
         />
       </div>
@@ -326,34 +326,167 @@ function GithubBuild() {
   );
 }
 
+type LocalPhase = "idle" | "running" | "success" | "failed";
+
 function LocalBuild() {
   const project = useEditor((s) => s.project)!;
   const { busy, download } = useZipDownload();
+  const [info, setInfo] = useState<{ enabled: boolean; flutter: string | null } | null>(null);
+  const [phase, setPhase] = useState<LocalPhase>("idle");
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [step, setStep] = useState("");
+  const [log, setLog] = useState<string[]>([]);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [showLog, setShowLog] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/local-build")
+      .then((r) => r.json())
+      .then(setInfo)
+      .catch(() => setInfo({ enabled: false, flutter: null }));
+  }, []);
+
+  useEffect(() => {
+    if (!jobId || phase !== "running") return;
+    const t = setInterval(async () => {
+      try {
+        const r = await fetch(`/api/local-build/${jobId}`);
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error);
+        setStep(j.step);
+        setLog(j.log);
+        setElapsed(Math.floor(j.elapsed / 1000));
+        if (j.state !== "running") setPhase(j.state);
+      } catch (e) {
+        setError(String(e instanceof Error ? e.message : e));
+      }
+    }, 1500);
+    return () => clearInterval(t);
+  }, [jobId, phase]);
+
+  const start = async () => {
+    setError(null);
+    setLog([]);
+    setStep("Kod generatsiya qilinmoqda");
+    setPhase("running");
+    try {
+      const { files } = await bridge.generate();
+      const r = await fetch("/api/local-build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packageId: project.packageId,
+          appName: project.name,
+          files: files.filter((f) => f.path.startsWith("lib/")),
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Xato");
+      setJobId(j.id);
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
+      setPhase("idle");
+    }
+  };
+
+  const ready = info?.enabled && info.flutter;
+  const mmss = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-muted">Kompyuteringizda Flutter SDK va Android SDK o&apos;rnatilgan bo&apos;lishi kerak.</p>
-      <ol className="space-y-3">
-        <Step n={1}>
-          <Button icon="folder_zip" onClick={download} disabled={busy}>
-            {busy ? "Tayyorlanmoqda…" : "ZIP yuklab olish"}
-          </Button>
-        </Step>
-        <Step n={2}>
-          Ochilgan papkada:
-          <Code>{`flutter create --org ${orgOf(project)} --project-name ${dartPackage(project)} .`}</Code>
-        </Step>
-        <Step n={3}>
-          APK:
-          <Code>flutter build apk --release</Code>
-          <span className="mt-1 block text-[12px] text-muted">Natija: build/app/outputs/flutter-apk/app-release.apk</span>
-        </Step>
-        <li className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
-          &quot;Gradle build daemon disappeared&quot; xatosi chiqsa — kompyuterda xotira kam.{" "}
-          <code className="rounded bg-white/70 px-1">android/gradle.properties</code> da{" "}
-          <code className="rounded bg-white/70 px-1">-Xmx8G</code> ni <code className="rounded bg-white/70 px-1">-Xmx2G</code> ga
-          o&apos;zgartiring.
-        </li>
-      </ol>
+      {info === null ? (
+        <p className="text-[13px] text-muted">Flutter tekshirilmoqda…</p>
+      ) : ready ? (
+        <>
+          <div className="flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 text-[13px] text-green-800">
+            <Icon name="check_circle" size={18} fill />
+            <span className="min-w-0 flex-1 truncate">{info.flutter}</span>
+          </div>
+
+          {phase === "idle" && (
+            <Button variant="primary" icon="build" onClick={start} className="!h-10 w-full justify-center">
+              Kompyuterda APK yig&apos;ish
+            </Button>
+          )}
+
+          {phase !== "idle" && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 text-[13px]">
+                <span
+                  className={`grid h-7 w-7 place-items-center rounded-full ${
+                    phase === "success" ? "bg-ok text-white" : phase === "failed" ? "bg-danger text-white" : "bg-accent-soft"
+                  }`}
+                >
+                  {phase === "running" ? (
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+                  ) : (
+                    <Icon name={phase === "success" ? "check" : "close"} size={16} />
+                  )}
+                </span>
+                <span className="flex-1 font-medium">{step}</span>
+                <span className="font-mono text-[12px] text-muted">{mmss}</span>
+              </div>
+
+              <button onClick={() => setShowLog(!showLog)} className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-text">
+                <Icon name={showLog ? "expand_less" : "expand_more"} size={16} /> Jarayon logi
+              </button>
+              {showLog && (
+                <pre className="max-h-48 overflow-auto rounded-lg border border-line bg-panel-2 p-3 font-mono text-[11px] leading-relaxed text-text">
+                  {log.join("\n") || "…"}
+                </pre>
+              )}
+
+              <div className="flex gap-2">
+                {phase === "success" && jobId && (
+                  <a
+                    href={`/api/local-build/${jobId}/apk?name=${dartPackage(project)}`}
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
+                  >
+                    <Icon name="download" size={18} /> APK yuklab olish
+                  </a>
+                )}
+                {phase !== "running" && (
+                  <Button icon="refresh" onClick={() => setPhase("idle")} className="!h-10">
+                    Qayta
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+          {error && <p className="text-[13px] text-danger">{error}</p>}
+        </>
+      ) : (
+        <>
+          <div className="rounded-xl border border-line bg-panel-2 p-3 text-[13px] leading-relaxed text-muted">
+            {info.enabled
+              ? "Kompyuterda Flutter topilmadi (PATH da flutter yo'q). O'rnatib, studiyani qayta ishga tushiring — yoki qo'lda yig'ing:"
+              : "Studiya saytda ishlayapti — kompyuteringizdagi Flutter ga kira olmaydi. Studiyani lokal (npm run dev) ishga tushirsangiz, bu yerda bitta tugma bilan yig'iladi. Hozircha qo'lda:"}
+          </div>
+          <ol className="space-y-3">
+            <Step n={1}>
+              <Button icon="folder_zip" onClick={download} disabled={busy}>
+                {busy ? "Tayyorlanmoqda…" : "ZIP yuklab olish"}
+              </Button>
+            </Step>
+            <Step n={2}>
+              Ochilgan papkada:
+              <Code>{`flutter create --org ${orgOf(project)} --project-name ${dartPackage(project)} .`}</Code>
+            </Step>
+            <Step n={3}>
+              APK:
+              <Code>flutter build apk --release</Code>
+              <span className="mt-1 block text-[12px] text-muted">Natija: build/app/outputs/flutter-apk/app-release.apk</span>
+            </Step>
+            <li className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
+              &quot;Gradle build daemon disappeared&quot; xatosi chiqsa — kompyuterda xotira kam.{" "}
+              <code className="rounded bg-white/70 px-1">android/gradle.properties</code> da{" "}
+              <code className="rounded bg-white/70 px-1">-Xmx8G</code> ni <code className="rounded bg-white/70 px-1">-Xmx2G</code> ga
+              o&apos;zgartiring.
+            </li>
+          </ol>
+        </>
+      )}
     </div>
   );
 }

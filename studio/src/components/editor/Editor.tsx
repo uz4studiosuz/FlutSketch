@@ -10,7 +10,8 @@ import * as tree from "@/lib/tree";
 import { Button, Icon, IconButton } from "../ui";
 import BuildModal from "./BuildModal";
 import ConsolePanel from "./ConsolePanel";
-import { Palette, TreePanel, TreeToggleButton } from "./DesignPanels";
+import ContextMenu from "./ContextMenu";
+import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
@@ -35,6 +36,8 @@ export default function Editor() {
   const [settings, setSettings] = useState(false);
   const [building, setBuilding] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
+  const dragType = useEditor((s) => s.dragType);
+  const narrow = useNarrow();
 
   useEffect(() => {
     try {
@@ -52,6 +55,17 @@ export default function Editor() {
   };
 
   useShortcuts();
+
+  // Drop studiyadan tashqarida bo'lsa ham drag holati tozalansin.
+  useEffect(() => {
+    const end = () => setTimeout(endAllDrags, 0);
+    window.addEventListener("dragend", end);
+    window.addEventListener("drop", end);
+    return () => {
+      window.removeEventListener("dragend", end);
+      window.removeEventListener("drop", end);
+    };
+  }, []);
 
   return (
     <div className="flex h-full bg-bg">
@@ -143,10 +157,18 @@ export default function Editor() {
           {tab === "design" && (
             <>
               <aside className="flex w-[288px] shrink-0 flex-col border-r border-line bg-panel">
-                <div className={`flex min-h-0 flex-col ${treeOpen ? "flex-[1.15]" : "flex-1"}`}>
+                {/* Yangi widget sudralayotganda palitra yashiriladi — daraxt to'liq ko'rinadi. */}
+                <div
+                  className={`flex min-h-0 flex-col ${dragType ? "hidden" : treeOpen ? "flex-[1.15]" : "flex-1"}`}
+                >
                   <Palette />
                 </div>
-                <TreePanel open={treeOpen} onToggle={toggleTree} />
+                {dragType && (
+                  <div className="flex items-center gap-2 border-b border-line bg-accent-soft px-4 py-2.5 text-[12px] font-medium text-accent-ink">
+                    <Icon name="ads_click" size={16} /> Kanvasga yoki daraxtdagi joyga tashlang
+                  </div>
+                )}
+                <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
               </aside>
               <main className="dots flex min-w-0 flex-1 flex-col">
                 <PreviewSlot className="flex-1" />
@@ -183,6 +205,8 @@ export default function Editor() {
       <PreviewHost />
       {settings && <ProjectSettingsModal onClose={() => setSettings(false)} />}
       {building && <BuildModal onClose={() => setBuilding(false)} />}
+      <ContextMenu />
+      {narrow && <NarrowScreen />}
     </div>
   );
 }
@@ -230,4 +254,35 @@ function useShortcuts() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+}
+
+/** Muharrir uchun kamida 1024px kenglik kerak. */
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const update = () => setNarrow(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+
+function NarrowScreen() {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-bg px-8 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-panel text-accent shadow-card ring-1 ring-line">
+        <Icon name="desktop_windows" size={28} />
+      </span>
+      <h2 className="mt-5 text-[20px] font-semibold tracking-tight">Katta ekran kerak</h2>
+      <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-muted">
+        Muharrir kompyuter yoki planshet (kamida 1024px kenglik) uchun mo&apos;ljallangan. Oynani kattalashtiring yoki
+        kompyuterdan oching.
+      </p>
+      <Link href="/" className="mt-6 inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-4 text-[13px] font-medium shadow-card">
+        <Icon name="arrow_back" size={18} /> Loyihalarga qaytish
+      </Link>
+    </div>
+  );
 }

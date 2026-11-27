@@ -4,10 +4,44 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { bridge } from "@/lib/bridge";
-import { useEditor } from "@/lib/store";
+import { useEditor, type Device } from "@/lib/store";
 
-const DEVICE = { phone: { w: 390, h: 800 }, tablet: { w: 820, h: 1100 } } as const;
-const BEZEL = 12;
+import { Icon } from "../ui";
+
+/**
+ * Qurilma geometriyasi (pt). iPhone 15 Pro: ekran 393×852, ramka SVG si
+ * 1294×2656 px (@3x) — ekran chap 57px, tepa 50px dan boshlanadi.
+ */
+interface DeviceSpec {
+  frameW: number;
+  frameH: number;
+  screenX: number;
+  screenY: number;
+  w: number;
+  h: number;
+  radius: number;
+  safeTop: number;
+  safeBottom: number;
+  image?: string;
+}
+
+const DEVICES: Record<Device, DeviceSpec> = {
+  phone: {
+    frameW: 1294 / 3,
+    frameH: 2656 / 3,
+    screenX: 57 / 3,
+    screenY: 50 / 3,
+    w: 393,
+    h: 852,
+    radius: 55,
+    safeTop: 59,
+    safeBottom: 34,
+    image: "/frames/iphone-15-pro.svg",
+  },
+  tablet: { frameW: 868, frameH: 1228, screenX: 24, screenY: 24, w: 820, h: 1180, radius: 18, safeTop: 24, safeBottom: 20 },
+};
+
+export const deviceInsets = (d: Device) => ({ safeTop: DEVICES[d].safeTop, safeBottom: DEVICES[d].safeBottom });
 
 /** Preview qayerda ko'rinishi kerakligini belgilaydigan joy (slot). */
 const useSlot = create<{ el: HTMLElement | null; set: (el: HTMLElement | null) => void }>((set) => ({
@@ -36,6 +70,8 @@ export default function PreviewHost() {
   const [ready, setReady] = useState(false);
   const device = useEditor((s) => s.device);
   const dragType = useEditor((s) => s.dragType);
+  const dragMoveId = useEditor((s) => s.dragMoveId);
+  const dark = useEditor((s) => s.project?.dark ?? false);
 
   // Slot o'lchamini kuzatish
   useEffect(() => {
@@ -68,6 +104,14 @@ export default function PreviewHost() {
         case "select":
           st.select((m.nodeId as string) ?? null);
           break;
+        case "contextMenu": {
+          const r = frameRef.current?.getBoundingClientRect();
+          if (!r) break;
+          // Iframe CSS transform bilan kichraytirilgan: haqiqiy / asl kenglik.
+          const s = r.width / (frameRef.current?.offsetWidth || r.width);
+          st.openMenu(m.nodeId as string, r.left + (m.x as number) * s, r.top + (m.y as number) * s);
+          break;
+        }
         case "dropIntent":
           st.applyDrop(
             m.targetId as string,
@@ -86,33 +130,46 @@ export default function PreviewHost() {
   }, []);
 
   // Holat o'zgarganda preview ni sinxronlash
-  useEffect(() => useEditor.subscribe((s, prev) => {
-    if (
-      s.project !== prev.project ||
-      s.screenId !== prev.screenId ||
-      s.selectedId !== prev.selectedId ||
-      s.runKey !== prev.runKey ||
-      s.tab !== prev.tab ||
-      s.running !== prev.running
-    ) {
-      sync(s.project !== prev.project);
-    }
-  }), []);
+  useEffect(
+    () =>
+      useEditor.subscribe((s, prev) => {
+        if (
+          s.project !== prev.project ||
+          s.screenId !== prev.screenId ||
+          s.selectedId !== prev.selectedId ||
+          s.runKey !== prev.runKey ||
+          s.tab !== prev.tab ||
+          s.running !== prev.running ||
+          s.device !== prev.device
+        ) {
+          sync(s.project !== prev.project);
+        }
+      }),
+    [],
+  );
 
-  const d = DEVICE[device];
+  const d = DEVICES[device];
   const visible = rect !== null && rect.width > 0;
-  const scale = visible ? Math.min((rect.width - 32) / (d.w + BEZEL * 2), (rect.height - 32) / (d.h + BEZEL * 2), 1) : 1;
-  const fw = (d.w + BEZEL * 2) * scale;
-  const fh = (d.h + BEZEL * 2) * scale;
+  const pad = 40;
+  const scale = visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
+  const fw = d.frameW * scale;
+  const fh = d.frameH * scale;
+  const dragging = dragType !== null || dragMoveId !== null;
 
   const toLocal = (e: React.DragEvent) => {
     const r = frameRef.current!.getBoundingClientRect();
     return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
   };
+  const payload = () => (dragMoveId ? { moveId: dragMoveId } : { newType: dragType });
+  const ink = dark ? "#ffffff" : "#000000";
 
   return (
     <div
       className="fixed z-10"
+      // Ramkadan tashqariga bosilsa — tanlov bekor qilinadi (ekran ichidagi bosishlar iframe ga ketadi).
+      onMouseDown={(e) => {
+        if (e.button === 0) useEditor.getState().select(null);
+      }}
       style={
         visible
           ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
@@ -124,39 +181,74 @@ export default function PreviewHost() {
         style={{ left: (visible ? rect.width - fw : 0) / 2, top: (visible ? rect.height - fh : 0) / 2, width: fw, height: fh }}
       >
         <div
-          className="origin-top-left rounded-[40px] bg-[#05060a] shadow-2xl shadow-black/60 ring-1 ring-white/10"
-          style={{ width: d.w + BEZEL * 2, height: d.h + BEZEL * 2, padding: BEZEL, transform: `scale(${scale})` }}
+          className={`relative origin-top-left ${d.image ? "" : "rounded-[44px] bg-[#121214] shadow-pop ring-1 ring-black/10"}`}
+          style={{
+            width: d.frameW,
+            height: d.frameH,
+            transform: `scale(${scale})`,
+            filter: d.image ? "drop-shadow(0 24px 40px rgb(16 16 24 / 0.18))" : undefined,
+          }}
         >
-          <div className="relative h-full w-full overflow-hidden rounded-[28px] bg-white">
-            <iframe
-              ref={frameRef}
-              src="/preview/index.html"
-              title="Flutter preview"
-              className="block border-0"
-              style={{ width: d.w, height: d.h }}
-            />
+          <div
+            className="absolute overflow-hidden bg-white"
+            style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}
+          >
+            <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" className="block border-0" style={{ width: d.w, height: d.h }} />
+
+            {/* Status bar va home indicator (faqat bezak) */}
+            {device === "phone" && (
+              <>
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between pl-[52px] pr-[30px] pt-[6px] text-[16px] font-semibold tracking-tight"
+                  style={{ color: ink }}
+                >
+                  <span>9:41</span>
+                  <span className="flex items-center gap-[5px]">
+                    <Icon name="signal_cellular_alt" size={17} fill />
+                    <Icon name="wifi" size={17} fill />
+                    <Icon name="battery_full" size={20} fill className="rotate-90" />
+                  </span>
+                </div>
+                <div
+                  className="pointer-events-none absolute bottom-[8px] left-1/2 h-[5px] w-[134px] -translate-x-1/2 rounded-full"
+                  style={{ background: ink }}
+                />
+              </>
+            )}
+
             {!ready && (
-              <div className="absolute inset-0 grid place-items-center bg-[#f4f5f8] text-[13px] text-slate-500">
-                Flutter preview yuklanmoqda…
+              <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
+                <span className="flex items-center gap-2">
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+                  Flutter preview yuklanmoqda…
+                </span>
               </div>
             )}
-            {dragType && (
+
+            {dragging && (
               <div
                 className="absolute inset-0"
                 onDragOver={(e) => {
                   e.preventDefault();
-                  e.dataTransfer.dropEffect = "copy";
-                  bridge.send({ type: "dragHover", ...toLocal(e), newType: dragType });
+                  e.dataTransfer.dropEffect = dragMoveId ? "move" : "copy";
+                  bridge.send({ type: "dragHover", ...toLocal(e), ...payload() });
                 }}
                 onDragLeave={() => bridge.send({ type: "dragLeave" })}
                 onDrop={(e) => {
                   e.preventDefault();
-                  bridge.send({ type: "dragDrop", ...toLocal(e), newType: dragType });
-                  useEditor.getState().setDragType(null);
+                  bridge.send({ type: "dragDrop", ...toLocal(e), ...payload() });
+                  const st = useEditor.getState();
+                  st.setDragType(null);
+                  st.setDragMoveId(null);
                 }}
               />
             )}
           </div>
+
+          {d.image && (
+            // eslint-disable-next-line @next/next/no-img-element -- statik SVG ramka, optimizatsiya kerak emas
+            <img src={d.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" />
+          )}
         </div>
       </div>
     </div>
@@ -174,5 +266,6 @@ function sync(withProject = true) {
     mode,
     selectedId: s.selectedId,
     runKey: s.runKey,
+    ...deviceInsets(s.device),
   });
 }
