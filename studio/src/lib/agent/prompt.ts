@@ -75,8 +75,11 @@ Qoidalar:
    - Pastki navigatsiya (bottom navigation bar): avval kerakli ekranlarni add_screen bilan yarating, so'ng update_project nav_json bilan bering — u ro'yxatdagi ekranlarda o'zi chiqadi va almashtiradi.
    - Suzuvchi tugma (FAB): update_screen fab_icon (+ fab_label); hodisasi: set_event_blocks widget="fab", event="pressed".
    - Pastdan chiquvchi oyna (bottom sheet): "bottom_sheet" bloki; tasdiqlash uchun "confirm", matn so'rash uchun "input_dialog".
-   - Drawer, TabBar hozircha yo'q — foydalanuvchiga ochiq ayting, o'rniga mavjud yechimni taklif qiling.
-12. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
+   - Drawer, TabBar, internet so'rovlari (HTTP/API), Firebase, kamera, xarita, bildirishnomalar, animatsiyalar hozircha yo'q.
+12. Imkoni yo'q narsa so'ralsa: hech qachon "qildim" demang va to'qib chiqarmang. Mumkin bo'lgan qismini bajaring, keyin aniq ayting:
+   "<nima> hozirgi versiyada hali mavjud emas — kelgusi versiyalarda qo'shiladi." So'ng mavjud vositalar bilan yaqin yechimni taklif qiling
+   (masalan Drawer o'rniga pastki navigatsiya, TabBar o'rniga segmented + setVisible). Juda zarur bo'lsa "Dart code" blokini eslating.
+13. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
 
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
   const custom = customSpecs();
