@@ -93,7 +93,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "set_event_blocks",
     description:
-      "Hodisaga bloklar yozish. widget — widget nomi/id, 'screen' (ekran ochilganda) yoki 'fab' (suzuvchi tugma bosilganda). event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks_json — bloklar massivi JSON matni. mode: replace (standart) yoki append.",
+      "Hodisaga bloklar yozish. widget — widget nomi/id, 'screen' (ekran ochilganda), 'fab' yoki VERGUL bilan bir nechta widget (masalan 'btn1,btn2,btn3') — shunda bir xil bloklar hammasiga yoziladi, matndagi {{text}} har bir widget yozuviga, {{name}} nomiga almashadi. event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks_json — bloklar massivi JSON matni. mode: replace (standart) yoki append.",
     parameters: {
       type: "object",
       properties: { widget: str, event: str, blocks_json: str, mode: str, screen: str },
@@ -137,14 +137,52 @@ class ToolError extends Error {}
 
 const HEX = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
+/** Modellar ko'p qiladigan JSON xatolarini tuzatish: ```json o'rami, ortiqcha vergul, yopilmagan qavslar. */
+function repairJson(t: string): string {
+  let s = t.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  s = s.replace(/,\s*([}\]])/g, "$1");
+  // Satrlardan tashqaridagi ochiq qavslarni sanab, yetishmaganlarini yopamiz.
+  const stack: string[] = [];
+  let inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (c === "\\") i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === "{" || c === "[") stack.push(c === "{" ? "}" : "]");
+    else if ((c === "}" || c === "]") && stack.at(-1) === c) stack.pop();
+  }
+  return s + stack.reverse().join("");
+}
+
 function parseJson<T>(v: unknown, what: string): T {
   if (v === undefined || v === null || v === "") return {} as T;
   if (typeof v === "object") return v as T;
+  const text = String(v);
   try {
-    return JSON.parse(String(v)) as T;
-  } catch {
-    throw new ToolError(`${what} — yaroqli JSON emas`);
+    return JSON.parse(text) as T;
+  } catch (e) {
+    try {
+      return JSON.parse(repairJson(text)) as T;
+    } catch {
+      const m = /position (\d+)/.exec(String(e));
+      const at = m ? Number(m[1]) : -1;
+      const near = at >= 0 ? ` ${at}-belgi atrofida: «${text.slice(Math.max(0, at - 40), at + 20)}»` : "";
+      throw new ToolError(
+        `${what} — yaroqli JSON emas.${near} Qavslar sonini tekshiring; juda katta bo'lsa bloklarni bir nechta chaqiruvga bo'ling (mode: append).`,
+      );
+    }
   }
+}
+
+/** Shablondagi {{text}} va {{name}} ni widget qiymatlari bilan almashtiradi. */
+function fillTemplate(v: unknown, n: WidgetNode): unknown {
+  if (typeof v === "string")
+    return v.replaceAll("{{text}}", String(n.props.text ?? n.props.label ?? n.name)).replaceAll("{{name}}", n.name);
+  if (Array.isArray(v)) return v.map((x) => fillTemplate(x, n));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fillTemplate(x, n)]));
+  return v;
 }
 
 function screenOf(p: Project, ref: unknown): ScreenModel {
@@ -493,33 +531,45 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
         }
         case "set_event_blocks": {
           const s = screenOf(p, args.screen);
-          const wref = String(args.widget ?? "").trim();
-          let key: string;
-          let label: string;
-          if (!wref || wref === "screen") {
-            key = SCREEN_INIT;
-            label = "Ekran ochilganda";
-          } else if (wref === "fab") {
-            if (!s.fabIcon) throw new ToolError("Ekranda FAB yo'q — avval update_screen bilan fab_icon bering");
-            key = SCREEN_FAB;
-            label = "FAB bosilganda";
-          } else {
-            const n = nodeOf(s, wref);
-            const ev = String(args.event ?? "").trim();
-            const events = specOf(n.type).events.map((e) => e.key);
-            if (!events.includes(ev)) throw new ToolError(`"${n.name}" (${n.type}) hodisalari: ${events.join(", ") || "yo'q"}`);
-            key = `${n.id}:${ev}`;
-            label = `${n.name}.${ev}`;
-          }
           const raw = parseJson<unknown>(args.blocks_json, "blocks_json");
           const list = Array.isArray(raw) ? raw : [raw];
-          const blocks = list.map((x, i) => toBlock(x as AgentBlock, s, p, warn, `[${i}]`));
-          s.events[key] = args.mode === "append" ? [...(s.events[key] ?? []), ...blocks] : blocks;
-          // Blockly ish maydoni stekdan qayta quriladi.
-          if (p.blockly) delete p.blockly[`${s.id}|${key}`];
-          const count = blocks.reduce((a, b) => a + JSON.stringify(b).split('"type":').length - 1, 0);
-          out = { event: label, blocks: count };
-          summary = `⚡ ${label}: ${count} blok`;
+          // Bir nechta widget (vergul bilan) — bir xil shablon, {{text}} / {{name}} har biriga almashtiriladi.
+          const refs = String(args.widget ?? "")
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean);
+          const targets = refs.length ? refs : ["screen"];
+          const done: string[] = [];
+          let total = 0;
+          for (const wref of targets) {
+            let key: string;
+            let label: string;
+            let node: WidgetNode | null = null;
+            if (wref === "screen") {
+              key = SCREEN_INIT;
+              label = "Ekran ochilganda";
+            } else if (wref === "fab") {
+              if (!s.fabIcon) throw new ToolError("Ekranda FAB yo'q — avval update_screen bilan fab_icon bering");
+              key = SCREEN_FAB;
+              label = "FAB bosilganda";
+            } else {
+              node = nodeOf(s, wref);
+              const ev = String(args.event ?? "").trim();
+              const events = specOf(node.type).events.map((e) => e.key);
+              if (!events.includes(ev)) throw new ToolError(`"${node.name}" (${node.type}) hodisalari: ${events.join(", ") || "yo'q"}`);
+              key = `${node.id}:${ev}`;
+              label = `${node.name}.${ev}`;
+            }
+            const filled = node ? fillTemplate(list, node) : list;
+            const blocks = (filled as unknown[]).map((x, i) => toBlock(x as AgentBlock, s, p, warn, `${targets.length > 1 ? `${wref}` : ""}[${i}]`));
+            s.events[key] = args.mode === "append" ? [...(s.events[key] ?? []), ...blocks] : blocks;
+            // Blockly ish maydoni stekdan qayta quriladi.
+            if (p.blockly) delete p.blockly[`${s.id}|${key}`];
+            total += blocks.reduce((a, b) => a + JSON.stringify(b).split('"type":').length - 1, 0);
+            done.push(label);
+          }
+          out = { events: done, blocks: total };
+          summary = done.length > 1 ? `⚡ ${done.length} ta hodisa: ${total} blok` : `⚡ ${done[0]}: ${total} blok`;
           break;
         }
         case "add_screen": {

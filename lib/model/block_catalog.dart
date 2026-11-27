@@ -425,6 +425,13 @@ const List<BlockSpec> blockCatalog = [
     output: 'list',
     help: 'Matnni ro\'yxatga bo\'ladi',
   ),
+  BlockSpec('round_to', 'operator', BlockShape.reporter, [
+    BlockPart.label('round'),
+    BlockPart.input('a', 'num', def: '3.14159'),
+    BlockPart.label('to'),
+    BlockPart.input('places', 'num', def: '2'),
+    BlockPart.label('decimals'),
+  ], output: 'num', help: 'Yaxlitlab SON qaytaradi: 3.5 (3.50 emas), butun bo\'lsa 4'),
   BlockSpec('to_fixed', 'operator', BlockShape.reporter, [
     BlockPart.label('toDecimal'),
     BlockPart.input('a', 'num', def: '3.14159'),

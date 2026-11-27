@@ -336,7 +336,7 @@ class NodeRenderer {
         );
 
       case 'button':
-        final text = Text(host.textOf(n, p['text']?.toString() ?? ''));
+        final text = Text(host.textOf(n, p['text']?.toString() ?? ''), maxLines: 1, softWrap: false);
         final icon = _icon(p['icon']);
         final onPressed = _press(n, 'pressed');
         final style = p['style']?.toString() ?? 'filled';
@@ -346,6 +346,8 @@ class NodeRenderer {
         final h = numProp(p, 'height');
         final fs = numProp(p, 'fontSize');
         final shape = r == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+        // Yumaloq/kichik tugmalarda matn sig'ishi uchun ichki chekka kichikroq.
+        final pad = r == null ? null : const EdgeInsets.symmetric(horizontal: 8);
         final size = h == null ? null : Size(64, h);
         final ts = fs == null ? null : TextStyle(fontSize: fs);
         final side = style == 'outlined' && color != null ? BorderSide(color: color) : null;
@@ -356,6 +358,7 @@ class NodeRenderer {
               backgroundColor: bg,
               foregroundColor: fg,
               shape: shape,
+              padding: pad,
               minimumSize: size,
               textStyle: ts,
             );
@@ -366,6 +369,7 @@ class NodeRenderer {
             final s = OutlinedButton.styleFrom(
               foregroundColor: fg,
               shape: shape,
+              padding: pad,
               minimumSize: size,
               textStyle: ts,
               side: side,
@@ -374,7 +378,7 @@ class NodeRenderer {
                 ? OutlinedButton(onPressed: onPressed, style: s, child: text)
                 : OutlinedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
           case 'text':
-            final s = TextButton.styleFrom(foregroundColor: fg, shape: shape, minimumSize: size, textStyle: ts);
+            final s = TextButton.styleFrom(foregroundColor: fg, shape: shape, padding: pad, minimumSize: size, textStyle: ts);
             return icon == null
                 ? TextButton(onPressed: onPressed, style: s, child: text)
                 : TextButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
@@ -383,6 +387,7 @@ class NodeRenderer {
               backgroundColor: bg,
               foregroundColor: fg,
               shape: shape,
+              padding: pad,
               minimumSize: size,
               textStyle: ts,
             );

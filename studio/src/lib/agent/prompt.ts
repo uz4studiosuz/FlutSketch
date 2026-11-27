@@ -61,6 +61,10 @@ Qoidalar:
    - Ichki bloklar (if, repeat, for_each, timer, confirm) "stacks" ichida yoziladi:
      {"type":"if_else","inputs":{"cond":{"type":"text_is_empty","inputs":{"a":{"type":"get_text","fields":{"widget":"nameInput"}}}}},
       "stacks":{"do":[{"type":"snackbar","inputs":{"text":"Ism kiriting"}}],"else":[{"type":"set_text","fields":{"widget":"greetText"},"inputs":{"value":"Salom"}}]}}
+   - Bir xil mantiqli ko'p tugma (kalkulyator raqamlari, amallar) — BITTA chaqiruvda: widget="btn1,btn2,btn3", qiymatlarda "{{text}}" (tugma yozuvi).
+     Masalan raqamlar: {"type":"set_var","fields":{"var":"display"},"inputs":{"value":{"type":"join","inputs":{"a":{"type":"get_var","fields":{"var":"display"}},"b":"{{text}}"}}}}
+   - Sonni yaxlitlash uchun round_to (son qaytaradi: 3.5, butun bo'lsa 4). to_fixed MATN qaytaradi va ortiqcha nollar qoldiradi (3.50) — faqat aniq format kerak bo'lsa.
+   - blocks_json juda uzun bo'lsa — bir nechta chaqiruvga bo'ling (mode: "append"). Har chaqiruvdan keyin keyingisiga o'ting, to'xtab qolmang.
    - Natijadagi "warnings" ni albatta o'qing: u yerda tushunilmagan kalitlar yoki tanlanmagan maydonlar yoziladi — tuzatib qayta yuboring.
 6. O'zgaruvchini blokda ishlatishdan OLDIN add_variable bilan yarating. ListView manbasi (source) — list o'zgaruvchi nomi.
 7. Ma'lumot saqlanishi kerak bo'lsa SharedPreferences bloklarini ishlating (save_data / load_data, ekran init da yuklash).

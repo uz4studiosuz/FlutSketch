@@ -184,6 +184,11 @@ void main() {
     expect(fsRepeat('ab', 3), 'ababab');
     expect(fsListMinMax([3, 9, 1], 'max'), 9);
     expect(fsTime(7, 5), '07:05');
+    expect(fsRoundTo(3.5, 2), 3.5);
+    expect(fsRoundTo(7 / 2, 2), 3.5);
+    expect(fsRoundTo(1 / 3, 2), 0.33);
+    expect(fsRoundTo(4.0, 2), 4);
+    expect(defined, contains('fsRoundTo'));
   });
 
   test('yangi matn va ro\'yxat yordamchilari', () {

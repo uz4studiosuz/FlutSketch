@@ -707,6 +707,8 @@ class _ScreenGen {
         return _E('$a.replaceAll($from, $to)', 'text');
       case 'text_split':
         return _E('fsSplit(${_in(b, 'a', 'text').code}, ${_in(b, 'sep', 'text').code})', 'list');
+      case 'round_to':
+        return _E('fsRoundTo(${_in(b, 'a', 'num').code}, ${_in(b, 'places', 'num').code})', 'num');
       case 'to_fixed':
         return _E('fsToFixed(${_in(b, 'a', 'num').code}, ${_in(b, 'places', 'num').code})', 'text');
       case 'now':
@@ -1205,6 +1207,9 @@ class _ScreenGen {
 
   String _template(String t) {
     final re = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
+    // Matn butunlay bitta o'zgaruvchi bo'lsa — interpolatsiyasiz.
+    final whole = RegExp(r'^\{([a-zA-Z][a-zA-Z0-9_]*)\}$').firstMatch(t);
+    if (whole != null && s.variable(whole[1]!) != null) return 'fsStr(${whole[1]})';
     final sb = StringBuffer("'");
     var last = 0;
     for (final m in re.allMatches(t)) {
@@ -1481,6 +1486,7 @@ class _ScreenGen {
           if (solid && color.isNotEmpty) 'backgroundColor: $color',
           if (fg.isNotEmpty) 'foregroundColor: $fg',
           if (r != null) 'shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular($r)))',
+          if (r != null) 'padding: const EdgeInsets.symmetric(horizontal: 8)',
           if (h != null) 'minimumSize: const Size(64, $h)',
           if (fs != null) 'textStyle: const TextStyle(fontSize: $fs)',
           if (style == 'outlined' && color.isNotEmpty)
@@ -1492,10 +1498,10 @@ class _ScreenGen {
         final icon = _iconLit(p['icon']);
         if (icon.isNotEmpty) {
           args.add('icon: const Icon($icon)');
-          args.add('label: Text(${_textOf(n)})');
+          args.add('label: Text(${_textOf(n)}, maxLines: 1, softWrap: false)');
           return _call('$cls.icon', args, ind);
         }
-        args.add('child: Text(${_textOf(n)})');
+        args.add('child: Text(${_textOf(n)}, maxLines: 1, softWrap: false)');
         return _call(cls, args, ind);
 
       case 'textfield':

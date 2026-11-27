@@ -130,6 +130,14 @@ List<dynamic> fsSplit(Object? text, Object? sep) {
 
 String fsToFixed(Object? v, Object? places) => fsNum(v).toStringAsFixed(fsNum(places).toInt().clamp(0, 10));
 
+/// [places] xonagacha yaxlitlaydi va son qaytaradi (3.50 emas, 3.5; butun bo'lsa butun).
+num fsRoundTo(Object? v, Object? places) {
+  final p = fsNum(places).toInt().clamp(0, 10);
+  final f = math.pow(10, p);
+  final r = (fsNum(v) * f).round() / f;
+  return r == r.truncateToDouble() ? r.toInt() : r;
+}
+
 void fsListSet(List<dynamic> l, Object? index, Object? v) {
   final i = fsNum(index).toInt() - 1;
   if (i >= 0 && i < l.length) l[i] = v;
@@ -380,6 +388,14 @@ List<dynamic> fsSplit(Object? text, Object? sep) {
 }
 
 String fsToFixed(Object? v, Object? places) => fsNum(v).toStringAsFixed(fsNum(places).toInt().clamp(0, 10));
+
+/// [places] xonagacha yaxlitlaydi va son qaytaradi (3.50 emas, 3.5; butun bo'lsa butun).
+num fsRoundTo(Object? v, Object? places) {
+  final p = fsNum(places).toInt().clamp(0, 10);
+  final f = math.pow(10, p);
+  final r = (fsNum(v) * f).round() / f;
+  return r == r.truncateToDouble() ? r.toInt() : r;
+}
 
 void fsListSet(List<dynamic> l, Object? index, Object? v) {
   final i = fsNum(index).toInt() - 1;

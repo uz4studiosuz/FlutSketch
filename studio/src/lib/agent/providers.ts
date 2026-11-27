@@ -241,7 +241,23 @@ function errorText(status: number, j: unknown): string {
   return `Xato ${status}: ${msg || "noma'lum"}`;
 }
 
+/** Tarmoq uzilishi va vaqtinchalik xatolarda (429, 5xx) 2 marta qayta urinadi. */
 export async function callModel(cfg: AgentConfig, system: string, msgs: Msg[], tools: ToolDef[], signal?: AbortSignal): Promise<ModelReply> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await callModelOnce(cfg, system, msgs, tools, signal);
+    } catch (e) {
+      const transient = e instanceof TypeError || (e instanceof Error && /^(Xato 5\d\d|So'rovlar limiti|Model javob bermadi|Provayderga ulanib)/.test(e.message));
+      if (signal?.aborted || !transient || attempt >= 2) {
+        if (e instanceof TypeError) throw new Error("Tarmoq uzildi. Internetni tekshirib, \"davom et\" deb yozing — agent qolgan joyidan davom etadi.");
+        throw e;
+      }
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+}
+
+async function callModelOnce(cfg: AgentConfig, system: string, msgs: Msg[], tools: ToolDef[], signal?: AbortSignal): Promise<ModelReply> {
   const isAnthropic = cfg.provider === "anthropic";
   const isGemini = cfg.provider === "gemini";
   const body = isAnthropic ? toAnthropic(system, msgs, tools, cfg.model) : isGemini ? toGemini(system, msgs, tools) : toOpenAI(system, msgs, tools, cfg.model);

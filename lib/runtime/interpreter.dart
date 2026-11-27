@@ -502,6 +502,8 @@ class Interpreter {
         return fsSplit(input(b, 'a', 'text'), input(b, 'sep', 'text'));
       case 'to_fixed':
         return fsToFixed(input(b, 'a', 'num'), input(b, 'places', 'num'));
+      case 'round_to':
+        return fsRoundTo(input(b, 'a', 'num'), input(b, 'places', 'num'));
       case 'now':
         return fsNow(b.fields['kind']?.toString() ?? 'time');
       case 'math_minmax':
