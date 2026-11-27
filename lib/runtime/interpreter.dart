@@ -321,6 +321,28 @@ class Interpreter {
         s.titleOverride = fsStr(input(b, 'value', 'text'));
       case 'hide_keyboard':
         FocusManager.instance.primaryFocus?.unfocus();
+      case 'bottom_sheet':
+        final title = fsStr(input(b, 'title', 'text'));
+        final text = fsStr(input(b, 'text', 'text'));
+        s.refresh();
+        await showModalBottomSheet<void>(
+          context: s.context,
+          showDragHandle: true,
+          builder: (c) => Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(title, style: Theme.of(c).textTheme.titleLarge),
+                Text(text),
+                FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK')),
+              ],
+            ),
+          ),
+        );
+        await _guard();
       case 'list_remove_value':
         fsListRemoveValue(_list(b), input(b, 'value', 'any'));
       case 'for_range':

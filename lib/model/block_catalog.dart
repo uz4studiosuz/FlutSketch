@@ -721,6 +721,12 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field('var', 'var', filter: ['text']),
   ], help: 'Vaqt tanlash oynasi: ss:dd (bekor qilinsa — o\'zgarmaydi)'),
   BlockSpec('hide_keyboard', 'action', BlockShape.statement, [BlockPart.label('hide keyboard')]),
+  BlockSpec('bottom_sheet', 'action', BlockShape.statement, [
+    BlockPart.label('BottomSheet show title'),
+    BlockPart.input('title', 'text', def: 'Ma\'lumot'),
+    BlockPart.label('message'),
+    BlockPart.input('text', 'text', def: 'Matn'),
+  ], help: 'Pastdan chiquvchi oyna (yopilguncha kutadi)'),
 
   // ---------- Custom kod ----------
   BlockSpec(
@@ -744,3 +750,6 @@ final Map<String, BlockSpec> _blockByType = {for (final b in blockCatalog) b.typ
 BlockSpec? blockSpecOf(String type) => _blockByType[type];
 
 const screenInitEvent = 'screen:init';
+
+/// Suzuvchi tugma (FAB) bosilganda.
+const screenFabEvent = 'screen:fab';

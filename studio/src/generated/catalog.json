@@ -5973,6 +5973,59 @@
       ]
     },
     {
+      "type": "bottom_sheet",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "Pastdan chiquvchi oyna (yopilguncha kutadi)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "BottomSheet show title",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "title",
+          "text": "",
+          "valueKind": "text",
+          "def": "Ma'lumot",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "message",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "text",
+          "text": "",
+          "valueKind": "text",
+          "def": "Matn",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
       "type": "dart_code",
       "category": "custom",
       "shape": "statement",
@@ -6130,22 +6183,24 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hok5p3k2r2mqqneo",
+        "id": "hok6pv25lwa4ar5o",
         "name": "Hisoblagich",
         "packageId": "uz.flutsketch.counter",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795805585966,
+        "updatedAt": 1795807808941,
         "screens": [
           {
-            "id": "hok5p3k3ir8lv6gb",
+            "id": "hok6pv25lwjz079y",
             "name": "main",
             "title": "Hisoblagich",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
+            "fabIcon": "",
+            "fabLabel": "",
             "root": {
-              "id": "hok5p3k3iri0v6b4",
+              "id": "hok6pv25lw7u8tj8",
               "type": "column",
               "name": "root",
               "props": {
@@ -6155,7 +6210,7 @@
               },
               "children": [
                 {
-                  "id": "hok5p3k4roq4e3ro",
+                  "id": "hok6pv25lwqxkaxd",
                   "type": "icon",
                   "name": "logo",
                   "props": {
@@ -6167,7 +6222,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k3ir4w0969",
+                  "id": "hok6pv25lwmaj4ws",
                   "type": "text",
                   "name": "countText",
                   "props": {
@@ -6184,7 +6239,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k4rotzfdq2",
+                  "id": "hok6pv25lw5j1tgj",
                   "type": "row",
                   "name": "buttonsRow",
                   "props": {
@@ -6196,7 +6251,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k4rollozyy",
+                      "id": "hok6pv25lw7j5lkf",
                       "type": "button",
                       "name": "minusButton",
                       "props": {
@@ -6210,7 +6265,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3k4ro4hhzb2",
+                      "id": "hok6pv25lw6eilhe",
                       "type": "button",
                       "name": "plusButton",
                       "props": {
@@ -6226,7 +6281,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k4roynzrbq",
+                  "id": "hok6pv25lwmu5xa4",
                   "type": "button",
                   "name": "resetButton",
                   "props": {
@@ -6240,7 +6295,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k4rophwthz",
+                  "id": "hok6pv25lwd217yq",
                   "type": "divider",
                   "name": "divider1",
                   "props": {
@@ -6251,7 +6306,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k4roti3dwu",
+                  "id": "hok6pv25lw2vh119",
                   "type": "textfield",
                   "name": "nameInput",
                   "props": {
@@ -6269,7 +6324,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k4roimka3s",
+                  "id": "hok6pv25lw7gvikw",
                   "type": "button",
                   "name": "greetButton",
                   "props": {
@@ -6283,7 +6338,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k4ronqeit3",
+                  "id": "hok6pv25lwpj4z2u",
                   "type": "text",
                   "name": "greetingText",
                   "props": {
@@ -6299,7 +6354,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k4rojfvdj5",
+                  "id": "hok6pv25lwlh0tlu",
                   "type": "button",
                   "name": "aboutButton",
                   "props": {
@@ -6322,9 +6377,9 @@
               }
             ],
             "events": {
-              "hok5p3k4ro4hhzb2:pressed": [
+              "hok6pv25lw6eilhe:pressed": [
                 {
-                  "id": "hok5p3k600gyp0g0",
+                  "id": "hok6pv2aa1im9ffq",
                   "type": "change_var",
                   "fields": {
                     "value": "1",
@@ -6334,14 +6389,14 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k4rollozyy:pressed": [
+              "hok6pv25lw7j5lkf:pressed": [
                 {
-                  "id": "hok5p3k600f76g4o",
+                  "id": "hok6pv2aa1ixvigr",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hok5p3k600a5626g",
+                      "id": "hok6pv2aa1iqflk8",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -6350,7 +6405,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hok5p3k600irh912",
+                          "id": "hok6pv2aa1gweuf1",
                           "type": "get_var",
                           "fields": {
                             "var": "count"
@@ -6365,7 +6420,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k600t3jmbi",
+                        "id": "hok6pv2aa15rd0cx",
                         "type": "change_var",
                         "fields": {
                           "value": "-1",
@@ -6378,9 +6433,9 @@
                   }
                 }
               ],
-              "hok5p3k4roynzrbq:pressed": [
+              "hok6pv25lwmu5xa4:pressed": [
                 {
-                  "id": "hok5p3k6002o3od7",
+                  "id": "hok6pv2aa1s1kuj3",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -6390,7 +6445,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k600ieag07",
+                  "id": "hok6pv2aa1ni8g9v",
                   "type": "snackbar",
                   "fields": {
                     "text": "Hisob nolga tushirildi"
@@ -6399,14 +6454,14 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k4roimka3s:pressed": [
+              "hok6pv25lw7gvikw:pressed": [
                 {
-                  "id": "hok5p3k6008b07vg",
+                  "id": "hok6pv2aa1e00r3x",
                   "type": "if_else",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hok5p3k600lpfcwg",
+                      "id": "hok6pv2aa1b4ts8m",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -6415,10 +6470,10 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hok5p3k60089cuwn",
+                          "id": "hok6pv2aa1c8e47r",
                           "type": "get_text",
                           "fields": {
-                            "widget": "hok5p3k4roti3dwu"
+                            "widget": "hok6pv25lw2vh119"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -6430,7 +6485,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k600yem406",
+                        "id": "hok6pv2aa1xr8o2",
                         "type": "dialog",
                         "fields": {
                           "title": "Xato",
@@ -6442,15 +6497,15 @@
                     ],
                     "else": [
                       {
-                        "id": "hok5p3k600u1rfkh",
+                        "id": "hok6pv2aa16mnu6p",
                         "type": "set_text",
                         "fields": {
                           "value": "Salom",
-                          "widget": "hok5p3k4ronqeit3"
+                          "widget": "hok6pv25lwpj4z2u"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k600vexec",
+                            "id": "hok6pv2aa1l6x2d1",
                             "type": "join",
                             "fields": {
                               "a": "Salom, ",
@@ -6458,10 +6513,10 @@
                             },
                             "inputs": {
                               "b": {
-                                "id": "hok5p3k600h6ht53",
+                                "id": "hok6pv2aa117gu4h",
                                 "type": "get_text",
                                 "fields": {
-                                  "widget": "hok5p3k4roti3dwu"
+                                  "widget": "hok6pv25lw2vh119"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -6473,17 +6528,17 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hok5p3k600hthrbn",
+                        "id": "hok6pv2aa1xa5woa",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k600ewwjj2",
+                            "id": "hok6pv2aa1t7pna5",
                             "type": "get_text",
                             "fields": {
-                              "widget": "hok5p3k4roti3dwu"
+                              "widget": "hok6pv25lw2vh119"
                             },
                             "inputs": {},
                             "stacks": {}
@@ -6495,12 +6550,12 @@
                   }
                 }
               ],
-              "hok5p3k4rojfvdj5:pressed": [
+              "hok6pv25lwlh0tlu:pressed": [
                 {
-                  "id": "hok5p3k60066tbtr",
+                  "id": "hok6pv2aa1achlif",
                   "type": "navigate",
                   "fields": {
-                    "screen": "hok5p3k3irigwq3w"
+                    "screen": "hok6pv25lwhg17qv"
                   },
                   "inputs": {},
                   "stacks": {}
@@ -6509,14 +6564,16 @@
             }
           },
           {
-            "id": "hok5p3k3irigwq3w",
+            "id": "hok6pv25lwhg17qv",
             "name": "about",
             "title": "Ilova haqida",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
+            "fabIcon": "",
+            "fabLabel": "",
             "root": {
-              "id": "hok5p3k3irxak0wv",
+              "id": "hok6pv25lwez3hn7",
               "type": "column",
               "name": "root",
               "props": {
@@ -6526,7 +6583,7 @@
               },
               "children": [
                 {
-                  "id": "hok5p3k600pdy78r",
+                  "id": "hok6pv2aa1hozwue",
                   "type": "text",
                   "name": "aboutTitle",
                   "props": {
@@ -6543,7 +6600,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k600azsmsr",
+                  "id": "hok6pv2aa17uvlwt",
                   "type": "text",
                   "name": "aboutBody",
                   "props": {
@@ -6559,7 +6616,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k600tmvh1g",
+                  "id": "hok6pv2aa1j97r16",
                   "type": "button",
                   "name": "backButton",
                   "props": {
@@ -6576,9 +6633,9 @@
             },
             "variables": [],
             "events": {
-              "hok5p3k600tmvh1g:pressed": [
+              "hok6pv2aa1j97r16:pressed": [
                 {
-                  "id": "hok5p3k600ap4jn8",
+                  "id": "hok6pv2aa1nebgad",
                   "type": "go_back",
                   "fields": {},
                   "inputs": {},
@@ -6594,7 +6651,8 @@
           "INTERNET"
         ],
         "icon": "",
-        "customBlocks": []
+        "customBlocks": [],
+        "navItems": []
       }
     },
     {
@@ -6605,22 +6663,24 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hok5p3k7t99ckl8u",
+        "id": "hok6pv2bv99wvfav",
         "name": "Vazifalar",
         "packageId": "uz.flutsketch.todo",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795805585972,
+        "updatedAt": 1795807808949,
         "screens": [
           {
-            "id": "hok5p3k7t9yjhy",
+            "id": "hok6pv2bv9fimeag",
             "name": "main",
             "title": "Vazifalarim",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
+            "fabIcon": "",
+            "fabLabel": "",
             "root": {
-              "id": "hok5p3k7t919m9ts",
+              "id": "hok6pv2bv9c021kf",
               "type": "column",
               "name": "root",
               "props": {
@@ -6630,7 +6690,7 @@
               },
               "children": [
                 {
-                  "id": "hok5p3k7t9b0it7w",
+                  "id": "hok6pv2bv9wwlfca",
                   "type": "row",
                   "name": "inputRow",
                   "props": {
@@ -6642,7 +6702,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k7t9n1t53g",
+                      "id": "hok6pv2bv97isk1r",
                       "type": "expanded",
                       "name": "inputBox",
                       "props": {
@@ -6650,7 +6710,7 @@
                       },
                       "children": [
                         {
-                          "id": "hok5p3k7t9d2oxv7",
+                          "id": "hok6pv2bv9v4qi66",
                           "type": "textfield",
                           "name": "taskInput",
                           "props": {
@@ -6670,7 +6730,7 @@
                       ]
                     },
                     {
-                      "id": "hok5p3k7t9fnzbjb",
+                      "id": "hok6pv2bv95dqe1s",
                       "type": "button",
                       "name": "addButton",
                       "props": {
@@ -6686,7 +6746,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k7t923q6a5",
+                  "id": "hok6pv2bv9j79qkx",
                   "type": "text",
                   "name": "infoText",
                   "props": {
@@ -6702,7 +6762,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k7t9qww3b8",
+                  "id": "hok6pv2bv9zba7fx",
                   "type": "card",
                   "name": "listCard",
                   "props": {
@@ -6713,7 +6773,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k7t9doefc",
+                      "id": "hok6pv2bv9a72ex",
                       "type": "listview",
                       "name": "taskList",
                       "props": {
@@ -6728,7 +6788,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k7t9wxl94p",
+                  "id": "hok6pv2bv9p8b2ix",
                   "type": "text",
                   "name": "hintText",
                   "props": {
@@ -6744,7 +6804,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k7t9105np5",
+                  "id": "hok6pv2bv9q3h3fh",
                   "type": "button",
                   "name": "clearButton",
                   "props": {
@@ -6774,7 +6834,7 @@
             "events": {
               "screen:init": [
                 {
-                  "id": "hok5p3k7t91r21ml",
+                  "id": "hok6pv2bv9gxz25e",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -6782,7 +6842,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k7t93197sk",
+                      "id": "hok6pv2bv9r7e6of",
                       "type": "text_split",
                       "fields": {
                         "a": "olma,nok",
@@ -6790,7 +6850,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hok5p3k7t91jv9n0",
+                          "id": "hok6pv2bv9yk16jm",
                           "type": "load_data",
                           "fields": {
                             "key": "tasks"
@@ -6805,7 +6865,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t9so43r7",
+                  "id": "hok6pv2bv97ce5up",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -6813,7 +6873,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k7t93fcznp",
+                      "id": "hok6pv2bv98nxq1",
                       "type": "list_length",
                       "fields": {
                         "var": "tasks"
@@ -6825,14 +6885,14 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k7t9fnzbjb:pressed": [
+              "hok6pv2bv95dqe1s:pressed": [
                 {
-                  "id": "hok5p3k7t9bkyaiq",
+                  "id": "hok6pv2bv9wvo95j",
                   "type": "if_else",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hok5p3k7t9wpmsha",
+                      "id": "hok6pv2bv9bg5j7d",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -6841,7 +6901,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hok5p3k7t9kkfzp8",
+                          "id": "hok6pv2bv9g9l8yu",
                           "type": "text_func",
                           "fields": {
                             "fn": "trim",
@@ -6849,10 +6909,10 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hok5p3k7t9gwpibr",
+                              "id": "hok6pv2bv9efyqru",
                               "type": "get_text",
                               "fields": {
-                                "widget": "hok5p3k7t9d2oxv7"
+                                "widget": "hok6pv2bv9v4qi66"
                               },
                               "inputs": {},
                               "stacks": {}
@@ -6867,7 +6927,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k7t9sla8gk",
+                        "id": "hok6pv2bv9t6lnmr",
                         "type": "snackbar",
                         "fields": {
                           "text": "Vazifa matnini kiriting"
@@ -6878,7 +6938,7 @@
                     ],
                     "else": [
                       {
-                        "id": "hok5p3k7t9vl3rys",
+                        "id": "hok6pv2bv9v1k54p",
                         "type": "list_add",
                         "fields": {
                           "value": "element",
@@ -6886,7 +6946,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k7t9w2izp9",
+                            "id": "hok6pv2bv9pstnxj",
                             "type": "text_func",
                             "fields": {
                               "fn": "trim",
@@ -6894,10 +6954,10 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hok5p3k7t9lvm8zi",
+                                "id": "hok6pv2bv9fn5mh7",
                                 "type": "get_text",
                                 "fields": {
-                                  "widget": "hok5p3k7t9d2oxv7"
+                                  "widget": "hok6pv2bv9v4qi66"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -6909,17 +6969,17 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hok5p3k7t9erzaas",
+                        "id": "hok6pv2bv9go80eu",
                         "type": "set_text",
                         "fields": {
                           "value": "",
-                          "widget": "hok5p3k7t9d2oxv7"
+                          "widget": "hok6pv2bv9v4qi66"
                         },
                         "inputs": {},
                         "stacks": {}
                       },
                       {
-                        "id": "hok5p3k7t9f7lnrh",
+                        "id": "hok6pv2bv9a6zotb",
                         "type": "save_data",
                         "fields": {
                           "key": "tasks",
@@ -6927,7 +6987,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k7t9mj9cjx",
+                            "id": "hok6pv2bv9k7duqn",
                             "type": "list_join",
                             "fields": {
                               "sep": "\n",
@@ -6940,7 +7000,7 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hok5p3k7t9uwj4mg",
+                        "id": "hok6pv2bv96i7e37",
                         "type": "set_var",
                         "fields": {
                           "value": "0",
@@ -6948,7 +7008,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k7t9p4e9ei",
+                            "id": "hok6pv2bv94j62qj",
                             "type": "list_length",
                             "fields": {
                               "var": "tasks"
@@ -6963,16 +7023,16 @@
                   }
                 }
               ],
-              "hok5p3k7t9doefc:itemTap": [
+              "hok6pv2bv9a72ex:itemTap": [
                 {
-                  "id": "hok5p3k7t92unajy",
+                  "id": "hok6pv2bv9axq2f3",
                   "type": "snackbar",
                   "fields": {
                     "text": "Salom!"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hok5p3k7t9fts5gc",
+                      "id": "hok6pv2bv98z2bo",
                       "type": "join",
                       "fields": {
                         "a": "Bajarildi: ",
@@ -6980,11 +7040,11 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3k7t9318o71",
+                          "id": "hok6pv2bv9w776hl",
                           "type": "list_tapped",
                           "fields": {
                             "what": "item",
-                            "widget": "hok5p3k7t9doefc"
+                            "widget": "hok6pv2bv9a72ex"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -6996,7 +7056,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t9ddwkhv",
+                  "id": "hok6pv2bv9r8bkvq",
                   "type": "list_remove_at",
                   "fields": {
                     "index": "1",
@@ -7004,11 +7064,11 @@
                   },
                   "inputs": {
                     "index": {
-                      "id": "hok5p3k7t98c90zr",
+                      "id": "hok6pv2bv96ybagy",
                       "type": "list_tapped",
                       "fields": {
                         "what": "position",
-                        "widget": "hok5p3k7t9doefc"
+                        "widget": "hok6pv2bv9a72ex"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -7017,7 +7077,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t9in5bi1",
+                  "id": "hok6pv2bv9fex2cz",
                   "type": "save_data",
                   "fields": {
                     "key": "tasks",
@@ -7025,7 +7085,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k7t96jhie7",
+                      "id": "hok6pv2bv9paqkzu",
                       "type": "list_join",
                       "fields": {
                         "sep": "\n",
@@ -7038,7 +7098,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t9p827l6",
+                  "id": "hok6pv2bv9adge",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -7046,7 +7106,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k7t9m04bn6",
+                      "id": "hok6pv2bv9ns6u11",
                       "type": "list_length",
                       "fields": {
                         "var": "tasks"
@@ -7058,9 +7118,9 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k7t9105np5:pressed": [
+              "hok6pv2bv9q3h3fh:pressed": [
                 {
-                  "id": "hok5p3k7t9g1vtid",
+                  "id": "hok6pv2bv9hq1617",
                   "type": "list_clear",
                   "fields": {
                     "var": "tasks"
@@ -7069,7 +7129,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t9o020j6",
+                  "id": "hok6pv2bv9ve57k9",
                   "type": "remove_data",
                   "fields": {
                     "key": "tasks"
@@ -7078,7 +7138,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t9r5xt52",
+                  "id": "hok6pv2bv9fo4p2n",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -7088,7 +7148,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k7t94xx5ky",
+                  "id": "hok6pv2bv9fzhs4n",
                   "type": "snackbar",
                   "fields": {
                     "text": "Ro'yxat tozalandi"
@@ -7106,7 +7166,8 @@
           "INTERNET"
         ],
         "icon": "",
-        "customBlocks": []
+        "customBlocks": [],
+        "navItems": []
       }
     },
     {
@@ -7117,22 +7178,24 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hok5p3k8l6j2i7j9",
+        "id": "hok6pv2bv9ejrbvv",
         "name": "Ko'rgazma",
         "packageId": "uz.flutsketch.showcase",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795805585973,
+        "updatedAt": 1795807808949,
         "screens": [
           {
-            "id": "hok5p3k8l6vhpaax",
+            "id": "hok6pv2bv94bllg9",
             "name": "main",
             "title": "Widgetlar ko'rgazmasi",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
+            "fabIcon": "",
+            "fabLabel": "",
             "root": {
-              "id": "hok5p3k8l6o5p1lg",
+              "id": "hok6pv2bv9bd9huo",
               "type": "column",
               "name": "root",
               "props": {
@@ -7142,7 +7205,7 @@
               },
               "children": [
                 {
-                  "id": "hok5p3k8l6bz3j8t",
+                  "id": "hok6pv2bv9pp33o0",
                   "type": "row",
                   "name": "header",
                   "props": {
@@ -7154,7 +7217,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k8l6ph315c",
+                      "id": "hok6pv2bv991bi6m",
                       "type": "avatar",
                       "name": "avatar1",
                       "props": {
@@ -7167,7 +7230,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3k8l6jemjeg",
+                      "id": "hok6pv2bv9rpuz14",
                       "type": "text",
                       "name": "titleText",
                       "props": {
@@ -7186,7 +7249,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k8l6lchyi8",
+                  "id": "hok6pv2bv9audt2x",
                   "type": "center",
                   "name": "clockBox",
                   "props": {
@@ -7194,7 +7257,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k8l65wn1y0",
+                      "id": "hok6pv2bv9nbzz6m",
                       "type": "text",
                       "name": "clockText",
                       "props": {
@@ -7212,7 +7275,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k8l6ry94xm",
+                  "id": "hok6pv2bv9atr2sm",
                   "type": "dropdown",
                   "name": "cityDropdown",
                   "props": {
@@ -7224,7 +7287,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k8l6c74b9t",
+                  "id": "hok6pv2bv9r6boih",
                   "type": "text",
                   "name": "cityText",
                   "props": {
@@ -7240,7 +7303,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k8l6t47n0",
+                  "id": "hok6pv2bv9uqui9v",
                   "type": "slider",
                   "name": "sizeSlider",
                   "props": {
@@ -7254,7 +7317,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k8l6h2rvb",
+                  "id": "hok6pv2bv972pnc6",
                   "type": "text",
                   "name": "sizeText",
                   "props": {
@@ -7270,7 +7333,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k8l6g58604",
+                  "id": "hok6pv2bv92oope5",
                   "type": "wrap",
                   "name": "chips",
                   "props": {
@@ -7282,7 +7345,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k8l6dppykl",
+                      "id": "hok6pv2bv96q8l67",
                       "type": "chip",
                       "name": "flutterChip",
                       "props": {
@@ -7293,7 +7356,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3k8l6xuh0zu",
+                      "id": "hok6pv2bv9h8fh5y",
                       "type": "chip",
                       "name": "dartChip",
                       "props": {
@@ -7306,7 +7369,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k8l6do7ws6",
+                  "id": "hok6pv2bv9zckieh",
                   "type": "wrap",
                   "name": "actions",
                   "props": {
@@ -7318,7 +7381,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k8l6yoscor",
+                      "id": "hok6pv2bv9npzngl",
                       "type": "button",
                       "name": "colorButton",
                       "props": {
@@ -7332,7 +7395,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3k8l66u4q0o",
+                      "id": "hok6pv2bv9m0ejfv",
                       "type": "button",
                       "name": "copyButton",
                       "props": {
@@ -7348,7 +7411,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k8l6xeqftg",
+                  "id": "hok6pv2bv9pesnfi",
                   "type": "listview",
                   "name": "letterList",
                   "props": {
@@ -7361,7 +7424,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k9d1o0crsf",
+                  "id": "hok6pv2dtr6uz2sm",
                   "type": "divider",
                   "name": "toolsDivider",
                   "props": {
@@ -7372,7 +7435,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k9d1v6mu1m",
+                  "id": "hok6pv2dtr81zb43",
                   "type": "wrap",
                   "name": "tools",
                   "props": {
@@ -7384,7 +7447,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3k9d16z0bu3",
+                      "id": "hok6pv2dtrcqqgen",
                       "type": "button",
                       "name": "timerButton",
                       "props": {
@@ -7398,7 +7461,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3k9d1hmcm2l",
+                      "id": "hok6pv2dtrxz14bg",
                       "type": "button",
                       "name": "sortButton",
                       "props": {
@@ -7412,7 +7475,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3k9d1szai9y",
+                      "id": "hok6pv2dtrlth4ca",
                       "type": "button",
                       "name": "confirmButton",
                       "props": {
@@ -7428,7 +7491,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3k9d1gizoot",
+                  "id": "hok6pv2dtr2d8g8l",
                   "type": "text",
                   "name": "tickText",
                   "props": {
@@ -7444,7 +7507,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k9d1it7d5m",
+                  "id": "hok6pv2dtrj3m271",
                   "type": "text",
                   "name": "sumText",
                   "props": {
@@ -7460,7 +7523,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3k9d19tax52",
+                  "id": "hok6pv2dtrgw1dmn",
                   "type": "image",
                   "name": "photo",
                   "props": {
@@ -7504,15 +7567,15 @@
             "events": {
               "screen:init": [
                 {
-                  "id": "hok5p3k8l6uyo8b7",
+                  "id": "hok6pv2bv9eb16mi",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3k8l65wn1y0"
+                    "widget": "hok6pv2bv9nbzz6m"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k8l6uesvir",
+                      "id": "hok6pv2bv9fwe08",
                       "type": "join",
                       "fields": {
                         "a": "Soat: ",
@@ -7520,7 +7583,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3k8l6ozqulp",
+                          "id": "hok6pv2bv9628uh5",
                           "type": "now",
                           "fields": {
                             "kind": "time"
@@ -7535,7 +7598,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k8l6cet92s",
+                  "id": "hok6pv2bv9h6o80l",
                   "type": "for_each",
                   "fields": {
                     "item": "letter",
@@ -7545,14 +7608,14 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k8l6f9vs8k",
+                        "id": "hok6pv2bv9qdepzw",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k8l6gcr4hl",
+                            "id": "hok6pv2bv93xh0pp",
                             "type": "text_func",
                             "fields": {
                               "fn": "upper",
@@ -7560,7 +7623,7 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hok5p3k8l6c57puz",
+                                "id": "hok6pv2bv9esncyv",
                                 "type": "get_var",
                                 "fields": {
                                   "var": "letter"
@@ -7578,7 +7641,7 @@
                   }
                 },
                 {
-                  "id": "hok5p3k9d11ndlzw",
+                  "id": "hok6pv2dtru2k6uf",
                   "type": "timer_after",
                   "fields": {
                     "ms": "300"
@@ -7587,14 +7650,14 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k9d1hrht4b",
+                        "id": "hok6pv2dtrt3snuj",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3k9d16ayvp4",
+                            "id": "hok6pv2dtrl6jlth",
                             "type": "join",
                             "fields": {
                               "a": "Tayyor: ",
@@ -7602,7 +7665,7 @@
                             },
                             "inputs": {
                               "b": {
-                                "id": "hok5p3k9d16tos5e",
+                                "id": "hok6pv2dtru7h24m",
                                 "type": "now",
                                 "fields": {
                                   "kind": "date"
@@ -7620,17 +7683,17 @@
                   }
                 }
               ],
-              "hok5p3k8l6ry94xm:changed": [
+              "hok6pv2bv9atr2sm:changed": [
                 {
-                  "id": "hok5p3k8l64k6frx",
+                  "id": "hok6pv2bv9q7cho5",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3k8l6c74b9t"
+                    "widget": "hok6pv2bv9r6boih"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k8l63t7oow",
+                      "id": "hok6pv2bv99vvkde",
                       "type": "join",
                       "fields": {
                         "a": "Shahar: ",
@@ -7638,10 +7701,10 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3k8l6piowdt",
+                          "id": "hok6pv2bv9g7m52x",
                           "type": "get_value",
                           "fields": {
-                            "widget": "hok5p3k8l6ry94xm"
+                            "widget": "hok6pv2bv9atr2sm"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -7653,17 +7716,17 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k8l6t47n0:changed": [
+              "hok6pv2bv9uqui9v:changed": [
                 {
-                  "id": "hok5p3k8l6wemvvh",
+                  "id": "hok6pv2bv9qx0nti",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3k8l6h2rvb"
+                    "widget": "hok6pv2bv972pnc6"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k8l61dardy",
+                      "id": "hok6pv2bv9sllhzz",
                       "type": "join",
                       "fields": {
                         "a": "Qiymat: ",
@@ -7671,7 +7734,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3k8l69hhop8",
+                          "id": "hok6pv2bv9ex23zk",
                           "type": "to_fixed",
                           "fields": {
                             "a": "3.14159",
@@ -7679,10 +7742,10 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hok5p3k8l6e0z8je",
+                              "id": "hok6pv2bv9b6f4sb",
                               "type": "get_value",
                               "fields": {
-                                "widget": "hok5p3k8l6t47n0"
+                                "widget": "hok6pv2bv9uqui9v"
                               },
                               "inputs": {},
                               "stacks": {}
@@ -7697,17 +7760,17 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k8l6dppykl:changed": [
+              "hok6pv2bv96q8l67:changed": [
                 {
-                  "id": "hok5p3k8l6vjklez",
+                  "id": "hok6pv2bv97yf19q",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hok5p3k8l63pqthl",
+                      "id": "hok6pv2bv9gk573z",
                       "type": "get_switch",
                       "fields": {
-                        "widget": "hok5p3k8l6dppykl"
+                        "widget": "hok6pv2bv96q8l67"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -7716,7 +7779,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k8l6fyzjqj",
+                        "id": "hok6pv2bv964ejw4",
                         "type": "snackbar",
                         "fields": {
                           "text": "Flutter tanlandi"
@@ -7728,56 +7791,56 @@
                   }
                 }
               ],
-              "hok5p3k8l6yoscor:pressed": [
+              "hok6pv2bv9npzngl:pressed": [
                 {
-                  "id": "hok5p3k8l6i30q9d",
+                  "id": "hok6pv2bv9nskyn8",
                   "type": "set_color",
                   "fields": {
                     "value": "#E53935",
-                    "widget": "hok5p3k8l6ph315c"
+                    "widget": "hok6pv2bv991bi6m"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k8l6xblynb",
+                  "id": "hok6pv2bv9tmbj6k",
                   "type": "set_color",
                   "fields": {
                     "value": "#6E56F8",
-                    "widget": "hok5p3k8l6jemjeg"
+                    "widget": "hok6pv2bv9rpuz14"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k8l66pcjn6",
+                  "id": "hok6pv2bv9dlkpmt",
                   "type": "set_value",
                   "fields": {
                     "value": "30",
-                    "widget": "hok5p3k8l6t47n0"
+                    "widget": "hok6pv2bv9uqui9v"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k8l6wzog9w",
+                  "id": "hok6pv2bv93f15s",
                   "type": "set_value",
                   "fields": {
                     "value": "Buxoro",
-                    "widget": "hok5p3k8l6ry94xm"
+                    "widget": "hok6pv2bv9atr2sm"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k8l636akjn",
+                  "id": "hok6pv2bv9442is",
                   "type": "set_switch",
                   "fields": {
-                    "widget": "hok5p3k8l6dppykl"
+                    "widget": "hok6pv2bv96q8l67"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k8l6qa49d4",
+                      "id": "hok6pv2bv9mpi0w0",
                       "type": "bool_lit",
                       "fields": {
                         "value": "true"
@@ -7789,16 +7852,16 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k8l66u4q0o:pressed": [
+              "hok6pv2bv9m0ejfv:pressed": [
                 {
-                  "id": "hok5p3k8l617lopw",
+                  "id": "hok6pv2bv99oorb4",
                   "type": "copy_clipboard",
                   "fields": {
                     "text": "matn"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hok5p3k8l6sd5igv",
+                      "id": "hok6pv2bv9nbwezg",
                       "type": "list_join",
                       "fields": {
                         "sep": ", ",
@@ -7811,7 +7874,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k8l6ckukvx",
+                  "id": "hok6pv2bv9396kld",
                   "type": "snackbar",
                   "fields": {
                     "text": "Nusxalandi"
@@ -7820,14 +7883,14 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k8l6xeqftg:itemTap": [
+              "hok6pv2bv9pesnfi:itemTap": [
                 {
-                  "id": "hok5p3k8l6f8qcjl",
+                  "id": "hok6pv2bv9kucj5e",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hok5p3k8l6il0yvi",
+                      "id": "hok6pv2bv9w70s3s",
                       "type": "text_contains",
                       "fields": {
                         "a": "Salom dunyo",
@@ -7835,11 +7898,11 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hok5p3k8l6u4pnl7",
+                          "id": "hok6pv2bv9k8pnpd",
                           "type": "list_tapped",
                           "fields": {
                             "what": "item",
-                            "widget": "hok5p3k8l6xeqftg"
+                            "widget": "hok6pv2bv9pesnfi"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -7851,7 +7914,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k8l6w6o5g9",
+                        "id": "hok6pv2bv97zkl8t",
                         "type": "list_set",
                         "fields": {
                           "index": "1",
@@ -7860,17 +7923,17 @@
                         },
                         "inputs": {
                           "index": {
-                            "id": "hok5p3k8l697ts3p",
+                            "id": "hok6pv2bv9z62dun",
                             "type": "list_tapped",
                             "fields": {
                               "what": "position",
-                              "widget": "hok5p3k8l6xeqftg"
+                              "widget": "hok6pv2bv9pesnfi"
                             },
                             "inputs": {},
                             "stacks": {}
                           },
                           "value": {
-                            "id": "hok5p3k8l6d0d4jw",
+                            "id": "hok6pv2bv9rusltj",
                             "type": "text_replace",
                             "fields": {
                               "from": "a",
@@ -7879,11 +7942,11 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hok5p3k8l6y7oh4r",
+                                "id": "hok6pv2bv9z6mvyh",
                                 "type": "list_tapped",
                                 "fields": {
                                   "what": "item",
-                                  "widget": "hok5p3k8l6xeqftg"
+                                  "widget": "hok6pv2bv9pesnfi"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -7898,9 +7961,9 @@
                   }
                 }
               ],
-              "hok5p3k9d16z0bu3:pressed": [
+              "hok6pv2dtrcqqgen:pressed": [
                 {
-                  "id": "hok5p3k9d17vu8gw",
+                  "id": "hok6pv2dtr70l6jq",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -7910,7 +7973,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d19ihjah",
+                  "id": "hok6pv2dtray6957",
                   "type": "timer_every",
                   "fields": {
                     "ms": "200"
@@ -7919,7 +7982,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3k9d1y5krln",
+                        "id": "hok6pv2dtr61xg9d",
                         "type": "change_var",
                         "fields": {
                           "value": "1",
@@ -7929,12 +7992,12 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hok5p3k9d13taytk",
+                        "id": "hok6pv2dtryfkf47",
                         "type": "if",
                         "fields": {},
                         "inputs": {
                           "cond": {
-                            "id": "hok5p3k9d1gqpepu",
+                            "id": "hok6pv2dtrhfea23",
                             "type": "compare",
                             "fields": {
                               "a": "",
@@ -7943,7 +8006,7 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hok5p3k9d161s5ku",
+                                "id": "hok6pv2dtrl9tem8",
                                 "type": "get_var",
                                 "fields": {
                                   "var": "ticks"
@@ -7958,14 +8021,14 @@
                         "stacks": {
                           "do": [
                             {
-                              "id": "hok5p3k9d15nwfh6",
+                              "id": "hok6pv2dtrl9ucet",
                               "type": "timer_cancel",
                               "fields": {},
                               "inputs": {},
                               "stacks": {}
                             },
                             {
-                              "id": "hok5p3k9d1jcawq7",
+                              "id": "hok6pv2dtrltq1ed",
                               "type": "vibrate",
                               "fields": {},
                               "inputs": {},
@@ -7978,9 +8041,9 @@
                   }
                 }
               ],
-              "hok5p3k9d1hmcm2l:pressed": [
+              "hok6pv2dtrxz14bg:pressed": [
                 {
-                  "id": "hok5p3k9d18va3e4",
+                  "id": "hok6pv2dtrre5bhh",
                   "type": "list_sort",
                   "fields": {
                     "order": "desc",
@@ -7990,7 +8053,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d17sy57e",
+                  "id": "hok6pv2dtrxc2dz9",
                   "type": "list_insert",
                   "fields": {
                     "value": "1",
@@ -8001,7 +8064,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1xkdpb7",
+                  "id": "hok6pv2dtrhrm3q",
                   "type": "list_reverse",
                   "fields": {
                     "var": "nums"
@@ -8010,7 +8073,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1tl5kwa",
+                  "id": "hok6pv2dtr3pjkc3",
                   "type": "toggle_var",
                   "fields": {
                     "var": "flag"
@@ -8019,15 +8082,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1kjuvr",
+                  "id": "hok6pv2dtr4zgh2n",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3k9d1it7d5m"
+                    "widget": "hok6pv2dtrj3m271"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1iacz1y",
+                      "id": "hok6pv2dtrly5dx4",
                       "type": "join",
                       "fields": {
                         "a": "Ro'yxat: ",
@@ -8035,7 +8098,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3k9d194lr91",
+                          "id": "hok6pv2dtr3zbwoj",
                           "type": "join",
                           "fields": {
                             "a": "Salom, ",
@@ -8043,7 +8106,7 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hok5p3k9d1fhse9h",
+                              "id": "hok6pv2dtr2g9v07",
                               "type": "list_join",
                               "fields": {
                                 "sep": ", ",
@@ -8053,7 +8116,7 @@
                               "stacks": {}
                             },
                             "b": {
-                              "id": "hok5p3k9d1sc2lgz",
+                              "id": "hok6pv2dtra801we",
                               "type": "join",
                               "fields": {
                                 "a": " | yig'indi: ",
@@ -8061,7 +8124,7 @@
                               },
                               "inputs": {
                                 "b": {
-                                  "id": "hok5p3k9d160h2kj",
+                                  "id": "hok6pv2dtr5rbzpw",
                                   "type": "list_sum",
                                   "fields": {
                                     "var": "nums"
@@ -8082,14 +8145,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1y7bw5y",
+                  "id": "hok6pv2dtr9qtw40",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1p22lng",
+                      "id": "hok6pv2dtrsxyxo5",
                       "type": "list_index_of",
                       "fields": {
                         "value": "9",
@@ -8102,14 +8165,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d16vk5ck",
+                  "id": "hok6pv2dtrgw75vd",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1ft34nf",
+                      "id": "hok6pv2dtr3wtpwx",
                       "type": "math",
                       "fields": {
                         "a": "2",
@@ -8123,14 +8186,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d15u07ry",
+                  "id": "hok6pv2dtrnzx497",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1n1bifz",
+                      "id": "hok6pv2dtrpljxef",
                       "type": "math_minmax",
                       "fields": {
                         "fn": "max",
@@ -8144,14 +8207,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1atypaq",
+                  "id": "hok6pv2dtrq1ceqi",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1q1mhl6",
+                      "id": "hok6pv2dtr22gtwj",
                       "type": "math_check",
                       "fields": {
                         "a": "4",
@@ -8164,14 +8227,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1kaknyt",
+                  "id": "hok6pv2dtrf6pv1f",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d18qlbjj",
+                      "id": "hok6pv2dtraxsfgj",
                       "type": "text_index_of",
                       "fields": {
                         "b": "lo",
@@ -8184,14 +8247,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1ql7otj",
+                  "id": "hok6pv2dtr3icxk1",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d11fcoo2",
+                      "id": "hok6pv2dtr17uowr",
                       "type": "text_sub",
                       "fields": {
                         "a": "Flutter",
@@ -8205,14 +8268,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1jmi0e2",
+                  "id": "hok6pv2dtr8w6o7g",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1m4tezt",
+                      "id": "hok6pv2dtr7brgbs",
                       "type": "text_starts",
                       "fields": {
                         "a": "Flutter",
@@ -8226,14 +8289,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1arpvi6",
+                  "id": "hok6pv2dtrw3mgk8",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d1qx50fs",
+                      "id": "hok6pv2dtrc4jigz",
                       "type": "text_is_empty",
                       "fields": {
                         "a": ""
@@ -8245,14 +8308,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1kkorvx",
+                  "id": "hok6pv2dtrwumt3",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3k9d16i9vx0",
+                      "id": "hok6pv2dtrcnlh0e",
                       "type": "list_random",
                       "fields": {
                         "var": "nums"
@@ -8264,7 +8327,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3k9d1s2mmgt",
+                  "id": "hok6pv2dtrvy8pgh",
                   "type": "list_shuffle",
                   "fields": {
                     "var": "nums"
@@ -8273,9 +8336,9 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3k9d1szai9y:pressed": [
+              "hok6pv2dtrlth4ca:pressed": [
                 {
-                  "id": "hok5p3k9d1e1z82x",
+                  "id": "hok6pv2dtr6kx7yh",
                   "type": "confirm",
                   "fields": {
                     "title": "Rasm",
@@ -8285,11 +8348,11 @@
                   "stacks": {
                     "yes": [
                       {
-                        "id": "hok5p3k9d1sjcz2s",
+                        "id": "hok6pv2dtrknxuob",
                         "type": "set_image",
                         "fields": {
                           "value": "https://picsum.photos/seed/b/400/200",
-                          "widget": "hok5p3k9d19tax52"
+                          "widget": "hok6pv2dtrgw1dmn"
                         },
                         "inputs": {},
                         "stacks": {}
@@ -8297,7 +8360,7 @@
                     ],
                     "no": [
                       {
-                        "id": "hok5p3k9d1ypyqus",
+                        "id": "hok6pv2dtrbwz8v",
                         "type": "snackbar",
                         "fields": {
                           "text": "Bekor qilindi"
@@ -8306,7 +8369,7 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hok5p3k9d164kydl",
+                        "id": "hok6pv2dtrt671iv",
                         "type": "open_url",
                         "fields": {
                           "url": "https://flutter.dev"
@@ -8327,7 +8390,8 @@
           "INTERNET"
         ],
         "icon": "",
-        "customBlocks": []
+        "customBlocks": [],
+        "navItems": []
       }
     },
     {
@@ -8338,22 +8402,24 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hok5p3kagqrqqmdw",
+        "id": "hok6pv2fem5b4165",
         "name": "Dizayn",
         "packageId": "uz.flutsketch.design",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795805585975,
+        "updatedAt": 1795807808953,
         "screens": [
           {
-            "id": "hok5p3kagq692r2k",
+            "id": "hok6pv2feml27k62",
             "name": "main",
             "title": "Profil",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "#F5F5F7",
+            "fabIcon": "",
+            "fabLabel": "",
             "root": {
-              "id": "hok5p3kagqc8h0b1",
+              "id": "hok6pv2femrc862f",
               "type": "column",
               "name": "root",
               "props": {
@@ -8363,7 +8429,7 @@
               },
               "children": [
                 {
-                  "id": "hok5p3kagq93ts04",
+                  "id": "hok6pv2femj5fbt4",
                   "type": "column",
                   "name": "header",
                   "props": {
@@ -8387,7 +8453,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3kagq7wopi2",
+                      "id": "hok6pv2femolfrwp",
                       "type": "text",
                       "name": "helloText",
                       "props": {
@@ -8404,7 +8470,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3kagqvdlnm3",
+                      "id": "hok6pv2femkzu7a",
                       "type": "text",
                       "name": "subText",
                       "props": {
@@ -8422,7 +8488,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3kb8nenw2rc",
+                  "id": "hok6pv2fem25h123",
                   "type": "row",
                   "name": "profileRow",
                   "props": {
@@ -8434,7 +8500,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3kb8nj3w2qs",
+                      "id": "hok6pv2fem854hta",
                       "type": "stack",
                       "name": "avatarStack",
                       "props": {
@@ -8443,7 +8509,7 @@
                       },
                       "children": [
                         {
-                          "id": "hok5p3kb8n6uvoec",
+                          "id": "hok6pv2femrhx8xw",
                           "type": "avatar",
                           "name": "userAvatar",
                           "props": {
@@ -8456,7 +8522,7 @@
                           "children": []
                         },
                         {
-                          "id": "hok5p3kb8n7lt1mv",
+                          "id": "hok6pv2fem1givj5",
                           "type": "container",
                           "name": "onlineDot",
                           "props": {
@@ -8475,7 +8541,7 @@
                       ]
                     },
                     {
-                      "id": "hok5p3kb8nhzfvmc",
+                      "id": "hok6pv2femqksawg",
                       "type": "text",
                       "name": "nameText",
                       "props": {
@@ -8492,7 +8558,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3kb8naromfj",
+                      "id": "hok6pv2fem6i2071",
                       "type": "iconbutton",
                       "name": "noteButton",
                       "props": {
@@ -8505,7 +8571,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3kb8nnsvj4l",
+                      "id": "hok6pv2femls5ax3",
                       "type": "iconbutton",
                       "name": "likeButton",
                       "props": {
@@ -8520,7 +8586,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3kb8ni1j6ch",
+                  "id": "hok6pv2femds5p0s",
                   "type": "grid",
                   "name": "stats",
                   "props": {
@@ -8532,7 +8598,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3kb8n9zwpjo",
+                      "id": "hok6pv2fem28n909",
                       "type": "align",
                       "name": "maxBox",
                       "props": {
@@ -8552,7 +8618,7 @@
                       },
                       "children": [
                         {
-                          "id": "hok5p3kagqg5qp4i",
+                          "id": "hok6pv2femrauap9",
                           "type": "text",
                           "name": "maxText",
                           "props": {
@@ -8570,7 +8636,7 @@
                       ]
                     },
                     {
-                      "id": "hok5p3kb8n2mmgc7",
+                      "id": "hok6pv2feml0nmdx",
                       "type": "align",
                       "name": "minBox",
                       "props": {
@@ -8590,7 +8656,7 @@
                       },
                       "children": [
                         {
-                          "id": "hok5p3kb8n5s6jib",
+                          "id": "hok6pv2fem2mhcm8",
                           "type": "text",
                           "name": "minText",
                           "props": {
@@ -8610,7 +8676,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3kb8ngrv53c",
+                  "id": "hok6pv2fembvthdi",
                   "type": "hscroll",
                   "name": "chipsScroll",
                   "props": {
@@ -8621,7 +8687,7 @@
                   },
                   "children": [
                     {
-                      "id": "hok5p3kb8nbpi1f6",
+                      "id": "hok6pv2fem66109b",
                       "type": "chip",
                       "name": "allChip",
                       "props": {
@@ -8632,7 +8698,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3kb8ngcrw1g",
+                      "id": "hok6pv2femwhfefk",
                       "type": "chip",
                       "name": "mathChip",
                       "props": {
@@ -8643,7 +8709,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3kb8n95f20k",
+                      "id": "hok6pv2fem7dgvqx",
                       "type": "chip",
                       "name": "physicsChip",
                       "props": {
@@ -8654,7 +8720,7 @@
                       "children": []
                     },
                     {
-                      "id": "hok5p3kb8n1o3xi5",
+                      "id": "hok6pv2fem7k4nok",
                       "type": "chip",
                       "name": "englishChip",
                       "props": {
@@ -8667,7 +8733,7 @@
                   ]
                 },
                 {
-                  "id": "hok5p3kb8naslbes",
+                  "id": "hok6pv2femkeprh6",
                   "type": "segmented",
                   "name": "periodSegment",
                   "props": {
@@ -8678,7 +8744,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3kb8nbbbz60",
+                  "id": "hok6pv2femx2noo3",
                   "type": "progress",
                   "name": "goalProgress",
                   "props": {
@@ -8694,7 +8760,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3kb8nox7p5r",
+                  "id": "hok6pv2femf3ft5u",
                   "type": "listtile",
                   "name": "reportTile",
                   "props": {
@@ -8719,7 +8785,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3kb8nywsbic",
+                  "id": "hok6pv2femofv0xp",
                   "type": "button",
                   "name": "calcButton",
                   "props": {
@@ -8736,7 +8802,7 @@
                   "children": []
                 },
                 {
-                  "id": "hok5p3kb8nji5e15",
+                  "id": "hok6pv2fem14ppha",
                   "type": "text",
                   "name": "resultText",
                   "props": {
@@ -8780,7 +8846,7 @@
             "events": {
               "screen:init": [
                 {
-                  "id": "hok5p3kb8n3fofws",
+                  "id": "hok6pv2femfyrpsw",
                   "type": "set_title",
                   "fields": {
                     "value": "Profil · Dizayn"
@@ -8789,14 +8855,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8n3uw8c8",
+                  "id": "hok6pv2fem9gp00y",
                   "type": "set_enabled",
                   "fields": {
-                    "widget": "hok5p3kb8nnsvj4l"
+                    "widget": "hok6pv2femls5ax3"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nrih7gu",
+                      "id": "hok6pv2femh5bxsn",
                       "type": "bool_lit",
                       "fields": {
                         "value": "false"
@@ -8808,9 +8874,9 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3kb8nywsbic:pressed": [
+              "hok6pv2femofv0xp:pressed": [
                 {
-                  "id": "hok5p3kb8nibirw4",
+                  "id": "hok6pv2fem4kg9no",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -8820,7 +8886,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8ng0wvqy",
+                  "id": "hok6pv2fem32v6ne",
                   "type": "for_range",
                   "fields": {
                     "from": "1",
@@ -8831,7 +8897,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hok5p3kb8ncm1nay",
+                        "id": "hok6pv2femjk4utw",
                         "type": "change_var",
                         "fields": {
                           "value": "1",
@@ -8839,7 +8905,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hok5p3kb8nn10p1e",
+                            "id": "hok6pv2fem4rdmqj",
                             "type": "list_get",
                             "fields": {
                               "index": "1",
@@ -8847,7 +8913,7 @@
                             },
                             "inputs": {
                               "index": {
-                                "id": "hok5p3kb8n4awmzl",
+                                "id": "hok6pv2femhnrc90",
                                 "type": "get_var",
                                 "fields": {
                                   "var": "step"
@@ -8865,15 +8931,15 @@
                   }
                 },
                 {
-                  "id": "hok5p3kb8nr4tzrb",
+                  "id": "hok6pv2femkrl25x",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3kagqg5qp4i"
+                    "widget": "hok6pv2femrauap9"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nnlly42",
+                      "id": "hok6pv2fem46nl2j",
                       "type": "join",
                       "fields": {
                         "a": "Eng yuqori: ",
@@ -8881,7 +8947,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3kb8nmezgdi",
+                          "id": "hok6pv2femf5vqar",
                           "type": "list_minmax",
                           "fields": {
                             "fn": "max",
@@ -8897,15 +8963,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nozuvrd",
+                  "id": "hok6pv2femtmyiw8",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3kb8n5s6jib"
+                    "widget": "hok6pv2fem2mhcm8"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nf4sh5d",
+                      "id": "hok6pv2fem7bn3to",
                       "type": "join",
                       "fields": {
                         "a": "Eng past: ",
@@ -8913,7 +8979,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3kb8ngay93e",
+                          "id": "hok6pv2femrgo5xz",
                           "type": "list_minmax",
                           "fields": {
                             "fn": "min",
@@ -8929,15 +8995,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nrloj1v",
+                  "id": "hok6pv2femocjloi",
                   "type": "set_value",
                   "fields": {
                     "value": "50",
-                    "widget": "hok5p3kb8nbbbz60"
+                    "widget": "hok6pv2femx2noo3"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8ngz3rjl",
+                      "id": "hok6pv2fem982ol5",
                       "type": "math",
                       "fields": {
                         "a": "1",
@@ -8946,7 +9012,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hok5p3kb8n1wnwgm",
+                          "id": "hok6pv2fem3uemhw",
                           "type": "get_var",
                           "fields": {
                             "var": "total"
@@ -8961,15 +9027,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nqtg5ez",
+                  "id": "hok6pv2femgnckcj",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3kb8nji5e15"
+                    "widget": "hok6pv2fem14ppha"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8ndox9fz",
+                      "id": "hok6pv2femrhpybh",
                       "type": "join",
                       "fields": {
                         "a": "Natija: ",
@@ -8977,7 +9043,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hok5p3kb8nssflul",
+                          "id": "hok6pv2femqs8f1i",
                           "type": "ternary",
                           "fields": {
                             "a": "A'lo",
@@ -8985,7 +9051,7 @@
                           },
                           "inputs": {
                             "cond": {
-                              "id": "hok5p3kb8njb1hqj",
+                              "id": "hok6pv2fem2kmmue",
                               "type": "compare",
                               "fields": {
                                 "a": "",
@@ -8994,7 +9060,7 @@
                               },
                               "inputs": {
                                 "a": {
-                                  "id": "hok5p3kb8ncrw3qu",
+                                  "id": "hok6pv2femhrajyg",
                                   "type": "get_var",
                                   "fields": {
                                     "var": "total"
@@ -9015,14 +9081,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nmma3hd",
+                  "id": "hok6pv2femhp6lur",
                   "type": "set_enabled",
                   "fields": {
-                    "widget": "hok5p3kb8nnsvj4l"
+                    "widget": "hok6pv2femls5ax3"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nx9br0p",
+                      "id": "hok6pv2fem1qe26p",
                       "type": "bool_lit",
                       "fields": {
                         "value": "true"
@@ -9034,15 +9100,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nze72wx",
+                  "id": "hok6pv2femqit4b0",
                   "type": "set_color",
                   "fields": {
                     "value": "#E53935",
-                    "widget": "hok5p3kb8nnsvj4l"
+                    "widget": "hok6pv2femls5ax3"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8n6w2iob",
+                      "id": "hok6pv2fembm559l",
                       "type": "color_rgb",
                       "fields": {
                         "r": "239",
@@ -9056,14 +9122,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8n68kua1",
+                  "id": "hok6pv2fem5oi26m",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8n1795c6",
+                      "id": "hok6pv2femuvkge",
                       "type": "get_var",
                       "fields": {
                         "var": "total"
@@ -9075,14 +9141,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nd5drg5",
+                  "id": "hok6pv2fem2fjn8",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nc8zf1o",
+                      "id": "hok6pv2femkafnop",
                       "type": "text_repeat",
                       "fields": {
                         "a": "ha",
@@ -9095,14 +9161,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8n1rfyb7",
+                  "id": "hok6pv2femtn6kaw",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nhfyxf9",
+                      "id": "hok6pv2fem8zjlgs",
                       "type": "text_char_at",
                       "fields": {
                         "n": "2",
@@ -9115,14 +9181,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8ns5m9rh",
+                  "id": "hok6pv2femg7v2ac",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nl0zyl5",
+                      "id": "hok6pv2femgsqumo",
                       "type": "list_first_last",
                       "fields": {
                         "which": "last",
@@ -9135,14 +9201,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nol7y5j",
+                  "id": "hok6pv2fem5o4ee5",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nadbgjo",
+                      "id": "hok6pv2feme82m4f",
                       "type": "math_func",
                       "fields": {
                         "fn": "sin",
@@ -9155,14 +9221,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8n82wb9o",
+                  "id": "hok6pv2femqq1cm5",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8n69cg0r",
+                      "id": "hok6pv2femsmmij7",
                       "type": "text_func",
                       "fields": {
                         "fn": "reverse",
@@ -9175,7 +9241,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nwy5x7b",
+                  "id": "hok6pv2fem1uf9lj",
                   "type": "list_remove_value",
                   "fields": {
                     "value": "64",
@@ -9185,14 +9251,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nx0huwu",
+                  "id": "hok6pv2femog09eg",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8n6p7poc",
+                      "id": "hok6pv2feme5ygst",
                       "type": "list_is_empty",
                       "fields": {
                         "var": "scores"
@@ -9204,14 +9270,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nmoqg74",
+                  "id": "hok6pv2fem2feyuz",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nku8dwd",
+                      "id": "hok6pv2femjpx3h0",
                       "type": "list_length",
                       "fields": {
                         "var": "scores"
@@ -9223,14 +9289,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8n40i50e",
+                  "id": "hok6pv2femu3airi",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8ncom0s3",
+                      "id": "hok6pv2fem2qj6sd",
                       "type": "math_const",
                       "fields": {
                         "c": "pi"
@@ -9242,16 +9308,16 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nu7pfop",
+                  "id": "hok6pv2femxkxbg7",
                   "type": "hide_keyboard",
                   "fields": {},
                   "inputs": {},
                   "stacks": {}
                 }
               ],
-              "hok5p3kb8naromfj:pressed": [
+              "hok6pv2fem6i2071:pressed": [
                 {
-                  "id": "hok5p3kb8npx7lp1",
+                  "id": "hok6pv2femcnm7g3",
                   "type": "input_dialog",
                   "fields": {
                     "title": "Izoh",
@@ -9262,15 +9328,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8n9jmscp",
+                  "id": "hok6pv2fem8vrlxt",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3kb8nji5e15"
+                    "widget": "hok6pv2fem14ppha"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8n8f50el",
+                      "id": "hok6pv2femwg9242",
                       "type": "get_var",
                       "fields": {
                         "var": "note"
@@ -9282,9 +9348,9 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3kb8nox7p5r:tap": [
+              "hok6pv2femf3ft5u:tap": [
                 {
-                  "id": "hok5p3kb8nqk53vj",
+                  "id": "hok6pv2fem74kts1",
                   "type": "date_picker",
                   "fields": {
                     "var": "note"
@@ -9293,7 +9359,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nwuce5l",
+                  "id": "hok6pv2femid9x7y",
                   "type": "time_picker",
                   "fields": {
                     "var": "note"
@@ -9302,15 +9368,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hok5p3kb8nqpicho",
+                  "id": "hok6pv2femprgrst",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hok5p3kb8nji5e15"
+                    "widget": "hok6pv2fem14ppha"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hok5p3kb8nh96hg7",
+                      "id": "hok6pv2femzij161",
                       "type": "get_var",
                       "fields": {
                         "var": "note"
@@ -9322,19 +9388,19 @@
                   "stacks": {}
                 }
               ],
-              "hok5p3kb8naslbes:changed": [
+              "hok6pv2femkeprh6:changed": [
                 {
-                  "id": "hok5p3kb8nlmlrbo",
+                  "id": "hok6pv2femyprk1p",
                   "type": "snackbar",
                   "fields": {
                     "text": "Salom!"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hok5p3kb8np59qby",
+                      "id": "hok6pv2femnkxhcm",
                       "type": "get_value",
                       "fields": {
-                        "widget": "hok5p3kb8naslbes"
+                        "widget": "hok6pv2femkeprh6"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -9352,7 +9418,8 @@
           "INTERNET"
         ],
         "icon": "",
-        "customBlocks": []
+        "customBlocks": [],
+        "navItems": []
       }
     }
   ]

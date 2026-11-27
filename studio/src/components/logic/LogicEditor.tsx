@@ -5,7 +5,7 @@ import * as Uz from "blockly/msg/uz";
 import { useEffect, useRef, useState } from "react";
 
 import { catalog, setCustomBlocks, specOf, symbolName } from "@/lib/catalog";
-import { SCREEN_INIT, walk } from "@/lib/model";
+import { SCREEN_FAB, SCREEN_INIT, walk } from "@/lib/model";
 import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
 
@@ -27,7 +27,7 @@ import {
   stackToWorkspaceState,
   workspaceToStack,
 } from "./blocks";
-import { FsFlyout, FsMetrics, attachTouchLongPress, flyoutLayout, lastHoldAt } from "./touchBlocks";
+import { FsFlyout, FsMetrics, attachTouchLongPress, flyoutLayout, lastHoldAt, showFlyout } from "./touchBlocks";
 
 Blockly.setLocale(Uz as unknown as Record<string, string>);
 
@@ -100,7 +100,10 @@ export default function LogicEditor({
   const [dragHide, setDragHide] = useState(false);
 
   const key = stateKey(screen.id, eventKey);
-  const validEvent = eventKey === SCREEN_INIT || [...walk(screen.root)].some((n) => n.id === eventKey.split(":")[0]);
+  const validEvent =
+    eventKey === SCREEN_INIT ||
+    (eventKey === SCREEN_FAB && !!screen.fabIcon) ||
+    [...walk(screen.root)].some((n) => n.id === eventKey.split(":")[0]);
 
   // Dropdownlar uchun kontekst
   ctx.project = project;
@@ -185,6 +188,7 @@ export default function LogicEditor({
           f.setVisible(paletteOpen);
           if (paletteOpen) w.updateToolbox(buildFlyout(catRef.current));
         }
+        showFlyout(f, paletteOpen && !flyoutLayout.hidden);
         f.position();
       }
       Blockly.svgResize(w);
@@ -208,9 +212,8 @@ export default function LogicEditor({
   useEffect(() => {
     if (!compact) return;
     flyoutLayout.hidden = dragHide;
-    const f = ws.current?.getFlyout() as unknown as { svgGroup_?: SVGElement | null } | null;
-    if (f?.svgGroup_) f.svgGroup_.style.visibility = dragHide ? "hidden" : "";
-  }, [dragHide, compact]);
+    showFlyout(ws.current?.getFlyout(), paletteOpen && !dragHide);
+  }, [dragHide, compact, paletteOpen]);
 
   function flushPending() {
     clearTimeout(saveTimer.current);
@@ -449,6 +452,7 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
   const eventKey = useEditor((s) => s.eventKey);
   const { openEvent, mutate } = useEditor.getState();
   const items: [string, string, string][] = [[SCREEN_INIT, eventTitle(screen, SCREEN_INIT), "smartphone"]];
+  if (screen.fabIcon) items.push([SCREEN_FAB, eventTitle(screen, SCREEN_FAB), "add_circle"]);
   for (const n of walk(screen.root))
     for (const e of specOf(n.type).events)
       items.push([`${n.id}:${e.key}`, eventTitle(screen, `${n.id}:${e.key}`), symbolName(specOf(n.type).icon)]);

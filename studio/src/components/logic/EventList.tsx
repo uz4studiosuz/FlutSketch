@@ -5,7 +5,7 @@
 import { useState } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
-import { SCREEN_INIT, walk, walkBlocks } from "@/lib/model";
+import { SCREEN_FAB, SCREEN_INIT, walk, walkBlocks } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 
 import { Icon, IconButton } from "../ui";
@@ -102,6 +102,11 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
             <SectionHead title="Ekran hodisalari" sub={`${screen.name} · ${screen.title}`} />
             <div className="overflow-hidden rounded-2xl border border-line bg-panel">
               <EventRow icon="rocket_launch" title="Ekran ochilganda" sub="initState — boshlang'ich amallar" count={blockCount(screen.events[SCREEN_INIT])} onClick={() => onOpen(SCREEN_INIT)} />
+              {screen.fabIcon && (
+                <div className="border-t border-line">
+                  <EventRow icon="add_circle" title="FAB bosilganda" sub="Suzuvchi tugma" count={blockCount(screen.events[SCREEN_FAB])} onClick={() => onOpen(SCREEN_FAB)} />
+                </div>
+              )}
             </div>
           </>
         )}

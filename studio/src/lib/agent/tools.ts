@@ -3,6 +3,7 @@
 // qaytariladi va u o'zi tuzatadi. Bir agent ishi — bitta "undo" qadami.
 import { blockSpecOf, catalog, specOf, type BlockPart } from "../catalog";
 import {
+  SCREEN_FAB,
   SCREEN_INIT,
   createScreen,
   findNode,
@@ -92,7 +93,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "set_event_blocks",
     description:
-      "Hodisaga bloklar yozish. widget — widget nomi/id yoki 'screen' (ekran ochilganda). event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks_json — bloklar massivi JSON matni. mode: replace (standart) yoki append.",
+      "Hodisaga bloklar yozish. widget — widget nomi/id, 'screen' (ekran ochilganda) yoki 'fab' (suzuvchi tugma bosilganda). event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks_json — bloklar massivi JSON matni. mode: replace (standart) yoki append.",
     parameters: {
       type: "object",
       properties: { widget: str, event: str, blocks_json: str, mode: str, screen: str },
@@ -106,16 +107,27 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "update_screen",
-    description: "Ekran sozlamalari: title, bgColor (#RRGGBB), showAppBar, scrollable, root_props_json (ildiz Column: padding, spacing, mainAxis, crossAxis).",
+    description:
+      "Ekran sozlamalari: title, bgColor (#RRGGBB), showAppBar, scrollable, root_props_json (ildiz Column: padding, spacing, mainAxis, crossAxis), fab_icon (suzuvchi tugma ikonkasi, bo'sh — olib tashlash), fab_label.",
     parameters: {
       type: "object",
-      properties: { screen: str, title: str, bgColor: str, showAppBar: { type: "boolean" }, scrollable: { type: "boolean" }, root_props_json: str },
+      properties: {
+        screen: str,
+        title: str,
+        bgColor: str,
+        showAppBar: { type: "boolean" },
+        scrollable: { type: "boolean" },
+        root_props_json: str,
+        fab_icon: str,
+        fab_label: str,
+      },
     },
   },
   {
     name: "update_project",
-    description: "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema).",
-    parameters: { type: "object", properties: { name: str, primaryColor: str, dark: { type: "boolean" } } },
+    description:
+      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash).",
+    parameters: { type: "object", properties: { name: str, primaryColor: str, dark: { type: "boolean" }, nav_json: str } },
   },
 ];
 
@@ -215,7 +227,16 @@ interface AgentBlock {
   fields?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
   stacks?: Record<string, unknown>;
+  [k: string]: unknown;
 }
+
+/** Ichki stek nomlari uchun modellar ishlatadigan muqobil nomlar. */
+const STACK_ALIASES: Record<string, string[]> = {
+  do: ["then", "body", "statements", "blocks", "if_true"],
+  else: ["otherwise", "if_false", "elseDo"],
+  yes: ["if_yes", "ok"],
+  no: ["if_no", "cancel"],
+};
 
 function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path: string): Block {
   const type = String(j?.type ?? "");
@@ -262,10 +283,12 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
     }
   };
 
+  const known = new Set(spec.parts.filter((x) => x.kind !== "label").map((x) => x.name));
   for (const part of spec.parts) {
     if (part.kind === "field") field(part);
     else if (part.kind === "input") {
       const v = ins[part.name] ?? f[part.name];
+      if (Array.isArray(v)) throw new ToolError(`${path}.${type}.${part.name}: qiymat uyasiga bitta blok yoki oddiy qiymat bering (massiv emas)`);
       if (v && typeof v === "object") {
         b.inputs[part.name] = toBlock(v as AgentBlock, s, p, warn, `${path}.${part.name}`);
       } else if (v !== undefined && v !== null) {
@@ -276,9 +299,23 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
         b.fields[part.name] = String(part.def);
       }
     } else if (part.kind === "stack") {
-      const list = sts[part.name];
+      // Modellar stekni stacks, inputs yoki blokning o'zida (va muqobil nom bilan) yuborishi mumkin.
+      const names = [part.name, ...(STACK_ALIASES[part.name] ?? [])];
+      let list: unknown;
+      for (const n of names) {
+        list = sts[n] ?? (Array.isArray(ins[n]) ? ins[n] : undefined) ?? (Array.isArray(j[n]) ? j[n] : undefined);
+        if (list !== undefined) {
+          known.add(n);
+          break;
+        }
+      }
+      if (list !== undefined && !Array.isArray(list)) list = [list];
       b.stacks[part.name] = Array.isArray(list) ? list.map((x, i) => toBlock(x as AgentBlock, s, p, warn, `${path}.${part.name}[${i}]`)) : [];
     }
+  }
+  // Tushunilmagan kalitlar — modelga aytamiz (jimgina yo'qolmasin).
+  for (const k of [...Object.keys(f), ...Object.keys(ins), ...Object.keys(sts), ...Object.keys(j).filter((x) => !["type", "fields", "inputs", "stacks", "id"].includes(x))]) {
+    if (!known.has(k)) warn.push(`${path}.${type}: "${k}" tushunilmadi (kutilgan: ${[...known].join(", ") || "hech narsa"})`);
   }
   return b;
 }
@@ -317,11 +354,17 @@ export function screenState(p: Project, s: ScreenModel): unknown {
   for (const [k, list] of Object.entries(s.events)) {
     if (!list.length) continue;
     const [id, ev] = k.split(":");
-    const label = k === SCREEN_INIT ? "screen.init" : `${findNode(s, id)?.name ?? id}.${ev}`;
+    const label = k === SCREEN_INIT ? "screen.init" : k === SCREEN_FAB ? "fab.pressed" : `${findNode(s, id)?.name ?? id}.${ev}`;
     events[label] = list.map((b) => blockOut(b, s));
   }
   return {
-    project: { name: p.name, packageId: p.packageId, primaryColor: p.primaryColor, dark: p.dark },
+    project: {
+      name: p.name,
+      packageId: p.packageId,
+      primaryColor: p.primaryColor,
+      dark: p.dark,
+      nav: (p.navItems ?? []).map((i) => ({ label: i.label, icon: i.icon, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
+    },
     screens: p.screens.map((x) => x.name),
     screen: {
       name: s.name,
@@ -329,6 +372,7 @@ export function screenState(p: Project, s: ScreenModel): unknown {
       showAppBar: s.showAppBar,
       scrollable: s.scrollable,
       bgColor: s.bgColor,
+      fab: s.fabIcon ? { icon: s.fabIcon, label: s.fabLabel ?? "" } : null,
       variables: s.variables,
       tree: nodeOut(s.root),
       events,
@@ -369,7 +413,15 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           }
           const parent = nodeOf(s, args.parent, true);
           if (specOf(parent.type).maxChildren === 0) throw new ToolError(`"${parent.name}" (${parent.type}) ichiga widget qo'yib bo'lmaydi`);
-          if (!tree.hasRoom(parent)) throw new ToolError(`"${parent.name}" (${parent.type}) faqat bitta bola oladi va u band`);
+          if (!tree.hasRoom(parent)) {
+            const child = parent.children[0];
+            throw new ToolError(
+              `"${parent.name}" (${parent.type}) faqat bitta bola oladi va unda "${child?.name}" (${child?.type}) bor. ` +
+                (child && specOf(child.type).maxChildren === -1
+                  ? `Yangi widgetni parent="${child.name}" ga qo'shing.`
+                  : `Avval ichiga column qo'ying (move_widget bilan "${child?.name}" ni unga ko'chiring), so'ng o'sha column ga qo'shing.`),
+            );
+          }
           const node = tree.createNode(s, type);
           const want = typeof args.name === "string" ? args.name.trim() : "";
           if (want) {
@@ -447,6 +499,10 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           if (!wref || wref === "screen") {
             key = SCREEN_INIT;
             label = "Ekran ochilganda";
+          } else if (wref === "fab") {
+            if (!s.fabIcon) throw new ToolError("Ekranda FAB yo'q — avval update_screen bilan fab_icon bering");
+            key = SCREEN_FAB;
+            label = "FAB bosilganda";
           } else {
             const n = nodeOf(s, wref);
             const ev = String(args.event ?? "").trim();
@@ -461,7 +517,7 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           s.events[key] = args.mode === "append" ? [...(s.events[key] ?? []), ...blocks] : blocks;
           // Blockly ish maydoni stekdan qayta quriladi.
           if (p.blockly) delete p.blockly[`${s.id}|${key}`];
-          const count = blocks.reduce((a, b) => a + JSON.stringify(b).split('"type"').length - 1, 0);
+          const count = blocks.reduce((a, b) => a + JSON.stringify(b).split('"type":').length - 1, 0);
           out = { event: label, blocks: count };
           summary = `⚡ ${label}: ${count} blok`;
           break;
@@ -486,6 +542,11 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           if (typeof args.showAppBar === "boolean") s.showAppBar = args.showAppBar;
           if (typeof args.scrollable === "boolean") s.scrollable = args.scrollable;
           if (args.root_props_json) applyProps(s.root, parseJson(args.root_props_json, "root_props_json"), warn);
+          if (typeof args.fab_icon === "string") {
+            if (args.fab_icon === "" || catalog.icons.includes(args.fab_icon)) s.fabIcon = args.fab_icon;
+            else warn.push("fab_icon: ikonka ro'yxatdan bo'lsin");
+          }
+          if (typeof args.fab_label === "string") s.fabLabel = args.fab_label;
           out = { screen: s.name };
           summary = `▣ ${s.name} sozlandi`;
           break;
@@ -497,7 +558,25 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             else warn.push("primaryColor: #RRGGBB kerak");
           }
           if (typeof args.dark === "boolean") p.dark = args.dark;
-          out = { name: p.name, primaryColor: p.primaryColor, dark: p.dark };
+          if (args.nav_json !== undefined && args.nav_json !== "") {
+            const raw = parseJson<unknown>(args.nav_json, "nav_json");
+            if (!Array.isArray(raw)) throw new ToolError("nav_json massiv bo'lsin");
+            p.navItems = raw.map((x, i) => {
+              const it = (x ?? {}) as Record<string, unknown>;
+              const t = p.screens.find((sc) => sc.name === it.screen || sc.id === it.screen);
+              if (!t) throw new ToolError(`nav_json[${i}].screen: "${String(it.screen)}" ekrani yo'q`);
+              const icon = catalog.icons.includes(String(it.icon)) ? String(it.icon) : "circle";
+              if (icon === "circle") warn.push(`nav_json[${i}].icon ro'yxatdan emas`);
+              return { label: String(it.label ?? t.title), icon, screen: t.id };
+            });
+            if (p.navItems.length === 1) warn.push("Pastki navigatsiya uchun kamida 2 ta element kerak");
+          }
+          out = {
+            name: p.name,
+            primaryColor: p.primaryColor,
+            dark: p.dark,
+            nav: (p.navItems ?? []).map((i) => ({ label: i.label, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
+          };
           summary = "⚙ Loyiha sozlandi";
           break;
         }

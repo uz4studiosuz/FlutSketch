@@ -30,6 +30,9 @@ export interface ScreenModel {
   showAppBar: boolean;
   scrollable: boolean;
   bgColor: string;
+  /** Suzuvchi tugma (FAB): ikonka (bo'sh — yo'q) va ixtiyoriy yozuv. */
+  fabIcon?: string;
+  fabLabel?: string;
   root: WidgetNode;
   variables: VariableDef[];
   /** `screen:init` yoki `<nodeId>:<event>` */
@@ -51,6 +54,14 @@ export interface CustomBlockDef {
   imports: string;
 }
 
+/** Pastki navigatsiya elementi (loyiha darajasida). */
+export interface NavItem {
+  label: string;
+  icon: string;
+  /** Ekran id si */
+  screen: string;
+}
+
 export interface Project {
   format: "flutsketch";
   formatVersion: number;
@@ -69,11 +80,14 @@ export interface Project {
   /** Ilova ikonkasi: 512×512 PNG data URL */
   icon?: string;
   customBlocks?: CustomBlockDef[];
+  /** Pastki navigatsiya (kamida 2 element — ro'yxatdagi ekranlarda ko'rinadi). */
+  navItems?: NavItem[];
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
   blockly?: Record<string, unknown>;
 }
 
 export const SCREEN_INIT = "screen:init";
+export const SCREEN_FAB = "screen:fab";
 
 export function newId(): string {
   return Date.now().toString(36) + Math.floor(Math.random() * 0x7fffffff).toString(36);

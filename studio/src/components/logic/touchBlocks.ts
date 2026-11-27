@@ -61,6 +61,21 @@ export class FsFlyout extends Blockly.VerticalFlyout {
   }
 }
 
+/**
+ * Palitrani (bloklar va uning scrollbar ini) ko'rsatish/yashirish. Flyout
+ * scrollbar i alohida element — yashirilmasa maydonda kulrang chiziq qoladi.
+ */
+export function showFlyout(f: Blockly.IFlyout | null | undefined, shown: boolean) {
+  const x = f as unknown as { svgGroup_?: SVGElement | null } | null;
+  if (!f || !x) return;
+  if (x.svgGroup_) x.svgGroup_.style.visibility = shown ? "" : "hidden";
+  const sb = f.getWorkspace().scrollbar;
+  sb?.setContainerVisible(shown);
+  // Scrollbar o'z SVG elementida — ehtiyot uchun to'g'ridan-to'g'ri ham yashiramiz.
+  const el = (sb as unknown as { vScroll?: { outerSvg?: SVGElement | null } } | null)?.vScroll?.outerSvg;
+  if (el) el.style.visibility = shown ? "" : "hidden";
+}
+
 const HOLD_MS = 360;
 const SLOP = 9;
 

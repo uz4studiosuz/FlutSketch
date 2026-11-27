@@ -1,4 +1,5 @@
 import 'package:flutsketch/main.dart';
+import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/model/tree_ops.dart';
@@ -142,6 +143,34 @@ void main() {
     await tester.tap(find.text('alfa'));
     await tester.pumpAndSettle();
     expect(find.text('AlfA'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pastki navigatsiya, FAB va bottom sheet ishlaydi', (tester) async {
+    final p = sampleCounterProject();
+    final main = p.screens[0];
+    final about = p.screens[1];
+    p.navItems = [
+      NavItem(label: 'Bosh', icon: 'home', screen: main.id),
+      NavItem(label: 'Haqida', icon: 'info', screen: about.id),
+    ];
+    main.fabIcon = 'add';
+    main.events[screenFabEvent] = [
+      blockSpecOf('bottom_sheet')!.create()
+        ..fields['title'] = 'Sarlavha'
+        ..fields['text'] = 'Pastdan oyna',
+    ];
+    await start(tester, 'run', project: p);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Pastdan oyna'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Haqida'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
     expect(tester.takeException(), isNull);
   });
 

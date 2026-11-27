@@ -88,6 +88,12 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   String titleOf(ScreenModel s) => s.title;
 
+  @override
+  void screenEvent(String key) {}
+
+  @override
+  void navTo(String screenId) {}
+
   /// Studiya aksent rangi (tanlash va tashlash ko'rsatkichi).
   static const _accent = Color(0xFF6E56F8);
 
@@ -215,6 +221,6 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
     if (_state.screen == null) return const SizedBox.shrink();
-    return buildScreenScaffold(screen, this);
+    return buildScreenScaffold(screen, this, _state.project!);
   }
 }

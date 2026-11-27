@@ -96,6 +96,8 @@ class FsFill extends StatelessWidget {
     String name;
     if (eventKey == screenInitEvent) {
       name = '_onInit';
+    } else if (eventKey == screenFabEvent) {
+      name = '_onFab';
     } else {
       final parts = eventKey.split(':');
       final n = s.findNode(parts.first);
@@ -317,6 +319,9 @@ class _ScreenGen {
 
   /// Qaysi widgetlar holatga ega bo'lishini aniqlaymiz (maydonlar va importlar uchun).
   void analyze() {
+    for (final i in p.navFor(s)) {
+      navTargets.add(i.screen);
+    }
     for (final stack in s.events.values) {
       for (final b in stack.expand((e) => e.walk())) {
         final id = b.fields['widget'];
@@ -388,6 +393,8 @@ class _ScreenGen {
     final methods = <String>[];
     final init = s.events[screenInitEvent];
     if (init != null && init.isNotEmpty) methods.add(_method('_onInit', init));
+    final fab = s.events[screenFabEvent];
+    if (s.fabIcon.isNotEmpty && fab != null && fab.isNotEmpty) methods.add(_method('_onFab', fab));
     for (final n in nodes) {
       for (final e in specOf(n.type).events) {
         final stack = s.events['${n.id}:${e.key}'];
@@ -1028,6 +1035,29 @@ class _ScreenGen {
         w('_title = ${_as(_in(b, 'value', 'text'), 'text')};');
       case 'hide_keyboard':
         w('FocusManager.instance.primaryFocus?.unfocus();');
+      case 'bottom_sheet':
+        final k = ++_tmp;
+        w('final sheetTitle$k = ${_as(_in(b, 'title', 'text'), 'text')};');
+        w('final sheetText$k = ${_as(_in(b, 'text', 'text'), 'text')};');
+        w('if (mounted) setState(() {});');
+        w('await showModalBottomSheet<void>(');
+        w('  context: context,');
+        w('  showDragHandle: true,');
+        w('  builder: (sheetContext) => Padding(');
+        w('    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),');
+        w('    child: Column(');
+        w('      mainAxisSize: MainAxisSize.min,');
+        w('      crossAxisAlignment: CrossAxisAlignment.stretch,');
+        w('      spacing: 12,');
+        w('      children: [');
+        w('        Text(sheetTitle$k, style: Theme.of(sheetContext).textTheme.titleLarge),');
+        w('        Text(sheetText$k),');
+        w("        FilledButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('OK')),");
+        w('      ],');
+        w('    ),');
+        w('  ),');
+        w(');');
+        w('if (!mounted) return;');
       case 'list_remove_value':
         final v = _var(b);
         if (v == null || v.type != 'list') return;
@@ -1123,6 +1153,53 @@ class _ScreenGen {
         ? 'SafeArea(\n${'  ' * (ind + 2)}child: SingleChildScrollView(\n${'  ' * (ind + 3)}child: $root,\n${'  ' * (ind + 2)}),\n${'  ' * (ind + 1)})'
         : 'SafeArea(\n${'  ' * (ind + 2)}child: ${_w(s.root, null, ind + 2)},\n${'  ' * (ind + 1)})';
     args.add('body: $body');
+    final fabIcon = _iconLit(s.fabIcon);
+    if (fabIcon.isNotEmpty) {
+      final on = (s.events[screenFabEvent]?.isNotEmpty ?? false) ? '_onFab' : '() {}';
+      args.add(
+        s.fabLabel.isEmpty
+            ? 'floatingActionButton: FloatingActionButton(onPressed: $on, child: const Icon($fabIcon))'
+            : 'floatingActionButton: FloatingActionButton.extended(onPressed: $on, icon: const Icon($fabIcon), label: Text(${dartStr(s.fabLabel)}))',
+      );
+    }
+    final nav = p.navFor(s);
+    if (nav.isNotEmpty) {
+      final idx = nav.indexWhere((i) => i.screen == s.id);
+      final pad = '  ' * (ind + 2);
+      final dest = nav
+          .map((i) {
+            final ic = _iconLit(i.icon).isEmpty ? 'Icons.circle' : _iconLit(i.icon);
+            return '${pad}NavigationDestination(icon: const Icon($ic), label: ${dartStr(i.label)}),';
+          })
+          .join('\n');
+      final cases = [
+        for (var i = 0; i < nav.length; i++)
+          if (nav[i].screen != s.id)
+            '$pad  $i => const ${screenClass(p.screenById(nav[i].screen)!)}(),',
+      ].join('\n');
+      args.add(
+        'bottomNavigationBar: NavigationBar(\n'
+        '${'  ' * (ind + 2)}selectedIndex: ${idx < 0 ? 0 : idx},\n'
+        '${'  ' * (ind + 2)}onDestinationSelected: (i) {\n'
+        '${'  ' * (ind + 3)}final Widget? page = switch (i) {\n'
+        '$cases\n'
+        '${'  ' * (ind + 4)}_ => null,\n'
+        '${'  ' * (ind + 3)}};\n'
+        '${'  ' * (ind + 3)}if (page == null) return;\n'
+        '${'  ' * (ind + 3)}Navigator.of(context).pushReplacement(\n'
+        '${'  ' * (ind + 4)}PageRouteBuilder<void>(\n'
+        '${'  ' * (ind + 5)}pageBuilder: (context, a, b) => page,\n'
+        '${'  ' * (ind + 5)}transitionDuration: Duration.zero,\n'
+        '${'  ' * (ind + 5)}reverseTransitionDuration: Duration.zero,\n'
+        '${'  ' * (ind + 4)}),\n'
+        '${'  ' * (ind + 3)});\n'
+        '${'  ' * (ind + 2)}},\n'
+        '${'  ' * (ind + 2)}destinations: const [\n'
+        '${dest.replaceAll('const Icon', 'Icon')}\n'
+        '${'  ' * (ind + 2)}],\n'
+        '${'  ' * (ind + 1)})',
+      );
+    }
     return _call('Scaffold', args, ind);
   }
 

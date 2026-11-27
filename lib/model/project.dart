@@ -142,6 +142,25 @@ class Block {
   }
 }
 
+/// Pastki navigatsiya elementi (loyiha darajasida).
+class NavItem {
+  NavItem({required this.label, required this.icon, required this.screen});
+
+  String label;
+  String icon;
+
+  /// Ekran id si.
+  String screen;
+
+  factory NavItem.fromJson(Map<String, dynamic> j) => NavItem(
+    label: j['label'] as String? ?? '',
+    icon: j['icon'] as String? ?? 'home',
+    screen: j['screen'] as String? ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {'label': label, 'icon': icon, 'screen': screen};
+}
+
 class ScreenModel {
   ScreenModel({
     required this.id,
@@ -151,6 +170,8 @@ class ScreenModel {
     this.showAppBar = true,
     this.scrollable = true,
     this.bgColor = '',
+    this.fabIcon = '',
+    this.fabLabel = '',
     List<VariableDef>? variables,
     Map<String, List<Block>>? events,
   }) : variables = variables ?? [],
@@ -164,6 +185,10 @@ class ScreenModel {
   bool showAppBar;
   bool scrollable;
   String bgColor;
+
+  /// Suzuvchi tugma (FAB): ikonka (bo'sh — yo'q) va ixtiyoriy yozuv.
+  String fabIcon;
+  String fabLabel;
   WidgetNode root;
   List<VariableDef> variables;
 
@@ -189,6 +214,8 @@ class ScreenModel {
     showAppBar: j['showAppBar'] as bool? ?? true,
     scrollable: j['scrollable'] as bool? ?? true,
     bgColor: j['bgColor'] as String? ?? '',
+    fabIcon: j['fabIcon'] as String? ?? '',
+    fabLabel: j['fabLabel'] as String? ?? '',
     root: WidgetNode.fromJson(_map(j['root'])),
     variables: _list(j['variables']).map((e) => VariableDef.fromJson(_map(e))).toList(),
     events: _map(
@@ -203,6 +230,8 @@ class ScreenModel {
     'showAppBar': showAppBar,
     'scrollable': scrollable,
     'bgColor': bgColor,
+    'fabIcon': fabIcon,
+    'fabLabel': fabLabel,
     'root': root.toJson(),
     'variables': variables.map((e) => e.toJson()).toList(),
     'events': events.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList())),
@@ -306,8 +335,10 @@ class Project {
     List<String>? permissions,
     this.icon = '',
     List<CustomBlockDef>? customBlocks,
+    List<NavItem>? navItems,
     int? updatedAt,
   }) : permissions = permissions ?? ['INTERNET'],
+       navItems = navItems ?? [],
        customBlocks = customBlocks ?? [],
        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -333,6 +364,15 @@ class Project {
   /// Ilova ikonkasi: 512×512 PNG data URL (bo'sh — Flutter standarti).
   String icon;
   List<CustomBlockDef> customBlocks;
+
+  /// Pastki navigatsiya: kamida 2 ta element bo'lsa, ro'yxatdagi ekranlarda ko'rinadi.
+  List<NavItem> navItems;
+
+  /// Shu ekranda ko'rinadigan navigatsiya elementlari (bo'sh — panel yo'q).
+  List<NavItem> navFor(ScreenModel s) {
+    final items = navItems.where((i) => screenById(i.screen) != null).toList();
+    return items.length >= 2 && items.any((i) => i.screen == s.id) ? items : const [];
+  }
 
   /// pubspec dagi `version:` qiymati.
   String get pubVersion {
@@ -370,6 +410,7 @@ class Project {
     permissions: j['permissions'] is List ? _list(j['permissions']).map((e) => '$e').toList() : null,
     icon: j['icon'] as String? ?? '',
     customBlocks: _list(j['customBlocks']).map((e) => CustomBlockDef.fromJson(_map(e))).toList(),
+    navItems: _list(j['navItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -387,6 +428,7 @@ class Project {
     'permissions': permissions,
     'icon': icon,
     'customBlocks': customBlocks.map((e) => e.toJson()).toList(),
+    'navItems': navItems.map((e) => e.toJson()).toList(),
   };
 
   ScreenModel? screenById(String id) {

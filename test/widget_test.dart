@@ -136,6 +136,34 @@ void main() {
     expect(result.files.firstWhere((f) => f.path == 'README.md').content, contains('android.permission.CAMERA'));
   });
 
+  test('Pastki navigatsiya, FAB va bottom sheet kodi', () {
+    final p = sampleCounterProject();
+    final main = p.screens[0];
+    final about = p.screens[1];
+    p.navItems = [
+      NavItem(label: 'Bosh', icon: 'home', screen: main.id),
+      NavItem(label: 'Haqida', icon: 'info', screen: about.id),
+    ];
+    main
+      ..fabIcon = 'add'
+      ..fabLabel = 'Yangi';
+    main.events[screenFabEvent] = [
+      blockSpecOf('bottom_sheet')!.create()
+        ..fields['title'] = 'Salom'
+        ..fields['text'] = 'Pastdan oyna',
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('nav', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('bottomNavigationBar: NavigationBar('));
+    expect(screen, contains('FloatingActionButton.extended(onPressed: _onFab'));
+    expect(screen, contains('showModalBottomSheet<void>('));
+    expect(screen, contains("import 'about_screen.dart';"));
+    final aboutCode = result.files.firstWhere((f) => f.path == 'lib/screens/about_screen.dart').content;
+    expect(aboutCode, contains('selectedIndex: 1'));
+  });
+
   test('preview va eksport runtime bir xil funksiyalarga ega', () {
     final defined = RegExp(r'^(?:num|String|bool|Object\??|List<dynamic>|void) (fs[A-Z]\w*)\(', multiLine: true)
         .allMatches(fsRuntimeSource)

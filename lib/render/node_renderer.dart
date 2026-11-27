@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../model/block_catalog.dart' show screenFabEvent;
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
@@ -39,6 +40,12 @@ abstract class RenderHost {
 
   /// "setTitle" bloki bilan o'zgartirilgan sarlavha.
   String titleOf(ScreenModel s) => s.title;
+
+  /// Ekran darajasidagi hodisa (FAB).
+  void screenEvent(String key) {}
+
+  /// Pastki navigatsiya: boshqa ekranga (orqaga qaytmasdan) o'tish.
+  void navTo(String screenId) {}
 }
 
 ThemeData projectTheme(Project p) => ThemeData(
@@ -664,10 +671,33 @@ class NodeRenderer {
 }
 
 /// Ekran Scaffold'i: dizayn va preview uchun bir xil.
-Widget buildScreenScaffold(ScreenModel s, RenderHost host) {
+Widget buildScreenScaffold(ScreenModel s, RenderHost host, Project p) {
+  final nav = p.navFor(s);
+  final navIndex = nav.indexWhere((i) => i.screen == s.id);
+  final fabIcon = kIcons[s.fabIcon];
+  void onFab() {
+    if (!host.design) host.screenEvent(screenFabEvent);
+  }
+
   return Scaffold(
     backgroundColor: parseHexColor(s.bgColor),
     appBar: s.showAppBar ? AppBar(title: Text(host.titleOf(s)), automaticallyImplyLeading: !host.design) : null,
     body: SafeArea(child: NodeRenderer(s, host).buildBody()),
+    floatingActionButton: fabIcon == null
+        ? null
+        : s.fabLabel.isEmpty
+        ? FloatingActionButton(onPressed: onFab, child: Icon(fabIcon))
+        : FloatingActionButton.extended(onPressed: onFab, icon: Icon(fabIcon), label: Text(s.fabLabel)),
+    bottomNavigationBar: nav.isEmpty
+        ? null
+        : NavigationBar(
+            selectedIndex: navIndex < 0 ? 0 : navIndex,
+            onDestinationSelected: (i) {
+              if (!host.design && nav[i].screen != s.id) host.navTo(nav[i].screen);
+            },
+            destinations: [
+              for (final i in nav) NavigationDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: i.label),
+            ],
+          ),
   );
 }

@@ -107,11 +107,90 @@ function ScreenProps() {
               <PropEditor key={p.key} node={screen.root} spec={p} />
             ))}
         </Group>
+        <Group title="Suzuvchi tugma (FAB)">
+          <Field label="Ikonka">
+            <select className="field" value={screen.fabIcon ?? ""} onChange={(e) => mutate((_, s) => void (s.fabIcon = e.target.value))}>
+              <option value="">— yo&apos;q —</option>
+              {catalog.icons.map((ic) => (
+                <option key={ic} value={ic}>
+                  {ic}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {screen.fabIcon && (
+            <Field label="Yozuv (ixtiyoriy)">
+              <TextInput value={screen.fabLabel ?? ""} onChange={(v) => mutate((_, s) => void (s.fabLabel = v), "screen.fabLabel")} />
+            </Field>
+          )}
+        </Group>
+        <BottomNavEditor />
         <Group title="Hodisalar">
           <EventButton label="Ekran ochilganda" count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
+          {screen.fabIcon && (
+            <EventButton label="FAB bosilganda" count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
+          )}
         </Group>
       </div>
     </div>
+  );
+}
+
+/** Pastki navigatsiya (loyiha darajasida): element nomi, ikonka va ekran. */
+function BottomNavEditor() {
+  const project = useEditor((s) => s.project)!;
+  const mutate = useEditor((s) => s.mutate);
+  const items = project.navItems ?? [];
+  const update = (fn: (list: NonNullable<typeof project.navItems>) => void) =>
+    mutate((p) => {
+      p.navItems ??= [];
+      fn(p.navItems);
+    }, "project.nav");
+  return (
+    <Group title="Pastki navigatsiya">
+      <p className="text-[12px] leading-relaxed text-muted">
+        Kamida 2 ta element bo&apos;lsa, ro&apos;yxatdagi ekranlarning pastida ko&apos;rinadi. Bosilganda tegishli ekranga o&apos;tadi.
+      </p>
+      {items.map((it, i) => (
+        <div key={i} className="space-y-2 rounded-xl border border-line p-2.5">
+          <div className="flex gap-1.5">
+            <input
+              className="field"
+              value={it.label}
+              placeholder="Nomi"
+              onChange={(e) => update((l) => void (l[i].label = e.target.value))}
+            />
+            <IconButton icon="delete" title="O'chirish" onClick={() => update((l) => void l.splice(i, 1))} size={36} />
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <select className="field" value={it.icon} onChange={(e) => update((l) => void (l[i].icon = e.target.value))}>
+              {catalog.icons.map((ic) => (
+                <option key={ic} value={ic}>
+                  {ic}
+                </option>
+              ))}
+            </select>
+            <select className="field" value={it.screen} onChange={(e) => update((l) => void (l[i].screen = e.target.value))}>
+              {project.screens.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ))}
+      <button
+        onClick={() => {
+          const used = new Set(items.map((x) => x.screen));
+          const s = project.screens.find((x) => !used.has(x.id)) ?? project.screens[0];
+          update((l) => void l.push({ label: s.title || s.name, icon: l.length ? "person" : "home", screen: s.id }));
+        }}
+        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong py-2 text-[13px] font-medium text-muted hover:text-text"
+      >
+        <Icon name="add" size={17} /> Element qo&apos;shish
+      </button>
+    </Group>
   );
 }
 

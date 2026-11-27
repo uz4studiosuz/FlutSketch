@@ -355,6 +355,7 @@ export function workspaceToStack(ws: Blockly.Workspace): Block[] {
 /** Shlyapa blok yozuvi (Sketchware: "When button1 clicked", "On activity create"). */
 export function eventLabel(s: ScreenModel, key: string): string {
   if (key === "screen:init") return "On screen create";
+  if (key === "screen:fab") return "When FAB clicked";
   const [id, ev] = key.split(":");
   const n = [...walk(s.root)].find((x) => x.id === id);
   if (!n) return key;
@@ -371,6 +372,7 @@ export function eventLabel(s: ScreenModel, key: string): string {
 /** Ro'yxatdagi (UI) o'zbekcha nom. */
 export function eventTitle(s: ScreenModel, key: string): string {
   if (key === "screen:init") return "Ekran ochilganda";
+  if (key === "screen:fab") return "FAB bosilganda";
   const [id, ev] = key.split(":");
   const n = [...walk(s.root)].find((x) => x.id === id);
   if (!n) return key;

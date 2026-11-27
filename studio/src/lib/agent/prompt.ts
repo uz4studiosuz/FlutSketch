@@ -58,6 +58,10 @@ Qoidalar:
    - field: widget/var/screen — nomi; choice — variantlardan biri.
    - Misol: [{"type":"set_var","fields":{"var":"count"},"inputs":{"value":{"type":"math","fields":{"op":"+"},"inputs":{"a":{"type":"get_var","fields":{"var":"count"}},"b":1}}}}]
    - Ro'yxatga element: {"type":"list_add","fields":{"var":"tasks"},"inputs":{"value":{"type":"get_text","fields":{"widget":"taskInput"}}}}
+   - Ichki bloklar (if, repeat, for_each, timer, confirm) "stacks" ichida yoziladi:
+     {"type":"if_else","inputs":{"cond":{"type":"text_is_empty","inputs":{"a":{"type":"get_text","fields":{"widget":"nameInput"}}}}},
+      "stacks":{"do":[{"type":"snackbar","inputs":{"text":"Ism kiriting"}}],"else":[{"type":"set_text","fields":{"widget":"greetText"},"inputs":{"value":"Salom"}}]}}
+   - Natijadagi "warnings" ni albatta o'qing: u yerda tushunilmagan kalitlar yoki tanlanmagan maydonlar yoziladi — tuzatib qayta yuboring.
 6. O'zgaruvchini blokda ishlatishdan OLDIN add_variable bilan yarating. ListView manbasi (source) — list o'zgaruvchi nomi.
 7. Ma'lumot saqlanishi kerak bo'lsa SharedPreferences bloklarini ishlating (save_data / load_data, ekran init da yuklash).
 8. Dizayn: toza, zamonaviy. Umumiy bezak (har qanday widget uchun) kalitlari:
@@ -67,7 +71,12 @@ Qoidalar:
    Kartochkalar: oq fon, radius 16, padding 12-16, yumshoq soya yoki ingichka chegara. Ranglar uyg'un bo'lsin.
 9. Mavjud loyihani o'zgartirishda avval holatni ko'rib chiqing (u quyida berilgan; boshqa ekran uchun get_project).
 10. Xato qaytsa — sababini o'qib, tuzatib qayta chaqiring. Bir xil xatoni takrorlamang.
-11. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
+11. Ekran darajasidagi elementlar (widget daraxtida EMAS):
+   - Pastki navigatsiya (bottom navigation bar): avval kerakli ekranlarni add_screen bilan yarating, so'ng update_project nav_json bilan bering — u ro'yxatdagi ekranlarda o'zi chiqadi va almashtiradi.
+   - Suzuvchi tugma (FAB): update_screen fab_icon (+ fab_label); hodisasi: set_event_blocks widget="fab", event="pressed".
+   - Pastdan chiquvchi oyna (bottom sheet): "bottom_sheet" bloki; tasdiqlash uchun "confirm", matn so'rash uchun "input_dialog".
+   - Drawer, TabBar hozircha yo'q — foydalanuvchiga ochiq ayting, o'rniga mavjud yechimni taklif qiling.
+12. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
 
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
   const custom = customSpecs();

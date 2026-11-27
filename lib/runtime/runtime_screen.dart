@@ -202,12 +202,27 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   String titleOf(ScreenModel s) => titleOverride ?? s.title;
 
   @override
+  void screenEvent(String key) => _run(key);
+
+  @override
+  void navTo(String screenId) {
+    // Pastki navigatsiya: tab kabi — animatsiyasiz, orqaga qaytish stekisiz.
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, a, b) => RuntimeScreen(screenId: screenId),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Loyiha o'zgarsa qayta chizamiz (jonli tahrir).
     PreviewScope.of(context);
     if (project.screenById(widget.screenId) == null) {
       return const Scaffold(body: Center(child: Text('Ekran topilmadi')));
     }
-    return buildScreenScaffold(screen, this);
+    return buildScreenScaffold(screen, this, project);
   }
 }
