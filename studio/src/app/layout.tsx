@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
@@ -8,6 +8,16 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: "FlutSketch — bloklar bilan Flutter ilovalar",
   description: "Vizual muharrir: dizayn, bloklar va toza Flutter kodi.",
+};
+
+// Muharrir ilova kabi ishlaydi: telefonda tasodifiy zoom va gorizontal siljish bo'lmasin.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#f5f5f7",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

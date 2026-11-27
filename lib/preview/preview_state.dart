@@ -57,6 +57,9 @@ class PreviewState extends ChangeNotifier {
   int runKey = 0;
 
   /// Qurilma xavfsiz zonasi (iPhone: status bar va home indicator).
+  /// Sensorli ekran: kanvasda widget uzoq bosib sudraladi.
+  bool touch = false;
+
   double safeTop = 0;
   double safeBottom = 0;
 
@@ -102,8 +105,12 @@ class PreviewState extends ChangeNotifier {
   void internalDragEnd(String moveId) {
     final t = hover;
     _setHover(null);
+    haptic(t == null ? 'cancel' : 'drop');
     if (t != null) dropIntent(t, moveId: moveId);
   }
+
+  /// Studiyada tebranish va 'tiq' ovozi (pick | drop | snap | tap | cancel).
+  void haptic(String kind) => bridge.send({'type': 'haptic', 'kind': kind});
 
   void _onMessage(Map<String, dynamic> m) {
     switch (m['type']) {
@@ -119,6 +126,7 @@ class PreviewState extends ChangeNotifier {
         runKey = (m['runKey'] as num?)?.toInt() ?? runKey;
         safeTop = (m['safeTop'] as num?)?.toDouble() ?? safeTop;
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
+        touch = m['touch'] as bool? ?? touch;
         notifyListeners();
       case 'dragHover':
         _setHover(_fromMessage(m));
@@ -131,7 +139,9 @@ class PreviewState extends ChangeNotifier {
       case 'generateEvent':
         final p = project;
         if (p == null) return;
-        final r = DartGenerator(p).eventCode(m['screenId'] as String? ?? screenId, m['eventKey'] as String? ?? '');
+        final r = DartGenerator(
+          p,
+        ).eventCode(m['screenId'] as String? ?? screenId, m['eventKey'] as String? ?? '');
         bridge.send({
           'type': 'generatedEvent',
           'reqId': m['reqId'],

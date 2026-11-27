@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { bridge } from "@/lib/bridge";
+import { haptic, type HapticKind } from "@/lib/haptics";
 import { useEditor, type Device } from "@/lib/store";
 
 import { Icon } from "../ui";
@@ -40,6 +41,24 @@ const DEVICES: Record<Device, DeviceSpec> = {
   },
   tablet: { frameW: 868, frameH: 1228, screenX: 24, screenY: 24, w: 820, h: 1180, radius: 18, safeTop: 24, safeBottom: 20 },
 };
+
+/** Joriy iframe (barmoq bilan sudrashda koordinatalarni o'girish uchun). */
+let frameEl: HTMLIFrameElement | null = null;
+
+/**
+ * Sahifa koordinatasi -> preview ichidagi koordinata. Nuqta ekrandan
+ * tashqarida bo'lsa null.
+ */
+export function toPreviewPoint(clientX: number, clientY: number): { x: number; y: number } | null {
+  if (!frameEl) return null;
+  const r = frameEl.getBoundingClientRect();
+  if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null;
+  const scale = r.width / (frameEl.offsetWidth || r.width);
+  return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
+}
+
+/** Sensorli ekran (telefon/planshet) — kanvasda uzoq bosib sudrash. */
+const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 export const deviceInsets = (d: Device) => ({ safeTop: DEVICES[d].safeTop, safeBottom: DEVICES[d].safeBottom });
 
@@ -95,6 +114,7 @@ export default function PreviewHost() {
   // Bridge ulanishi va xabarlar
   useEffect(() => {
     bridge.attach(frameRef.current);
+    frameEl = frameRef.current;
     const off = bridge.on((m) => {
       const st = useEditor.getState();
       switch (m.type) {
@@ -119,6 +139,9 @@ export default function PreviewHost() {
             m.moveId ? { moveId: m.moveId as string } : { newType: m.newType as string },
             (m.position as "before" | "after" | "inside") ?? "inside",
           );
+          break;
+        case "haptic":
+          haptic(m.kind as HapticKind);
           break;
         case "console":
           st.log(m.text as string, m.error as boolean);
@@ -151,7 +174,7 @@ export default function PreviewHost() {
 
   const d = DEVICES[device];
   const visible = rect !== null && rect.width > 0;
-  const pad = 40;
+  const pad = visible && rect.width < 520 ? 16 : 40;
   const scale = visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
   const fw = d.frameW * scale;
   const fh = d.frameH * scale;
@@ -268,5 +291,6 @@ function sync(withProject = true) {
     selectedId: s.selectedId,
     runKey: s.runKey,
     ...deviceInsets(s.device),
+    touch: isTouch(),
   });
 }

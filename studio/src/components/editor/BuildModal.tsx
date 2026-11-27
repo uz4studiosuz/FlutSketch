@@ -197,14 +197,37 @@ function CloudBuild() {
   if (!config) return <p className="text-[13px] text-muted">Tekshirilmoqda…</p>;
   if (!config.enabled) {
     return (
-      <div className="rounded-xl border border-line bg-panel-2 p-4 text-[13px] leading-relaxed">
-        <div className="flex items-center gap-2 font-semibold">
-          <Icon name="cloud_off" size={18} className="text-muted" /> Bulutli yig&apos;ish hali sozlanmagan
+      <div className="space-y-4 text-[13px] leading-relaxed">
+        <div className="rounded-xl border border-line bg-panel-2 p-3.5">
+          <div className="flex items-center gap-2 font-semibold">
+            <Icon name="cloud_off" size={18} className="text-muted" /> Bulutli yig&apos;ish hali sozlanmagan
+          </div>
+          <p className="mt-1 text-muted">
+            Sayt egasi bir marta sozlaydi (~5 daqiqa). Shundan keyin istalgan telefondan bitta tugma bilan APK yig&apos;iladi.
+          </p>
         </div>
-        <p className="mt-1.5 text-muted">
-          Server administratori GitHub builder reposini ulashi kerak (<code className="rounded bg-panel-3 px-1">builder/README.md</code>
-          ). Hozircha &quot;GitHub Actions&quot; yoki &quot;Kompyuterda&quot; usulidan foydalaning.
-        </p>
+        <ol className="space-y-3">
+          <Step n={1}>
+            <b>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.</b>
+            <span className="block text-muted">
+              Repository access: faqat FlutSketch reposi. Permissions: <b className="text-text">Contents — Read and write</b>,{" "}
+              <b className="text-text">Actions — Read</b>. Tokenni nusxalab oling.
+            </span>
+          </Step>
+          <Step n={2}>
+            <b>Vercel → loyiha → Settings → Environment Variables</b> ga qo&apos;shing:
+            <Code>GITHUB_TOKEN = (token)</Code>
+            <Code>BUILDER_REPO = uz4studiosuz/FlutSketch</Code>
+            <Code>BUILDER_BRANCH = main</Code>
+            <span className="mt-1 block text-[12px] text-muted">
+              BUILDER_BRANCH — <code>.github/workflows/flutsketch-apk.yml</code> fayli bor branch. Ixtiyoriy:{" "}
+              <code>BUILD_ACCESS_KEY</code> — begonalar yig&apos;ish boshlay olmasligi uchun parol.
+            </span>
+          </Step>
+          <Step n={3}>
+            <b>Vercel → Deployments → Redeploy.</b> Tayyor — shu oynada &quot;Yig&apos;ishni boshlash&quot; tugmasi chiqadi.
+          </Step>
+        </ol>
       </div>
     );
   }
@@ -338,6 +361,9 @@ function GithubBuild() {
 
 type LocalPhase = "idle" | "running" | "success" | "failed";
 
+/** Kompyuterdagi FlutSketch agent (flutsketch_agent.dart). */
+const AGENT_URL = "http://localhost:7457";
+
 function LocalBuild() {
   const project = useEditor((s) => s.project)!;
   const { busy, download } = useZipDownload();
@@ -349,19 +375,46 @@ function LocalBuild() {
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
+  // Yig'ish manzili: lokal studiyaning o'z API si yoki kompyuterdagi FlutSketch agent.
+  const [base, setBase] = useState("/api/local-build");
+  const [checking, setChecking] = useState(0);
 
   useEffect(() => {
-    fetch("/api/local-build")
-      .then((r) => r.json())
-      .then(setInfo)
-      .catch(() => setInfo({ enabled: false, flutter: null }));
-  }, []);
+    let alive = true;
+    (async () => {
+      const probe = async (url: string) => {
+        try {
+          const r = await fetch(url, { signal: AbortSignal.timeout(2500) });
+          const j = (await r.json()) as { enabled: boolean; flutter: string | null };
+          return r.ok && j.enabled ? j : null;
+        } catch {
+          return null;
+        }
+      };
+      const own = await probe("/api/local-build");
+      if (!alive) return;
+      if (own) {
+        setBase("/api/local-build");
+        return setInfo(own);
+      }
+      const agent = await probe(AGENT_URL);
+      if (!alive) return;
+      if (agent) {
+        setBase(AGENT_URL);
+        return setInfo(agent);
+      }
+      setInfo({ enabled: false, flutter: null });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [checking]);
 
   useEffect(() => {
     if (!jobId || phase !== "running") return;
     const t = setInterval(async () => {
       try {
-        const r = await fetch(`/api/local-build/${jobId}`);
+        const r = await fetch(`${base}/${jobId}`);
         const j = await r.json();
         if (!r.ok) throw new Error(j.error);
         setStep(j.step);
@@ -373,7 +426,7 @@ function LocalBuild() {
       }
     }, 1500);
     return () => clearInterval(t);
-  }, [jobId, phase]);
+  }, [jobId, phase, base]);
 
   const start = async () => {
     setError(null);
@@ -382,7 +435,7 @@ function LocalBuild() {
     setPhase("running");
     try {
       const { files } = await bridge.generate();
-      const r = await fetch("/api/local-build", {
+      const r = await fetch(base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -450,7 +503,7 @@ function LocalBuild() {
               <div className="flex gap-2">
                 {phase === "success" && jobId && (
                   <a
-                    href={`/api/local-build/${jobId}/apk?name=${dartPackage(project)}`}
+                    href={`${base}/${jobId}/apk?name=${dartPackage(project)}`}
                     className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
                   >
                     <Icon name="download" size={18} /> APK yuklab olish
@@ -468,11 +521,42 @@ function LocalBuild() {
         </>
       ) : (
         <>
-          <div className="rounded-xl border border-line bg-panel-2 p-3 text-[13px] leading-relaxed text-muted">
-            {info.enabled
-              ? "Kompyuterda Flutter topilmadi (PATH da flutter yo'q). O'rnatib, studiyani qayta ishga tushiring — yoki qo'lda yig'ing:"
-              : "Studiya saytda ishlayapti — kompyuteringizdagi Flutter ga kira olmaydi. Studiyani lokal (npm run dev) ishga tushirsangiz, bu yerda bitta tugma bilan yig'iladi. Hozircha qo'lda:"}
+          <div className="rounded-xl border border-line bg-panel-2 p-3.5 text-[13px] leading-relaxed">
+            <div className="flex items-center gap-2 font-semibold">
+              <Icon name="link_off" size={18} className="text-muted" /> FlutSketch agent ishlamayapti
+            </div>
+            <p className="mt-1 text-muted">
+              Sayt xavfsizlik sababli kompyuteringizda buyruq ishga tushira olmaydi. Kichik agent shu ishni bajaradi:
+              faqat shu saytdan so&apos;rov qabul qiladi va Flutter bilan APK yig&apos;adi.
+            </p>
           </div>
+          <ol className="space-y-3">
+            <Step n={1}>
+              Agentni yuklab oling:
+              <div className="mt-2">
+                <a
+                  href="/flutsketch_agent.dart"
+                  download="flutsketch_agent.dart"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-3.5 text-[13px] font-medium shadow-card hover:bg-panel-2"
+                >
+                  <Icon name="download" size={18} /> flutsketch_agent.dart
+                </a>
+              </div>
+            </Step>
+            <Step n={2}>
+              Yuklangan papkada (Flutter o&apos;rnatilgan bo&apos;lsa Dart ham bor):
+              <Code>dart run flutsketch_agent.dart</Code>
+            </Step>
+            <Step n={3}>
+              <Button icon="refresh" onClick={() => setChecking((n) => n + 1)}>
+                Qayta tekshirish
+              </Button>
+              <span className="mt-1.5 block text-[12px] text-muted">
+                Brauzer &quot;mahalliy tarmoqqa kirish&quot; ruxsatini so&apos;rasa — ruxsat bering.
+              </span>
+            </Step>
+          </ol>
+          <div className="pt-1 text-[12px] font-semibold uppercase tracking-wider text-muted">Yoki qo&apos;lda</div>
           <ol className="space-y-3">
             <Step n={1}>
               <Button icon="folder_zip" onClick={download} disabled={busy}>

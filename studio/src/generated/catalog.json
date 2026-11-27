@@ -2100,14 +2100,16 @@
             "-",
             "*",
             "/",
-            "%"
+            "%",
+            "^"
           ],
           "optionLabels": [
             "+",
             "-",
             "×",
             "/",
-            "%"
+            "%",
+            "^"
           ]
         },
         {
@@ -3487,6 +3489,958 @@
           "optionLabels": []
         }
       ]
+    },
+    {
+      "type": "math_minmax",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "num",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "fn",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "min",
+            "max"
+          ],
+          "optionLabels": [
+            "min",
+            "max"
+          ]
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "num",
+          "def": "3",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "b",
+          "text": "",
+          "valueKind": "num",
+          "def": "7",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "math_check",
+      "category": "operator",
+      "shape": "boolean",
+      "output": "bool",
+      "help": "",
+      "parts": [
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "num",
+          "def": "4",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "is",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "what",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "even",
+            "odd",
+            "positive",
+            "negative",
+            "whole"
+          ],
+          "optionLabels": [
+            "even",
+            "odd",
+            "positive",
+            "negative",
+            "whole"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text_index_of",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "num",
+      "help": "1 dan boshlanadi, topilmasa 0",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "index of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "b",
+          "text": "",
+          "valueKind": "text",
+          "def": "o",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "in",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "Salom",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_sub",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "substring",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "Flutter",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "from",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "from",
+          "text": "",
+          "valueKind": "num",
+          "def": "1",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "to",
+          "text": "",
+          "valueKind": "num",
+          "def": "3",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_starts",
+      "category": "operator",
+      "shape": "boolean",
+      "output": "bool",
+      "help": "",
+      "parts": [
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "Flutter",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "fn",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "starts",
+            "ends"
+          ],
+          "optionLabels": [
+            "startsWith",
+            "endsWith"
+          ]
+        },
+        {
+          "kind": "input",
+          "name": "b",
+          "text": "",
+          "valueKind": "text",
+          "def": "Fl",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_is_empty",
+      "category": "operator",
+      "shape": "boolean",
+      "output": "bool",
+      "help": "",
+      "parts": [
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "isEmpty",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_insert",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "insert",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "any",
+          "def": "element",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "at",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "index",
+          "text": "",
+          "valueKind": "num",
+          "def": "1",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_index_of",
+      "category": "list",
+      "shape": "reporter",
+      "output": "num",
+      "help": "1 dan boshlanadi, topilmasa 0",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "index of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "any",
+          "def": "element",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "in",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_sort",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "sort",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "order",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "asc",
+            "desc"
+          ],
+          "optionLabels": [
+            "A → Z",
+            "Z → A"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "list_reverse",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "reverse",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_shuffle",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "shuffle",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_random",
+      "category": "list",
+      "shape": "reporter",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "random item of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_sum",
+      "category": "list",
+      "shape": "reporter",
+      "output": "num",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "sum of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "toggle_var",
+      "category": "var",
+      "shape": "statement",
+      "output": "any",
+      "help": "Ha/Yo'q o'zgaruvchini teskarisiga almashtiradi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "toggle",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "bool"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "timer_after",
+      "category": "control",
+      "shape": "cblock",
+      "output": "any",
+      "help": "Kutmasdan davom etadi; ichidagi bloklar keyinroq bir marta bajariladi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "Timer after",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "ms",
+          "text": "",
+          "valueKind": "num",
+          "def": "1000",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "ms do",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "stack",
+          "name": "do",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "timer_every",
+      "category": "control",
+      "shape": "cblock",
+      "output": "any",
+      "help": "Ichidagi bloklar har safar takrorlanadi (\"cancel timers\" gacha)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "Timer every",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "ms",
+          "text": "",
+          "valueKind": "num",
+          "def": "1000",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "ms do",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "stack",
+          "name": "do",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "timer_cancel",
+      "category": "control",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "Timer cancel all",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "confirm",
+      "category": "action",
+      "shape": "cblock",
+      "output": "any",
+      "help": "\"Ha\" va \"Yo'q\" tugmali dialog",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "Dialog confirm title",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "title",
+          "text": "",
+          "valueKind": "text",
+          "def": "Tasdiqlang",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "message",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "text",
+          "text": "",
+          "valueKind": "text",
+          "def": "Ishonchingiz komilmi?",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "stack",
+          "name": "yes",
+          "text": "if yes",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "stack",
+          "name": "no",
+          "text": "if no",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "set_image",
+      "category": "view",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "widget",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "widget",
+          "filter": [
+            "image"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "setImageUrl",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "text",
+          "def": "https://picsum.photos/400/240",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "open_url",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "Brauzer, telefon (tel:), xat (mailto:) yoki boshqa ilovani ochadi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "open url",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "url",
+          "text": "",
+          "valueKind": "text",
+          "def": "https://flutter.dev",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "vibrate",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "vibrate",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
     }
   ],
   "icons": [
@@ -3540,22 +4494,22 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hojxvpzxell3scbv",
+        "id": "hojzfpxrxln22q55",
         "name": "Hisoblagich",
         "packageId": "uz.flutsketch.counter",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795788572196,
+        "updatedAt": 1795791958201,
         "screens": [
           {
-            "id": "hojxvpzyn47qjlt8",
+            "id": "hojzfpxspfgcnf2j",
             "name": "main",
             "title": "Hisoblagich",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojxvpzyn4e3tp6g",
+              "id": "hojzfpxspfi7nt65",
               "type": "column",
               "name": "root",
               "props": {
@@ -3565,7 +4519,7 @@
               },
               "children": [
                 {
-                  "id": "hojxvq00yfl43w68",
+                  "id": "hojzfpxtviqswyue",
                   "type": "icon",
                   "name": "logo",
                   "props": {
@@ -3577,7 +4531,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvpzyn4ci07id",
+                  "id": "hojzfpxspfkz1qnd",
                   "type": "text",
                   "name": "countText",
                   "props": {
@@ -3591,7 +4545,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq00yfa21mvp",
+                  "id": "hojzfpxunfpflq1s",
                   "type": "row",
                   "name": "buttonsRow",
                   "props": {
@@ -3603,7 +4557,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq00yf6a69uo",
+                      "id": "hojzfpxtvi3w5pdv",
                       "type": "button",
                       "name": "minusButton",
                       "props": {
@@ -3615,7 +4569,7 @@
                       "children": []
                     },
                     {
-                      "id": "hojxvq00yft5b9kq",
+                      "id": "hojzfpxtvii57qeu",
                       "type": "button",
                       "name": "plusButton",
                       "props": {
@@ -3629,7 +4583,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq00yf42c9bf",
+                  "id": "hojzfpxtviq6eg8t",
                   "type": "button",
                   "name": "resetButton",
                   "props": {
@@ -3641,7 +4595,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq00yfejmpl1",
+                  "id": "hojzfpxunfrj66ad",
                   "type": "divider",
                   "name": "divider1",
                   "props": {
@@ -3652,7 +4606,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq00yfto84qe",
+                  "id": "hojzfpxtvi9jcklt",
                   "type": "textfield",
                   "name": "nameInput",
                   "props": {
@@ -3666,7 +4620,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq00yfgtmp2h",
+                  "id": "hojzfpxtvidokxf4",
                   "type": "button",
                   "name": "greetButton",
                   "props": {
@@ -3678,7 +4632,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq00yfs78mx4",
+                  "id": "hojzfpxtvis6xqv7",
                   "type": "text",
                   "name": "greetingText",
                   "props": {
@@ -3692,7 +4646,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq00yfy4ssqw",
+                  "id": "hojzfpxtvi5dk6xv",
                   "type": "button",
                   "name": "aboutButton",
                   "props": {
@@ -3713,9 +4667,9 @@
               }
             ],
             "events": {
-              "hojxvq00yft5b9kq:pressed": [
+              "hojzfpxtvii57qeu:pressed": [
                 {
-                  "id": "hojxvq01q8wpz9w6",
+                  "id": "hojzfpxvf7hw6irg",
                   "type": "change_var",
                   "fields": {
                     "value": "1",
@@ -3725,14 +4679,14 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq00yf6a69uo:pressed": [
+              "hojzfpxtvi3w5pdv:pressed": [
                 {
-                  "id": "hojxvq01q8k3uqog",
+                  "id": "hojzfpxvf7zb0qgv",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojxvq01q84np5zd",
+                      "id": "hojzfpxvf7gapwn1",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -3741,7 +4695,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojxvq01q8tub1k",
+                          "id": "hojzfpxvf7c5tv2i",
                           "type": "get_var",
                           "fields": {
                             "var": "count"
@@ -3756,7 +4710,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojxvq01q8s7dnzj",
+                        "id": "hojzfpxvf7qo0a3a",
                         "type": "change_var",
                         "fields": {
                           "value": "-1",
@@ -3769,9 +4723,9 @@
                   }
                 }
               ],
-              "hojxvq00yf42c9bf:pressed": [
+              "hojzfpxtviq6eg8t:pressed": [
                 {
-                  "id": "hojxvq01q87fbs5r",
+                  "id": "hojzfpxvf7ichqkm",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -3781,7 +4735,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq01q8ur7ffd",
+                  "id": "hojzfpxvf7oj9fqp",
                   "type": "snackbar",
                   "fields": {
                     "text": "Hisob nolga tushirildi"
@@ -3790,14 +4744,14 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq00yfgtmp2h:pressed": [
+              "hojzfpxtvidokxf4:pressed": [
                 {
-                  "id": "hojxvq01q8nxc25e",
+                  "id": "hojzfpxvf7w6pj3z",
                   "type": "if_else",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojxvq01q8ad7pmw",
+                      "id": "hojzfpxvf7ntlwkj",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -3806,10 +4760,10 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojxvq01q8xd8ivu",
+                          "id": "hojzfpxvf75hxtan",
                           "type": "get_text",
                           "fields": {
-                            "widget": "hojxvq00yfto84qe"
+                            "widget": "hojzfpxtvi9jcklt"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -3821,7 +4775,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojxvq01q8m4uczp",
+                        "id": "hojzfpxvf718msnc",
                         "type": "dialog",
                         "fields": {
                           "title": "Xato",
@@ -3833,15 +4787,15 @@
                     ],
                     "else": [
                       {
-                        "id": "hojxvq01q8uf3xk2",
+                        "id": "hojzfpxvf7hucz14",
                         "type": "set_text",
                         "fields": {
                           "value": "Salom",
-                          "widget": "hojxvq00yfs78mx4"
+                          "widget": "hojzfpxtvis6xqv7"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojxvq01q8xt3h8a",
+                            "id": "hojzfpxvf7iqx0qz",
                             "type": "join",
                             "fields": {
                               "a": "Salom, ",
@@ -3849,10 +4803,10 @@
                             },
                             "inputs": {
                               "b": {
-                                "id": "hojxvq01q8vwevwf",
+                                "id": "hojzfpxvf7ge0zbv",
                                 "type": "get_text",
                                 "fields": {
-                                  "widget": "hojxvq00yfto84qe"
+                                  "widget": "hojzfpxtvi9jcklt"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -3864,17 +4818,17 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojxvq01q84t9fhn",
+                        "id": "hojzfpxvf7if86yi",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojxvq01q8sn74pw",
+                            "id": "hojzfpxvf7ss9zsm",
                             "type": "get_text",
                             "fields": {
-                              "widget": "hojxvq00yfto84qe"
+                              "widget": "hojzfpxtvi9jcklt"
                             },
                             "inputs": {},
                             "stacks": {}
@@ -3886,12 +4840,12 @@
                   }
                 }
               ],
-              "hojxvq00yfy4ssqw:pressed": [
+              "hojzfpxtvi5dk6xv:pressed": [
                 {
-                  "id": "hojxvq01q8xjw8hc",
+                  "id": "hojzfpxvf7aejxvs",
                   "type": "navigate",
                   "fields": {
-                    "screen": "hojxvpzyn4wklczg"
+                    "screen": "hojzfpxspfjje1ry"
                   },
                   "inputs": {},
                   "stacks": {}
@@ -3900,14 +4854,14 @@
             }
           },
           {
-            "id": "hojxvpzyn4wklczg",
+            "id": "hojzfpxspfjje1ry",
             "name": "about",
             "title": "Ilova haqida",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojxvpzyn4kt7gpm",
+              "id": "hojzfpxspf2ng0no",
               "type": "column",
               "name": "root",
               "props": {
@@ -3917,7 +4871,7 @@
               },
               "children": [
                 {
-                  "id": "hojxvq01q8wr6ro1",
+                  "id": "hojzfpxvf7yj0wpb",
                   "type": "text",
                   "name": "aboutTitle",
                   "props": {
@@ -3931,7 +4885,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq01q8g5sgmm",
+                  "id": "hojzfpxvf7541ciy",
                   "type": "text",
                   "name": "aboutBody",
                   "props": {
@@ -3945,7 +4899,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq01q8xgcl5z",
+                  "id": "hojzfpxvf7hp9gwq",
                   "type": "button",
                   "name": "backButton",
                   "props": {
@@ -3960,9 +4914,9 @@
             },
             "variables": [],
             "events": {
-              "hojxvq01q8xgcl5z:pressed": [
+              "hojzfpxvf7hp9gwq:pressed": [
                 {
-                  "id": "hojxvq01q8gbmbbr",
+                  "id": "hojzfpxvf7ntgx8v",
                   "type": "go_back",
                   "fields": {},
                   "inputs": {},
@@ -3982,22 +4936,22 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hojxvq03om2x9x9y",
+        "id": "hojzfpxw6z2csddf",
         "name": "Vazifalar",
         "packageId": "uz.flutsketch.todo",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795788572203,
+        "updatedAt": 1795791958206,
         "screens": [
           {
-            "id": "hojxvq03omfwqt4n",
+            "id": "hojzfpxw6zz0sx90",
             "name": "main",
             "title": "Vazifalarim",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojxvq03omqzlmds",
+              "id": "hojzfpxw6zs6tqty",
               "type": "column",
               "name": "root",
               "props": {
@@ -4007,7 +4961,7 @@
               },
               "children": [
                 {
-                  "id": "hojxvq04gf9bqigj",
+                  "id": "hojzfpxxcxn759ml",
                   "type": "row",
                   "name": "inputRow",
                   "props": {
@@ -4019,7 +4973,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq03omrsd8sq",
+                      "id": "hojzfpxxcx1kasxp",
                       "type": "expanded",
                       "name": "inputBox",
                       "props": {
@@ -4027,7 +4981,7 @@
                       },
                       "children": [
                         {
-                          "id": "hojxvq03omnd0nvt",
+                          "id": "hojzfpxw6zkxl6j2",
                           "type": "textfield",
                           "name": "taskInput",
                           "props": {
@@ -4043,7 +4997,7 @@
                       ]
                     },
                     {
-                      "id": "hojxvq03omlldy71",
+                      "id": "hojzfpxw6z82vtcm",
                       "type": "button",
                       "name": "addButton",
                       "props": {
@@ -4057,7 +5011,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq03omt3u6qd",
+                  "id": "hojzfpxw6zft0b6l",
                   "type": "text",
                   "name": "infoText",
                   "props": {
@@ -4071,7 +5025,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq04gfrjefgk",
+                  "id": "hojzfpxxcx4fwx5h",
                   "type": "card",
                   "name": "listCard",
                   "props": {
@@ -4082,7 +5036,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq03omj5j9g2",
+                      "id": "hojzfpxxcx1p5r2y",
                       "type": "listview",
                       "name": "taskList",
                       "props": {
@@ -4097,7 +5051,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq04gfbh1bhz",
+                  "id": "hojzfpxxcx28p92v",
                   "type": "text",
                   "name": "hintText",
                   "props": {
@@ -4111,7 +5065,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq03omql4j99",
+                  "id": "hojzfpxxcxqhkoeg",
                   "type": "button",
                   "name": "clearButton",
                   "props": {
@@ -4139,7 +5093,7 @@
             "events": {
               "screen:init": [
                 {
-                  "id": "hojxvq04gfnkcb4d",
+                  "id": "hojzfpxxcxa4drmt",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -4147,7 +5101,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq04gfy1kb20",
+                      "id": "hojzfpxxcx1sn5my",
                       "type": "text_split",
                       "fields": {
                         "a": "olma,nok",
@@ -4155,7 +5109,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojxvq04gfhc4jj8",
+                          "id": "hojzfpxxcx7yhh1f",
                           "type": "load_data",
                           "fields": {
                             "key": "tasks"
@@ -4170,7 +5124,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gfxajaq5",
+                  "id": "hojzfpxxcxesp8ma",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -4178,7 +5132,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq04gfmrgeln",
+                      "id": "hojzfpxxcx9aiu5n",
                       "type": "list_length",
                       "fields": {
                         "var": "tasks"
@@ -4190,14 +5144,14 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq03omlldy71:pressed": [
+              "hojzfpxw6z82vtcm:pressed": [
                 {
-                  "id": "hojxvq04gfa7azon",
+                  "id": "hojzfpxxcxh3mkdo",
                   "type": "if_else",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojxvq04gfikr4rp",
+                      "id": "hojzfpxxcxduq2s8",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -4206,7 +5160,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojxvq04gf3z8646",
+                          "id": "hojzfpxxcxgu1q4d",
                           "type": "text_func",
                           "fields": {
                             "fn": "trim",
@@ -4214,10 +5168,10 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hojxvq04gfel5hvu",
+                              "id": "hojzfpxxcxkgs101",
                               "type": "get_text",
                               "fields": {
-                                "widget": "hojxvq03omnd0nvt"
+                                "widget": "hojzfpxw6zkxl6j2"
                               },
                               "inputs": {},
                               "stacks": {}
@@ -4232,7 +5186,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojxvq04gfkn9cr4",
+                        "id": "hojzfpxxcxprq66h",
                         "type": "snackbar",
                         "fields": {
                           "text": "Vazifa matnini kiriting"
@@ -4243,7 +5197,7 @@
                     ],
                     "else": [
                       {
-                        "id": "hojxvq04gfh7vypx",
+                        "id": "hojzfpxxcxg28ww3",
                         "type": "list_add",
                         "fields": {
                           "value": "element",
@@ -4251,7 +5205,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojxvq04gfelqr8t",
+                            "id": "hojzfpxxcxwc2ni5",
                             "type": "text_func",
                             "fields": {
                               "fn": "trim",
@@ -4259,10 +5213,10 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojxvq04gfqy235p",
+                                "id": "hojzfpxxcx33mduj",
                                 "type": "get_text",
                                 "fields": {
-                                  "widget": "hojxvq03omnd0nvt"
+                                  "widget": "hojzfpxw6zkxl6j2"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -4274,17 +5228,17 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojxvq04gfyjdamu",
+                        "id": "hojzfpxxcx4u6q69",
                         "type": "set_text",
                         "fields": {
                           "value": "",
-                          "widget": "hojxvq03omnd0nvt"
+                          "widget": "hojzfpxw6zkxl6j2"
                         },
                         "inputs": {},
                         "stacks": {}
                       },
                       {
-                        "id": "hojxvq04gfwwp8nb",
+                        "id": "hojzfpxxcxv74xs1",
                         "type": "save_data",
                         "fields": {
                           "key": "tasks",
@@ -4292,7 +5246,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojxvq04gfj4gwqk",
+                            "id": "hojzfpxxcxcigwea",
                             "type": "list_join",
                             "fields": {
                               "sep": "\n",
@@ -4305,7 +5259,7 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojxvq04gfm4ahln",
+                        "id": "hojzfpxxcxn2ggtq",
                         "type": "set_var",
                         "fields": {
                           "value": "0",
@@ -4313,7 +5267,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojxvq04gfikl9oi",
+                            "id": "hojzfpxxcx2us5pv",
                             "type": "list_length",
                             "fields": {
                               "var": "tasks"
@@ -4328,16 +5282,16 @@
                   }
                 }
               ],
-              "hojxvq03omj5j9g2:itemTap": [
+              "hojzfpxxcx1p5r2y:itemTap": [
                 {
-                  "id": "hojxvq04gfhvc6a0",
+                  "id": "hojzfpxxcxu6154n",
                   "type": "snackbar",
                   "fields": {
                     "text": "Salom!"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hojxvq04gfwx080b",
+                      "id": "hojzfpxxcxangdyo",
                       "type": "join",
                       "fields": {
                         "a": "Bajarildi: ",
@@ -4345,11 +5299,11 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojxvq04gft05rjg",
+                          "id": "hojzfpxxcxay1e8i",
                           "type": "list_tapped",
                           "fields": {
                             "what": "item",
-                            "widget": "hojxvq03omj5j9g2"
+                            "widget": "hojzfpxxcx1p5r2y"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -4361,7 +5315,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gf84949x",
+                  "id": "hojzfpxxcxnxrjgu",
                   "type": "list_remove_at",
                   "fields": {
                     "index": "1",
@@ -4369,11 +5323,11 @@
                   },
                   "inputs": {
                     "index": {
-                      "id": "hojxvq04gftyxhqt",
+                      "id": "hojzfpxxcxix1w8x",
                       "type": "list_tapped",
                       "fields": {
                         "what": "position",
-                        "widget": "hojxvq03omj5j9g2"
+                        "widget": "hojzfpxxcx1p5r2y"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -4382,7 +5336,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gf9ke1dv",
+                  "id": "hojzfpxxcxf0ddju",
                   "type": "save_data",
                   "fields": {
                     "key": "tasks",
@@ -4390,7 +5344,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq04gfdluvqi",
+                      "id": "hojzfpxxcx3n706h",
                       "type": "list_join",
                       "fields": {
                         "sep": "\n",
@@ -4403,7 +5357,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gfreyvii",
+                  "id": "hojzfpxxcx6zxrpn",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -4411,7 +5365,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq04gf6t9h20",
+                      "id": "hojzfpxxcxmnen04",
                       "type": "list_length",
                       "fields": {
                         "var": "tasks"
@@ -4423,9 +5377,9 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq03omql4j99:pressed": [
+              "hojzfpxxcxqhkoeg:pressed": [
                 {
-                  "id": "hojxvq04gfmnclaf",
+                  "id": "hojzfpxxcxujy2io",
                   "type": "list_clear",
                   "fields": {
                     "var": "tasks"
@@ -4434,7 +5388,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gfymc0i3",
+                  "id": "hojzfpxxcxltxejo",
                   "type": "remove_data",
                   "fields": {
                     "key": "tasks"
@@ -4443,7 +5397,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gfctzsxt",
+                  "id": "hojzfpxxcxohtr52",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -4453,7 +5407,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq04gfw0sa9z",
+                  "id": "hojzfpxxcx2dzy6y",
                   "type": "snackbar",
                   "fields": {
                     "text": "Ro'yxat tozalandi"
@@ -4475,22 +5429,22 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hojxvq0587qtwtz0",
+        "id": "hojzfpxxcxvhr0gl",
         "name": "Ko'rgazma",
         "packageId": "uz.flutsketch.showcase",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795788572205,
+        "updatedAt": 1795791958207,
         "screens": [
           {
-            "id": "hojxvq0587y5xicb",
+            "id": "hojzfpxxcxu5txa3",
             "name": "main",
             "title": "Widgetlar ko'rgazmasi",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojxvq05871bwv02",
+              "id": "hojzfpxxcxmd8ymb",
               "type": "column",
               "name": "root",
               "props": {
@@ -4500,7 +5454,7 @@
               },
               "children": [
                 {
-                  "id": "hojxvq0587vetcr1",
+                  "id": "hojzfpxxcxunmvjo",
                   "type": "row",
                   "name": "header",
                   "props": {
@@ -4512,7 +5466,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq05871pxpw5",
+                      "id": "hojzfpxxcx4xeqbn",
                       "type": "avatar",
                       "name": "avatar1",
                       "props": {
@@ -4525,7 +5479,7 @@
                       "children": []
                     },
                     {
-                      "id": "hojxvq0587h9vqrm",
+                      "id": "hojzfpxxcx94h8ce",
                       "type": "text",
                       "name": "titleText",
                       "props": {
@@ -4541,7 +5495,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq0587mt2od",
+                  "id": "hojzfpxxcxevf50q",
                   "type": "center",
                   "name": "clockBox",
                   "props": {
@@ -4549,7 +5503,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq0587kz0ful",
+                      "id": "hojzfpxxcxsibjb8",
                       "type": "text",
                       "name": "clockText",
                       "props": {
@@ -4565,7 +5519,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq05876wvmko",
+                  "id": "hojzfpxxcx9v1rz0",
                   "type": "dropdown",
                   "name": "cityDropdown",
                   "props": {
@@ -4577,7 +5531,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq0587uizqbd",
+                  "id": "hojzfpxxcxb9iguf",
                   "type": "text",
                   "name": "cityText",
                   "props": {
@@ -4591,7 +5545,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq0587sbloxz",
+                  "id": "hojzfpxxcxnkx2x7",
                   "type": "slider",
                   "name": "sizeSlider",
                   "props": {
@@ -4605,7 +5559,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq0587h72bib",
+                  "id": "hojzfpxxcxn71cpl",
                   "type": "text",
                   "name": "sizeText",
                   "props": {
@@ -4619,7 +5573,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojxvq05872vqv2w",
+                  "id": "hojzfpxxcxom1bm9",
                   "type": "wrap",
                   "name": "chips",
                   "props": {
@@ -4631,7 +5585,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq0587jy4lga",
+                      "id": "hojzfpxxcxk160tz",
                       "type": "chip",
                       "name": "flutterChip",
                       "props": {
@@ -4642,7 +5596,7 @@
                       "children": []
                     },
                     {
-                      "id": "hojxvq058716nm6b",
+                      "id": "hojzfpxxcxauls93",
                       "type": "chip",
                       "name": "dartChip",
                       "props": {
@@ -4655,7 +5609,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq0587iq5wj3",
+                  "id": "hojzfpxxcx5kf1kr",
                   "type": "wrap",
                   "name": "actions",
                   "props": {
@@ -4667,7 +5621,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojxvq05878qs2x7",
+                      "id": "hojzfpxxcx8rti34",
                       "type": "button",
                       "name": "colorButton",
                       "props": {
@@ -4679,7 +5633,7 @@
                       "children": []
                     },
                     {
-                      "id": "hojxvq0587vfqum6",
+                      "id": "hojzfpxxcxbmdaq0",
                       "type": "button",
                       "name": "copyButton",
                       "props": {
@@ -4693,7 +5647,7 @@
                   ]
                 },
                 {
-                  "id": "hojxvq05874j5kzq",
+                  "id": "hojzfpxxcxs1sgj7",
                   "type": "listview",
                   "name": "letterList",
                   "props": {
@@ -4701,6 +5655,108 @@
                     "showIcon": false,
                     "icon": "check",
                     "dividers": true,
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojzfpxyjjdn7evb",
+                  "type": "divider",
+                  "name": "toolsDivider",
+                  "props": {
+                    "thickness": 1,
+                    "color": "",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojzfpxyjjyx5y3p",
+                  "type": "wrap",
+                  "name": "tools",
+                  "props": {
+                    "spacing": 8,
+                    "runSpacing": 8,
+                    "alignment": "start",
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hojzfpxyjj1lnv66",
+                      "type": "button",
+                      "name": "timerButton",
+                      "props": {
+                        "text": "Taymer",
+                        "style": "outlined",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hojzfpxyjjmeh3vz",
+                      "type": "button",
+                      "name": "sortButton",
+                      "props": {
+                        "text": "Ro'yxat amallari",
+                        "style": "outlined",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hojzfpxyjj3gf8tw",
+                      "type": "button",
+                      "name": "confirmButton",
+                      "props": {
+                        "text": "Rasmni almashtirish",
+                        "style": "outlined",
+                        "color": "",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hojzfpxyjjey7kw4",
+                  "type": "text",
+                  "name": "tickText",
+                  "props": {
+                    "text": "Taymer: {ticks}",
+                    "fontSize": 16,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojzfpxyjjjdoij9",
+                  "type": "text",
+                  "name": "sumText",
+                  "props": {
+                    "text": "Ro'yxat: —",
+                    "fontSize": 16,
+                    "color": "",
+                    "bold": false,
+                    "align": "start",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hojzfpxyjjz4tdym",
+                  "type": "image",
+                  "name": "photo",
+                  "props": {
+                    "url": "https://picsum.photos/seed/a/400/200",
+                    "height": 120,
+                    "fit": "cover",
+                    "radius": 12,
                     "visible": true
                   },
                   "children": []
@@ -4717,20 +5773,35 @@
                 "name": "letter",
                 "type": "text",
                 "initial": ""
+              },
+              {
+                "name": "ticks",
+                "type": "number",
+                "initial": "0"
+              },
+              {
+                "name": "nums",
+                "type": "list",
+                "initial": "5, 2, 9"
+              },
+              {
+                "name": "flag",
+                "type": "bool",
+                "initial": "false"
               }
             ],
             "events": {
               "screen:init": [
                 {
-                  "id": "hojxvq0587a88die",
+                  "id": "hojzfpxxcx53khkj",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojxvq0587kz0ful"
+                    "widget": "hojzfpxxcxsibjb8"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq0587x8kxsx",
+                      "id": "hojzfpxxcxemhg3w",
                       "type": "join",
                       "fields": {
                         "a": "Soat: ",
@@ -4738,7 +5809,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojxvq0587s9wlgv",
+                          "id": "hojzfpxxcx2vx7o",
                           "type": "now",
                           "fields": {
                             "kind": "time"
@@ -4753,7 +5824,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq0587hrr3ez",
+                  "id": "hojzfpxxcxjproj0",
                   "type": "for_each",
                   "fields": {
                     "item": "letter",
@@ -4763,14 +5834,14 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojxvq0587jcyxtb",
+                        "id": "hojzfpxxcxve453z",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojxvq0587kmb408",
+                            "id": "hojzfpxxcxdtxfgx",
                             "type": "text_func",
                             "fields": {
                               "fn": "upper",
@@ -4778,7 +5849,7 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojxvq058754mejy",
+                                "id": "hojzfpxxcxmnqq1c",
                                 "type": "get_var",
                                 "fields": {
                                   "var": "letter"
@@ -4794,19 +5865,61 @@
                       }
                     ]
                   }
+                },
+                {
+                  "id": "hojzfpxyjjn168sk",
+                  "type": "timer_after",
+                  "fields": {
+                    "ms": "300"
+                  },
+                  "inputs": {},
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojzfpxyjju4asf2",
+                        "type": "print",
+                        "fields": {
+                          "value": "log"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hojzfpxyjjd3mr2g",
+                            "type": "join",
+                            "fields": {
+                              "a": "Tayyor: ",
+                              "b": ""
+                            },
+                            "inputs": {
+                              "b": {
+                                "id": "hojzfpxyjjidgog2",
+                                "type": "now",
+                                "fields": {
+                                  "kind": "date"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      }
+                    ]
+                  }
                 }
               ],
-              "hojxvq05876wvmko:changed": [
+              "hojzfpxxcx9v1rz0:changed": [
                 {
-                  "id": "hojxvq0587mkz991",
+                  "id": "hojzfpxyjjl2rum1",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojxvq0587uizqbd"
+                    "widget": "hojzfpxxcxb9iguf"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq058723wvyw",
+                      "id": "hojzfpxyjjgy41ty",
                       "type": "join",
                       "fields": {
                         "a": "Shahar: ",
@@ -4814,10 +5927,10 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojxvq0587gq8ciw",
+                          "id": "hojzfpxyjje3nusr",
                           "type": "get_value",
                           "fields": {
-                            "widget": "hojxvq05876wvmko"
+                            "widget": "hojzfpxxcx9v1rz0"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -4829,17 +5942,17 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq0587sbloxz:changed": [
+              "hojzfpxxcxnkx2x7:changed": [
                 {
-                  "id": "hojxvq0587b52mnx",
+                  "id": "hojzfpxyjjyh1cpa",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojxvq0587h72bib"
+                    "widget": "hojzfpxxcxn71cpl"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq0587rzzy90",
+                      "id": "hojzfpxyjjxtj99v",
                       "type": "join",
                       "fields": {
                         "a": "Qiymat: ",
@@ -4847,7 +5960,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojxvq05879xy670",
+                          "id": "hojzfpxyjjb5foid",
                           "type": "to_fixed",
                           "fields": {
                             "a": "3.14159",
@@ -4855,10 +5968,10 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hojxvq058746l9e7",
+                              "id": "hojzfpxyjju9aag5",
                               "type": "get_value",
                               "fields": {
-                                "widget": "hojxvq0587sbloxz"
+                                "widget": "hojzfpxxcxnkx2x7"
                               },
                               "inputs": {},
                               "stacks": {}
@@ -4873,17 +5986,17 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq0587jy4lga:changed": [
+              "hojzfpxxcxk160tz:changed": [
                 {
-                  "id": "hojxvq0587gwj9th",
+                  "id": "hojzfpxyjjqhzms1",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojxvq0587m05m2z",
+                      "id": "hojzfpxyjjk92c3s",
                       "type": "get_switch",
                       "fields": {
-                        "widget": "hojxvq0587jy4lga"
+                        "widget": "hojzfpxxcxk160tz"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -4892,7 +6005,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojxvq058784vhyp",
+                        "id": "hojzfpxyjj4prp2r",
                         "type": "snackbar",
                         "fields": {
                           "text": "Flutter tanlandi"
@@ -4904,56 +6017,56 @@
                   }
                 }
               ],
-              "hojxvq05878qs2x7:pressed": [
+              "hojzfpxxcx8rti34:pressed": [
                 {
-                  "id": "hojxvq0587av1gvr",
+                  "id": "hojzfpxyjjzi9yna",
                   "type": "set_color",
                   "fields": {
                     "value": "#E53935",
-                    "widget": "hojxvq05871pxpw5"
+                    "widget": "hojzfpxxcx4xeqbn"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq0587v5gno8",
+                  "id": "hojzfpxyjju9k03w",
                   "type": "set_color",
                   "fields": {
                     "value": "#6E56F8",
-                    "widget": "hojxvq0587h9vqrm"
+                    "widget": "hojzfpxxcx94h8ce"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq0587mzg2by",
+                  "id": "hojzfpxyjjofm0ib",
                   "type": "set_value",
                   "fields": {
                     "value": "30",
-                    "widget": "hojxvq0587sbloxz"
+                    "widget": "hojzfpxxcxnkx2x7"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq0587y47qzr",
+                  "id": "hojzfpxyjjz5bnw8",
                   "type": "set_value",
                   "fields": {
                     "value": "Buxoro",
-                    "widget": "hojxvq05876wvmko"
+                    "widget": "hojzfpxxcx9v1rz0"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq05878dhqi3",
+                  "id": "hojzfpxyjj2st585",
                   "type": "set_switch",
                   "fields": {
-                    "widget": "hojxvq0587jy4lga"
+                    "widget": "hojzfpxxcxk160tz"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojxvq0587u97n0o",
+                      "id": "hojzfpxyjjcwhty3",
                       "type": "bool_lit",
                       "fields": {
                         "value": "true"
@@ -4965,16 +6078,16 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq0587vfqum6:pressed": [
+              "hojzfpxxcxbmdaq0:pressed": [
                 {
-                  "id": "hojxvq0587w64c0p",
+                  "id": "hojzfpxyjjckfqk3",
                   "type": "copy_clipboard",
                   "fields": {
                     "text": "matn"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hojxvq0587s6onb1",
+                      "id": "hojzfpxyjjza5mjt",
                       "type": "list_join",
                       "fields": {
                         "sep": ", ",
@@ -4987,7 +6100,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojxvq058740dvt",
+                  "id": "hojzfpxyjjwft9d8",
                   "type": "snackbar",
                   "fields": {
                     "text": "Nusxalandi"
@@ -4996,14 +6109,14 @@
                   "stacks": {}
                 }
               ],
-              "hojxvq05874j5kzq:itemTap": [
+              "hojzfpxxcxs1sgj7:itemTap": [
                 {
-                  "id": "hojxvq0587srqul3",
+                  "id": "hojzfpxyjjq0bnmv",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojxvq0587ni96ap",
+                      "id": "hojzfpxyjjw7iolv",
                       "type": "text_contains",
                       "fields": {
                         "a": "Salom dunyo",
@@ -5011,11 +6124,11 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojxvq0587onn1ug",
+                          "id": "hojzfpxyjjjng51i",
                           "type": "list_tapped",
                           "fields": {
                             "what": "item",
-                            "widget": "hojxvq05874j5kzq"
+                            "widget": "hojzfpxxcxs1sgj7"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -5027,7 +6140,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojxvq0587c5djoq",
+                        "id": "hojzfpxyjjh2xyay",
                         "type": "list_set",
                         "fields": {
                           "index": "1",
@@ -5036,17 +6149,17 @@
                         },
                         "inputs": {
                           "index": {
-                            "id": "hojxvq05873h2b88",
+                            "id": "hojzfpxyjj82yof3",
                             "type": "list_tapped",
                             "fields": {
                               "what": "position",
-                              "widget": "hojxvq05874j5kzq"
+                              "widget": "hojzfpxxcxs1sgj7"
                             },
                             "inputs": {},
                             "stacks": {}
                           },
                           "value": {
-                            "id": "hojxvq0587fnu8s7",
+                            "id": "hojzfpxyjjwst1ws",
                             "type": "text_replace",
                             "fields": {
                               "from": "a",
@@ -5055,11 +6168,11 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojxvq0587kwsxtj",
+                                "id": "hojzfpxyjj5szu9f",
                                 "type": "list_tapped",
                                 "fields": {
                                   "what": "item",
-                                  "widget": "hojxvq05874j5kzq"
+                                  "widget": "hojzfpxxcxs1sgj7"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -5068,6 +6181,426 @@
                             "stacks": {}
                           }
                         },
+                        "stacks": {}
+                      }
+                    ]
+                  }
+                }
+              ],
+              "hojzfpxyjj1lnv66:pressed": [
+                {
+                  "id": "hojzfpxyjjwpjj1b",
+                  "type": "set_var",
+                  "fields": {
+                    "value": "0",
+                    "var": "ticks"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp813ebo",
+                  "type": "timer_every",
+                  "fields": {
+                    "ms": "200"
+                  },
+                  "inputs": {},
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hojzfpxyjjjs801c",
+                        "type": "change_var",
+                        "fields": {
+                          "value": "1",
+                          "var": "ticks"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      },
+                      {
+                        "id": "hojzfpxzbpb4mskd",
+                        "type": "if",
+                        "fields": {},
+                        "inputs": {
+                          "cond": {
+                            "id": "hojzfpxzbpyzl5kf",
+                            "type": "compare",
+                            "fields": {
+                              "a": "",
+                              "op": ">=",
+                              "b": "3"
+                            },
+                            "inputs": {
+                              "a": {
+                                "id": "hojzfpxzbpxvote3",
+                                "type": "get_var",
+                                "fields": {
+                                  "var": "ticks"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {
+                          "do": [
+                            {
+                              "id": "hojzfpxzbpttkjyx",
+                              "type": "timer_cancel",
+                              "fields": {},
+                              "inputs": {},
+                              "stacks": {}
+                            },
+                            {
+                              "id": "hojzfpxzbp2w0lc0",
+                              "type": "vibrate",
+                              "fields": {},
+                              "inputs": {},
+                              "stacks": {}
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "hojzfpxyjjmeh3vz:pressed": [
+                {
+                  "id": "hojzfpxzbpn09bn1",
+                  "type": "list_sort",
+                  "fields": {
+                    "order": "desc",
+                    "var": "nums"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp6nptbj",
+                  "type": "list_insert",
+                  "fields": {
+                    "value": "1",
+                    "index": "1",
+                    "var": "nums"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpwxvq7x",
+                  "type": "list_reverse",
+                  "fields": {
+                    "var": "nums"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpa03iuc",
+                  "type": "toggle_var",
+                  "fields": {
+                    "var": "flag"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp78tetx",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hojzfpxyjjjdoij9"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbpyhz7f2",
+                      "type": "join",
+                      "fields": {
+                        "a": "Ro'yxat: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hojzfpxzbpns2ela",
+                          "type": "join",
+                          "fields": {
+                            "a": "Salom, ",
+                            "b": "dunyo"
+                          },
+                          "inputs": {
+                            "a": {
+                              "id": "hojzfpxzbpeo00kf",
+                              "type": "list_join",
+                              "fields": {
+                                "sep": ", ",
+                                "var": "nums"
+                              },
+                              "inputs": {},
+                              "stacks": {}
+                            },
+                            "b": {
+                              "id": "hojzfpxzbpgzrxxd",
+                              "type": "join",
+                              "fields": {
+                                "a": " | yig'indi: ",
+                                "b": "dunyo"
+                              },
+                              "inputs": {
+                                "b": {
+                                  "id": "hojzfpxzbp6d33q",
+                                  "type": "list_sum",
+                                  "fields": {
+                                    "var": "nums"
+                                  },
+                                  "inputs": {},
+                                  "stacks": {}
+                                }
+                              },
+                              "stacks": {}
+                            }
+                          },
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpnkg7pn",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbpb22hgd",
+                      "type": "list_index_of",
+                      "fields": {
+                        "value": "9",
+                        "var": "nums"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp7x51p6",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbp69qnzw",
+                      "type": "math",
+                      "fields": {
+                        "a": "2",
+                        "op": "^",
+                        "b": "10"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpz83cf0",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbpajfxbp",
+                      "type": "math_minmax",
+                      "fields": {
+                        "fn": "max",
+                        "a": "3",
+                        "b": "7"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp86bnlr",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbp42j1nw",
+                      "type": "math_check",
+                      "fields": {
+                        "a": "4",
+                        "what": "even"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpbhpgyn",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbp21nzf7",
+                      "type": "text_index_of",
+                      "fields": {
+                        "b": "lo",
+                        "a": "Salom"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbptkyoc4",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbppgguaj",
+                      "type": "text_sub",
+                      "fields": {
+                        "a": "Flutter",
+                        "from": "1",
+                        "to": "3"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp4970rv",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbpn6gdyr",
+                      "type": "text_starts",
+                      "fields": {
+                        "a": "Flutter",
+                        "fn": "ends",
+                        "b": "ter"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbp8t6xgg",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbpo301dy",
+                      "type": "text_is_empty",
+                      "fields": {
+                        "a": ""
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpxagw1m",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hojzfpxzbpcp8w12",
+                      "type": "list_random",
+                      "fields": {
+                        "var": "nums"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hojzfpxzbpmf3kie",
+                  "type": "list_shuffle",
+                  "fields": {
+                    "var": "nums"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ],
+              "hojzfpxyjj3gf8tw:pressed": [
+                {
+                  "id": "hojzfpxzbph55i8w",
+                  "type": "confirm",
+                  "fields": {
+                    "title": "Rasm",
+                    "text": "Rasm almashtirilsinmi?"
+                  },
+                  "inputs": {},
+                  "stacks": {
+                    "yes": [
+                      {
+                        "id": "hojzfpxzbpaabkel",
+                        "type": "set_image",
+                        "fields": {
+                          "value": "https://picsum.photos/seed/b/400/200",
+                          "widget": "hojzfpxyjjz4tdym"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      }
+                    ],
+                    "no": [
+                      {
+                        "id": "hojzfpxzbp3s7zkj",
+                        "type": "snackbar",
+                        "fields": {
+                          "text": "Bekor qilindi"
+                        },
+                        "inputs": {},
+                        "stacks": {}
+                      },
+                      {
+                        "id": "hojzfpxzbp602nwu",
+                        "type": "open_url",
+                        "fields": {
+                          "url": "https://flutter.dev"
+                        },
+                        "inputs": {},
                         "stacks": {}
                       }
                     ]

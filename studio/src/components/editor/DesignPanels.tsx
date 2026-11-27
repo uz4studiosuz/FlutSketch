@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 
 import { bridge } from "@/lib/bridge";
+import { haptic } from "@/lib/haptics";
+import { attachLongPressDrag } from "@/lib/touchDrag";
 import { catalog, specOf, symbolName } from "@/lib/catalog";
 import { walk, type WidgetNode } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
 import { Icon, IconButton, SectionTitle } from "../ui";
+import { toPreviewPoint } from "./PreviewHost";
 
 /** Daraxt ichida ko'chirilayotgan tugun (dragover paytida data o'qib bo'lmaydi). */
 let movingId: string | null = null;
@@ -52,8 +55,81 @@ const shortLabel = (label: string) => label.replace(/\s*\(.*\)$/, "");
 
 // ------------------------------------------------------------------ Palitra
 
-export function Palette() {
+/** Telefon palitrasi uchun: uzoq bosib sudrash boshlanganda/tugaganda. */
+export interface TouchPaletteHooks {
+  onDragStart: () => void;
+  onDragEnd: () => void;
+}
+
+/** Sensorli kartochka: tegish — maslahat, uzoq bosish — kanvasga sudrash. */
+function TouchTile({ type, icon, label, hooks, onHint }: {
+  type: string;
+  icon: string;
+  label: string;
+  hooks: TouchPaletteHooks;
+  onHint: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const hooksRef = useRef(hooks);
+  useEffect(() => {
+    hooksRef.current = hooks;
+  });
+  useEffect(() => {
+    const el = ref.current!;
+    let lastInside = false;
+    return attachLongPressDrag(el, {
+      ghost: { icon, label },
+      onStart: () => {
+        haptic("pick");
+        hooksRef.current.onDragStart();
+      },
+      onMove: (x, y) => {
+        const p = toPreviewPoint(x, y);
+        if (p) bridge.send({ type: "dragHover", ...p, newType: type });
+        else if (lastInside) bridge.send({ type: "dragLeave" });
+        if (!!p !== lastInside) haptic("snap");
+        lastInside = !!p;
+      },
+      onDrop: (x, y) => {
+        const p = toPreviewPoint(x, y);
+        if (p) {
+          bridge.send({ type: "dragDrop", ...p, newType: type });
+          haptic("drop");
+        } else {
+          bridge.send({ type: "dragLeave" });
+          haptic("cancel");
+        }
+        hooksRef.current.onDragEnd();
+      },
+      onCancel: () => {
+        bridge.send({ type: "dragLeave" });
+        hooksRef.current.onDragEnd();
+      },
+      onTap: () => {
+        haptic("tap");
+        onHint();
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bir marta ulanadi, hooks ref orqali yangilanadi
+  }, [type]);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="no-callout flex touch-manipulation flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text active:scale-[0.97] active:bg-panel-3"
+    >
+      <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-panel text-accent shadow-card ring-1 ring-line">
+        <Icon name={icon} size={22} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
   const [query, setQuery] = useState("");
+  const [hint, setHint] = useState(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const setDragType = useEditor((s) => s.setDragType);
   const groups = new Map<string, typeof catalog.widgets>();
   for (const w of catalog.widgets) {
@@ -87,8 +163,22 @@ export function Palette() {
         {[...groups.entries()].map(([cat, items]) => (
           <div key={cat} className="mb-4">
             <SectionTitle>{cat}</SectionTitle>
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
-              {items.map((w) => (
+            <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
+              {items.map((w) =>
+                touch ? (
+                  <TouchTile
+                    key={w.type}
+                    type={w.type}
+                    icon={symbolName(w.icon)}
+                    label={shortLabel(w.label)}
+                    hooks={touch}
+                    onHint={() => {
+                      setHint(true);
+                      clearTimeout(hintTimer.current);
+                      hintTimer.current = setTimeout(() => setHint(false), 1800);
+                    }}
+                  />
+                ) : (
                 <button
                   key={w.type}
                   draggable
@@ -112,11 +202,23 @@ export function Palette() {
                     <Icon name="add" size={14} />
                   </span>
                 </button>
-              ))}
+                ),
+              )}
             </div>
           </div>
         ))}
       </div>
+      {touch && (
+        <div
+          className={`pointer-events-none fixed inset-x-0 bottom-8 z-[60] flex justify-center transition ${
+            hint ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+          }`}
+        >
+          <span className="flex items-center gap-2 rounded-full bg-text px-4 py-2.5 text-[13px] font-medium text-white shadow-pop">
+            <Icon name="touch_app" size={18} /> Bosib turing va kanvasga sudrang
+          </span>
+        </div>
+      )}
     </div>
   );
 }

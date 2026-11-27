@@ -1,0 +1,277 @@
+// FlutSketch agent — saytdagi studiyaga kompyuteringizdagi Flutter bilan
+// APK yig'ish imkonini beradi.
+//
+// Ishga tushirish (Flutter o'rnatilgan bo'lsa, Dart ham bor):
+//
+//     dart run flutsketch_agent.dart
+//
+// So'ng https://flutsketch.vercel.app da "APK yig'ish -> Kompyuterda".
+//
+// Xavfsizlik:
+//  * faqat 127.0.0.1 da tinglaydi (tarmoqdan kira olmaydi);
+//  * faqat ruxsat etilgan saytlardan (Origin) so'rov qabul qilinadi;
+//  * faqat lib/*.dart fayllar yoziladi, pubspec.yaml agent tomonidan tuziladi;
+//  * buyruqlar qat'iy tekshirilgan argumentlar bilan ishga tushiriladi.
+//
+// Qo'shimcha sayt: dart run flutsketch_agent.dart --origin https://mening-saytim.uz
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+const port = 7457;
+const version = '1.0.0';
+
+final allowedOrigins = <String>{
+  'https://flutsketch.vercel.app',
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://127.0.0.1:3000',
+};
+
+final _pkgRe = RegExp(r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$');
+final _nameRe = RegExp(r'^[a-z][a-z0-9_]*$');
+final _pathRe = RegExp(r'^lib/(?:[a-z0-9_]+/)*[a-z0-9_]+\.dart$');
+final _argRe = RegExp(r'^[\w.\-/]+$');
+final _rnd = Random.secure();
+
+class Job {
+  Job(this.dir);
+  final String dir;
+  String state = 'running';
+  String step = 'Fayllar yozilmoqda';
+  final log = <String>[];
+  String? apk;
+  final started = DateTime.now();
+
+  void add(String line) {
+    log.add(line);
+    if (log.length > 400) log.removeRange(0, log.length - 400);
+  }
+}
+
+final jobs = <String, Job>{};
+String? flutterVersion;
+
+Future<void> main(List<String> args) async {
+  for (var i = 0; i < args.length - 1; i++) {
+    if (args[i] == '--origin') allowedOrigins.add(args[i + 1].replaceAll(RegExp(r'/$'), ''));
+  }
+  stdout.writeln('FlutSketch agent $version');
+  flutterVersion = await _flutterVersion();
+  if (flutterVersion == null) {
+    stderr.writeln('Flutter topilmadi: PATH da `flutter` buyrug\'i bo\'lishi kerak.');
+    exit(1);
+  }
+  stdout.writeln('Flutter: $flutterVersion');
+
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+  stdout.writeln('Tayyor: http://localhost:$port  (ruxsat etilgan saytlar: ${allowedOrigins.join(', ')})');
+  stdout.writeln('To\'xtatish: Ctrl+C');
+  await for (final req in server) {
+    _handle(req).catchError((Object e) {
+      try {
+        _json(req, 500, {'error': '$e'});
+      } catch (_) {}
+    });
+  }
+}
+
+Future<void> _handle(HttpRequest req) async {
+  final origin = req.headers.value('origin');
+  final res = req.response;
+  if (origin != null) {
+    if (!allowedOrigins.contains(origin)) return _json(req, 403, {'error': 'Bu saytga ruxsat yo\'q: $origin'});
+    res.headers
+      ..set('Access-Control-Allow-Origin', origin)
+      ..set('Vary', 'Origin')
+      ..set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+      ..set('Access-Control-Allow-Headers', 'content-type')
+      // Chrome: ommaviy sayt -> localhost so'rovlari uchun.
+      ..set('Access-Control-Allow-Private-Network', 'true');
+  }
+  if (req.method == 'OPTIONS') {
+    res.statusCode = 204;
+    return res.close();
+  }
+
+  final parts = req.uri.pathSegments.where((s) => s.isNotEmpty).toList();
+
+  // GET /  -> holat
+  if (req.method == 'GET' && parts.isEmpty) {
+    return _json(req, 200, {'enabled': true, 'flutter': flutterVersion, 'agent': version});
+  }
+
+  // POST /  -> yig'ishni boshlash (faqat ruxsat etilgan saytdan, JSON bilan)
+  if (req.method == 'POST' && parts.isEmpty) {
+    if (origin == null || req.headers.contentType?.mimeType != 'application/json') {
+      return _json(req, 403, {'error': 'Ruxsat yo\'q'});
+    }
+    final body = jsonDecode(await utf8.decodeStream(req));
+    final error = _validate(body);
+    if (error != null) return _json(req, 400, {'error': error});
+    if (jobs.values.any((j) => j.state == 'running')) {
+      return _json(req, 409, {'error': 'Boshqa yig\'ish hali tugamagan'});
+    }
+    final id = 'l${List.generate(16, (_) => _rnd.nextInt(16).toRadixString(16)).join()}';
+    final dir = '${Directory.systemTemp.path}${Platform.pathSeparator}flutsketch-builds${Platform.pathSeparator}$id';
+    final job = Job(dir);
+    jobs[id] = job;
+    _build(job, body as Map<String, dynamic>);
+    return _json(req, 200, {'id': id});
+  }
+
+  final job = parts.isNotEmpty ? jobs[parts.first] : null;
+  if (job == null) return _json(req, 404, {'error': 'Yig\'ish topilmadi'});
+
+  // GET /<id>  -> holat va log
+  if (req.method == 'GET' && parts.length == 1) {
+    return _json(req, 200, {
+      'state': job.state,
+      'step': job.step,
+      'log': job.log.length > 60 ? job.log.sublist(job.log.length - 60) : job.log,
+      'apk': job.apk != null,
+      'dir': job.dir,
+      'elapsed': DateTime.now().difference(job.started).inMilliseconds,
+    });
+  }
+
+  // GET /<id>/apk  -> fayl (id tasodifiy va taxmin qilib bo'lmaydi)
+  if (req.method == 'GET' && parts.length == 2 && parts[1] == 'apk' && job.apk != null) {
+    final name = (req.uri.queryParameters['name'] ?? 'app').replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+    final file = File(job.apk!);
+    res.headers
+      ..contentType = ContentType('application', 'vnd.android.package-archive')
+      ..set('Content-Disposition', 'attachment; filename="${name.isEmpty ? 'app' : name}-release.apk"')
+      ..contentLength = await file.length();
+    await res.addStream(file.openRead());
+    return res.close();
+  }
+  return _json(req, 404, {'error': 'Topilmadi'});
+}
+
+String? _validate(Object? body) {
+  if (body is! Map) return 'Noto\'g\'ri so\'rov';
+  final pkg = body['packageId'];
+  if (pkg is! String || !_pkgRe.hasMatch(pkg)) return 'Paket nomi noto\'g\'ri';
+  final name = body['appName'];
+  if (name is! String || name.length > 60) return 'Ilova nomi noto\'g\'ri';
+  final files = body['files'];
+  if (files is! List || files.isEmpty || files.length > 200) return 'Fayllar ro\'yxati noto\'g\'ri';
+  var total = 0;
+  for (final f in files) {
+    if (f is! Map || f['path'] is! String || f['content'] is! String) return 'Fayl noto\'g\'ri';
+    if (!_pathRe.hasMatch(f['path'] as String)) return 'Ruxsat etilmagan fayl: ${f['path']}';
+    total += (f['content'] as String).length;
+  }
+  if (total > 2000000) return 'Loyiha juda katta';
+  if (!files.any((f) => f['path'] == 'lib/main.dart')) return 'lib/main.dart topilmadi';
+  return null;
+}
+
+String _pubspec(String name, String appName, bool store, bool launcher) {
+  final desc = appName.replaceAll(RegExp(r'''["\\\n]'''), '').trim();
+  return '''
+name: $name
+description: "${desc.isEmpty ? 'FlutSketch app' : desc}"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+${store ? '  shared_preferences: ^2.5.0\n' : ''}${launcher ? '  url_launcher: ^6.3.0\n' : ''}
+flutter:
+  uses-material-design: true
+''';
+}
+
+Future<void> _build(Job job, Map<String, dynamic> body) async {
+  try {
+    final pkg = body['packageId'] as String;
+    var name = pkg.split('.').last.replaceAll(RegExp(r'[^a-z0-9_]'), '_');
+    if (!_nameRe.hasMatch(name)) name = 'app_$name';
+    final org = pkg.substring(0, pkg.lastIndexOf('.'));
+    final files = (body['files'] as List).cast<Map>();
+
+    for (final f in files) {
+      final file = File('${job.dir}/${f['path']}');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(f['content'] as String);
+    }
+    final store = files.any((f) => f['path'] == 'lib/fs_store.dart');
+    final launcher = files.any((f) => (f['content'] as String).contains('package:url_launcher/'));
+    await File('${job.dir}/pubspec.yaml').writeAsString(_pubspec(name, body['appName'] as String, store, launcher));
+
+    job.step = 'Android loyihasi yaratilmoqda';
+    if (await _run(['create', '--org', org, '--project-name', name, '--platforms', 'android', '.'], job) != 0) {
+      throw 'flutter create muvaffaqiyatsiz';
+    }
+
+    // Flutter shabloni Gradle ga 8 GB beradi — xotira kam kompyuterlarda daemon o'chib qoladi.
+    final props = File('${job.dir}/android/gradle.properties');
+    if (await props.exists()) {
+      final text = await props.readAsString();
+      await props.writeAsString(
+        text
+            .replaceAll(RegExp(r'-Xmx\d+[gGmM]'), '-Xmx3G')
+            .replaceAll(RegExp(r'-XX:MaxMetaspaceSize=\d+[gGmM]'), '-XX:MaxMetaspaceSize=1G'),
+      );
+    }
+
+    job.step = 'APK yig\'ilmoqda (birinchi marta 3–6 daqiqa)';
+    if (await _run(['build', 'apk', '--release'], job) != 0) throw 'flutter build apk muvaffaqiyatsiz';
+
+    final apk = '${job.dir}/build/app/outputs/flutter-apk/app-release.apk';
+    if (!await File(apk).exists()) throw 'APK fayli topilmadi';
+    job.apk = apk;
+    job.step = 'Tayyor';
+    job.state = 'success';
+    stdout.writeln('APK tayyor: $apk');
+  } catch (e) {
+    job.add('$e');
+    job.step = 'Xato';
+    job.state = 'failed';
+    stderr.writeln('Yig\'ish xatosi: $e');
+  }
+}
+
+Future<int> _run(List<String> args, Job job) async {
+  if (!args.every(_argRe.hasMatch)) {
+    job.add('Ruxsat etilmagan argument: ${args.join(' ')}');
+    return -1;
+  }
+  job.add('> flutter ${args.join(' ')}');
+  final p = await Process.start('flutter', args, workingDirectory: job.dir, runInShell: Platform.isWindows);
+  void feed(Stream<List<int>> s) =>
+      s.transform(utf8.decoder).transform(const LineSplitter()).where((l) => l.trim().isNotEmpty).listen(job.add);
+  feed(p.stdout);
+  feed(p.stderr);
+  return p.exitCode;
+}
+
+Future<String?> _flutterVersion() async {
+  try {
+    final r = await Process.run(
+      'flutter',
+      ['--version'],
+      runInShell: Platform.isWindows,
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    );
+    if (r.exitCode != 0) return null;
+    return (r.stdout as String).split('\n').firstWhere((l) => l.startsWith('Flutter'), orElse: () => 'Flutter').trim();
+  } catch (_) {
+    return null;
+  }
+}
+
+void _json(HttpRequest req, int status, Object body) {
+  req.response
+    ..statusCode = status
+    ..headers.contentType = ContentType.json
+    ..write(jsonEncode(body))
+    ..close();
+}

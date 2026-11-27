@@ -135,23 +135,41 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
       child: inner,
     );
     if (!isRoot) {
-      inner = Draggable<String>(
-        data: n.id,
-        dragAnchorStrategy: pointerDragAnchorStrategy,
-        onDragUpdate: (d) => _state.internalDragUpdate(d.globalPosition, n.id),
-        onDragEnd: (_) => _state.internalDragEnd(n.id),
-        feedback: Material(
-          elevation: 6,
-          borderRadius: BorderRadius.circular(8),
-          color: _accent,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Text(n.name, style: const TextStyle(color: Colors.white, fontSize: 12)),
-          ),
+      final feedback = Material(
+        elevation: 6,
+        borderRadius: BorderRadius.circular(8),
+        color: _accent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(n.name, style: const TextStyle(color: Colors.white, fontSize: 12)),
         ),
-        childWhenDragging: Opacity(opacity: 0.35, child: inner),
-        child: inner,
       );
+      // Telefonda: uzoq bosib sudrash (oddiy surish — sahifani scroll qiladi).
+      inner = _state.touch
+          ? LongPressDraggable<String>(
+              data: n.id,
+              delay: const Duration(milliseconds: 380),
+              hapticFeedbackOnStart: false,
+              dragAnchorStrategy: (d, c, p) => const Offset(20, 64),
+              onDragStarted: () {
+                _state.select(n.id);
+                _state.haptic('pick');
+              },
+              onDragUpdate: (d) => _state.internalDragUpdate(d.globalPosition, n.id),
+              onDragEnd: (_) => _state.internalDragEnd(n.id),
+              feedback: feedback,
+              childWhenDragging: Opacity(opacity: 0.35, child: inner),
+              child: inner,
+            )
+          : Draggable<String>(
+              data: n.id,
+              dragAnchorStrategy: pointerDragAnchorStrategy,
+              onDragUpdate: (d) => _state.internalDragUpdate(d.globalPosition, n.id),
+              onDragEnd: (_) => _state.internalDragEnd(n.id),
+              feedback: feedback,
+              childWhenDragging: Opacity(opacity: 0.35, child: inner),
+              child: inner,
+            );
     }
     return MetaData(metaData: NodeMeta(n.id), behavior: HitTestBehavior.translucent, child: inner);
   }

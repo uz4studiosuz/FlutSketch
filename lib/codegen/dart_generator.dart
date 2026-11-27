@@ -86,6 +86,11 @@ class DartGenerator {
     return GenerationResult([GeneratedFile('${screenFile(s)}#$name', code)], warnings.toSet().toList());
   }
 
+  /// "open url" bloki ishlatilganmi (url_launcher paketi kerak).
+  bool get usesLauncher => project.screens.any(
+    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'open_url')),
+  );
+
   /// SharedPreferences bloklari ishlatilganmi.
   bool get usesStore => project.screens.any(
     (s) => s.events.values.any(
@@ -144,7 +149,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}
+${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -262,6 +267,7 @@ class _ScreenGen {
   final visibleOverride = <String>{};
   final navTargets = <String>{};
   final colorOverride = <String>{};
+  bool usesTimers = false;
 
   /// ListView id -> {'item', 'position'} (list_tapped bloklari ishlatgan qismlar).
   final tapRefs = <String, Set<String>>{};
@@ -289,6 +295,8 @@ class _ScreenGen {
         if (b.type == 'set_text' && n != null && n.type != 'textfield') textOverride.add(n.id);
         if (b.type == 'set_visible' && n != null) visibleOverride.add(n.id);
         if (b.type == 'set_color' && n != null) colorOverride.add(n.id);
+        if (b.type == 'set_image' && n != null && n.type == 'image') textOverride.add(n.id);
+        if (b.type.startsWith('timer_')) usesTimers = true;
         if (b.type == 'list_tapped' && n != null) {
           tapRefs.putIfAbsent(n.id, () => {}).add(b.fields['what'] == 'position' ? 'position' : 'item');
         }
@@ -305,6 +313,7 @@ class _ScreenGen {
     for (final v in s.variables) {
       fields.add('${_dartType(v.type)} ${v.name} = ${_initLit(v)};');
     }
+    if (usesTimers) fields.add('final List<Timer> _timers = [];');
     final nodes = s.root.walk().toList();
     final controllers = <String>[];
     for (final n in nodes) {
@@ -359,6 +368,10 @@ class _ScreenGen {
 
     final sb = StringBuffer();
     sb.writeln('// FlutSketch tomonidan generatsiya qilingan.');
+    if (usesTimers) {
+      sb.writeln("import 'dart:async';");
+      sb.writeln();
+    }
     sb.writeln("import 'package:flutter/material.dart';");
     final classBody = StringBuffer();
 
@@ -381,10 +394,15 @@ class _ScreenGen {
       classBody.writeln('    WidgetsBinding.instance.addPostFrameCallback((_) => _onInit());');
       classBody.writeln('  }');
     }
-    if (controllers.isNotEmpty) {
+    if (controllers.isNotEmpty || usesTimers) {
       classBody.writeln();
       classBody.writeln('  @override');
       classBody.writeln('  void dispose() {');
+      if (usesTimers) {
+        classBody.writeln('    for (final t in _timers) {');
+        classBody.writeln('      t.cancel();');
+        classBody.writeln('    }');
+      }
       for (final c in controllers) {
         classBody.writeln('    $c.dispose();');
       }
@@ -406,7 +424,10 @@ class _ScreenGen {
     final imports = <String>[];
     if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
     if (code.contains('FsStore.')) imports.add("import '../fs_store.dart';");
-    if (code.contains('Clipboard')) sb.writeln("import 'package:flutter/services.dart';");
+    if (code.contains('Clipboard') || code.contains('HapticFeedback')) {
+      sb.writeln("import 'package:flutter/services.dart';");
+    }
+    if (code.contains('launchUrl(')) sb.writeln("import 'package:url_launcher/url_launcher.dart';");
     sb.writeln();
     for (final id in navTargets) {
       final t = p.screenById(id)!;
@@ -537,6 +558,7 @@ class _ScreenGen {
         final op = b.fields['op']?.toString() ?? '+';
         final a = _as(_in(b, 'a', 'num'), 'num');
         final c = _as(_in(b, 'b', 'num'), 'num');
+        if (op == '^') return _E('fsPow($a, $c)', 'num');
         return _E('($a ${['+', '-', '*', '/', '%'].contains(op) ? op : '+'} $c)', 'num');
       case 'compare':
         final op = b.fields['op']?.toString() ?? '==';
@@ -610,6 +632,36 @@ class _ScreenGen {
             : _E('(fsNow(${dartStr(kind)}) as String)', 'text');
       case 'load_data':
         return _E('FsStore.get(${_as(_in(b, 'key', 'text'), 'text')})', 'text');
+      case 'math_minmax':
+        final fn = b.fields['fn'] == 'max' ? 'max' : 'min';
+        return _E("fsMinMax('$fn', ${_in(b, 'a', 'num').code}, ${_in(b, 'b', 'num').code})", 'num');
+      case 'math_check':
+        final what = b.fields['what']?.toString() ?? 'even';
+        return _E('fsCheck(${_in(b, 'a', 'num').code}, ${dartStr(what)})', 'bool');
+      case 'text_index_of':
+        return _E('fsIndexOf(${_in(b, 'a', 'text').code}, ${_in(b, 'b', 'text').code})', 'num');
+      case 'text_sub':
+        return _E(
+          'fsSubstring(${_in(b, 'a', 'text').code}, ${_in(b, 'from', 'num').code}, ${_in(b, 'to', 'num').code})',
+          'text',
+        );
+      case 'text_starts':
+        final fn = b.fields['fn'] == 'ends' ? 'endsWith' : 'startsWith';
+        return _E('${_as(_in(b, 'a', 'text'), 'text')}.$fn(${_as(_in(b, 'b', 'text'), 'text')})', 'bool');
+      case 'text_is_empty':
+        return _E('${_as(_in(b, 'a', 'text'), 'text')}.isEmpty', 'bool');
+      case 'list_index_of':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E('0', 'num');
+        return _E('fsListIndexOf(${v.name}, ${_in(b, 'value', 'any').code})', 'num');
+      case 'list_random':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E("''", 'text');
+        return _E('fsListRandom(${v.name})', 'any');
+      case 'list_sum':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E('0', 'num');
+        return _E('fsListSum(${v.name})', 'num');
     }
     _warn('Noma\'lum qiymat bloki: ${b.type}');
     return const _E("''", 'text');
@@ -759,6 +811,81 @@ class _ScreenGen {
         _stmts(b.stacks['do'] ?? [], out, ind + 1);
         w('}');
         _loopDepth--;
+      case 'list_insert':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('fsListInsert(${v.name}, ${_in(b, 'index', 'num').code}, ${_in(b, 'value', 'any').code});');
+      case 'list_sort':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('fsListSort(${v.name}, ${b.fields['order'] == 'desc'});');
+      case 'list_reverse':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('fsListReverse(${v.name});');
+      case 'list_shuffle':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('${v.name}.shuffle();');
+      case 'toggle_var':
+        final v = _var(b);
+        if (v == null || v.type != 'bool') return;
+        w('${v.name} = !${v.name};');
+      case 'set_image':
+        final n = _widget(b);
+        if (n == null || n.type != 'image') return;
+        w('_${n.name}Text = ${_as(_in(b, 'value', 'text'), 'text')};');
+      case 'timer_after':
+      case 'timer_every':
+        final ms = '${_as(_in(b, 'ms', 'num'), 'num')}.toInt().clamp(1, 86400000)';
+        final periodic = b.type == 'timer_every';
+        w(
+          periodic
+              ? '_timers.add(Timer.periodic(Duration(milliseconds: $ms), (_) async {'
+              : '_timers.add(Timer(Duration(milliseconds: $ms), () async {',
+        );
+        w('  if (!mounted) return;');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('  if (mounted) setState(() {});');
+        w('}));');
+      case 'timer_cancel':
+        w('for (final t in _timers) {');
+        w('  t.cancel();');
+        w('}');
+        w('_timers.clear();');
+      case 'confirm':
+        final k = ++_tmp;
+        w('final confirmTitle$k = ${_as(_in(b, 'title', 'text'), 'text')};');
+        w('final confirmText$k = ${_as(_in(b, 'text', 'text'), 'text')};');
+        w('if (mounted) setState(() {});');
+        w('final confirmed$k = await showDialog<bool>(');
+        w('  context: context,');
+        w('  builder: (dialogContext) => AlertDialog(');
+        w('    title: Text(confirmTitle$k),');
+        w('    content: Text(confirmText$k),');
+        w('    actions: [');
+        w(
+          "      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Yo\\'q')),",
+        );
+        w(
+          "      FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Ha')),",
+        );
+        w('    ],');
+        w('  ),');
+        w(');');
+        w('if (!mounted) return;');
+        w('if (confirmed$k == true) {');
+        _stmts(b.stacks['yes'] ?? [], out, ind + 1);
+        w('} else {');
+        _stmts(b.stacks['no'] ?? [], out, ind + 1);
+        w('}');
+      case 'open_url':
+        final k = ++_tmp;
+        w('final url$k = Uri.tryParse(${_as(_in(b, 'url', 'text'), 'text')}.trim());');
+        w('if (url$k != null) await launchUrl(url$k, mode: LaunchMode.externalApplication);');
+        w('if (!mounted) return;');
+      case 'vibrate':
+        w('HapticFeedback.mediumImpact();');
       case 'save_data':
         w('FsStore.set(${_as(_in(b, 'key', 'text'), 'text')}, ${_as(_in(b, 'value', 'any'), 'text')});');
       case 'remove_data':
@@ -986,12 +1113,15 @@ class _ScreenGen {
         final h = _n(n, 'height');
         final broken =
             'Container(${[if (w != null) 'width: $w', 'height: ${h ?? '120'}', 'color: Colors.grey.withValues(alpha: 0.2)', 'alignment: Alignment.center', "child: const Icon(Icons.broken_image_outlined, color: Colors.grey)"].join(', ')})';
+        // setImageUrl bloki yoki {o'zgaruvchi} — manzil dasturda aniqlanadi.
+        final dynamicUrl = textOverride.contains(n.id) || RegExp(r'\{[a-zA-Z]').hasMatch(url);
+        final urlExpr = textOverride.contains(n.id) ? '_${n.name}Text ?? ${_template(url)}' : _template(url);
         String img;
-        if (url.isEmpty) {
+        if (url.isEmpty && !dynamicUrl) {
           img = broken;
         } else {
           img = _call('Image.network', [
-            dartStr(url),
+            urlExpr,
             if (w != null) 'width: $w',
             if (h != null) 'height: $h',
             'fit: BoxFit.${p['fit'] ?? 'cover'}',

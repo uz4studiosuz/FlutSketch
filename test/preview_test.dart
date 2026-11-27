@@ -142,4 +142,34 @@ void main() {
     expect(find.text('AlfA'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Ko\'rgazma: taymer, ro\'yxat, matn va tasdiqlash bloklari', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    await start(tester, 'run', project: sampleShowcaseProject());
+    tester.view.physicalSize = const Size(390, 1600);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ro\'yxat amallari'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ro\'yxat: 2, 5, 9, 1 | yig\'indi: 17'), findsOneWidget);
+    final logs = bridge.sent.where((m) => m['type'] == 'console').map((m) => m['text']).toList();
+    expect(logs, containsAllInOrder(['3', '1024', '7', 'true', '3', 'Flu', 'true', 'true']));
+
+    // Taymer: har 200 ms da +1, 3 ga yetganda to'xtaydi.
+    await tester.tap(find.text('Taymer'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Taymer: 3'), findsOneWidget);
+
+    // Tasdiqlash: "Ha" -> rasm manzili almashadi.
+    await tester.tap(find.text('Rasmni almashtirish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rasm almashtirilsinmi?'), findsOneWidget);
+    await tester.tap(find.text('Ha'));
+    await tester.pumpAndSettle();
+    final img = tester.widget<Image>(find.byType(Image).last);
+    expect((img.image as NetworkImage).url, contains('seed/b'));
+    expect(tester.takeException(), isNull);
+  });
 }

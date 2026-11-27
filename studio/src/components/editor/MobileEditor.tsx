@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
 import { findNode, parentOf } from "@/lib/model";
+import { haptic, isSoundOn, setSoundOn } from "@/lib/haptics";
 import { useEditor, useScreen, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -32,16 +33,26 @@ function BottomSheet({
   onClose,
   children,
   tall,
+  hidden,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   tall?: boolean;
+  /** Sudrash paytida panel yashiriladi (lekin o'chirilmaydi — barmoq hodisalari davom etadi). */
+  hidden?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-[#17171c]/30" onClick={onClose}>
+    <div
+      className={`fixed inset-0 z-40 flex flex-col justify-end transition-colors duration-200 ${
+        hidden ? "pointer-events-none bg-transparent" : "bg-[#17171c]/30"
+      }`}
+      onClick={onClose}
+    >
       <div
-        className={`flex flex-col rounded-t-[22px] bg-panel shadow-pop ${tall ? "h-[88dvh]" : "max-h-[78dvh]"}`}
+        className={`flex flex-col rounded-t-[22px] bg-panel shadow-pop transition-transform duration-200 ${
+          tall ? "h-[88dvh]" : "max-h-[78dvh]"
+        } ${hidden ? "translate-y-full" : ""}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 flex-col items-center pt-2">
@@ -77,6 +88,8 @@ export default function MobileEditor() {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const [building, setBuilding] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [sound, setSound] = useState(isSoundOn);
 
   // Telefonda doim telefon ramkasi.
   useEffect(() => {
@@ -112,7 +125,7 @@ export default function MobileEditor() {
   ];
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-bg">
+    <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-bg">
       {/* Sarlavha */}
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 pt-[env(safe-area-inset-top)]">
         <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl text-text" aria-label="Loyihalar">
@@ -139,6 +152,15 @@ export default function MobileEditor() {
                   [
                     ["android", "APK yig'ish", () => setBuilding(true)],
                     ["settings", "Loyiha sozlamalari", () => setSettings(true)],
+                    [
+                      sound ? "volume_up" : "volume_off",
+                      sound ? "Ovoz va tebranish: yoqilgan" : "Ovoz: o'chirilgan",
+                      () => {
+                        setSoundOn(!sound);
+                        setSound(!sound);
+                        if (!sound) haptic("tap");
+                      },
+                    ],
                     ["home", "Loyihalarga qaytish", () => router.push("/")],
                   ] as [string, string, () => void][]
                 ).map(([icon, label, fn]) => (
@@ -286,11 +308,19 @@ export default function MobileEditor() {
       </nav>
 
       {sheet === "palette" && (
-        <BottomSheet title="Widget qo'shish" onClose={() => setSheet(null)} tall>
-          <p className="px-4 pt-3 text-[12px] text-muted">
-            Bosing — tanlangan konteyner ichiga (yoki ekran oxiriga) qo&apos;shiladi.
+        <BottomSheet title="Widget qo'shish" onClose={() => setSheet(null)} tall hidden={dragging}>
+          <p className="flex items-center gap-1.5 px-4 pt-3 text-[12px] text-muted">
+            <Icon name="touch_app" size={16} /> Bosib turing va kanvasdagi joyga sudrang.
           </p>
-          <Palette />
+          <Palette
+            touch={{
+              onDragStart: () => setDragging(true),
+              onDragEnd: () => {
+                setDragging(false);
+                setSheet(null);
+              },
+            }}
+          />
         </BottomSheet>
       )}
       {sheet === "tree" && (

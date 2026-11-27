@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../model/project.dart';
 import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue;
@@ -39,6 +42,15 @@ abstract class RuntimeScope {
 
   /// setColor bloki bilan berilgan ranglar (null — asl rang).
   Map<String, Color?> get colorOverride;
+
+  /// Taymerlar (ekran yopilganda bekor qilinadi).
+  List<Timer> get timers;
+
+  /// Taymer kabi alohida, kutmasdan bajariladigan bloklar.
+  void runDetached(List<Block> stack);
+
+  /// Telefonda tebranish.
+  void vibrate();
 }
 
 /// Bloklarni to'g'ridan-to'g'ri bajaradi — kompilyatsiyasiz jonli preview.
@@ -219,6 +231,61 @@ class Interpreter {
           _assign(target, e);
           await runStack(b.stacks['do'] ?? []);
         }
+      case 'list_insert':
+        fsListInsert(_list(b), input(b, 'index', 'num'), input(b, 'value', 'any'));
+      case 'list_sort':
+        fsListSort(_list(b), b.fields['order'] == 'desc');
+      case 'list_reverse':
+        fsListReverse(_list(b));
+      case 'list_shuffle':
+        _list(b).shuffle();
+      case 'toggle_var':
+        final name = _var(b);
+        s.vars[name] = !fsBool(s.vars[name]);
+      case 'set_image':
+        s.textOverride[_widget(b).id] = fsStr(input(b, 'value', 'text'));
+      case 'timer_after':
+        final stack = b.stacks['do'] ?? const <Block>[];
+        final ms = fsNum(input(b, 'ms', 'num')).toInt().clamp(1, 86400000);
+        late final Timer t;
+        t = Timer(Duration(milliseconds: ms), () {
+          s.timers.remove(t);
+          s.runDetached(stack);
+        });
+        s.timers.add(t);
+      case 'timer_every':
+        final stack = b.stacks['do'] ?? const <Block>[];
+        final ms = fsNum(input(b, 'ms', 'num')).toInt().clamp(1, 86400000);
+        s.timers.add(Timer.periodic(Duration(milliseconds: ms), (_) => s.runDetached(stack)));
+      case 'timer_cancel':
+        for (final t in s.timers) {
+          t.cancel();
+        }
+        s.timers.clear();
+      case 'confirm':
+        final title = fsStr(input(b, 'title', 'text'));
+        final text = fsStr(input(b, 'text', 'text'));
+        s.refresh();
+        final ok = await showDialog<bool>(
+          context: s.context,
+          builder: (c) => AlertDialog(
+            title: Text(title),
+            content: Text(text),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Yo\'q')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ha')),
+            ],
+          ),
+        );
+        await _guard();
+        await runStack(b.stacks[ok == true ? 'yes' : 'no'] ?? const []);
+      case 'open_url':
+        final url = Uri.tryParse(fsStr(input(b, 'url', 'text')).trim());
+        if (url == null || !url.hasScheme) throw RuntimeError('Noto\'g\'ri havola');
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+        await _guard();
+      case 'vibrate':
+        s.vibrate();
       case 'save_data':
         PreviewStore.set(fsStr(input(b, 'key', 'text')), fsStr(input(b, 'value', 'any')));
       case 'remove_data':
@@ -260,6 +327,8 @@ class Interpreter {
           case '%':
             if (c == 0) throw RuntimeError('Nolga bo\'lish (qoldiq)');
             return a % c;
+          case '^':
+            return fsPow(a, c);
           default:
             return a + c;
         }
@@ -320,6 +389,26 @@ class Interpreter {
         return fsToFixed(input(b, 'a', 'num'), input(b, 'places', 'num'));
       case 'now':
         return fsNow(b.fields['kind']?.toString() ?? 'time');
+      case 'math_minmax':
+        return fsMinMax(b.fields['fn']?.toString() ?? 'min', input(b, 'a', 'num'), input(b, 'b', 'num'));
+      case 'math_check':
+        return fsCheck(input(b, 'a', 'num'), b.fields['what']?.toString() ?? 'even');
+      case 'text_index_of':
+        return fsIndexOf(input(b, 'a', 'text'), input(b, 'b', 'text'));
+      case 'text_sub':
+        return fsSubstring(input(b, 'a', 'text'), input(b, 'from', 'num'), input(b, 'to', 'num'));
+      case 'text_starts':
+        final a = fsStr(input(b, 'a', 'text'));
+        final x = fsStr(input(b, 'b', 'text'));
+        return b.fields['fn'] == 'ends' ? a.endsWith(x) : a.startsWith(x);
+      case 'text_is_empty':
+        return fsStr(input(b, 'a', 'text')).isEmpty;
+      case 'list_index_of':
+        return fsListIndexOf(_list(b), input(b, 'value', 'any'));
+      case 'list_random':
+        return fsListRandom(_list(b));
+      case 'list_sum':
+        return fsListSum(_list(b));
       case 'load_data':
         return PreviewStore.get(fsStr(input(b, 'key', 'text')));
     }

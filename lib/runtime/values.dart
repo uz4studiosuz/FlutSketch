@@ -133,6 +133,66 @@ Object fsNow(String kind) {
   return time;
 }
 
+num fsPow(Object? a, Object? b) {
+  final r = math.pow(fsNum(a), fsNum(b));
+  return r is double && r == r.truncateToDouble() && r.abs() < 1e15 ? r.toInt() : r;
+}
+
+num fsMinMax(String fn, Object? a, Object? b) =>
+    fn == 'max' ? math.max(fsNum(a), fsNum(b)) : math.min(fsNum(a), fsNum(b));
+
+bool fsCheck(Object? v, String what) {
+  final x = fsNum(v);
+  switch (what) {
+    case 'even':
+      return x == x.truncate() && x.toInt().isEven;
+    case 'odd':
+      return x == x.truncate() && x.toInt().isOdd;
+    case 'positive':
+      return x > 0;
+    case 'negative':
+      return x < 0;
+    case 'whole':
+      return x == x.truncate();
+  }
+  return false;
+}
+
+/// 1 dan boshlanuvchi o'rin, topilmasa 0.
+num fsIndexOf(Object? text, Object? part) => fsStr(text).indexOf(fsStr(part)) + 1;
+
+/// [from]..[to] (1 dan, ikkalasi ham kiradi).
+String fsSubstring(Object? text, Object? from, Object? to) {
+  final s = fsStr(text);
+  final a = (fsNum(from).toInt() - 1).clamp(0, s.length);
+  final b = fsNum(to).toInt().clamp(a, s.length);
+  return s.substring(a, b);
+}
+
+void fsListInsert(List<dynamic> l, Object? index, Object? v) {
+  final i = (fsNum(index).toInt() - 1).clamp(0, l.length);
+  l.insert(i, v);
+}
+
+num fsListIndexOf(List<dynamic> l, Object? v) => l.indexWhere((e) => fsEq(e, v)) + 1;
+
+void fsListSort(List<dynamic> l, bool desc) {
+  int cmp(Object? a, Object? b) =>
+      (a is num && b is num) ? a.compareTo(b) : fsStr(a).toLowerCase().compareTo(fsStr(b).toLowerCase());
+  l.sort(desc ? (a, b) => cmp(b, a) : cmp);
+}
+
+void fsListReverse(List<dynamic> l) {
+  final r = l.reversed.toList();
+  l
+    ..clear()
+    ..addAll(r);
+}
+
+Object? fsListRandom(List<dynamic> l) => l.isEmpty ? '' : l[_rnd.nextInt(l.length)];
+
+num fsListSum(List<dynamic> l) => l.fold<num>(0, (a, e) => a + fsNum(e));
+
 /// Eksport qilinadigan ilova uchun manba matni.
 const fsRuntimeSource = r'''
 // FlutSketch tomonidan generatsiya qilingan yordamchi funksiyalar.
@@ -267,7 +327,65 @@ Object fsNow(String kind) {
   }
   return time;
 }
-''';
+
+num fsPow(Object? a, Object? b) {
+  final r = math.pow(fsNum(a), fsNum(b));
+  return r is double && r == r.truncateToDouble() && r.abs() < 1e15 ? r.toInt() : r;
+}
+
+num fsMinMax(String fn, Object? a, Object? b) => fn == 'max' ? math.max(fsNum(a), fsNum(b)) : math.min(fsNum(a), fsNum(b));
+
+bool fsCheck(Object? v, String what) {
+  final x = fsNum(v);
+  switch (what) {
+    case 'even':
+      return x == x.truncate() && x.toInt().isEven;
+    case 'odd':
+      return x == x.truncate() && x.toInt().isOdd;
+    case 'positive':
+      return x > 0;
+    case 'negative':
+      return x < 0;
+    case 'whole':
+      return x == x.truncate();
+  }
+  return false;
+}
+
+/// 1 dan boshlanuvchi o'rin, topilmasa 0.
+num fsIndexOf(Object? text, Object? part) => fsStr(text).indexOf(fsStr(part)) + 1;
+
+/// [from]..[to] (1 dan, ikkalasi ham kiradi).
+String fsSubstring(Object? text, Object? from, Object? to) {
+  final s = fsStr(text);
+  final a = (fsNum(from).toInt() - 1).clamp(0, s.length);
+  final b = fsNum(to).toInt().clamp(a, s.length);
+  return s.substring(a, b);
+}
+
+void fsListInsert(List<dynamic> l, Object? index, Object? v) {
+  final i = (fsNum(index).toInt() - 1).clamp(0, l.length);
+  l.insert(i, v);
+}
+
+num fsListIndexOf(List<dynamic> l, Object? v) => l.indexWhere((e) => fsEq(e, v)) + 1;
+
+void fsListSort(List<dynamic> l, bool desc) {
+  int cmp(Object? a, Object? b) =>
+      (a is num && b is num) ? a.compareTo(b) : fsStr(a).toLowerCase().compareTo(fsStr(b).toLowerCase());
+  l.sort(desc ? (a, b) => cmp(b, a) : cmp);
+}
+
+void fsListReverse(List<dynamic> l) {
+  final r = l.reversed.toList();
+  l
+    ..clear()
+    ..addAll(r);
+}
+
+Object? fsListRandom(List<dynamic> l) => l.isEmpty ? '' : l[_rnd.nextInt(l.length)];
+
+num fsListSum(List<dynamic> l) => l.fold<num>(0, (a, e) => a + fsNum(e));''';
 
 /// O'zgaruvchining boshlang'ich qiymati.
 Object? initialValue(String type, String initial) {

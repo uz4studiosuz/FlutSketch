@@ -50,6 +50,8 @@ body {
 }
 
 body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -180,4 +182,22 @@ body {
 }
 .injectionDiv:hover .blocklyMainWorkspaceScrollbar {
   opacity: 0.8;
+}
+
+/* Telefon: kiritish maydonlari 16px — iOS fokusda sahifani kattalashtirmaydi */
+@media (pointer: coarse) {
+  .field,
+  select.field,
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Uzoq bosish paytida matn tanlanmasin va iOS menyusi chiqmasin */
+.no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }

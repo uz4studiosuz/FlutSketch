@@ -246,8 +246,8 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field(
       'op',
       'choice',
-      options: ['+', '-', '*', '/', '%'],
-      optionLabels: ['+', '-', '×', '/', '%'],
+      options: ['+', '-', '*', '/', '%', '^'],
+      optionLabels: ['+', '-', '×', '/', '%', '^'],
     ),
     BlockPart.input('b', 'num', def: '1'),
   ], output: 'num'),
@@ -462,6 +462,155 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('copy to clipboard'),
     BlockPart.input('text', 'text', def: 'matn'),
   ]),
+
+  // ---------- Matematika (qo'shimcha) ----------
+  BlockSpec('math_minmax', 'operator', BlockShape.reporter, [
+    BlockPart.field('fn', 'choice', options: ['min', 'max'], optionLabels: ['min', 'max']),
+    BlockPart.input('a', 'num', def: '3'),
+    BlockPart.input('b', 'num', def: '7'),
+  ], output: 'num'),
+  BlockSpec('math_check', 'operator', BlockShape.boolean, [
+    BlockPart.input('a', 'num', def: '4'),
+    BlockPart.label('is'),
+    BlockPart.field(
+      'what',
+      'choice',
+      options: ['even', 'odd', 'positive', 'negative', 'whole'],
+      optionLabels: ['even', 'odd', 'positive', 'negative', 'whole'],
+    ),
+  ], output: 'bool'),
+
+  // ---------- Matn (qo'shimcha) ----------
+  BlockSpec(
+    'text_index_of',
+    'operator',
+    BlockShape.reporter,
+    [
+      BlockPart.label('index of'),
+      BlockPart.input('b', 'text', def: 'o'),
+      BlockPart.label('in'),
+      BlockPart.input('a', 'text', def: 'Salom'),
+    ],
+    output: 'num',
+    help: '1 dan boshlanadi, topilmasa 0',
+  ),
+  BlockSpec('text_sub', 'operator', BlockShape.reporter, [
+    BlockPart.label('substring'),
+    BlockPart.input('a', 'text', def: 'Flutter'),
+    BlockPart.label('from'),
+    BlockPart.input('from', 'num', def: '1'),
+    BlockPart.label('to'),
+    BlockPart.input('to', 'num', def: '3'),
+  ], output: 'text'),
+  BlockSpec('text_starts', 'operator', BlockShape.boolean, [
+    BlockPart.input('a', 'text', def: 'Flutter'),
+    BlockPart.field('fn', 'choice', options: ['starts', 'ends'], optionLabels: ['startsWith', 'endsWith']),
+    BlockPart.input('b', 'text', def: 'Fl'),
+  ], output: 'bool'),
+  BlockSpec('text_is_empty', 'operator', BlockShape.boolean, [
+    BlockPart.input('a', 'text', def: ''),
+    BlockPart.label('isEmpty'),
+  ], output: 'bool'),
+
+  // ---------- Ro'yxat (qo'shimcha) ----------
+  BlockSpec('list_insert', 'list', BlockShape.statement, [
+    BlockPart.label('insert'),
+    BlockPart.input('value', 'any', def: 'element'),
+    BlockPart.label('at'),
+    BlockPart.input('index', 'num', def: '1'),
+    BlockPart.label('of'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ]),
+  BlockSpec(
+    'list_index_of',
+    'list',
+    BlockShape.reporter,
+    [
+      BlockPart.label('index of'),
+      BlockPart.input('value', 'any', def: 'element'),
+      BlockPart.label('in'),
+      BlockPart.field('var', 'var', filter: ['list']),
+    ],
+    output: 'num',
+    help: '1 dan boshlanadi, topilmasa 0',
+  ),
+  BlockSpec('list_sort', 'list', BlockShape.statement, [
+    BlockPart.label('sort'),
+    BlockPart.field('var', 'var', filter: ['list']),
+    BlockPart.field('order', 'choice', options: ['asc', 'desc'], optionLabels: ['A → Z', 'Z → A']),
+  ]),
+  BlockSpec('list_reverse', 'list', BlockShape.statement, [
+    BlockPart.label('reverse'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ]),
+  BlockSpec('list_shuffle', 'list', BlockShape.statement, [
+    BlockPart.label('shuffle'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ]),
+  BlockSpec('list_random', 'list', BlockShape.reporter, [
+    BlockPart.label('random item of'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ], output: 'any'),
+  BlockSpec('list_sum', 'list', BlockShape.reporter, [
+    BlockPart.label('sum of'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ], output: 'num'),
+
+  // ---------- O'zgaruvchi (qo'shimcha) ----------
+  BlockSpec('toggle_var', 'var', BlockShape.statement, [
+    BlockPart.label('toggle'),
+    BlockPart.field('var', 'var', filter: ['bool']),
+  ], help: 'Ha/Yo\'q o\'zgaruvchini teskarisiga almashtiradi'),
+
+  // ---------- Taymer ----------
+  BlockSpec(
+    'timer_after',
+    'control',
+    BlockShape.cblock,
+    [
+      BlockPart.label('Timer after'),
+      BlockPart.input('ms', 'num', def: '1000'),
+      BlockPart.label('ms do'),
+      BlockPart.stack('do'),
+    ],
+    help: 'Kutmasdan davom etadi; ichidagi bloklar keyinroq bir marta bajariladi',
+  ),
+  BlockSpec(
+    'timer_every',
+    'control',
+    BlockShape.cblock,
+    [
+      BlockPart.label('Timer every'),
+      BlockPart.input('ms', 'num', def: '1000'),
+      BlockPart.label('ms do'),
+      BlockPart.stack('do'),
+    ],
+    help: 'Ichidagi bloklar har safar takrorlanadi ("cancel timers" gacha)',
+  ),
+  BlockSpec('timer_cancel', 'control', BlockShape.statement, [BlockPart.label('Timer cancel all')]),
+
+  // ---------- Amallar (qo'shimcha) ----------
+  BlockSpec('confirm', 'action', BlockShape.cblock, [
+    BlockPart.label('Dialog confirm title'),
+    BlockPart.input('title', 'text', def: 'Tasdiqlang'),
+    BlockPart.label('message'),
+    BlockPart.input('text', 'text', def: 'Ishonchingiz komilmi?'),
+    BlockPart.stack('yes', text: 'if yes'),
+    BlockPart.stack('no', text: 'if no'),
+  ], help: '"Ha" va "Yo\'q" tugmali dialog'),
+  BlockSpec('set_image', 'view', BlockShape.statement, [
+    BlockPart.field('widget', 'widget', filter: ['image']),
+    BlockPart.label('setImageUrl'),
+    BlockPart.input('value', 'text', def: 'https://picsum.photos/400/240'),
+  ]),
+  BlockSpec(
+    'open_url',
+    'action',
+    BlockShape.statement,
+    [BlockPart.label('open url'), BlockPart.input('url', 'text', def: 'https://flutter.dev')],
+    help: 'Brauzer, telefon (tel:), xat (mailto:) yoki boshqa ilovani ochadi',
+  ),
+  BlockSpec('vibrate', 'action', BlockShape.statement, [BlockPart.label('vibrate')]),
 ];
 final Map<String, BlockSpec> _blockByType = {for (final b in blockCatalog) b.type: b};
 

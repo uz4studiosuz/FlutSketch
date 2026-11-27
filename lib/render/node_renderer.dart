@@ -276,7 +276,8 @@ class NodeRenderer {
         );
 
       case 'image':
-        final url = p['url']?.toString() ?? '';
+        // setImageUrl bloki va {o'zgaruvchi} shabloni ham ishlaydi.
+        final url = host.textOf(n, p['url']?.toString() ?? '');
         final w = numProp(p, 'width');
         final h = numProp(p, 'height');
         Widget broken() => Container(

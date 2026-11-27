@@ -461,5 +461,132 @@ Project sampleShowcaseProject() {
       },
     ),
   ];
+
+  _addToolsSection(main);
   return p;
+}
+
+/// Ko'rgazmaga taymer, dialog, ro'yxat va matn bloklari bo'limi.
+void _addToolsSection(ScreenModel main) {
+  main.variables.addAll([
+    VariableDef(name: 'ticks', type: 'number', initial: '0'),
+    VariableDef(name: 'nums', type: 'list', initial: '5, 2, 9'),
+    VariableDef(name: 'flag', type: 'bool', initial: 'false'),
+  ]);
+  final tickText = _node('text', 'tickText', {'text': 'Taymer: {ticks}'});
+  final sumText = _node('text', 'sumText', {'text': 'Ro\'yxat: —'});
+  final photo = _node('image', 'photo', {'url': 'https://picsum.photos/seed/a/400/200', 'height': 120});
+  final timerBtn = _node('button', 'timerButton', {'text': 'Taymer', 'style': 'outlined'});
+  final sortBtn = _node('button', 'sortButton', {'text': 'Ro\'yxat amallari', 'style': 'outlined'});
+  final confirmBtn = _node('button', 'confirmButton', {'text': 'Rasmni almashtirish', 'style': 'outlined'});
+  main.root.children.addAll([
+    _node('divider', 'toolsDivider'),
+    _node('wrap', 'tools', {}, [timerBtn, sortBtn, confirmBtn]),
+    tickText,
+    sumText,
+    photo,
+  ]);
+
+  Block v(String name) => _b('get_var', fields: {'var': name});
+  Block log(Block value) => _b('print', inputs: {'value': value});
+
+  main.events[screenInitEvent]!.add(
+    _b(
+      'timer_after',
+      fields: {'ms': '300'},
+      stacks: {
+        'do': [
+          log(
+            _b(
+              'join',
+              fields: {'a': 'Tayyor: ', 'b': ''},
+              inputs: {
+                'b': _b('now', fields: {'kind': 'date'}),
+              },
+            ),
+          ),
+        ],
+      },
+    ),
+  );
+
+  main.events['${timerBtn.id}:pressed'] = [
+    _b('set_var', fields: {'var': 'ticks', 'value': '0'}),
+    _b(
+      'timer_every',
+      fields: {'ms': '200'},
+      stacks: {
+        'do': [
+          _b('change_var', fields: {'var': 'ticks', 'value': '1'}),
+          _b(
+            'if',
+            inputs: {
+              'cond': _b('compare', fields: {'op': '>=', 'b': '3'}, inputs: {'a': v('ticks')}),
+            },
+            stacks: {
+              'do': [_b('timer_cancel'), _b('vibrate')],
+            },
+          ),
+        ],
+      },
+    ),
+  ];
+
+  main.events['${sortBtn.id}:pressed'] = [
+    _b('list_sort', fields: {'var': 'nums', 'order': 'desc'}),
+    _b('list_insert', fields: {'var': 'nums', 'value': '1', 'index': '1'}),
+    _b('list_reverse', fields: {'var': 'nums'}),
+    _b('toggle_var', fields: {'var': 'flag'}),
+    _b(
+      'set_text',
+      fields: {'widget': sumText.id},
+      inputs: {
+        'value': _b(
+          'join',
+          fields: {'a': 'Ro\'yxat: '},
+          inputs: {
+            'b': _b(
+              'join',
+              inputs: {
+                'a': _b('list_join', fields: {'var': 'nums', 'sep': ', '}),
+                'b': _b(
+                  'join',
+                  fields: {'a': ' | yig\'indi: '},
+                  inputs: {
+                    'b': _b('list_sum', fields: {'var': 'nums'}),
+                  },
+                ),
+              },
+            ),
+          },
+        ),
+      },
+    ),
+    log(_b('list_index_of', fields: {'var': 'nums', 'value': '9'})),
+    log(_b('math', fields: {'a': '2', 'op': '^', 'b': '10'})),
+    log(_b('math_minmax', fields: {'fn': 'max', 'a': '3', 'b': '7'})),
+    log(_b('math_check', fields: {'a': '4', 'what': 'even'})),
+    log(_b('text_index_of', fields: {'a': 'Salom', 'b': 'lo'})),
+    log(_b('text_sub', fields: {'a': 'Flutter', 'from': '1', 'to': '3'})),
+    log(_b('text_starts', fields: {'a': 'Flutter', 'fn': 'ends', 'b': 'ter'})),
+    log(_b('text_is_empty', fields: {'a': ''})),
+    log(_b('list_random', fields: {'var': 'nums'})),
+    _b('list_shuffle', fields: {'var': 'nums'}),
+  ];
+
+  main.events['${confirmBtn.id}:pressed'] = [
+    _b(
+      'confirm',
+      fields: {'title': 'Rasm', 'text': 'Rasm almashtirilsinmi?'},
+      stacks: {
+        'yes': [
+          _b('set_image', fields: {'widget': photo.id, 'value': 'https://picsum.photos/seed/b/400/200'}),
+        ],
+        'no': [
+          _b('snackbar', fields: {'text': 'Bekor qilindi'}),
+          _b('open_url', fields: {'url': 'https://flutter.dev'}),
+        ],
+      },
+    ),
+  ];
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
 import { SCREEN_INIT, walk } from "@/lib/model";
+import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
 import { usedNames } from "@/lib/tree";
 import { validateIdentifier } from "@/lib/model";
@@ -100,7 +101,11 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
     });
     w.registerButtonCallback("ADD_VAR", () => setAddVar(true));
     w.addChangeListener((e) => {
-      if (loading.current || e.isUiEvent) return;
+      if (loading.current) return;
+      // Sezgi: blok olinganda — tiq, boshqa blokka ulanganda — chiq.
+      if (e.type === Blockly.Events.BLOCK_DRAG && (e as Blockly.Events.BlockDrag).isStart) haptic("pick");
+      if (e.type === Blockly.Events.BLOCK_MOVE && (e as Blockly.Events.BlockMove).reason?.includes("connect")) haptic("snap");
+      if (e.isUiEvent) return;
       // Hodisa kaliti o'zgarish paytida olinadi (keyin boshqa hodisaga o'tilsa ham to'g'ri saqlansin).
       const st = useEditor.getState();
       const target = { screenId: st.screenId, eventKey: st.eventKey };

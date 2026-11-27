@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../model/block_catalog.dart';
 import '../model/project.dart';
@@ -50,6 +53,8 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   final Map<String, (int, Object?)> lastTap = {};
   @override
   final Map<String, Color?> colorOverride = {};
+  @override
+  final List<Timer> timers = [];
   final Map<String, TextEditingController> _controllers = {};
 
   @override
@@ -69,6 +74,9 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   @override
   void dispose() {
+    for (final t in timers) {
+      t.cancel();
+    }
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -95,6 +103,27 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
     final n = screen.findNode(nodeId);
     return TextEditingController(text: n?.props['initial']?.toString() ?? '');
   });
+
+  @override
+  void runDetached(List<Block> stack) {
+    if (!mounted || stack.isEmpty) return;
+    () async {
+      try {
+        await Interpreter(this).runStack(stack);
+      } on StopSignal {
+        // to'xtat bloki
+      } catch (e) {
+        log('Xato: $e', error: true);
+      }
+      if (mounted) setState(() {});
+    }();
+  }
+
+  @override
+  void vibrate() {
+    HapticFeedback.mediumImpact();
+    PreviewScope.read(context).haptic('drop');
+  }
 
   @override
   void refresh() {
