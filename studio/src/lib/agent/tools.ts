@@ -141,19 +141,34 @@ const HEX = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 function repairJson(t: string): string {
   let s = t.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   s = s.replace(/,\s*([}\]])/g, "$1");
-  // Satrlardan tashqaridagi ochiq qavslarni sanab, yetishmaganlarini yopamiz.
+  // Satrlardan tashqaridagi qavslar: ortiqcha yopuvchini tashlaymiz, yetishmaganlarini yopamiz.
   const stack: string[] = [];
   let inStr = false;
+  let out = "";
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (inStr) {
-      if (c === "\\") i++;
-      else if (c === '"') inStr = false;
-    } else if (c === '"') inStr = true;
+      out += c;
+      if (c === "\\") {
+        out += s[i + 1] ?? "";
+        i++;
+      } else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
     else if (c === "{" || c === "[") stack.push(c === "{" ? "}" : "]");
-    else if ((c === "}" || c === "]") && stack.at(-1) === c) stack.pop();
+    else if (c === "}" || c === "]") {
+      if (stack.at(-1) !== c) {
+        // Yopuvchi mos emas: agar kutilgan qavs keyinroq kelsa — bu ortiqcha, tashlaymiz;
+        // aks holda kutilganini yopib, davom etamiz.
+        if (!stack.includes(c)) continue;
+        while (stack.length && stack.at(-1) !== c) out += stack.pop();
+      }
+      stack.pop();
+    }
+    out += c;
   }
-  return s + stack.reverse().join("");
+  return (out + stack.reverse().join("")).replace(/,\s*([}\]])/g, "$1");
 }
 
 function parseJson<T>(v: unknown, what: string): T {
@@ -268,6 +283,13 @@ interface AgentBlock {
   [k: string]: unknown;
 }
 
+/** Qiymat uyalari uchun muqobil nomlar. */
+const INPUT_ALIASES: Record<string, string[]> = {
+  text: ["message", "content", "body", "msg"],
+  value: ["val"],
+  title: ["header", "heading"],
+};
+
 /** Ichki stek nomlari uchun modellar ishlatadigan muqobil nomlar. */
 const STACK_ALIASES: Record<string, string[]> = {
   do: ["then", "body", "statements", "blocks", "if_true"],
@@ -289,7 +311,10 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
     const v = f[part.name];
     if (v === undefined || v === null || v === "") {
       if (part.fieldKind === "choice") b.fields[part.name] = part.options[0];
-      else if (part.fieldKind !== "code") warn.push(`${path}.${type}: "${part.name}" tanlanmagan`);
+      else if (part.fieldKind === "widget" || part.fieldKind === "var" || part.fieldKind === "screen") {
+        // Tanlanmagan widget/o'zgaruvchi — blok ishlamaydi: xato, model tuzatsin.
+        throw new ToolError(`${path}.${type}: fields.${part.name} (${part.fieldKind}) berilmagan — nomini fields ichida yozing`);
+      }
       return;
     }
     const sv = String(v);
@@ -325,7 +350,18 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
   for (const part of spec.parts) {
     if (part.kind === "field") field(part);
     else if (part.kind === "input") {
-      const v = ins[part.name] ?? f[part.name];
+      let v = ins[part.name] ?? f[part.name];
+      // Modellar ko'p ishlatadigan muqobil nomlar (message/content/body -> text).
+      if (v === undefined) {
+        for (const alias of INPUT_ALIASES[part.name] ?? []) {
+          const x = ins[alias] ?? f[alias];
+          if (x !== undefined && !known.has(alias)) {
+            v = x;
+            known.add(alias);
+            break;
+          }
+        }
+      }
       if (Array.isArray(v)) throw new ToolError(`${path}.${type}.${part.name}: qiymat uyasiga bitta blok yoki oddiy qiymat bering (massiv emas)`);
       if (v && typeof v === "object") {
         b.inputs[part.name] = toBlock(v as AgentBlock, s, p, warn, `${path}.${part.name}`);
@@ -351,9 +387,9 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
       b.stacks[part.name] = Array.isArray(list) ? list.map((x, i) => toBlock(x as AgentBlock, s, p, warn, `${path}.${part.name}[${i}]`)) : [];
     }
   }
-  // Tushunilmagan kalitlar — modelga aytamiz (jimgina yo'qolmasin).
+  // Tushunilmagan kalitlar — xato: aks holda qiymat jimgina yo'qoladi va blok noto'g'ri ishlaydi.
   for (const k of [...Object.keys(f), ...Object.keys(ins), ...Object.keys(sts), ...Object.keys(j).filter((x) => !["type", "fields", "inputs", "stacks", "id"].includes(x))]) {
-    if (!known.has(k)) warn.push(`${path}.${type}: "${k}" tushunilmadi (kutilgan: ${[...known].join(", ") || "hech narsa"})`);
+    if (!known.has(k)) throw new ToolError(`${path}.${type}: "${k}" degan qism yo'q. Bu blok qismlari: ${[...known].join(", ") || "yo'q"}`);
   }
   return b;
 }

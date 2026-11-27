@@ -174,6 +174,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Tema almashtirish va ekran foni bloklari', (tester) async {
+    final p = sampleCounterProject();
+    final main = p.screens[0];
+    final plus = main.root.walk().firstWhere((n) => n.name == 'plusButton');
+    main.events['${plus.id}:pressed'] = [
+      blockSpecOf('set_theme')!.create()..fields['mode'] = 'toggle',
+      blockSpecOf('set_bg_color')!.create()..fields['value'] = '#102030',
+      blockSpecOf('print')!.create()..inputs['value'] = blockSpecOf('is_dark')!.create(),
+    ];
+    await start(tester, 'run', project: p);
+    Brightness brightness() => Theme.of(tester.element(find.text('+1'))).brightness;
+    expect(brightness(), Brightness.light);
+    await tester.tap(find.text('+1'));
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.dark);
+    expect(tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor, const Color(0xFF102030));
+    expect(bridge.sent.where((m) => m['type'] == 'console').last['text'], 'true');
+    await tester.tap(find.text('+1'));
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.light);
+    expect(tester.takeException(), isNull);
+  });
+
   test('har bir katalog ikonkasi Flutter da bor', () {
     expect(kIcons.keys.toSet(), kIconNames.toSet());
   });

@@ -17,9 +17,15 @@ bool expandedAllowed(ScreenModel s, WidgetNode? parent) {
 bool underIntrinsic(ScreenModel s, WidgetNode n) {
   for (var p = s.parentOf(n.id); p != null; p = s.parentOf(p.id)) {
     if (p.type == 'row' && p.props['crossAxis'] == 'stretch') return true;
+    if (p.type == 'grid' && gridSizing(p.props) == 'auto') return true;
   }
   return false;
 }
+
+/// Row ichidagi matn yoki ustun Flexible bilan o'raladi — uzun matn ko'chadi,
+/// chegaradan chiqmaydi (kenglik "to'ldirish" bo'lsa Expanded ishlatiladi).
+bool flexibleInRow(WidgetNode n, WidgetNode? parent) =>
+    parent?.type == 'row' && (n.type == 'text' || n.type == 'column') && n.props['stWMode'] != 'fill';
 
 bool hasRoom(WidgetNode n) {
   final s = specOf(n.type);

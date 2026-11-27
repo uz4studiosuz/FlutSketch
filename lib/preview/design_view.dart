@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../model/project.dart';
 import '../model/tree_ops.dart';
 import '../model/widget_catalog.dart';
+import '../render/flutter_bits.dart';
 import '../render/node_renderer.dart';
 import '../runtime/values.dart';
 import 'preview_state.dart';
@@ -81,6 +82,9 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   @override
   Color? colorOf(WidgetNode n, Color? base) => base;
+
+  @override
+  Color? bgOf(ScreenModel s) => parseHexColor(s.bgColor);
 
   @override
   bool enabledOf(WidgetNode n) => true;

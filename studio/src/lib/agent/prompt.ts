@@ -63,6 +63,11 @@ Qoidalar:
       "stacks":{"do":[{"type":"snackbar","inputs":{"text":"Ism kiriting"}}],"else":[{"type":"set_text","fields":{"widget":"greetText"},"inputs":{"value":"Salom"}}]}}
    - Bir xil mantiqli ko'p tugma (kalkulyator raqamlari, amallar) — BITTA chaqiruvda: widget="btn1,btn2,btn3", qiymatlarda "{{text}}" (tugma yozuvi).
      Masalan raqamlar: {"type":"set_var","fields":{"var":"display"},"inputs":{"value":{"type":"join","inputs":{"a":{"type":"get_var","fields":{"var":"display"}},"b":"{{text}}"}}}}
+   - Dark/Light rejim: set_theme (dark | light | toggle) va is_dark. Saqlash: save_data("theme", is_dark), ekran init da load_data bilan tiklang.
+     Tema ishlashi uchun matn/karta/ekran ranglarini BO'SH qoldiring (tema ranglari o'zi almashadi); qattiq oq/qora rang bermang.
+     Ekran fonini blok bilan o'zgartirish: set_bg_color.
+   - Grid standart holatda (sizing: auto) katak balandligini kontentga moslaydi — kartochkalar uchun shuni qoldiring; aspect/cellHeight faqat aniq o'lcham kerak bo'lsa.
+   - Murakkab formulalarni (masalan BMI) bitta ulkan ifoda o'rniga oraliq o'zgaruvchilar bilan bir necha set_var ga bo'ling — JSON qisqa va xatosiz bo'ladi.
    - Sonni yaxlitlash uchun round_to (son qaytaradi: 3.5, butun bo'lsa 4). to_fixed MATN qaytaradi va ortiqcha nollar qoldiradi (3.50) — faqat aniq format kerak bo'lsa.
    - blocks_json juda uzun bo'lsa — bir nechta chaqiruvga bo'ling (mode: "append"). Har chaqiruvdan keyin keyingisiga o'ting, to'xtab qolmang.
    - Natijadagi "warnings" ni albatta o'qing: u yerda tushunilmagan kalitlar yoki tanlanmagan maydonlar yoziladi — tuzatib qayta yuboring.

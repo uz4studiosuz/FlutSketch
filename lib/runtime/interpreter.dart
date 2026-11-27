@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue;
 import '../render/flutter_bits.dart' show parseHexColor;
+import 'runtime_screen.dart' show runtimeDark;
 import 'store.dart';
 import 'values.dart';
 
@@ -57,6 +58,9 @@ abstract class RuntimeScope {
 
   /// setTitle bloki.
   set titleOverride(String? v);
+
+  /// "Screen setBackground" bloki (#RRGGBB, bo'sh — asl rang).
+  set bgOverride(String? v);
 }
 
 /// Bloklarni to'g'ridan-to'g'ri bajaradi — kompilyatsiyasiz jonli preview.
@@ -319,6 +323,13 @@ class Interpreter {
         s.enabledOverride[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
       case 'set_title':
         s.titleOverride = fsStr(input(b, 'value', 'text'));
+      case 'set_theme':
+        final mode = b.fields['mode']?.toString() ?? 'toggle';
+        final cur = runtimeDark.value ?? s.project.dark;
+        runtimeDark.value = mode == 'toggle' ? !cur : mode == 'dark';
+      case 'set_bg_color':
+        final v = fsStr(input(b, 'value', 'text')).trim();
+        s.bgOverride = v.isEmpty ? null : v;
       case 'hide_keyboard':
         FocusManager.instance.primaryFocus?.unfocus();
       case 'bottom_sheet':
@@ -528,6 +539,8 @@ class Interpreter {
         return fsListSum(_list(b));
       case 'load_data':
         return PreviewStore.get(fsStr(input(b, 'key', 'text')));
+      case 'is_dark':
+        return runtimeDark.value ?? s.project.dark;
       case 'list_is_empty':
         return _list(b).isEmpty;
       case 'list_first_last':

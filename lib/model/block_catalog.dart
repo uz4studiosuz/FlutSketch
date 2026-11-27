@@ -728,6 +728,15 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field('var', 'var', filter: ['text']),
   ], help: 'Vaqt tanlash oynasi: ss:dd (bekor qilinsa — o\'zgarmaydi)'),
   BlockSpec('hide_keyboard', 'action', BlockShape.statement, [BlockPart.label('hide keyboard')]),
+  BlockSpec('set_theme', 'view', BlockShape.statement, [
+    BlockPart.label('App theme'),
+    BlockPart.field('mode', 'choice', options: ['dark', 'light', 'toggle'], optionLabels: ['dark', 'light', 'toggle']),
+  ], help: 'Butun ilovani qorong\'i / yorug\' temaga o\'tkazadi (rangi bo\'sh widgetlar o\'zi moslashadi)'),
+  BlockSpec('is_dark', 'view', BlockShape.boolean, [BlockPart.label('isDarkTheme')], output: 'bool'),
+  BlockSpec('set_bg_color', 'view', BlockShape.statement, [
+    BlockPart.label('Screen setBackground'),
+    BlockPart.input('value', 'text', def: '#FFFFFF'),
+  ], help: 'Ekran fon rangi: #RRGGBB (bo\'sh — tema rangi)'),
   BlockSpec('bottom_sheet', 'action', BlockShape.statement, [
     BlockPart.label('BottomSheet show title'),
     BlockPart.input('title', 'text', def: 'Ma\'lumot'),

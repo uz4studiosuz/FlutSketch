@@ -7,12 +7,17 @@ import '../model/block_catalog.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../preview/preview_state.dart';
+import '../render/flutter_bits.dart' show parseHexColor;
 import '../render/node_renderer.dart';
 import 'interpreter.dart';
 import 'values.dart';
 
 /// Preview ichida ishlaydigan ilova: alohida MaterialApp (o'z Navigatori,
 /// SnackBar va dialoglari bilan) — chiqarilgan ilova kabi.
+/// "App theme" bloki bilan tanlangan tema (null — loyiha sozlamasi). Qayta ishga tushirilganda tozalanadi.
+final ValueNotifier<bool?> runtimeDark = ValueNotifier(null);
+int _themeRunKey = -1;
+
 class RunPreviewApp extends StatelessWidget {
   const RunPreviewApp({super.key, required this.state});
   final PreviewState state;
@@ -20,12 +25,19 @@ class RunPreviewApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final project = state.project!;
-    return MaterialApp(
-      key: ValueKey('run-${state.runKey}-${state.screenId}'),
-      debugShowCheckedModeBanner: false,
-      theme: projectTheme(project),
-      builder: applyDeviceInsets,
-      home: RuntimeScreen(screenId: state.screenId),
+    if (_themeRunKey != state.runKey) {
+      _themeRunKey = state.runKey;
+      runtimeDark.value = null;
+    }
+    return ValueListenableBuilder<bool?>(
+      valueListenable: runtimeDark,
+      builder: (context, dark, _) => MaterialApp(
+        key: ValueKey('run-${state.runKey}-${state.screenId}'),
+        debugShowCheckedModeBanner: false,
+        theme: projectTheme(project, dark: dark),
+        builder: applyDeviceInsets,
+        home: RuntimeScreen(screenId: state.screenId),
+      ),
     );
   }
 }
@@ -197,6 +209,12 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   @override
   bool enabledOf(WidgetNode n) => enabledOverride[n.id] ?? true;
+
+  @override
+  String? bgOverride;
+
+  @override
+  Color? bgOf(ScreenModel s) => parseHexColor(bgOverride ?? s.bgColor);
 
   @override
   String titleOf(ScreenModel s) => titleOverride ?? s.title;

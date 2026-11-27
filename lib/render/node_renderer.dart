@@ -35,6 +35,9 @@ abstract class RenderHost {
   /// "setColor" bloki bilan o'zgartirilgan rang.
   Color? colorOf(WidgetNode n, Color? base) => base;
 
+  /// Ekran foni ("Screen setBackground" bloki).
+  Color? bgOf(ScreenModel s) => parseHexColor(s.bgColor);
+
   /// "setEnabled" bloki: nofaol widget bosilmaydi.
   bool enabledOf(WidgetNode n) => true;
 
@@ -48,10 +51,10 @@ abstract class RenderHost {
   void navTo(String screenId) {}
 }
 
-ThemeData projectTheme(Project p) => ThemeData(
+ThemeData projectTheme(Project p, {bool? dark}) => ThemeData(
   colorScheme: ColorScheme.fromSeed(
     seedColor: parseHexColor(p.primaryColor) ?? Colors.indigo,
-    brightness: p.dark ? Brightness.dark : Brightness.light,
+    brightness: (dark ?? p.dark) ? Brightness.dark : Brightness.light,
   ),
   useMaterial3: true,
 );
@@ -212,6 +215,8 @@ class NodeRenderer {
       w = Expanded(flex: (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99), child: w);
     } else if (fillRow) {
       w = Expanded(child: w);
+    } else if (flexibleInRow(n, parent)) {
+      w = Flexible(child: w);
     }
     return w;
   }
@@ -611,11 +616,35 @@ class NodeRenderer {
         final spacing = numProp(p, 'spacing') ?? 0;
         final aspect = numProp(p, 'aspect') ?? 1;
         final pad = numProp(p, 'padding') ?? 0;
-        return GridView.count(
-          crossAxisCount: (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12),
-          mainAxisSpacing: spacing,
-          crossAxisSpacing: spacing,
-          childAspectRatio: aspect > 0 ? aspect : 1,
+        final cellH = numProp(p, 'cellHeight');
+        final sizing = gridSizing(p);
+        if (sizing == 'auto') {
+          // Kataklar kontent balandligida: qatorlar IntrinsicHeight + teng kenglikdagi ustunlar.
+          final cols = (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12);
+          final kids = _children(n);
+          final rows = <Widget>[
+            for (var i = 0; i < kids.length; i += cols)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: spacing,
+                  children: [
+                    for (var j = i; j < i + cols; j++) Expanded(child: j < kids.length ? kids[j] : const SizedBox.shrink()),
+                  ],
+                ),
+              ),
+          ];
+          final col = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: spacing, children: rows);
+          return pad > 0 ? Padding(padding: EdgeInsets.all(pad), child: col) : col;
+        }
+        return GridView(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12),
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            childAspectRatio: aspect > 0 ? aspect : 1,
+            mainAxisExtent: sizing == 'fixed' && cellH != null && cellH > 0 ? cellH : null,
+          ),
           padding: EdgeInsets.all(pad),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -685,7 +714,7 @@ Widget buildScreenScaffold(ScreenModel s, RenderHost host, Project p) {
   }
 
   return Scaffold(
-    backgroundColor: parseHexColor(s.bgColor),
+    backgroundColor: host.bgOf(s),
     appBar: s.showAppBar ? AppBar(title: Text(host.titleOf(s)), automaticallyImplyLeading: !host.design) : null,
     body: SafeArea(child: NodeRenderer(s, host).buildBody()),
     floatingActionButton: fabIcon == null

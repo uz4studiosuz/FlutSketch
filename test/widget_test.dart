@@ -164,6 +164,39 @@ void main() {
     expect(aboutCode, contains('selectedIndex: 1'));
   });
 
+  test('Tema, ekran foni, Row ichida Flexible va grid katak balandligi kodi', () {
+    final p = sampleDesignProject();
+    final main = p.screens.first;
+    final calc = main.root.walk().firstWhere((n) => n.name == 'calcButton');
+    main.root.walk().firstWhere((n) => n.type == 'grid').props.addAll({'sizing': 'fixed', 'cellHeight': 90});
+    main.root.walk().firstWhere((n) => n.name == 'nameText').props.remove('stWMode');
+    main.events['${calc.id}:pressed'] = [
+      blockSpecOf('set_theme')!.create()..fields['mode'] = 'toggle',
+      blockSpecOf('set_bg_color')!.create()..fields['value'] = '#000000',
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('theme', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('fsDarkMode.value = !fsDarkMode.value;'));
+    expect(screen, contains('backgroundColor: _bgColor ?? const Color(0xFFF5F5F7)'));
+    expect(screen, contains('Flexible('));
+    expect(screen, contains('mainAxisExtent: 90'));
+    expect(result.files.firstWhere((f) => f.path == 'lib/main.dart').content, contains('ValueListenableBuilder<bool>('));
+    expect(result.files.any((f) => f.path == 'lib/fs_theme.dart'), isTrue);
+  });
+
+  test('Grid: kontentga qarab balandlik (auto)', () {
+    final p = sampleDesignProject();
+    p.screens.first.root.walk().firstWhere((n) => n.type == 'grid').props['sizing'] = 'auto';
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('gridauto', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('IntrinsicHeight('));
+    expect(screen, isNot(contains('GridView')));
+  });
+
   test('preview va eksport runtime bir xil funksiyalarga ega', () {
     final defined = RegExp(r'^(?:num|String|bool|Object\??|List<dynamic>|void) (fs[A-Z]\w*)\(', multiLine: true)
         .allMatches(fsRuntimeSource)

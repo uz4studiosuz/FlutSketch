@@ -65,6 +65,14 @@ class DartGenerator {
       GeneratedFile('lib/fs_runtime.dart', _runtimeSource),
       if (usesStore) const GeneratedFile('lib/fs_store.dart', _fsStoreSource),
       if (usesFill) const GeneratedFile('lib/fs_widgets.dart', _fsWidgetsSource),
+      if (usesTheme)
+        GeneratedFile(
+          'lib/fs_theme.dart',
+          "// FlutSketch: ilova temasi (\"App theme\" bloki).\n"
+              "import 'package:flutter/foundation.dart';\n\n"
+              "/// true — qorong'i tema. MaterialApp shu qiymatga qarab qayta chiziladi.\n"
+              'final ValueNotifier<bool> fsDarkMode = ValueNotifier<bool>(${project.dark});\n',
+        ),
       GeneratedFile('README.md', _readme()),
     ];
     return GenerationResult(files, warnings);
@@ -108,6 +116,11 @@ class FsFill extends StatelessWidget {
         : g._method(name, stack);
     return GenerationResult([GeneratedFile('${screenFile(s)}#$name', code)], warnings.toSet().toList());
   }
+
+  /// "App theme" / "isDarkTheme" bloklari ishlatilganmi.
+  bool get usesTheme => project.screens.any(
+    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'set_theme' || b.type == 'is_dark')),
+  );
 
   /// "open url" bloki ishlatilganmi (url_launcher paketi kerak).
   bool get usesLauncher => project.screens.any(
@@ -189,7 +202,7 @@ flutter:
 // FlutSketch tomonidan generatsiya qilingan.
 import 'package:flutter/material.dart';
 
-${usesStore ? "import 'fs_store.dart';\n" : ''}import 'screens/${screenFile(first)}';
+${usesStore ? "import 'fs_store.dart';\n" : ''}${usesTheme ? "import 'fs_theme.dart';\n" : ''}import 'screens/${screenFile(first)}';
 
 ${usesStore ? '''Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -204,7 +217,21 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+${usesTheme ? '''    return ValueListenableBuilder<bool>(
+      valueListenable: fsDarkMode,
+      builder: (context, dark, _) => MaterialApp(
+        title: ${dartStr(project.name)},
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: ${seed.isEmpty ? 'Colors.indigo' : 'const $seed'},
+            brightness: dark ? Brightness.dark : Brightness.light,
+          ),
+          useMaterial3: true,
+        ),
+        home: const ${screenClass(first)}(),
+      ),
+    );''' : '''    return MaterialApp(
       title: ${dartStr(project.name)},
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -215,7 +242,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const ${screenClass(first)}(),
-    );
+    );'''}
   }
 }
 ''';
@@ -298,6 +325,7 @@ class _ScreenGen {
   final progressState = <String>{};
   bool usesTimers = false;
   bool usesTitle = false;
+  bool usesBg = false;
   final customImports = <String>{};
 
   /// ListView id -> {'item', 'position'} (list_tapped bloklari ishlatgan qismlar).
@@ -333,6 +361,7 @@ class _ScreenGen {
         if (b.type.startsWith('timer_')) usesTimers = true;
         if (b.type == 'set_enabled' && n != null) enabledOverride.add(n.id);
         if (b.type == 'set_title') usesTitle = true;
+        if (b.type == 'set_bg_color') usesBg = true;
         final custom = p.customBlock(b.type);
         if (custom != null) customImports.addAll(custom.importLines);
         if (b.type == 'set_value' && n != null && n.type == 'progress') progressState.add(n.id);
@@ -354,6 +383,7 @@ class _ScreenGen {
     }
     if (usesTimers) fields.add('final List<Timer> _timers = [];');
     if (usesTitle) fields.add('String _title = ${dartStr(s.title)};');
+    if (usesBg) fields.add('Color? _bgColor;');
     final nodes = s.root.walk().toList();
     final controllers = <String>[];
     for (final n in nodes) {
@@ -472,6 +502,7 @@ class _ScreenGen {
     if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
     if (code.contains('FsStore.')) imports.add("import '../fs_store.dart';");
     if (code.contains('FsFill(')) imports.add("import '../fs_widgets.dart';");
+    if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
@@ -657,7 +688,12 @@ class _ScreenGen {
         final op = b.fields['op'] == '||' ? '||' : '&&';
         return _E('(${_as(_in(b, 'a', 'bool'), 'bool')} $op ${_as(_in(b, 'b', 'bool'), 'bool')})', 'bool');
       case 'not':
-        return _E('(!${_as(_in(b, 'a', 'bool'), 'bool')})', 'bool');
+        final inner = _as(_in(b, 'a', 'bool'), 'bool');
+        if (inner.endsWith('.isEmpty')) return _E('${inner.substring(0, inner.length - 8)}.isNotEmpty', 'bool');
+        if (inner.endsWith('.isNotEmpty')) return _E('${inner.substring(0, inner.length - 11)}.isEmpty', 'bool');
+        return _E('(!$inner)', 'bool');
+      case 'is_dark':
+        return const _E('fsDarkMode.value', 'bool');
       case 'bool_lit':
         return _E(b.fields['value'] == 'true' ? 'true' : 'false', 'bool');
       case 'join':
@@ -1037,6 +1073,11 @@ class _ScreenGen {
         w('_title = ${_as(_in(b, 'value', 'text'), 'text')};');
       case 'hide_keyboard':
         w('FocusManager.instance.primaryFocus?.unfocus();');
+      case 'set_theme':
+        final mode = b.fields['mode']?.toString() ?? 'toggle';
+        w(mode == 'toggle' ? 'fsDarkMode.value = !fsDarkMode.value;' : 'fsDarkMode.value = ${mode == 'dark'};');
+      case 'set_bg_color':
+        w('_bgColor = fsColor(${_as(_in(b, 'value', 'text'), 'text')});');
       case 'bottom_sheet':
         final k = ++_tmp;
         w('final sheetTitle$k = ${_as(_in(b, 'title', 'text'), 'text')};');
@@ -1148,7 +1189,11 @@ class _ScreenGen {
     const ind = 2;
     final args = <String>[];
     final bg = _colorLit(s.bgColor);
-    if (bg.isNotEmpty) args.add('backgroundColor: const $bg');
+    if (usesBg) {
+      args.add(bg.isEmpty ? 'backgroundColor: _bgColor' : 'backgroundColor: _bgColor ?? const $bg');
+    } else if (bg.isNotEmpty) {
+      args.add('backgroundColor: const $bg');
+    }
     if (s.showAppBar) args.add('appBar: AppBar(title: Text(${usesTitle ? '_title' : dartStr(s.title)}))');
     final root = _w(s.root, null, ind + 3);
     final body = s.scrollable
@@ -1266,6 +1311,8 @@ class _ScreenGen {
       code = _call('Expanded', [if (flex != 1) 'flex: $flex', 'child: ${_shift(code)}'], ind);
     } else if (fillRow) {
       code = _call('Expanded', ['child: ${_shift(code)}'], ind);
+    } else if (flexibleInRow(n, parent)) {
+      code = _call('Flexible', ['child: ${_shift(code)}'], ind);
     }
     return code;
   }
@@ -1745,6 +1792,47 @@ class _ScreenGen {
         final spacing = numProp(p, 'spacing') ?? 0;
         final aspect = numProp(p, 'aspect') ?? 1;
         final pad = numProp(p, 'padding') ?? 0;
+        final cellH = _n(n, 'cellHeight');
+        final sizing = gridSizing(p);
+        if (sizing == 'auto') {
+          final cols = (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12);
+          final inner = ind + (pad > 0 ? 1 : 0);
+          final rows = <String>[];
+          for (var i = 0; i < n.children.length; i += cols) {
+            final cells = <String>[];
+            for (var j = i; j < i + cols; j++) {
+              cells.add(
+                j < n.children.length
+                    ? _call('Expanded', ['child: ${_w(n.children[j], n, inner + 6)}'], inner + 5)
+                    : 'const Expanded(child: SizedBox.shrink())',
+              );
+            }
+            final pad6 = '  ' * (inner + 5);
+            final row = _call('Row', [
+              'crossAxisAlignment: CrossAxisAlignment.stretch',
+              if (spacing > 0) 'spacing: ${numLit(spacing)}',
+              'children: [\n${cells.map((c) => '$pad6$c,').join('\n')}\n${'  ' * (inner + 4)}]',
+            ], inner + 3);
+            rows.add('${'  ' * (inner + 2)}${_call('IntrinsicHeight', ['child: $row'], inner + 2)},');
+          }
+          var code = _call('Column', [
+            'crossAxisAlignment: CrossAxisAlignment.stretch',
+            if (spacing > 0) 'spacing: ${numLit(spacing)}',
+            rows.isEmpty ? 'children: const []' : 'children: [\n${rows.join('\n')}\n${'  ' * (inner + 1)}]',
+          ], inner);
+          if (pad > 0) code = _call('Padding', ['padding: const EdgeInsets.all(${numLit(pad)})', 'child: $code'], ind);
+          return code;
+        }
+        if (sizing == 'fixed' && cellH != null && (numProp(p, 'cellHeight') ?? 0) > 0) {
+          final cols = (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12);
+          return _call('GridView', [
+            'gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: $cols, mainAxisSpacing: ${numLit(spacing)}, crossAxisSpacing: ${numLit(spacing)}, mainAxisExtent: $cellH)',
+            if (pad > 0) 'padding: const EdgeInsets.all(${numLit(pad)})' else 'padding: EdgeInsets.zero',
+            'shrinkWrap: true',
+            'physics: const NeverScrollableScrollPhysics()',
+            _kids(n, ind),
+          ], ind);
+        }
         return _call('GridView.count', [
           'crossAxisCount: ${(numProp(p, 'columns') ?? 2).toInt().clamp(1, 12)}',
           if (spacing > 0) 'mainAxisSpacing: ${numLit(spacing)}',

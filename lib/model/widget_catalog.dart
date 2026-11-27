@@ -587,8 +587,17 @@ final List<WidgetSpec> widgetCatalog = [
     maxChildren: -1,
     props: [
       PropSpec('columns', 'Ustunlar soni', PropType.number, def: 2),
+      PropSpec(
+        'sizing',
+        'Katak balandligi',
+        PropType.choice,
+        def: 'auto',
+        choices: ['auto', 'aspect', 'fixed'],
+        choiceLabels: ['Mazmunga qarab', 'Nisbat', 'Aniq'],
+      ),
       PropSpec('spacing', 'Oraliq', PropType.number, def: 8),
       PropSpec('aspect', 'Nisbat (kenglik / balandlik)', PropType.number, def: 1),
+      PropSpec('cellHeight', 'Aniq balandlik (px)', PropType.number),
       PropSpec('padding', 'Ichki chekka', PropType.number, def: 0),
       _visible,
     ],
@@ -645,6 +654,14 @@ final List<WidgetSpec> widgetCatalog = [
     events: [EventSpec('changed', 'O\'zgarganda')],
   ),
 ];
+
+/// Grid katak rejimi: auto — kontentga qarab (sig'may qolmaydi), aspect — nisbat, fixed — aniq balandlik.
+/// Eski loyihalarda `sizing` yo'q: cellHeight bo'lsa fixed, aks holda aspect.
+String gridSizing(Map<String, dynamic> p) {
+  final s = p['sizing'];
+  if (s == 'auto' || s == 'aspect' || s == 'fixed') return s as String;
+  return (numProp(p, 'cellHeight') ?? 0) > 0 ? 'fixed' : 'aspect';
+}
 
 /// Widgetlar orasida harakatlanish yo'nalishi gorizontal bo'lgan ota-onalar.
 bool isHorizontalParent(String? type) => type == 'row' || type == 'hscroll';

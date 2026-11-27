@@ -643,7 +643,7 @@ Project sampleDesignProject() {
 
   final maxText = _node('text', 'maxText', {'text': 'Eng yuqori: —', 'weight': 'w600'});
   final minText = _node('text', 'minText', {'text': 'Eng past: —', 'weight': 'w600'});
-  final grid = _node('grid', 'stats', {'columns': 2, 'spacing': 10, 'aspect': 2.6}, [
+  final grid = _node('grid', 'stats', {'columns': 2, 'spacing': 10, 'sizing': 'aspect', 'aspect': 2.6}, [
     _node('align', 'maxBox', {'alignment': 'centerLeft', ...card()}, [maxText]),
     _node('align', 'minBox', {'alignment': 'centerLeft', ...card()}, [minText]),
   ]);
