@@ -74,19 +74,19 @@ function BottomSheet({
 function RunControls({ onStop, onRestart }: { onStop: () => void; onRestart: () => void }) {
   const [log, setLog] = useState(false);
   const count = useEditor((s) => s.console.length);
-  const pill = "grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white backdrop-blur active:scale-95";
+  const pill = "grid h-[26px] w-[34px] place-items-center rounded-full bg-black/55 text-white backdrop-blur active:scale-95";
   return (
     <>
-      <div className="fixed right-2 top-[max(8px,env(safe-area-inset-top))] z-[62] flex gap-1.5">
+      <div className="fixed right-2 top-[calc(env(safe-area-inset-top)+3px)] z-[62] flex gap-1">
         <button className={pill} onClick={onRestart} aria-label="Qayta ishga tushirish">
-          <Icon name="restart_alt" size={19} />
+          <Icon name="restart_alt" size={17} />
         </button>
         <button className={`${pill} relative`} onClick={() => setLog(!log)} aria-label="Konsol">
-          <Icon name="terminal" size={18} />
+          <Icon name="terminal" size={16} />
           {count > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400" />}
         </button>
         <button className={pill} onClick={onStop} aria-label="Sinashni tugatish">
-          <Icon name="close" size={20} />
+          <Icon name="close" size={18} />
         </button>
       </div>
       {log && (
@@ -121,10 +121,7 @@ export default function MobileEditor() {
   const [dragging, setDragging] = useState(false);
   const [sound, setSound] = useState(isSoundOn);
 
-  const stopRun = () => {
-    setRunning(false);
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  };
+  const stopRun = () => setRunning(false);
 
   // Telefonda doim telefon ramkasi.
   useEffect(() => {
@@ -230,11 +227,7 @@ export default function MobileEditor() {
               </button>
               <div className="flex-1" />
               <button
-                onClick={() => {
-                  // Telefondagi kabi to'liq ekran (brauzer qo'llasa — manzil satrisiz).
-                  document.documentElement.requestFullscreen?.().catch(() => {});
-                  setRunning(true);
-                }}
+                onClick={() => setRunning(true)}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-text px-3.5 text-[13px] font-medium text-white shadow-card"
               >
                 <Icon name="play_arrow" size={18} fill /> Sinash
@@ -248,13 +241,7 @@ export default function MobileEditor() {
 
         {tab === "logic" && (
           <div className="flex h-full flex-col">
-            <LogicEditor compact />
-            <button
-              onClick={() => setSheet("preview")}
-              className="absolute bottom-4 left-4 z-20 flex h-11 items-center gap-1.5 rounded-full bg-text px-4 text-[13px] font-medium text-white shadow-pop"
-            >
-              <Icon name="play_arrow" size={20} fill /> Preview
-            </button>
+            <LogicEditor compact onPreview={() => setSheet("preview")} />
           </div>
         )}
 

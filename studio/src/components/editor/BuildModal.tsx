@@ -1,5 +1,6 @@
 "use client";
 
+import { androidOptions } from "@/lib/android";
 import { useEffect, useRef, useState } from "react";
 
 import { bridge } from "@/lib/bridge";
@@ -168,6 +169,7 @@ function CloudBuild() {
           packageId: project.packageId,
           appName: project.name,
           files: files.filter((f) => f.path.startsWith("lib/")),
+          android: await androidOptions(project),
         }),
       });
       const j = await r.json();
@@ -442,6 +444,7 @@ function LocalBuild() {
           packageId: project.packageId,
           appName: project.name,
           files: files.filter((f) => f.path.startsWith("lib/")),
+          android: await androidOptions(project),
         }),
       });
       const j = await r.json();

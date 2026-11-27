@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutsketch/codegen/dart_generator.dart';
+import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/runtime/values.dart';
@@ -85,6 +86,54 @@ void main() {
     expect(screen, contains('AppBar(title: Text(_title))'));
     expect(screen, contains('FsFill('));
     expect(result.files.any((f) => f.path == 'lib/fs_widgets.dart'), isTrue);
+  });
+
+  test('Block Maker, Dart kod bloki, versiya va ruxsatlar', () {
+    final p = sampleCounterProject()
+      ..version = '2.3.1'
+      ..buildNumber = 7
+      ..permissions = ['INTERNET', 'CAMERA'];
+    p.customBlocks.addAll([
+      CustomBlockDef(
+        type: 'cb_toast',
+        label: 'toast %s %n times',
+        code: 'for (var i = 0; i < %2; i++) {\n  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(%1)));\n}',
+      ),
+      CustomBlockDef(
+        type: 'cb_root',
+        label: 'square root of %n',
+        shape: 'reporter',
+        output: 'num',
+        code: 'math.sqrt(%1)',
+        imports: "import 'dart:math' as math;\nimport 'package:evil/evil.dart';",
+      ),
+    ]);
+    final main = p.screens.first;
+    final plus = main.root.walk().firstWhere((n) => n.name == 'plusButton');
+    final toast = Block(id: 't1', type: 'cb_toast', fields: {'p1': 'Salom', 'p2': '2'});
+    final rootBlock = Block(id: 'r1', type: 'cb_root', fields: {'p1': '16'});
+    final setVar = blockSpecOf('set_var')!.create()
+      ..fields['var'] = 'count'
+      ..inputs['value'] = rootBlock;
+    final code = Block(id: 'c1', type: 'dart_code', fields: {'code': "debugPrint('custom');\ndebugPrint('ikki');"});
+    main.events['${plus.id}:pressed']!.addAll([toast, setVar, code]);
+
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.customBlocks.length, 2);
+    expect(back.permissions, ['INTERNET', 'CAMERA']);
+
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('custom', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains("Text('Salom')"));
+    expect(screen, contains('i < 2;'));
+    expect(screen, contains('count = (math.sqrt(16));'));
+    expect(screen, contains("import 'dart:math' as math;"));
+    expect(screen, isNot(contains('package:evil')));
+    expect(screen, contains("debugPrint('ikki');"));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('version: 2.3.1+7'));
+    expect(result.files.firstWhere((f) => f.path == 'README.md').content, contains('android.permission.CAMERA'));
   });
 
   test('preview va eksport runtime bir xil funksiyalarga ega', () {

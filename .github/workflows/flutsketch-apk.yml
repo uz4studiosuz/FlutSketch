@@ -45,6 +45,10 @@ jobs:
           NAME=$(jq -r .name fsbuild.json)
           flutter create --org "$ORG" --project-name "$NAME" --platforms android .
 
+      - name: Ruxsatlar, ilova nomi va ikonka
+        working-directory: app
+        run: if [ -f fs_android.py ]; then python3 fs_android.py; fi
+
       - name: APK yig'ish
         working-directory: app
         run: |

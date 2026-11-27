@@ -168,13 +168,74 @@ String? _validate(Object? body) {
   return null;
 }
 
-String _pubspec(String name, String appName, bool store, bool launcher) {
+// ---------------------------------------------------------------- Android
+// Ruxsatlar ro'yxati studiyadagi `src/lib/android.ts` bilan bir xil.
+const _permissions = {
+  'INTERNET', 'ACCESS_NETWORK_STATE', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_FINE_LOCATION', //
+  'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'VIBRATE', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
+  'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'CALL_PHONE', 'READ_CONTACTS', 'SEND_SMS',
+  'BLUETOOTH_CONNECT', 'USE_BIOMETRIC', 'WAKE_LOCK', 'RECEIVE_BOOT_COMPLETED', 'FOREGROUND_SERVICE',
+};
+const _densities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+
+/// Versiya, ruxsatlar, ilova nomi va ikonkalar (yo'q yoki noto'g'ri bo'lsa — standart).
+class _Android {
+  _Android(Object? raw, String appName) {
+    final a = raw is Map ? raw : const {};
+    final v = a['version'];
+    if (v is String && RegExp(r'^\d{1,4}\.\d{1,4}\.\d{1,4}$').hasMatch(v)) version = v;
+    final b = a['buildNumber'];
+    if (b is int && b >= 1 && b <= 2100000000) build = b;
+    final p = a['permissions'];
+    permissions = p is List ? p.whereType<String>().where(_permissions.contains).toSet().toList() : ['INTERNET'];
+    final l = a['label'];
+    label = (l is String ? l : appName).replaceAll(RegExp(r'[\x00-\x1f]'), '').trim();
+    if (label.length > 50) label = label.substring(0, 50);
+    final i = a['icons'];
+    if (i is Map) {
+      for (final d in _densities) {
+        final x = i[d];
+        if (x is String && x.length < 400000 && x.startsWith('iVBORw0KGgo')) {
+          try {
+            icons[d] = base64Decode(x);
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  String version = '1.0.0';
+  int build = 1;
+  List<String> permissions = const [];
+  String label = '';
+  final Map<String, List<int>> icons = {};
+
+  Future<void> apply(String dir) async {
+    final m = File('$dir/android/app/src/main/AndroidManifest.xml');
+    var x = await m.readAsString();
+    final add = permissions
+        .where((p) => !x.contains('android.permission.$p"'))
+        .map((p) => '    <uses-permission android:name="android.permission.$p"/>\n')
+        .join();
+    x = x.contains('    <application') ? x.replaceFirst('    <application', '$add    <application') : x.replaceFirst('<application', '$add<application');
+    if (label.isNotEmpty) {
+      final esc = label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      x = x.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="$esc"');
+    }
+    await m.writeAsString(x);
+    for (final e in icons.entries) {
+      await File('$dir/android/app/src/main/res/mipmap-${e.key}/ic_launcher.png').writeAsBytes(e.value);
+    }
+  }
+}
+
+String _pubspec(String name, String appName, bool store, bool launcher, [String version = '1.0.0+1']) {
   final desc = appName.replaceAll(RegExp(r'''["\\\n]'''), '').trim();
   return '''
 name: $name
 description: "${desc.isEmpty ? 'FlutSketch app' : desc}"
 publish_to: 'none'
-version: 1.0.0+1
+version: $version
 
 environment:
   sdk: ^3.6.0
@@ -203,12 +264,17 @@ Future<void> _build(Job job, Map<String, dynamic> body) async {
     }
     final store = files.any((f) => f['path'] == 'lib/fs_store.dart');
     final launcher = files.any((f) => (f['content'] as String).contains('package:url_launcher/'));
-    await File('${job.dir}/pubspec.yaml').writeAsString(_pubspec(name, body['appName'] as String, store, launcher));
+    final android = _Android(body['android'], body['appName'] as String);
+    await File('${job.dir}/pubspec.yaml').writeAsString(
+      _pubspec(name, body['appName'] as String, store, launcher, '${android.version}+${android.build}'),
+    );
 
     job.step = 'Android loyihasi yaratilmoqda';
     if (await _run(['create', '--org', org, '--project-name', name, '--platforms', 'android', '.'], job) != 0) {
       throw 'flutter create muvaffaqiyatsiz';
     }
+
+    await android.apply(job.dir);
 
     // Flutter shabloni Gradle ga 8 GB beradi — xotira kam kompyuterlarda daemon o'chib qoladi.
     final props = File('${job.dir}/android/gradle.properties');

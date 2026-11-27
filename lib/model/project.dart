@@ -230,6 +230,69 @@ class ScreenModel {
   }
 }
 
+/// Foydalanuvchi yaratgan blok (Block Maker): yozuv, parametrlar va Dart shabloni.
+///
+/// Yozuvdagi `%s` — matn, `%n` — son, `%b` — mantiqiy parametr. Kodda ular
+/// `%1`, `%2` ... bilan almashtiriladi.
+class CustomBlockDef {
+  CustomBlockDef({
+    required this.type,
+    required this.label,
+    this.shape = 'statement',
+    this.output = 'any',
+    this.color = '#E0457B',
+    this.code = '',
+    this.imports = '',
+  });
+
+  /// `cb_` bilan boshlanadi.
+  String type;
+  String label;
+
+  /// statement | reporter | boolean
+  String shape;
+
+  /// Reporter natijasi: text | num | bool | any
+  String output;
+  String color;
+  String code;
+
+  /// Qo'shimcha importlar (har biri alohida qatorda, faqat dart: va package:flutter/).
+  String imports;
+
+  /// Parametr turlari tartib bilan: 's' | 'n' | 'b'.
+  List<String> get params => RegExp(r'%([snb])').allMatches(label).map((m) => m[1]!).toList();
+
+  bool get isStatement => shape == 'statement';
+
+  /// Ruxsat etilgan import satrlari.
+  List<String> get importLines => imports
+      .split('\n')
+      .map((e) => e.trim())
+      .where((e) => RegExp(r"^import '(dart:[a-z_]+|package:flutter/[a-z_/]+\.dart)'( as [a-z][a-zA-Z0-9_]*)?;$").hasMatch(e))
+      .toList();
+
+  factory CustomBlockDef.fromJson(Map<String, dynamic> j) => CustomBlockDef(
+    type: j['type'] as String? ?? 'cb_x',
+    label: j['label'] as String? ?? 'blok',
+    shape: j['shape'] as String? ?? 'statement',
+    output: j['output'] as String? ?? 'any',
+    color: j['color'] as String? ?? '#E0457B',
+    code: j['code'] as String? ?? '',
+    imports: j['imports'] as String? ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'label': label,
+    'shape': shape,
+    'output': output,
+    'color': color,
+    'code': code,
+    'imports': imports,
+  };
+}
+
 class Project {
   Project({
     required this.id,
@@ -238,8 +301,15 @@ class Project {
     required this.screens,
     this.primaryColor = '#3F51B5',
     this.dark = false,
+    this.version = '1.0.0',
+    this.buildNumber = 1,
+    List<String>? permissions,
+    this.icon = '',
+    List<CustomBlockDef>? customBlocks,
     int? updatedAt,
-  }) : updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
+  }) : permissions = permissions ?? ['INTERNET'],
+       customBlocks = customBlocks ?? [],
+       updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
   static const formatVersion = 1;
 
@@ -252,6 +322,30 @@ class Project {
   bool dark;
   List<ScreenModel> screens;
   int updatedAt;
+
+  /// Ilova versiyasi (`1.2.0`) va yig'ish raqami (versionCode).
+  String version;
+  int buildNumber;
+
+  /// Android ruxsatlari (`CAMERA`, `INTERNET` ...).
+  List<String> permissions;
+
+  /// Ilova ikonkasi: 512×512 PNG data URL (bo'sh — Flutter standarti).
+  String icon;
+  List<CustomBlockDef> customBlocks;
+
+  /// pubspec dagi `version:` qiymati.
+  String get pubVersion {
+    final v = RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version) ? version : '1.0.0';
+    return '$v+${buildNumber.clamp(1, 2100000000)}';
+  }
+
+  CustomBlockDef? customBlock(String type) {
+    for (final c in customBlocks) {
+      if (c.type == type) return c;
+    }
+    return null;
+  }
 
   String get dartPackage {
     final last = packageId.split('.').last.toLowerCase();
@@ -271,6 +365,11 @@ class Project {
     dark: j['dark'] as bool? ?? false,
     updatedAt: j['updatedAt'] as int?,
     screens: _list(j['screens']).map((e) => ScreenModel.fromJson(_map(e))).toList(),
+    version: j['version'] as String? ?? '1.0.0',
+    buildNumber: (j['buildNumber'] as num?)?.toInt() ?? 1,
+    permissions: j['permissions'] is List ? _list(j['permissions']).map((e) => '$e').toList() : null,
+    icon: j['icon'] as String? ?? '',
+    customBlocks: _list(j['customBlocks']).map((e) => CustomBlockDef.fromJson(_map(e))).toList(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -283,6 +382,11 @@ class Project {
     'dark': dark,
     'updatedAt': updatedAt,
     'screens': screens.map((e) => e.toJson()).toList(),
+    'version': version,
+    'buildNumber': buildNumber,
+    'permissions': permissions,
+    'icon': icon,
+    'customBlocks': customBlocks.map((e) => e.toJson()).toList(),
   };
 
   ScreenModel? screenById(String id) {

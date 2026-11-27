@@ -69,8 +69,9 @@ const useSlot = create<{ el: HTMLElement | null; bare: boolean; set: (el: HTMLEl
   set: (el, bare = false) => set({ el, bare }),
 }));
 
-/** To'liq ekranli (ramkasiz) rejim — sync() da xavfsiz chekkalar 0 bo'ladi. */
+/** Ramkasiz (telefonda sinash) rejimi: tepada soxta status bar, ilova uning ostidan boshlanadi. */
 let bareMode = false;
+const BARE_STATUS = 32;
 
 /**
  * `elevated` — slot pastdan chiquvchi panel (bottom sheet) ichida: preview uning ustida turadi.
@@ -260,6 +261,8 @@ export default function PreviewHost() {
               </>
             )}
 
+            {bare && <BareStatusBar ink={ink} />}
+
             {!ready && (
               <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
                 <span className="flex items-center gap-2">
@@ -299,6 +302,28 @@ export default function PreviewHost() {
   );
 }
 
+/** Telefonda sinash rejimi uchun status bar: joriy vaqt va belgilar (o'ngda boshqaruv tugmalari turadi). */
+function BareStatusBar({ ink }: { ink: string }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 15000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 flex items-center pl-4 text-[13px] font-semibold tabular-nums"
+      style={{ height: BARE_STATUS, color: ink }}
+    >
+      {String(now.getHours()).padStart(2, "0")}:{String(now.getMinutes()).padStart(2, "0")}
+      <span className="ml-2 flex items-center gap-[3px] opacity-80">
+        <Icon name="signal_cellular_alt" size={14} fill />
+        <Icon name="wifi" size={14} fill />
+        <Icon name="battery_full" size={15} fill className="rotate-90" />
+      </span>
+    </div>
+  );
+}
+
 function sync(withProject = true) {
   const s = useEditor.getState();
   if (!s.project) return;
@@ -310,7 +335,7 @@ function sync(withProject = true) {
     mode,
     selectedId: s.selectedId,
     runKey: s.runKey,
-    ...(bareMode ? { safeTop: 0, safeBottom: 0 } : deviceInsets(s.device)),
+    ...(bareMode ? { safeTop: BARE_STATUS, safeBottom: 0 } : deviceInsets(s.device)),
     touch: isTouch(),
   });
 }

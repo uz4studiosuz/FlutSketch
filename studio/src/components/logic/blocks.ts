@@ -2,15 +2,35 @@
 // (Block daraxti) bilan ikki tomonlama konvertatsiya.
 import * as Blockly from "blockly/core";
 
-import { blockSpecOf, catalog, categoryOf, specOf, type BlockPart } from "@/lib/catalog";
-import { newId, walk, type Block, type Project, type ScreenModel } from "@/lib/model";
+import { blockSpecOf, catalog, categoryOf, customSpec, customSpecs, specOf, type BlockPart, type BlockSpec } from "@/lib/catalog";
+import { newId, walk, type Block, type CustomBlockDef, type Project, type ScreenModel } from "@/lib/model";
 
 /** Dropdownlar joriy ekran ma'lumotlarini shu yerdan oladi. */
-export const ctx: { project: Project | null; screen: ScreenModel | null; eventLabel: string } = {
+export const ctx: {
+  project: Project | null;
+  screen: ScreenModel | null;
+  eventLabel: string;
+  /** Kod maydonini tahrirlash oynasini ochadi (LogicEditor beradi). */
+  editCode?: (value: string, done: (v: string) => void) => void;
+} = {
   project: null,
   screen: null,
   eventLabel: "",
 };
+
+/** Ko'p qatorli Dart kod maydoni: bosilganda alohida muharrir ochiladi, blokda birinchi qator ko'rinadi. */
+class FieldCode extends Blockly.FieldTextInput {
+  protected override showEditor_(): void {
+    ctx.editCode?.(String(this.getValue() ?? ""), (v) => this.setValue(v));
+  }
+
+  protected override getText_(): string | null {
+    const v = String(this.getValue() ?? "");
+    if (!v.trim()) return "✎ kod yozing";
+    const first = v.split("\n")[0];
+    return first.length > 30 || v.includes("\n") ? `${first.slice(0, 30)} …` : first;
+  }
+}
 
 export const EVENT_HAT = "fs_event";
 const NUM = "fs_num";
@@ -147,7 +167,16 @@ export function defineBlocks() {
     },
   };
 
-  for (const spec of catalog.blocks) {
+  for (const spec of catalog.blocks) defineSpec(spec, categoryOf(spec.category).color);
+}
+
+/** Block Maker bloklarini (qayta) aniqlash. */
+export function defineCustomBlocks(defs: CustomBlockDef[] = []) {
+  for (const d of defs) defineSpec(customSpec(d), d.color || categoryOf("custom").color);
+}
+
+function defineSpec(spec: BlockSpec, color: string) {
+  {
     Blockly.Blocks[spec.type] = {
       init(this: Blockly.Block) {
         const pending: [string | Blockly.Field, string | undefined][] = [];
@@ -160,7 +189,7 @@ export function defineBlocks() {
               pending.push([part.text, undefined]);
               break;
             case "field":
-              pending.push([makeDropdown(part), part.name]);
+              pending.push([part.fieldKind === "code" ? new FieldCode("") : makeDropdown(part), part.name]);
               break;
             case "input":
               flush(this.appendValueInput(part.name));
@@ -182,7 +211,7 @@ export function defineBlocks() {
           this.setOutput(true, spec.shape === "boolean" ? "Boolean" : null);
         }
         this.setInputsInline(true);
-        this.setColour(categoryOf(spec.category).color);
+        this.setColour(color);
         if (spec.help) this.setTooltip(spec.help);
       },
     };
@@ -202,7 +231,8 @@ function shadowFor(part: BlockPart, value?: unknown) {
 function categoryContents(key: string) {
   return [
     ...(key === "var" || key === "list" ? [{ kind: "button", text: "+ O'zgaruvchi yaratish", callbackKey: "ADD_VAR" }] : []),
-    ...catalog.blocks
+    ...(key === "custom" ? [{ kind: "button", text: "+ Blok yaratish (Block Maker)", callbackKey: "MAKE_BLOCK" }] : []),
+    ...[...catalog.blocks, ...(key === "custom" ? customSpecs() : [])]
       .filter((b) => b.category === key)
       .map((b) => {
         const inputs: Record<string, unknown> = {};

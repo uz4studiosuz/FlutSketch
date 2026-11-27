@@ -36,6 +36,21 @@ export interface ScreenModel {
   events: Record<string, Block[]>;
 }
 
+/** Block Maker bilan yaratilgan blok. Yozuvda `%s` — matn, `%n` — son, `%b` — mantiqiy parametr. */
+export interface CustomBlockDef {
+  /** `cb_` bilan boshlanadi */
+  type: string;
+  label: string;
+  shape: "statement" | "reporter" | "boolean";
+  /** reporter natijasi: text | num | bool | any */
+  output: string;
+  color: string;
+  /** Dart shabloni: `%1`, `%2` ... parametrlar */
+  code: string;
+  /** Qo'shimcha importlar (faqat dart: va package:flutter/) */
+  imports: string;
+}
+
 export interface Project {
   format: "flutsketch";
   formatVersion: number;
@@ -46,6 +61,14 @@ export interface Project {
   dark: boolean;
   updatedAt: number;
   screens: ScreenModel[];
+  /** Ilova versiyasi (1.2.0) va yig'ish raqami (versionCode). */
+  version?: string;
+  buildNumber?: number;
+  /** Android ruxsatlari: CAMERA, INTERNET ... */
+  permissions?: string[];
+  /** Ilova ikonkasi: 512×512 PNG data URL */
+  icon?: string;
+  customBlocks?: CustomBlockDef[];
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
   blockly?: Record<string, unknown>;
 }
@@ -107,6 +130,11 @@ export function createProject(name: string, packageId: string): Project {
     dark: false,
     updatedAt: Date.now(),
     screens: [createScreen("main", name)],
+    version: "1.0.0",
+    buildNumber: 1,
+    permissions: ["INTERNET"],
+    icon: "",
+    customBlocks: [],
   };
 }
 

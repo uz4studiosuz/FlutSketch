@@ -16,6 +16,7 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const refresh = () => setProjects(listProjects());
   // localStorage faqat klientda mavjud — birinchi renderdan keyin o'qiymiz.
@@ -47,128 +48,163 @@ export default function Dashboard() {
     }
   };
 
+  const has = !!projects && projects.length > 0;
+  const shown = (projects ?? []).filter(
+    (p) => !query.trim() || `${p.name} ${p.packageId}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+
   return (
-    <div className="min-h-full">
-      <header className="border-b border-line bg-panel">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-6">
-          <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-text text-white">
-            <Icon name="widgets" size={20} fill />
+    <div className="min-h-full bg-bg">
+      <header className="sticky top-0 z-30 border-b border-line bg-panel/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-4 sm:px-6">
+          <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-text text-white">
+            <Icon name="widgets" size={18} fill />
           </span>
-          <span className="text-[16px] font-semibold tracking-tight">FlutSketch</span>
-          <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Studio</span>
+          <span className="text-[15px] font-semibold tracking-tight">FlutSketch</span>
           <div className="flex-1" />
-          <Button variant="ghost" icon="upload_file" onClick={importJson} className="max-sm:!px-2">
-            <span className="max-sm:hidden">Import</span>
-          </Button>
-          <Button variant="primary" icon="add" onClick={() => setCreating(true)}>
-            Yangi loyiha
+          <IconButton icon="upload_file" title="Import (.json)" onClick={importJson} size={36} />
+          <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="max-sm:!px-3">
+            <span className="max-sm:hidden">Yangi loyiha</span>
+            <span className="sm:hidden">Yangi</span>
           </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <section className="mb-14 grid items-center gap-10 md:grid-cols-[1.25fr_1fr]">
+      <main className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        {/* Hero */}
+        <section className={`grid items-center gap-10 ${has ? "py-8 sm:py-10" : "py-10 sm:py-16"} md:grid-cols-[1.2fr_1fr]`}>
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1 text-[12px] font-medium text-muted shadow-card">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Flutter uchun vizual muharrir
-            </span>
-            <h1 className="mt-5 text-[32px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[44px]">
-              Bloklar bilan
+            <h1
+              className={`font-semibold leading-[1.05] tracking-[-0.035em] ${
+                has ? "text-[28px] sm:text-[34px]" : "text-[34px] sm:text-[48px]"
+              }`}
+            >
+              Flutter ilovalarni
               <br />
-              Flutter ilovalar yarating
+              <span className="text-muted">bloklar bilan</span> yarating.
             </h1>
-            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
-              Ekranni sudrab yig&apos;ing, mantiqni bloklar bilan yozing va natijani haqiqiy Flutter preview&apos;da
-              darhol ko&apos;ring. Tayyor bo&apos;lgach — toza Dart kodi yoki APK.
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+              Sudrab dizayn qiling, mantiqni bloklar bilan yozing, haqiqiy Flutter&apos;da darhol sinang — so&apos;ng toza Dart kodi yoki APK.
             </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="!h-10 !px-4">
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="!h-11 !rounded-xl !px-5">
                 Yangi loyiha
               </Button>
-              <Button icon="auto_awesome" onClick={() => openSample()} className="!h-10 !px-4">
-                Namunani ochish
+              <Button icon="auto_awesome" onClick={() => openSample("design")} className="!h-11 !rounded-xl !px-5">
+                Namunani ko&apos;rish
               </Button>
             </div>
             {error && <p className="mt-3 text-[13px] text-danger">{error}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              ["design_services", "Dizayn", "Sudrab tashlash, haqiqiy widgetlar"],
-              ["extension", "Bloklar", "Kod yozmasdan mantiq"],
-              ["bolt", "Jonli preview", "Kompilyatsiyasiz, darhol"],
-              ["android", "APK va kod", "Toza Dart, bulutda yig'ish"],
-            ].map(([icon, t, d]) => (
-              <div key={t} className="rounded-2xl border border-line bg-panel p-4 shadow-card">
-                <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-accent-soft text-accent">
-                  <Icon name={icon} size={20} />
+            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted">
+              {[
+                ["design_services", "Vizual dizayn"],
+                ["extension", "Bloklar"],
+                ["bolt", "Jonli preview"],
+                ["android", "APK"],
+              ].map(([i, t]) => (
+                <span key={t} className="flex items-center gap-1.5">
+                  <Icon name={i} size={17} className="text-text" /> {t}
                 </span>
-                <div className="mt-3 text-[14px] font-semibold">{t}</div>
-                <div className="mt-0.5 text-[12px] leading-snug text-muted">{d}</div>
-              </div>
+              ))}
+            </div>
+          </div>
+          {!has && <HeroArt />}
+        </section>
+
+        {/* Loyihalar */}
+        {has && (
+          <section className="mb-12">
+            <div className="mb-4 flex items-center gap-3">
+              <h2 className="text-[17px] font-semibold tracking-tight">Loyihalarim</h2>
+              <span className="rounded-full bg-panel-3 px-2 py-0.5 text-[12px] font-medium text-muted">{projects!.length}</span>
+              <div className="flex-1" />
+              {projects!.length > 3 && (
+                <label className="relative w-full max-w-[220px]">
+                  <Icon name="search" size={17} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+                  <input className="field !h-9 !pl-8" placeholder="Qidirish" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </label>
+              )}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <button
+                onClick={() => setCreating(true)}
+                className="hidden min-h-[112px] flex-col items-center sm:flex justify-center gap-2 rounded-2xl border border-dashed border-line-strong text-[13px] font-medium text-muted transition hover:border-text hover:text-text"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-panel-3">
+                  <Icon name="add" size={22} />
+                </span>
+                Yangi loyiha
+              </button>
+              {shown.map((p) => (
+                <ProjectCard
+                  key={p.id}
+                  p={p}
+                  onDuplicate={() => {
+                    const c = clone(p);
+                    c.id = newId();
+                    c.name = `${p.name} (nusxa)`;
+                    saveProject(c);
+                    refresh();
+                  }}
+                  onExport={() =>
+                    downloadBlob(`${p.name}.flutsketch.json`, new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }))
+                  }
+                  onDelete={() => setToDelete(p)}
+                />
+              ))}
+            </div>
+            {shown.length === 0 && <p className="mt-6 text-center text-[13px] text-muted">Hech narsa topilmadi.</p>}
+          </section>
+        )}
+
+        {/* Namunalar */}
+        <section>
+          <div className="mb-4 flex items-end justify-between">
+            <h2 className="text-[17px] font-semibold tracking-tight">Namunalar</h2>
+            <span className="text-[12px] text-muted">Bir bosishda oching va o&apos;zgartiring</span>
+          </div>
+          <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+            {catalog.samples.map((x, i) => (
+              <button
+                key={x.key}
+                onClick={() => openSample(x.key)}
+                className="group w-[70%] shrink-0 snap-start overflow-hidden rounded-2xl border border-line bg-panel text-left transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop sm:w-auto"
+              >
+                <div className="grid h-24 place-items-center" style={{ background: SAMPLE_TINTS[i % SAMPLE_TINTS.length] }}>
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-panel/90 text-text shadow-card">
+                    <Icon name={x.icon} size={23} />
+                  </span>
+                </div>
+                <div className="p-3.5">
+                  <div className="flex items-center gap-1 text-[14px] font-semibold">
+                    {x.title}
+                    <Icon name="arrow_forward" size={15} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
+                  </div>
+                  <div className="mt-1 line-clamp-2 text-[12px] leading-snug text-muted">{x.description}</div>
+                </div>
+              </button>
             ))}
           </div>
         </section>
 
-        <h2 className="mb-4 text-[18px] font-semibold tracking-tight">Namunalar</h2>
-        <div className="mb-12 grid gap-4 sm:grid-cols-3">
-          {catalog.samples.map((x) => (
-            <button
-              key={x.key}
-              onClick={() => openSample(x.key)}
-              className="group flex items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-left shadow-card transition hover:border-line-strong hover:shadow-pop"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-                <Icon name={x.icon} size={22} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 text-[14px] font-semibold">
-                  {x.title}
-                  <Icon name="arrow_forward" size={16} className="text-faint opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
-                </span>
-                <span className="mt-0.5 block text-[12px] leading-snug text-muted">{x.description}</span>
-              </span>
+        {projects !== null && !has && (
+          <p className="mt-10 text-center text-[13px] text-muted">
+            Loyihalaringiz shu brauzerda saqlanadi.{" "}
+            <button onClick={importJson} className="font-medium text-text underline-offset-2 hover:underline">
+              Fayldan import
             </button>
-          ))}
-        </div>
-
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-[18px] font-semibold tracking-tight">Loyihalarim</h2>
-          {projects && projects.length > 0 && <span className="text-[13px] text-muted">{projects.length} ta loyiha</span>}
-        </div>
-
-        {projects === null ? null : projects.length === 0 ? (
-          <div className="grid place-items-center rounded-2xl border border-dashed border-line-strong bg-panel py-16 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-panel-3 text-muted">
-              <Icon name="folder_open" size={24} />
-            </span>
-            <p className="mt-3 text-[14px] font-medium">Hali loyiha yo&apos;q</p>
-            <p className="mt-1 text-[13px] text-muted">Namunadan boshlang yoki yangi loyiha yarating.</p>
-            <Button icon="auto_awesome" onClick={() => openSample()} className="mt-4">
-              Namunani ochish
-            </Button>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.map((p) => (
-              <ProjectCard
-                key={p.id}
-                p={p}
-                onDuplicate={() => {
-                  const c = clone(p);
-                  c.id = newId();
-                  c.name = `${p.name} (nusxa)`;
-                  saveProject(c);
-                  refresh();
-                }}
-                onExport={() =>
-                  downloadBlob(`${p.name}.flutsketch.json`, new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }))
-                }
-                onDelete={() => setToDelete(p)}
-              />
-            ))}
-          </div>
+          </p>
         )}
       </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-5 text-[12px] text-muted sm:px-6">
+          <span>FlutSketch — ochiq kodli vizual Flutter muharriri</span>
+          <a href="https://github.com/uz4studiosuz/FlutSketch" target="_blank" rel="noreferrer" className="hover:text-text">
+            GitHub
+          </a>
+        </div>
+      </footer>
 
       {creating && <NewProjectModal onClose={() => setCreating(false)} onCreate={open} />}
       {toDelete && (
@@ -203,6 +239,52 @@ export default function Dashboard() {
   );
 }
 
+const SAMPLE_TINTS = [
+  "linear-gradient(135deg,#eef2ff,#e0e7ff)",
+  "linear-gradient(135deg,#ecfdf5,#d1fae5)",
+  "linear-gradient(135deg,#fff7ed,#ffedd5)",
+  "linear-gradient(135deg,#fdf2f8,#fce7f3)",
+];
+
+/** Bosh sahifadagi sodda illyustratsiya: telefon va bloklar. */
+function HeroArt() {
+  return (
+    <div className="relative mx-auto hidden h-[340px] w-full max-w-[380px] md:block" aria-hidden>
+      <div className="absolute left-6 top-0 h-[330px] w-[176px] rounded-[30px] border-[6px] border-text bg-panel p-3 shadow-pop">
+        <div className="mx-auto h-1.5 w-12 rounded-full bg-panel-3" />
+        <div className="mt-4 h-16 rounded-xl bg-gradient-to-br from-[#6e56f8] to-[#a78bfa]" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="h-12 rounded-lg border border-line bg-panel-2" />
+          <div className="h-12 rounded-lg border border-line bg-panel-2" />
+        </div>
+        <div className="mt-3 space-y-2">
+          <div className="h-2.5 w-3/4 rounded-full bg-panel-3" />
+          <div className="h-2.5 w-1/2 rounded-full bg-panel-3" />
+        </div>
+        <div className="mt-5 h-9 rounded-xl bg-text" />
+      </div>
+      <div className="absolute right-0 top-14 space-y-2">
+        <div className="w-fit rounded-t-[14px] rounded-b-[3px] bg-[#C88330] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">When button clicked</div>
+        <div className="ml-2 w-fit rounded-[3px] bg-[#EE7D16] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">set count to 1</div>
+        <div className="ml-2 w-fit rounded-[3px] bg-[#4A6CD4] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">Text setText</div>
+        <div className="ml-2 w-fit rounded-[3px] bg-[#8A55D7] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">showMessage</div>
+      </div>
+    </div>
+  );
+}
+
+function ago(t: number): string {
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return "hozirgina";
+  if (m < 60) return `${m} daqiqa oldin`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} soat oldin`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return "kecha";
+  if (d < 7) return `${d} kun oldin`;
+  return new Date(t).toLocaleDateString("uz-UZ");
+}
+
 function ProjectCard({
   p,
   onDuplicate,
@@ -214,41 +296,73 @@ function ProjectCard({
   onExport: () => void;
   onDelete: () => void;
 }) {
+  const [menu, setMenu] = useState(false);
   const widgets = p.screens.reduce((a, s) => a + [...walk(s.root)].length - 1, 0);
   const blocks = p.screens.reduce(
     (a, s) => a + Object.values(s.events).reduce((x, l) => x + l.flatMap((b) => [...walkBlocks(b)]).length, 0),
     0,
   );
-  const d = new Date(p.updatedAt);
   return (
-    <div className="group relative rounded-2xl border border-line bg-panel p-1.5 shadow-card transition hover:border-line-strong hover:shadow-pop">
-      <Link href={`/editor/${p.id}`} className="block">
-        <div className="dots relative grid h-28 place-items-center overflow-hidden rounded-xl">
-          <div className="h-20 w-12 rounded-[10px] border-[3px] border-text bg-panel shadow-card">
-            <div className="h-3 rounded-t-[6px]" style={{ background: p.primaryColor }} />
-          </div>
-        </div>
-        <div className="px-2.5 pb-2 pt-3">
-          <div className="truncate text-[14px] font-semibold">{p.name}</div>
-          <div className="truncate text-[12px] text-muted">{p.packageId}</div>
-          <div className="mt-3 flex items-center gap-3 text-[12px] text-muted">
-            <span className="flex items-center gap-1">
+    <div className="group relative rounded-2xl border border-line bg-panel transition hover:border-line-strong hover:shadow-pop">
+      <Link href={`/editor/${p.id}`} className="flex items-center gap-3.5 p-4">
+        {p.icon ? (
+          // eslint-disable-next-line @next/next/no-img-element -- data URL ikonka
+          <img src={p.icon} alt="" className="h-14 w-14 shrink-0 rounded-[16px] object-cover shadow-card" />
+        ) : (
+          <span
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] text-[22px] font-semibold text-white shadow-card"
+            style={{ background: p.primaryColor }}
+          >
+            {(p.name.trim()[0] ?? "A").toUpperCase()}
+          </span>
+        )}
+        <span className="min-w-0 flex-1 pr-6">
+          <span className="block truncate text-[14px] font-semibold">{p.name}</span>
+          <span className="block truncate font-mono text-[11.5px] text-muted">{p.packageId}</span>
+          <span className="mt-2 flex items-center gap-3 text-[12px] text-muted">
+            <span className="flex items-center gap-1" title="Ekranlar">
               <Icon name="smartphone" size={14} /> {p.screens.length}
             </span>
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1" title="Widgetlar">
               <Icon name="widgets" size={14} /> {widgets}
             </span>
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1" title="Bloklar">
               <Icon name="extension" size={14} /> {blocks}
             </span>
-            <span className="ml-auto">{d.toLocaleDateString("uz-UZ")}</span>
-          </div>
-        </div>
+            <span className="ml-auto truncate">{ago(p.updatedAt)}</span>
+          </span>
+        </span>
       </Link>
-      <div className="absolute right-3 top-3 flex gap-0.5 rounded-[10px] border border-line bg-panel p-0.5 opacity-0 shadow-card transition group-hover:opacity-100">
-        <IconButton icon="content_copy" title="Nusxa" onClick={onDuplicate} size={28} />
-        <IconButton icon="download" title="Eksport (.json)" onClick={onExport} size={28} />
-        <IconButton icon="delete" title="O'chirish" onClick={onDelete} size={28} className="hover:!text-danger" />
+      <div className="absolute right-2 top-2">
+        <IconButton icon="more_horiz" title="Amallar" onClick={() => setMenu(!menu)} size={30} active={menu} />
+        {menu && (
+          <>
+            <div className="fixed inset-0 z-20" onClick={() => setMenu(false)} />
+            <div className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-line bg-panel p-1 shadow-pop">
+              {(
+                [
+                  ["content_copy", "Nusxa olish", onDuplicate],
+                  ["download", "Eksport (.json)", onExport],
+                  ["delete", "O'chirish", onDelete],
+                ] as [string, string, () => void][]
+              ).map(([icon, label, fn]) => (
+                <button
+                  key={label}
+                  onClick={() => {
+                    setMenu(false);
+                    fn();
+                  }}
+                  className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] hover:bg-panel-3 ${
+                    icon === "delete" ? "text-danger" : ""
+                  }`}
+                >
+                  <Icon name={icon} size={17} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

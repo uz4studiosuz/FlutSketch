@@ -1,26 +1,40 @@
 // Telefon uchun Blockly qo'shimchalari:
-//  1. Sketchware palitrasi — o'ng tomonda doim ochiq, tepasida kategoriyalar
-//     joylashgan, kengligi cheklangan blok ro'yxati (FsFlyout).
+//  1. Sketchware palitrasi — pastki panel: chapda blok ro'yxati (FsFlyout),
+//     o'ngda kategoriyalar ustuni (React); sudrash paytida yashiriladi.
 //  2. Bloklarni faqat uzoq bosib sudrash: tasodifiy tegish bloklarni surib
 //     yubormaydi, tez sudrash esa maydonni (yoki palitrani) aylantiradi.
 import * as Blockly from "blockly/core";
 
-/** Palitra geometriyasi (piksel): tepada kategoriyalar uchun joy va kenglik. */
-export const flyoutLayout = { top: 0, width: 200 };
+/**
+ * Sketchware palitrasi geometriyasi (piksel): pastki panel — chapda bloklar
+ * (flyout), o'ngda kategoriyalar ustuni (React). `hidden` — sudrash paytida.
+ */
+export const flyoutLayout = { width: 240, height: 260, hidden: false };
+
+/** Flyout maydon ustida turadi: asosiy workspace uni joy egallagan deb hisoblamaydi. */
+export class FsMetrics extends Blockly.MetricsManager {
+  override getFlyoutMetrics(): Blockly.MetricsManager.ToolboxMetrics {
+    return { width: 0, height: 0, position: this.workspace_.toolboxPosition };
+  }
+}
 
 export class FsFlyout extends Blockly.VerticalFlyout {
   override getWidth(): number {
     return this.isVisible() ? flyoutLayout.width : 0;
   }
 
+  override getX(): number {
+    return 0;
+  }
+
   override getY(): number {
-    return flyoutLayout.top;
+    const view = this.targetWorkspace.getMetricsManager().getViewMetrics();
+    return Math.max(0, view.height - flyoutLayout.height);
   }
 
   override position(): void {
     if (!this.isVisible() || !this.targetWorkspace.isVisible()) return;
-    const view = this.targetWorkspace.getMetricsManager().getViewMetrics();
-    const h = Math.max(0, view.height - flyoutLayout.top);
+    const h = flyoutLayout.height;
     this.height_ = h;
     // setBackgroundPath — VerticalFlyout ning xususiy metodi (fon shakli).
     (this as unknown as { setBackgroundPath(w: number, h: number): void }).setBackgroundPath(
@@ -28,6 +42,13 @@ export class FsFlyout extends Blockly.VerticalFlyout {
       h - 2 * this.CORNER_RADIUS,
     );
     this.positionAt_(this.getWidth(), h, this.getX(), this.getY());
+  }
+
+  /** O'chirish zonasi — faqat palitraning o'zi (ko'rinib turganda). */
+  override getClientRect(): Blockly.utils.Rect | null {
+    if (flyoutLayout.hidden || !this.isVisible() || !this.svgGroup_) return null;
+    const r = this.svgGroup_.getBoundingClientRect();
+    return new Blockly.utils.Rect(r.top, r.bottom, r.left, r.right);
   }
 
   /** Kenglik doim bir xil: keng bloklar o'ngdan qirqiladi (Sketchware kabi). */

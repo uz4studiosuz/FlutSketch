@@ -2,6 +2,8 @@
 
 import JSZip from "jszip";
 
+import { launcherIcons, permissionsOf } from "./android";
+import { FS_ANDROID_PY } from "./androidPatch";
 import type { GeneratedFile } from "./bridge";
 import { dartPackage, type Project } from "./model";
 
@@ -42,6 +44,7 @@ jobs:
         run: |
           if [ ! -d android ]; then
             flutter create --org ${orgOf(p)} --project-name ${dartPackage(p)} --platforms android .
+            python3 fs_android.py
           fi
       - run: flutter pub get
       - run: flutter build apk --release
@@ -58,6 +61,13 @@ export async function buildProjectZip(p: Project, files: GeneratedFile[]): Promi
   const root = dartPackage(p);
   for (const f of files) zip.file(`${root}/${f.path}`, f.content);
   zip.file(`${root}/.github/workflows/build-apk.yml`, apkWorkflow(p));
+  // Android sozlamalari: `flutter create` dan keyin `python3 fs_android.py` qo'llaydi.
+  zip.file(`${root}/fsbuild.json`, JSON.stringify({ label: p.name, permissions: permissionsOf(p) }, null, 2));
+  zip.file(`${root}/fs_android.py`, FS_ANDROID_PY);
+  if (p.icon) {
+    for (const [d, b64] of Object.entries(await launcherIcons(p.icon))) zip.file(`${root}/fsicon/${d}.png`, b64, { base64: true });
+    zip.file(`${root}/assets/app_icon.png`, p.icon.split(",")[1], { base64: true });
+  }
   zip.file(`${root}/.gitignore`, ".dart_tool/\nbuild/\n.flutter-plugins*\n*.iml\n.idea/\n");
   const { blockly: _editorState, ...clean } = p;
   void _editorState;

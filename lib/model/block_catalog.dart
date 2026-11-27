@@ -82,6 +82,7 @@ const blockCategories = [
   BlockCategory('control', 'Boshqaruv', 0xFFE1A92A, 'account_tree'),
   BlockCategory('operator', 'Operator', 0xFF5CB712, 'calculate'),
   BlockCategory('action', 'Amallar', 0xFF8A55D7, 'bolt'),
+  BlockCategory('custom', 'Bloklarim', 0xFFE0457B, 'construction'),
 ];
 BlockCategory categoryOf(String key) =>
     blockCategories.firstWhere((c) => c.key == key, orElse: () => blockCategories.first);
@@ -720,6 +721,23 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field('var', 'var', filter: ['text']),
   ], help: 'Vaqt tanlash oynasi: ss:dd (bekor qilinsa — o\'zgarmaydi)'),
   BlockSpec('hide_keyboard', 'action', BlockShape.statement, [BlockPart.label('hide keyboard')]),
+
+  // ---------- Custom kod ----------
+  BlockSpec(
+    'dart_code',
+    'custom',
+    BlockShape.statement,
+    [BlockPart.label('Dart code'), BlockPart.field('code', 'code')],
+    help: 'Ixtiyoriy Dart kodi (o\'zgaruvchi va widget nomlari bilan). Preview\'da bajarilmaydi — APK/eksportda ishlaydi',
+  ),
+  BlockSpec(
+    'dart_expr',
+    'custom',
+    BlockShape.reporter,
+    [BlockPart.label('Dart'), BlockPart.field('code', 'code')],
+    output: 'any',
+    help: 'Dart ifodasi qiymati (masalan: DateTime.now().weekday). Preview\'da bo\'sh qiymat',
+  ),
 ];
 final Map<String, BlockSpec> _blockByType = {for (final b in blockCatalog) b.type: b};
 

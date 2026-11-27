@@ -132,8 +132,22 @@ class Interpreter {
     if (!s.mounted) throw StopSignal();
   }
 
+  /// Dart kod bloklari haqida ogohlantirish bir marta chiqadi.
+  final _warned = <String>{};
+
+  void _skipCode(String what) {
+    if (_warned.add(what)) {
+      s.log('ℹ $what: Dart kod preview\'da bajarilmaydi — APK yoki eksport qilingan ilovada ishlaydi');
+    }
+  }
+
   Future<void> exec(Block b) async {
     _tick();
+    final custom = s.project.customBlock(b.type);
+    if (custom != null || b.type == 'dart_code') {
+      _skipCode(custom?.label ?? 'Dart code');
+      return;
+    }
     switch (b.type) {
       case 'set_text':
         final n = _widget(b);
@@ -369,6 +383,16 @@ class Interpreter {
 
   Object? eval(Block b) {
     _tick();
+    final custom = s.project.customBlock(b.type);
+    if (custom != null || b.type == 'dart_expr') {
+      _skipCode(custom?.label ?? 'Dart');
+      final out = custom?.shape == 'boolean' ? 'bool' : custom?.output;
+      return switch (out) {
+        'num' => 0,
+        'bool' => false,
+        _ => '',
+      };
+    }
     switch (b.type) {
       case 'get_var':
         return s.vars[_var(b)];

@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
+import { PERMISSION_KEYS, PERMISSIONS, buildOf, iconFromFile, iconFromLetter, permissionsOf, versionOf } from "@/lib/android";
 import { createScreen, isValidPackageId, validateIdentifier, walkBlocks } from "@/lib/model";
+import { pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
-import { Button, Icon, Modal } from "../ui";
+import { Button, Icon, IconButton, Modal, Tabs } from "../ui";
 import ColorField from "./ColorField";
 
 /** `compact` — telefon sarlavhasi uchun ixchamroq tugma. */
@@ -126,27 +128,60 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function ProjectSettingsModal({ onClose }: { onClose: () => void }) {
+type SettingsTab = "general" | "app" | "permissions";
+
+/** Loyiha sozlamalari: umumiy, ikonka va versiya, Android ruxsatlari. */
+export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onClose: () => void; initialTab?: SettingsTab }) {
   const p = useEditor((s) => s.project)!;
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [name, setName] = useState(p.name);
   const [pkg, setPkg] = useState(p.packageId);
   const [color, setColor] = useState(p.primaryColor);
   const [dark, setDark] = useState(p.dark);
+  const [version, setVersion] = useState(versionOf(p));
+  const [build, setBuild] = useState(buildOf(p));
+  const [perms, setPerms] = useState<string[]>(permissionsOf(p));
+  const [icon, setIcon] = useState(p.icon ?? "");
   const [err, setErr] = useState<string | null>(null);
+
   const save = () => {
-    if (!isValidPackageId(pkg.trim())) return setErr("Masalan: uz.example.myapp (kichik harflar)");
+    if (!isValidPackageId(pkg.trim())) {
+      setTab("general");
+      return setErr("Paket: masalan uz.example.myapp (kichik harflar)");
+    }
+    if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version.trim())) {
+      setTab("app");
+      return setErr("Versiya: masalan 1.2.0");
+    }
     useEditor.getState().mutate((x) => {
       x.name = name.trim() || x.name;
       x.packageId = pkg.trim();
       x.primaryColor = color || "#3F51B5";
       x.dark = dark;
+      x.version = version.trim();
+      x.buildNumber = Math.max(1, Math.floor(build) || 1);
+      x.permissions = PERMISSION_KEYS.filter((k) => perms.includes(k));
+      x.icon = icon;
     });
     onClose();
   };
+
+  const pickIcon = async () => {
+    const f = await pickFile("image/png,image/jpeg,image/webp");
+    if (!f) return;
+    try {
+      setIcon(await iconFromFile(f));
+      setErr(null);
+    } catch (e) {
+      setErr(String(e instanceof Error ? e.message : e));
+    }
+  };
+
   return (
     <Modal
       title="Loyiha sozlamalari"
       onClose={onClose}
+      width={520}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Bekor</Button>
@@ -154,19 +189,129 @@ export function ProjectSettingsModal({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <label className="block">
-        <span className="field-label">Ilova nomi</span>
-        <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="block">
-        <span className="field-label">Paket (uz.kompaniya.ilova)</span>
-        <input className="field" value={pkg} onChange={(e) => setPkg(e.target.value)} />
-        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
-      </label>
-      <ColorField label="Asosiy rang" value={color} onChange={setColor} />
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} /> Qorong&apos;i tema
-      </label>
+      <div className="-mx-5 -mt-2">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: "general", label: "Umumiy" },
+            { value: "app", label: "Ikonka va versiya" },
+            { value: "permissions", label: `Ruxsatlar (${perms.length})` },
+          ]}
+        />
+      </div>
+
+      {tab === "general" && (
+        <>
+          <label className="block">
+            <span className="field-label">Ilova nomi (telefonda ko&apos;rinadi)</span>
+            <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="field-label">Paket (uz.kompaniya.ilova)</span>
+            <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
+            <span className="mt-1 block text-[12px] text-muted">Google Play da ilovaning yagona identifikatori — chiqarilgandan keyin o&apos;zgartirmang.</span>
+          </label>
+          <ColorField label="Asosiy rang" value={color} onChange={setColor} />
+          <label className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} /> Qorong&apos;i tema
+          </label>
+        </>
+      )}
+
+      {tab === "app" && (
+        <>
+          <div className="flex items-center gap-4">
+            <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-[22px] border border-line bg-panel-2 shadow-card">
+              {icon ? (
+                // eslint-disable-next-line @next/next/no-img-element -- data URL, optimizatsiya kerak emas
+                <img src={icon} alt="Ilova ikonkasi" className="h-full w-full object-cover" />
+              ) : (
+                <Icon name="flutter_dash" size={40} className="text-muted" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="text-[13px] font-medium">Ilova ikonkasi</div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button icon="upload" onClick={pickIcon}>Rasm yuklash</Button>
+                <Button variant="ghost" icon="text_fields" onClick={() => setIcon(iconFromLetter(name, color || "#3F51B5"))}>
+                  Harfdan
+                </Button>
+                {icon && <IconButton icon="delete" title="Olib tashlash" onClick={() => setIcon("")} size={36} />}
+              </div>
+              <p className="text-[12px] text-muted">Kvadrat PNG/JPG, 512×512 tavsiya. Barcha o&apos;lchamlar (mdpi…xxxhdpi) avtomatik.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="field-label">Versiya (versionName)</span>
+              <input className="field font-mono" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="1.0.0" />
+            </label>
+            <label className="block">
+              <span className="field-label">Yig&apos;ish raqami (versionCode)</span>
+              <div className="flex gap-1.5">
+                <input
+                  className="field font-mono"
+                  inputMode="numeric"
+                  value={build}
+                  onChange={(e) => setBuild(Number(e.target.value.replace(/\D/g, "")) || 1)}
+                />
+                <IconButton icon="add" title="+1" onClick={() => setBuild(build + 1)} size={36} className="border border-line-strong" />
+              </div>
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(["patch", "minor", "major"] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => {
+                  const [a, b, c] = (/^\d+\.\d+\.\d+$/.test(version) ? version : "1.0.0").split(".").map(Number);
+                  setVersion(k === "major" ? `${a + 1}.0.0` : k === "minor" ? `${a}.${b + 1}.0` : `${a}.${b}.${c + 1}`);
+                  setBuild(build + 1);
+                }}
+                className="rounded-full border border-line-strong px-2.5 py-1 text-[12px] font-medium text-muted hover:text-text"
+              >
+                {k === "patch" ? "Tuzatish" : k === "minor" ? "Yangi imkoniyat" : "Katta yangilanish"} +1
+              </button>
+            ))}
+          </div>
+          <p className="text-[12px] text-muted">
+            Google Play har bir yangi yuklashda yig&apos;ish raqami oldingisidan katta bo&apos;lishini talab qiladi. pubspec: <code className="font-mono">{version}+{build}</code>
+          </p>
+        </>
+      )}
+
+      {tab === "permissions" && (
+        <>
+          <p className="text-[12px] text-muted">
+            AndroidManifest.xml ga qo&apos;shiladi. Kamera, joylashuv kabi &quot;xavfli&quot; ruxsatlarni ilova ishlayotganda ham so&apos;rash kerak bo&apos;ladi.
+          </p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {PERMISSIONS.map((x) => {
+              const on = perms.includes(x.key);
+              return (
+                <button
+                  key={x.key}
+                  onClick={() => setPerms(on ? perms.filter((k) => k !== x.key) : [...perms, x.key])}
+                  className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition ${
+                    on ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
+                  }`}
+                >
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${on ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
+                    <Icon name={x.icon} size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium">{x.label}</span>
+                    <span className="block truncate text-[11px] text-muted">{x.hint}</span>
+                  </span>
+                  <Icon name={on ? "check_circle" : "radio_button_unchecked"} size={18} fill={on} className={on ? "text-accent" : "text-faint"} />
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {err && <p className="text-[12px] text-danger">{err}</p>}
     </Modal>
   );
 }

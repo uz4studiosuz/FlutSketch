@@ -8,6 +8,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { patchManifest } from "../androidPatch";
 import { BuildError, dartName, pubspec, usesLauncher, usesStore, type BuildRequest } from "./builder";
 
 export const LOCAL_ID_RE = /^l[a-z0-9]{8,24}$/;
@@ -95,12 +96,25 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
         await mkdir(path.dirname(target), { recursive: true });
         await writeFile(target, f.content, "utf8");
       }
-      await writeFile(path.join(dir, "pubspec.yaml"), pubspec(name, req.appName, usesStore(req), usesLauncher(req)), "utf8");
+      const a = req.android;
+      await writeFile(
+        path.join(dir, "pubspec.yaml"),
+        pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`),
+        "utf8",
+      );
 
       job.step = "Android loyihasi yaratilmoqda";
       if ((await run("flutter", ["create", "--org", org, "--project-name", name, "--platforms", "android", "."], dir, log)) !== 0) {
         throw new Error("flutter create muvaffaqiyatsiz");
       }
+
+      // Ruxsatlar, ilova nomi va ikonka.
+      const manifest = path.join(dir, "android", "app", "src", "main", "AndroidManifest.xml");
+      await writeFile(manifest, patchManifest(await readFile(manifest, "utf8"), a.permissions, a.label), "utf8");
+      for (const [d, b64] of Object.entries(a.icons)) {
+        await writeFile(path.join(dir, "android", "app", "src", "main", "res", `mipmap-${d}`, "ic_launcher.png"), Buffer.from(b64, "base64"));
+      }
+      log(`Android: v${a.version}+${a.buildNumber}, ruxsatlar: ${a.permissions.join(", ") || "yo'q"}${Object.keys(a.icons).length ? ", ikonka" : ""}`);
 
       // Flutter shabloni Gradle ga 8 GB beradi — xotira kam kompyuterlarda daemon o'chib qoladi.
       const props = path.join(dir, "android", "gradle.properties");

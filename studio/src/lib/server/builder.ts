@@ -1,5 +1,8 @@
 import "server-only";
 
+import { PERMISSION_KEYS } from "../android";
+import { FS_ANDROID_PY, ICON_DENSITIES } from "../androidPatch";
+
 // Bulutli APK yig'ish: GitHub Actions builder reposi bilan ishlash.
 // Sozlash: /builder/README.md
 
@@ -62,10 +65,46 @@ const MAX_FILES = 200;
 const MAX_BYTES = 2_000_000;
 export const ID_RE = /^b[a-z0-9]{8,24}$/;
 
+export interface AndroidOptions {
+  version: string;
+  buildNumber: number;
+  permissions: string[];
+  label: string;
+  /** zichlik -> PNG (base64) */
+  icons: Record<string, string>;
+}
+
 export interface BuildRequest {
   packageId: string;
   appName: string;
   files: { path: string; content: string }[];
+  android: AndroidOptions;
+}
+
+const PNG_B64 = "iVBORw0KGgo"; // PNG imzosi base64 da
+const MAX_ICON_B64 = 400_000;
+
+/** Android sozlamalarini tekshiradi; noto'g'ri yoki yo'q bo'lsa — xavfsiz standart. */
+function validateAndroid(v: unknown, appName: string): AndroidOptions {
+  const a = (v && typeof v === "object" ? v : {}) as Partial<AndroidOptions>;
+  const version = typeof a.version === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(a.version) ? a.version : "1.0.0";
+  const n = Number(a.buildNumber);
+  const buildNumber = Number.isInteger(n) && n >= 1 && n <= 2_100_000_000 ? n : 1;
+  const permissions = Array.isArray(a.permissions)
+    ? [...new Set(a.permissions.filter((p): p is string => typeof p === "string" && PERMISSION_KEYS.includes(p)))]
+    : ["INTERNET"];
+  const label = (typeof a.label === "string" ? a.label : appName).replace(/[\u0000-\u001f]/g, "").trim().slice(0, 50);
+  const icons: Record<string, string> = {};
+  if (a.icons && typeof a.icons === "object") {
+    for (const d of ICON_DENSITIES) {
+      const b = (a.icons as Record<string, unknown>)[d];
+      if (typeof b !== "string" || b.length > MAX_ICON_B64 || !b.startsWith(PNG_B64) || !/^[A-Za-z0-9+/=]+$/.test(b)) {
+        throw new BuildError("Ikonka noto'g'ri (PNG bo'lishi kerak)");
+      }
+      icons[d] = b;
+    }
+  }
+  return { version, buildNumber, permissions, label, icons };
 }
 
 export const usesStore = (req: BuildRequest) => req.files.some((f) => f.path === "lib/fs_store.dart");
@@ -85,7 +124,7 @@ export function validateRequest(body: unknown): BuildRequest {
   }
   if (total > MAX_BYTES) throw new BuildError("Loyiha juda katta");
   if (!b.files.some((f) => f.path === "lib/main.dart")) throw new BuildError("lib/main.dart topilmadi");
-  return b as BuildRequest;
+  return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName) };
 }
 
 export function dartName(packageId: string): string {
@@ -95,12 +134,13 @@ export function dartName(packageId: string): string {
 
 /** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
 /** `withStore` — loyihada SharedPreferences bloklari bor (lib/fs_store.dart). Boshqa paket qo'shib bo'lmaydi. */
-export function pubspec(name: string, appName: string, withStore = false, withLauncher = false): string {
+export function pubspec(name: string, appName: string, withStore = false, withLauncher = false, version = "1.0.0+1"): string {
   const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutSketch app";
+  const ver = /^\d+\.\d+\.\d+\+\d+$/.test(version) ? version : "1.0.0+1";
   return `name: ${name}
 description: "${desc}"
 publish_to: 'none'
-version: 1.0.0+1
+version: ${ver}
 
 environment:
   sdk: ^3.6.0
@@ -123,16 +163,25 @@ export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise
 
   const ref = await gh<{ object: { sha: string } }>(cfg, `/git/ref/heads/${encodeURIComponent(cfg.branch)}`);
   const base = await gh<{ tree: { sha: string } }>(cfg, `/git/commits/${ref.object.sha}`);
+  const a = req.android;
   const entries = [
     ...req.files.map((f) => ({ path: `app/${f.path}`, content: f.content })),
-    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req)) },
-    { path: "app/fsbuild.json", content: JSON.stringify({ org, name }) },
+    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`) },
+    { path: "app/fsbuild.json", content: JSON.stringify({ org, name, label: a.label, permissions: a.permissions }) },
+    { path: "app/fs_android.py", content: FS_ANDROID_PY },
   ];
+  // Ikonkalar — ikkilik fayl: avval base64 blob yaratiladi.
+  const icons = await Promise.all(
+    Object.entries(a.icons).map(async ([d, b64]) => {
+      const blob = await gh<{ sha: string }>(cfg, "/git/blobs", { method: "POST", body: JSON.stringify({ content: b64, encoding: "base64" }) });
+      return { path: `app/fsicon/${d}.png`, mode: "100644", type: "blob", sha: blob.sha };
+    }),
+  );
   const tree = await gh<{ sha: string }>(cfg, "/git/trees", {
     method: "POST",
     body: JSON.stringify({
       base_tree: base.tree.sha,
-      tree: entries.map((e) => ({ path: e.path, mode: "100644", type: "blob", content: e.content })),
+      tree: [...entries.map((e) => ({ path: e.path, mode: "100644", type: "blob", content: e.content })), ...icons],
     }),
   });
   const commit = await gh<{ sha: string }>(cfg, "/git/commits", {

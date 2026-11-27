@@ -162,7 +162,7 @@ class FsStore {
 name: ${project.dartPackage}
 description: ${project.name} — FlutSketch yordamida yaratilgan.
 publish_to: 'none'
-version: 1.0.0+1
+version: ${project.pubVersion}
 
 environment:
   sdk: ^3.6.0
@@ -239,6 +239,8 @@ flutter pub get
 flutter run
 ```
 
+Ilova versiyasi: `${project.pubVersion}` (pubspec.yaml).
+${project.permissions.isEmpty ? '' : 'Android ruxsatlari (`android/app/src/main/AndroidManifest.xml` ga, `<application` dan oldin):\n\n```xml\n${project.permissions.map((e) => '<uses-permission android:name="android.permission.$e"/>').join('\n')}\n```\n'}
 APK yig'ish:
 
 ```
@@ -294,6 +296,7 @@ class _ScreenGen {
   final progressState = <String>{};
   bool usesTimers = false;
   bool usesTitle = false;
+  final customImports = <String>{};
 
   /// ListView id -> {'item', 'position'} (list_tapped bloklari ishlatgan qismlar).
   final tapRefs = <String, Set<String>>{};
@@ -325,6 +328,8 @@ class _ScreenGen {
         if (b.type.startsWith('timer_')) usesTimers = true;
         if (b.type == 'set_enabled' && n != null) enabledOverride.add(n.id);
         if (b.type == 'set_title') usesTitle = true;
+        final custom = p.customBlock(b.type);
+        if (custom != null) customImports.addAll(custom.importLines);
         if (b.type == 'set_value' && n != null && n.type == 'progress') progressState.add(n.id);
         if (b.type == 'list_tapped' && n != null) {
           tapRefs.putIfAbsent(n.id, () => {}).add(b.fields['what'] == 'position' ? 'position' : 'item');
@@ -464,6 +469,14 @@ class _ScreenGen {
       sb.writeln("import 'package:flutter/services.dart';");
     }
     if (code.contains('launchUrl(')) sb.writeln("import 'package:url_launcher/url_launcher.dart';");
+    for (final i in customImports) {
+      if (i.contains('package:flutter/material.dart')) continue;
+      if (i.contains('package:flutter/services.dart') &&
+          (code.contains('Clipboard') || code.contains('HapticFeedback'))) {
+        continue;
+      }
+      sb.writeln(i);
+    }
     sb.writeln();
     for (final id in navTargets) {
       final t = p.screenById(id)!;
@@ -567,8 +580,32 @@ class _ScreenGen {
     return n;
   }
 
+  /// Block Maker shabloni: `%1`, `%2` ... parametr qiymatlari bilan almashtiriladi.
+  String _customCode(Block b, CustomBlockDef d) {
+    final kinds = d.params;
+    var code = d.code;
+    for (var i = kinds.length; i >= 1; i--) {
+      final kind = switch (kinds[i - 1]) {
+        'n' => 'num',
+        'b' => 'bool',
+        _ => 'text',
+      };
+      code = code.replaceAll('%$i', _as(_in(b, 'p$i', kind), kind));
+    }
+    return code;
+  }
+
   _E _expr(Block b) {
+    final custom = p.customBlock(b.type);
+    if (custom != null) {
+      final code = _customCode(b, custom).trim();
+      final t = custom.shape == 'boolean' ? 'bool' : (const ['text', 'num', 'bool'].contains(custom.output) ? custom.output : 'any');
+      return code.isEmpty ? const _E("''", 'text') : _E('($code)', t);
+    }
     switch (b.type) {
+      case 'dart_expr':
+        final code = b.fields['code']?.toString().trim() ?? '';
+        return code.isEmpty ? const _E("''", 'text') : _E('($code)', 'any');
       case 'get_var':
         final v = _var(b);
         return v == null ? const _E("''", 'text') : _E(v.name, _varType(v.type));
@@ -752,7 +789,24 @@ class _ScreenGen {
     final pad = '  ' * ind;
     void w(String line) => out.add('$pad$line');
 
+    void raw(String code) {
+      for (final l in code.split('\n')) {
+        if (l.trim().isNotEmpty) w(l.trimRight());
+      }
+    }
+
+    final custom = p.customBlock(b.type);
+    if (custom != null) {
+      raw(_customCode(b, custom));
+      return;
+    }
+
     switch (b.type) {
+      case 'dart_code':
+        final code = b.fields['code']?.toString() ?? '';
+        if (code.trim().isEmpty) return;
+        w('// Custom Dart kod');
+        raw(code);
       case 'set_text':
         final n = _widget(b);
         if (n == null) return;
