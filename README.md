@@ -25,14 +25,15 @@ preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
 
 | | |
 |---|---|
-| **Vizual dizayn** | 22 ta widget (ListView, Slider, Dropdown, Chip, Avatar, Wrap, Center va boshqalar), sudrab tashlash, *oldiga / keyiniga / ichiga* aniq ko'rsatkich chizig'i, widget daraxti, o'ng tugma menyusi, iPhone 15 Pro ramkasi |
-| **Mantiq bloklari** | Sketchware uslubidagi ixcham bloklar (Blockly): hodisalar, o'zgaruvchilar, ro'yxatlar (`for each`, `set at`, `join list`), shartlar, matn amallari (`split`, `replace`, `contains`, katta/kichik harf), vaqt va sana, **SharedPreferences** (ilova yopilsa ham saqlanadi), buferga nusxa, `setColor`, dialog, ekranlar orasida o'tish |
+| **Vizual dizayn** | 29 ta widget (ListView, Grid, Stack, ListTile, Segment tanlov, Ikonka tugma, Gorizontal scroll, Slider, Dropdown, Chip, Avatar va boshqalar), sudrab tashlash, *oldiga / keyiniga / ichiga* aniq ko'rsatkich chizig'i, widget daraxti, o'ng tugma menyusi, iPhone 15 Pro ramkasi |
+| **Mantiq bloklari** | Sketchware uslubidagi ixcham bloklar (Blockly): hodisalar, o'zgaruvchilar, ro'yxatlar (`for each`, `set at`, `join list`), shartlar, matn amallari (`split`, `replace`, `contains`, katta/kichik harf), vaqt va sana, sana/vaqt tanlash va matn kiritish dialoglari, `for i from..to`, `if..then..else` qiymati, `setEnabled`, `setTitle`, **SharedPreferences** (ilova yopilsa ham saqlanadi), buferga nusxa, `setColor`, dialog, ekranlar orasida o'tish |
+| **Figma uslubi** | Har bir widget uchun "Uslub" paneli: kenglik (avto / aniq / to'liq), box model (margin va padding har tomon alohida), fon va gradient, har bir burchak radiusi, chegara, soya, shaffoflik, 3×3 joylashuv; sonli maydonlarni sudrab o'zgartirish |
 | **Hodisa kodi** | Mantiq muharririda har bir hodisaning Dart kodi bloklar yonida jonli ko'rinadi |
 | **Jonli preview** | Bloklar interpretator orqali **kompilyatsiyasiz** darhol ishlaydi — konsol va xatolar bilan |
 | **Reaktiv matn** | `Hisob: {count}` — o'zgaruvchi o'zgarsa matn o'zi yangilanadi |
 | **Toza kod** | Generatsiya qilingan Dart kodi `flutter analyze` dan **0 ogohlantirish** bilan o'tadi |
 | **APK** | Kompyuterdagi Flutter bilan bir tugmada, bulutda (GitHub Actions) yoki eksport qilingan workflow orqali |
-| **Telefon** | Sketchware kabi to'liq mobil muharrir: pastki navigatsiya, "+" bilan widget qo'shish, tanlangan widget amallari, pastdan chiquvchi panellar, Blockly sensorli ekranda |
+| **Telefon** | Sketchware kabi to'liq mobil muharrir: pastki navigatsiya, "+" bilan widget qo'shish, tanlangan widget amallari, pastdan chiquvchi panellar, Sketchware palitrasi (o'ngda kategoriyalar va bloklar), bloklarni uzoq bosib sudrash, to'liq ekranli sinash rejimi |
 | **Qulayliklar** | Undo/redo, avtomatik saqlash, JSON import/eksport, ZIP eksport |
 
 ## Tezkor start
@@ -46,7 +47,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Bosh sahifada uchta tayyor namuna: **Hisoblagich**, **Vazifalar** (ListView + saqlash) va **Widgetlar ko'rgazmasi**.
+Bosh sahifada to'rtta tayyor namuna: **Hisoblagich**, **Vazifalar** (ListView + saqlash), **Widgetlar ko'rgazmasi** va **Dizayn** (Figma uslubi).
 
 ## Arxitektura
 

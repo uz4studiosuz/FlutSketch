@@ -63,20 +63,29 @@ const isTouch = () => typeof window !== "undefined" && window.matchMedia("(point
 export const deviceInsets = (d: Device) => ({ safeTop: DEVICES[d].safeTop, safeBottom: DEVICES[d].safeBottom });
 
 /** Preview qayerda ko'rinishi kerakligini belgilaydigan joy (slot). */
-const useSlot = create<{ el: HTMLElement | null; set: (el: HTMLElement | null) => void }>((set) => ({
+const useSlot = create<{ el: HTMLElement | null; bare: boolean; set: (el: HTMLElement | null, bare?: boolean) => void }>((set) => ({
   el: null,
-  set: (el) => set({ el }),
+  bare: false,
+  set: (el, bare = false) => set({ el, bare }),
 }));
 
-/** `elevated` — slot pastdan chiquvchi panel (bottom sheet) ichida: preview uning ustida turadi. */
-export function PreviewSlot({ className = "", elevated = false }: { className?: string; elevated?: boolean }) {
+/** To'liq ekranli (ramkasiz) rejim — sync() da xavfsiz chekkalar 0 bo'ladi. */
+let bareMode = false;
+
+/**
+ * `elevated` — slot pastdan chiquvchi panel (bottom sheet) ichida: preview uning ustida turadi.
+ * `bare` — telefon ramkasisiz, slotni to'liq egallaydi (telefonda sinash rejimi).
+ */
+export function PreviewSlot({ className = "", elevated = false, bare = false }: { className?: string; elevated?: boolean; bare?: boolean }) {
   const setEl = useSlot((s) => s.set);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    setEl(ref.current);
+    setEl(ref.current, bare);
     return () => setEl(null);
-  }, [setEl]);
-  return <div ref={ref} data-elevated={elevated ? "1" : undefined} className={`relative min-h-0 min-w-0 ${className}`} />;
+  }, [setEl, bare]);
+  return (
+    <div ref={ref} data-elevated={elevated ? "1" : undefined} className={`${bare ? "" : "relative "}min-h-0 min-w-0 ${className}`} />
+  );
 }
 
 /**
@@ -85,6 +94,7 @@ export function PreviewSlot({ className = "", elevated = false }: { className?: 
  */
 export default function PreviewHost() {
   const slot = useSlot((s) => s.el);
+  const slotBare = useSlot((s) => s.bare);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
@@ -172,10 +182,20 @@ export default function PreviewHost() {
     [],
   );
 
-  const d = DEVICES[device];
   const visible = rect !== null && rect.width > 0;
+  const bare = slotBare && visible;
+  // Ramkasiz rejim: "qurilma" — slotning o'zi.
+  const d: DeviceSpec = bare
+    ? { frameW: rect!.width, frameH: rect!.height, screenX: 0, screenY: 0, w: rect!.width, h: rect!.height, radius: 0, safeTop: 0, safeBottom: 0 }
+    : DEVICES[device];
   const pad = visible && rect.width < 520 ? 16 : 40;
-  const scale = visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
+  const scale = bare ? 1 : visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
+
+  useEffect(() => {
+    if (bareMode === bare) return;
+    bareMode = bare;
+    sync(false);
+  }, [bare]);
   const fw = d.frameW * scale;
   const fh = d.frameH * scale;
   const dragging = dragType !== null || dragMoveId !== null;
@@ -189,7 +209,7 @@ export default function PreviewHost() {
 
   return (
     <div
-      className={`fixed ${slot?.dataset.elevated ? "z-[45]" : "z-10"}`}
+      className={`fixed ${bare ? "z-[61]" : slot?.dataset.elevated ? "z-[45]" : "z-10"}`}
       // Ramkadan tashqariga bosilsa — tanlov bekor qilinadi (ekran ichidagi bosishlar iframe ga ketadi).
       onMouseDown={(e) => {
         if (e.button === 0) useEditor.getState().select(null);
@@ -205,7 +225,7 @@ export default function PreviewHost() {
         style={{ left: (visible ? rect.width - fw : 0) / 2, top: (visible ? rect.height - fh : 0) / 2, width: fw, height: fh }}
       >
         <div
-          className={`relative origin-top-left ${d.image ? "" : "rounded-[44px] bg-[#121214] shadow-pop ring-1 ring-black/10"}`}
+          className={`relative origin-top-left ${d.image || bare ? "" : "rounded-[44px] bg-[#121214] shadow-pop ring-1 ring-black/10"}`}
           style={{
             width: d.frameW,
             height: d.frameH,
@@ -220,7 +240,7 @@ export default function PreviewHost() {
             <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" className="block border-0" style={{ width: d.w, height: d.h }} />
 
             {/* Status bar va home indicator (faqat bezak) */}
-            {device === "phone" && (
+            {device === "phone" && !bare && (
               <>
                 <div
                   className="pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between pl-[52px] pr-[30px] pt-[6px] text-[16px] font-semibold tracking-tight"
@@ -269,7 +289,7 @@ export default function PreviewHost() {
             )}
           </div>
 
-          {d.image && (
+          {d.image && !bare && (
             // eslint-disable-next-line @next/next/no-img-element -- statik SVG ramka, optimizatsiya kerak emas
             <img src={d.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" />
           )}
@@ -290,7 +310,7 @@ function sync(withProject = true) {
     mode,
     selectedId: s.selectedId,
     runKey: s.runKey,
-    ...deviceInsets(s.device),
+    ...(bareMode ? { safeTop: 0, safeBottom: 0 } : deviceInsets(s.device)),
     touch: isTouch(),
   });
 }

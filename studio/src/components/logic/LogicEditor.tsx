@@ -4,7 +4,7 @@ import * as Blockly from "blockly/core";
 import * as Uz from "blockly/msg/uz";
 import { useEffect, useRef, useState } from "react";
 
-import { specOf, symbolName } from "@/lib/catalog";
+import { catalog, specOf, symbolName } from "@/lib/catalog";
 import { SCREEN_INIT, walk } from "@/lib/model";
 import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
@@ -15,6 +15,7 @@ import { Button, Icon, IconButton, Modal } from "../ui";
 import EventCodePanel from "./EventCodePanel";
 import {
   RENDERER,
+  buildFlyout,
   buildToolbox,
   ctx,
   defineBlocks,
@@ -24,6 +25,7 @@ import {
   stackToWorkspaceState,
   workspaceToStack,
 } from "./blocks";
+import { FsFlyout, attachTouchLongPress, flyoutLayout, lastHoldAt } from "./touchBlocks";
 
 Blockly.setLocale(Uz as unknown as Record<string, string>);
 
@@ -73,6 +75,15 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
   const lastWritten = useRef<string>("");
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<(() => void) | null>(null);
+  // Telefon palitrasi: tanlangan kategoriya va ochiq/yopiq holat.
+  const [cat, setCat] = useState(catalog.blockCategories[0].key);
+  const [paletteOpen, setPaletteOpen] = useState(true);
+  const catRef = useRef(cat);
+  useEffect(() => {
+    catRef.current = cat;
+  }, [cat]);
+  const paletteRef = useRef<HTMLDivElement>(null);
+  const [paletteW, setPaletteW] = useState(200);
 
   const key = stateKey(screen.id, eventKey);
   const validEvent = eventKey === SCREEN_INIT || [...walk(screen.root)].some((n) => n.id === eventKey.split(":")[0]);
@@ -88,8 +99,14 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
     defineBlocks();
     // Ingichka scrollbar (aks holda bo'sh maydonda katta kulrang ustun bo'lib ko'rinadi).
     Blockly.Scrollbar.scrollbarThickness = 8;
+    if (compact) {
+      flyoutLayout.width = Math.round(Math.min(Math.max(host.current!.clientWidth * 0.5, 160), 280));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- kenglik DOM dan bir marta o'lchanadi
+      setPaletteW(flyoutLayout.width);
+    }
     const w = Blockly.inject(host.current!, {
-      toolbox: buildToolbox(),
+      toolbox: compact ? buildFlyout(catRef.current) : buildToolbox(),
+      ...(compact ? { toolboxPosition: "end", plugins: { flyoutsVerticalToolbox: FsFlyout } } : {}),
       renderer: RENDERER,
       theme,
       trashcan: true,
@@ -103,7 +120,8 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
     w.addChangeListener((e) => {
       if (loading.current) return;
       // Sezgi: blok olinganda — tiq, boshqa blokka ulanganda — chiq.
-      if (e.type === Blockly.Events.BLOCK_DRAG && (e as Blockly.Events.BlockDrag).isStart) haptic("pick");
+      if (e.type === Blockly.Events.BLOCK_DRAG && (e as Blockly.Events.BlockDrag).isStart && Date.now() - lastHoldAt > 1500)
+        haptic("pick");
       if (e.type === Blockly.Events.BLOCK_MOVE && (e as Blockly.Events.BlockMove).reason?.includes("connect")) haptic("snap");
       if (e.isUiEvent) return;
       // Hodisa kaliti o'zgarish paytida olinadi (keyin boshqa hodisaga o'tilsa ham to'g'ri saqlansin).
@@ -114,12 +132,45 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
       saveTimer.current = setTimeout(flushPending, 120);
     });
     ws.current = w;
+    // Telefonda bloklar faqat uzoq bosib sudraladi.
+    const detach = compact ? attachTouchLongPress(host.current!, () => haptic("pick")) : () => {};
     return () => {
+      detach();
       clearTimeout(saveTimer.current);
       w.dispose();
       ws.current = null;
     };
   }, [compact]);
+
+  // Palitra: kategoriya almashganda ro'yxatni yangilash.
+  useEffect(() => {
+    const w = ws.current;
+    if (!w || !compact) return;
+    w.updateToolbox(buildFlyout(cat));
+    w.getFlyout()?.scrollToStart();
+  }, [cat, compact]);
+
+  // Palitra: kategoriyalar paneli balandligi -> flyout tepasi; ochish/yopish.
+  useEffect(() => {
+    const w = ws.current;
+    if (!w || !compact) return;
+    const sync = () => {
+      flyoutLayout.top = paletteOpen ? (paletteRef.current?.offsetHeight ?? 0) : 0;
+      const f = w.getFlyout();
+      if (f) {
+        if (f.isVisible() !== paletteOpen) {
+          f.setVisible(paletteOpen);
+          if (paletteOpen) w.updateToolbox(buildFlyout(catRef.current));
+        }
+        f.position();
+      }
+      Blockly.svgResize(w);
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    if (paletteRef.current) ro.observe(paletteRef.current);
+    return () => ro.disconnect();
+  }, [paletteOpen, compact]);
 
   function flushPending() {
     clearTimeout(saveTimer.current);
@@ -179,8 +230,9 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
 
   // Toolbox dagi dropdownlar yangi o'zgaruvchi/widgetlarni ko'rsatsin
   useEffect(() => {
-    ws.current?.refreshToolboxSelection();
-  }, [screen.variables, screen.root]);
+    if (compact) ws.current?.updateToolbox(buildFlyout(catRef.current));
+    else ws.current?.refreshToolboxSelection();
+  }, [screen.variables, screen.root, compact]);
 
   // Panel o'lchami o'zgarganda
   useEffect(() => {
@@ -192,7 +244,11 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
 
   return (
     <div className={`flex h-full ${compact ? "min-h-0 flex-1 flex-col" : ""}`}>
-      {compact ? <EventPicker onAddVar={() => setAddVar(true)} /> : <EventsPanel onAddVar={() => setAddVar(true)} />}
+      {compact ? (
+        <EventPicker onAddVar={() => setAddVar(true)} codeOpen={showCode} onCode={() => toggleCode(!showCode)} />
+      ) : (
+        <EventsPanel onAddVar={() => setAddVar(true)} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* isolate: Blockly ichki z-index lari (toolbox 70) modal va panellar ustiga chiqmasin */}
         <div className="relative isolate min-h-0 flex-1">
@@ -200,13 +256,26 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
           {!validEvent && (
             <div className="absolute inset-0 grid place-items-center bg-bg text-muted">Chapdan hodisani tanlang</div>
           )}
-          {validEvent && !showCode && (
+          {validEvent && !showCode && !compact && (
             <button
               onClick={() => toggleCode(true)}
               className="absolute right-4 top-3 z-10 flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-3 text-[12px] font-medium shadow-card hover:bg-panel-2"
             >
               <Icon name="code" size={17} className="text-accent" /> Kodni ko&apos;rish
             </button>
+          )}
+          {compact && validEvent && (
+            <BlockPalette
+              ref={paletteRef}
+              open={paletteOpen}
+              width={paletteW}
+              cat={cat}
+              onCat={(k) => {
+                haptic("tap");
+                setCat(k);
+              }}
+              onToggle={() => setPaletteOpen(!paletteOpen)}
+            />
           )}
         </div>
         {validEvent && showCode && (
@@ -220,8 +289,67 @@ export default function LogicEditor({ compact = false }: { compact?: boolean } =
   );
 }
 
+/**
+ * Sketchware uslubidagi palitra sarlavhasi: o'ng tomonda, rangli kategoriyalar
+ * to'ri. Ostidagi bloklar ro'yxati — Blockly flyout (FsFlyout).
+ */
+function BlockPalette({
+  ref,
+  open,
+  width,
+  cat,
+  onCat,
+  onToggle,
+}: {
+  ref: React.Ref<HTMLDivElement>;
+  open: boolean;
+  width: number;
+  cat: string;
+  onCat: (k: string) => void;
+  onToggle: () => void;
+}) {
+  if (!open) {
+    return (
+      <button
+        onClick={onToggle}
+        className="absolute right-3 top-3 z-10 flex h-9 items-center gap-1.5 rounded-full bg-text px-3.5 text-[12px] font-semibold text-white shadow-pop"
+      >
+        <Icon name="extension" size={17} fill /> Bloklar
+      </button>
+    );
+  }
+  return (
+    <div ref={ref} className="absolute right-0 top-0 z-10 border-b border-l border-line bg-[#f5f5f7] p-1.5" style={{ width }}>
+      <div className="mb-1 flex items-center pl-1">
+        <span className="flex-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Bloklar</span>
+        <button onClick={onToggle} title="Palitrani yopish" className="grid h-6 w-6 place-items-center rounded-md text-muted active:bg-panel-3">
+          <Icon name="chevron_right" size={18} />
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        {catalog.blockCategories.map((c) => {
+          const active = c.key === cat;
+          return (
+            <button
+              key={c.key}
+              onClick={() => onCat(c.key)}
+              className={`flex h-8 min-w-0 items-center gap-1 rounded-md pl-1 pr-1 text-left text-[11px] font-semibold leading-tight tracking-[-0.01em] transition active:scale-[0.97] ${
+                active ? "text-white shadow-card" : "bg-panel text-text"
+              }`}
+              style={active ? { background: c.color } : undefined}
+            >
+              <span className="h-5 w-1 shrink-0 rounded-full" style={{ background: active ? "rgb(255 255 255 / 0.7)" : c.color }} />
+              <span className="truncate">{c.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Telefon uchun: hodisa tanlash ro'yxati va o'zgaruvchi qo'shish. */
-function EventPicker({ onAddVar }: { onAddVar: () => void }) {
+function EventPicker({ onAddVar, codeOpen, onCode }: { onAddVar: () => void; codeOpen: boolean; onCode: () => void }) {
   const screen = useScreen();
   const eventKey = useEditor((s) => s.eventKey);
   const openEvent = useEditor((s) => s.openEvent);
@@ -240,6 +368,7 @@ function EventPicker({ onAddVar }: { onAddVar: () => void }) {
         ))}
       </select>
       <IconButton icon="data_object" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={40} className="border border-line-strong" />
+      <IconButton icon="code" title="Hodisa kodi" onClick={onCode} active={codeOpen} size={40} className="border border-line-strong" />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Sof Dart: Flutter ga bog'liq emas.
 import 'project.dart';
+import 'widget_catalog.dart' show kEnableWidgets, kValueWidgets;
 
 enum BlockShape { statement, cblock, reporter, boolean }
 
@@ -127,10 +128,10 @@ class BlockSpec {
   }
 }
 
-const _textWidgets = ['text', 'button', 'textfield'];
+const _textWidgets = ['text', 'button', 'textfield', 'listtile'];
 const _toggleWidgets = ['switch', 'checkbox', 'chip'];
-const _valueWidgets = ['slider', 'dropdown'];
-const _colorWidgets = ['text', 'button', 'container', 'icon', 'card', 'avatar'];
+const _valueWidgets = kValueWidgets;
+const _colorWidgets = ['text', 'button', 'container', 'icon', 'card', 'avatar', 'iconbutton', 'listtile', 'progress'];
 const _anyWidget = <String>[];
 
 // Blok yozuvlari Sketchware uslubida: "obyekt ▼ metod [qiymat]".
@@ -297,8 +298,8 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field(
       'fn',
       'choice',
-      options: ['round', 'floor', 'ceil', 'abs', 'sqrt'],
-      optionLabels: ['round', 'floor', 'ceil', 'abs', 'sqrt'],
+      options: ['round', 'floor', 'ceil', 'abs', 'sqrt', 'sin', 'cos', 'tan', 'log10', 'ln'],
+      optionLabels: ['round', 'floor', 'ceil', 'abs', 'sqrt', 'sin°', 'cos°', 'tan°', 'log₁₀', 'ln'],
     ),
     BlockPart.input('a', 'num', def: '2.5'),
   ], output: 'num'),
@@ -392,8 +393,8 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field(
       'fn',
       'choice',
-      options: ['upper', 'lower', 'trim'],
-      optionLabels: ['toUpperCase', 'toLowerCase', 'trim'],
+      options: ['upper', 'lower', 'trim', 'reverse', 'capitalize'],
+      optionLabels: ['toUpperCase', 'toLowerCase', 'trim', 'reverse', 'capitalize'],
     ),
     BlockPart.input('a', 'text', def: 'Salom'),
   ], output: 'text'),
@@ -611,6 +612,114 @@ const List<BlockSpec> blockCatalog = [
     help: 'Brauzer, telefon (tel:), xat (mailto:) yoki boshqa ilovani ochadi',
   ),
   BlockSpec('vibrate', 'action', BlockShape.statement, [BlockPart.label('vibrate')]),
+
+  // ---------- Ko'rinish (yangi) ----------
+  BlockSpec('set_enabled', 'view', BlockShape.statement, [
+    BlockPart.field('widget', 'widget', filter: kEnableWidgets),
+    BlockPart.label('setEnabled'),
+    BlockPart.input('value', 'bool'),
+  ], help: 'Tugma yoki maydonni faol/nofaol qiladi'),
+  BlockSpec('set_title', 'view', BlockShape.statement, [
+    BlockPart.label('AppBar setTitle'),
+    BlockPart.input('value', 'text', def: 'Yangi sarlavha'),
+  ], help: 'Ekran sarlavhasini o\'zgartiradi'),
+
+  // ---------- Ro'yxat (yangi) ----------
+  BlockSpec('list_is_empty', 'list', BlockShape.boolean, [
+    BlockPart.field('var', 'var', filter: ['list']),
+    BlockPart.label('isEmpty'),
+  ], output: 'bool'),
+  BlockSpec('list_first_last', 'list', BlockShape.reporter, [
+    BlockPart.field('which', 'choice', options: ['first', 'last'], optionLabels: ['first', 'last']),
+    BlockPart.label('item of'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ], output: 'any'),
+  BlockSpec('list_remove_value', 'list', BlockShape.statement, [
+    BlockPart.label('remove item'),
+    BlockPart.input('value', 'any', def: 'element'),
+    BlockPart.label('from'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ], help: 'Ro\'yxatdagi birinchi mos elementni o\'chiradi'),
+  BlockSpec('list_minmax', 'list', BlockShape.reporter, [
+    BlockPart.field('fn', 'choice', options: ['min', 'max'], optionLabels: ['min', 'max']),
+    BlockPart.label('of'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ], output: 'num'),
+
+  // ---------- Boshqaruv (yangi) ----------
+  BlockSpec(
+    'for_range',
+    'control',
+    BlockShape.cblock,
+    [
+      BlockPart.label('for'),
+      BlockPart.field('var', 'var', filter: ['number']),
+      BlockPart.label('from'),
+      BlockPart.input('from', 'num', def: '1'),
+      BlockPart.label('to'),
+      BlockPart.input('to', 'num', def: '10'),
+      BlockPart.stack('do'),
+    ],
+    help: 'Son o\'zgaruvchini boshlang\'ich qiymatdan oxirgisigacha 1 qadam bilan o\'zgartiradi',
+  ),
+
+  // ---------- Operator (yangi) ----------
+  BlockSpec('ternary', 'operator', BlockShape.reporter, [
+    BlockPart.label('if'),
+    BlockPart.input('cond', 'bool'),
+    BlockPart.label('then'),
+    BlockPart.input('a', 'any', def: 'ha'),
+    BlockPart.label('else'),
+    BlockPart.input('b', 'any', def: 'yo\'q'),
+  ], output: 'any', help: 'Shart to\'g\'ri bo\'lsa birinchi, aks holda ikkinchi qiymat'),
+  BlockSpec('math_const', 'operator', BlockShape.reporter, [
+    BlockPart.field('c', 'choice', options: ['pi', 'e', 'rand'], optionLabels: ['π', 'e', 'random 0–1']),
+  ], output: 'num'),
+  BlockSpec('color_rgb', 'operator', BlockShape.reporter, [
+    BlockPart.label('color R'),
+    BlockPart.input('r', 'num', def: '255'),
+    BlockPart.label('G'),
+    BlockPart.input('g', 'num', def: '87'),
+    BlockPart.label('B'),
+    BlockPart.input('b', 'num', def: '34'),
+  ], output: 'text', help: '#RRGGBB rang (setColor bilan ishlating)'),
+  BlockSpec('text_repeat', 'operator', BlockShape.reporter, [
+    BlockPart.label('repeat'),
+    BlockPart.input('a', 'text', def: 'ha'),
+    BlockPart.input('n', 'num', def: '3'),
+    BlockPart.label('times'),
+  ], output: 'text'),
+  BlockSpec('text_char_at', 'operator', BlockShape.reporter, [
+    BlockPart.label('letter'),
+    BlockPart.input('n', 'num', def: '1'),
+    BlockPart.label('of'),
+    BlockPart.input('a', 'text', def: 'Flutter'),
+  ], output: 'text', help: '1 dan boshlanadi'),
+
+  // ---------- Amallar (yangi) ----------
+  BlockSpec(
+    'input_dialog',
+    'action',
+    BlockShape.statement,
+    [
+      BlockPart.label('Dialog input title'),
+      BlockPart.input('title', 'text', def: 'Ismingiz?'),
+      BlockPart.label('hint'),
+      BlockPart.input('hint', 'text', def: 'Ism'),
+      BlockPart.label('to'),
+      BlockPart.field('var', 'var'),
+    ],
+    help: 'Foydalanuvchi kiritgan matnni o\'zgaruvchiga yozadi (bekor qilinsa — bo\'sh)',
+  ),
+  BlockSpec('date_picker', 'action', BlockShape.statement, [
+    BlockPart.label('DatePicker pick to'),
+    BlockPart.field('var', 'var', filter: ['text']),
+  ], help: 'Sana tanlash oynasi: kk.oo.yyyy (bekor qilinsa — o\'zgarmaydi)'),
+  BlockSpec('time_picker', 'action', BlockShape.statement, [
+    BlockPart.label('TimePicker pick to'),
+    BlockPart.field('var', 'var', filter: ['text']),
+  ], help: 'Vaqt tanlash oynasi: ss:dd (bekor qilinsa — o\'zgarmaydi)'),
+  BlockSpec('hide_keyboard', 'action', BlockShape.statement, [BlockPart.label('hide keyboard')]),
 ];
 final Map<String, BlockSpec> _blockByType = {for (final b in blockCatalog) b.type: b};
 

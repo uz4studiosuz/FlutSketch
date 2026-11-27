@@ -44,9 +44,65 @@ const Map<String, IconData> kIcons = {
   'school': Icons.school,
   'work': Icons.work,
   'flutter_dash': Icons.flutter_dash,
+  'chevron_right': Icons.chevron_right,
+  'more_vert': Icons.more_vert,
+  'favorite_border': Icons.favorite_border,
+  'star_border': Icons.star_border,
+  'bookmark': Icons.bookmark,
+  'cloud': Icons.cloud,
+  'download': Icons.download,
+  'upload': Icons.upload,
+  'visibility': Icons.visibility,
+  'visibility_off': Icons.visibility_off,
+  'login': Icons.login,
+  'logout': Icons.logout,
+  'dashboard': Icons.dashboard,
+  'list': Icons.list,
+  'grid_view': Icons.grid_view,
+  'shopping_bag': Icons.shopping_bag,
+  'payment': Icons.payment,
+  'directions_car': Icons.directions_car,
+  'restaurant': Icons.restaurant,
+  'local_cafe': Icons.local_cafe,
+  'sports_soccer': Icons.sports_soccer,
+  'pets': Icons.pets,
+  'wb_sunny': Icons.wb_sunny,
+  'nightlight': Icons.nightlight,
+  'help': Icons.help,
+  'check_circle': Icons.check_circle,
+  'cancel': Icons.cancel,
+  'attach_file': Icons.attach_file,
+  'mic': Icons.mic,
+  'videocam': Icons.videocam,
+  'qr_code': Icons.qr_code,
+  'filter_list': Icons.filter_list,
+  'sort': Icons.sort,
+  'account_circle': Icons.account_circle,
+  'group': Icons.group,
+  'emoji_events': Icons.emoji_events,
+  'bolt': Icons.bolt,
+  'lightbulb': Icons.lightbulb,
+  'timer': Icons.timer,
+  'alarm': Icons.alarm,
+  'event': Icons.event,
+  'call': Icons.call,
+  'message': Icons.message,
+  'thumb_down': Icons.thumb_down,
 };
 
 Color? parseHexColor(dynamic v) {
   final n = parseHexArgb(v);
   return n == null ? null : Color(n);
+}
+
+/// Kenglikni to'ldiradi, lekin cheklanmagan joyda (gorizontal scroll, Row)
+/// xatoga olib kelmaydi. Generatsiya qilingan `fs_widgets.dart` dagi bilan bir xil.
+class FsFill extends StatelessWidget {
+  const FsFill({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => SizedBox(width: c.hasBoundedWidth ? double.infinity : null, child: child),
+  );
 }

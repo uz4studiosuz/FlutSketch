@@ -73,6 +73,42 @@ void main() {
     expect(empty.files.single.content, contains("hali blok yo'q"));
   });
 
+  test('Dizayn: uslub, yangi widget va bloklar kodi', () {
+    final result = DartGenerator(sampleDesignProject()).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('design', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('gradient: LinearGradient('));
+    expect(screen, contains('GridView.count('));
+    expect(screen, contains('SegmentedButton<String>('));
+    expect(screen, contains('_likeButtonEnabled ? '));
+    expect(screen, contains('AppBar(title: Text(_title))'));
+    expect(screen, contains('FsFill('));
+    expect(result.files.any((f) => f.path == 'lib/fs_widgets.dart'), isTrue);
+  });
+
+  test('preview va eksport runtime bir xil funksiyalarga ega', () {
+    final defined = RegExp(r'^(?:num|String|bool|Object\??|List<dynamic>|void) (fs[A-Z]\w*)\(', multiLine: true)
+        .allMatches(fsRuntimeSource)
+        .map((m) => m[1])
+        .toSet();
+    for (final fn in [
+      'fsListMinMax', 'fsListRemoveValue', 'fsFirstLast', 'fsRgb', 'fsRepeat', //
+      'fsCharAt', 'fsConst', 'fsDate', 'fsTime', 'fsMath', 'fsTextFunc',
+    ]) {
+      expect(defined, contains(fn));
+    }
+    expect(fsMath('sin', 90), 1);
+    expect(fsMath('cos', 180), -1);
+    expect(fsTextFunc('reverse', 'abc'), 'cba');
+    expect(fsTextFunc('capitalize', 'salom'), 'Salom');
+    expect(fsRgb(255, 0, 16), '#FF0010');
+    expect(fsCharAt('Flutter', 2), 'l');
+    expect(fsRepeat('ab', 3), 'ababab');
+    expect(fsListMinMax([3, 9, 1], 'max'), 9);
+    expect(fsTime(7, 5), '07:05');
+  });
+
   test('yangi matn va ro\'yxat yordamchilari', () {
     expect(fsTextFunc('upper', 'salom'), 'SALOM');
     expect(fsSplit('', ','), isEmpty);

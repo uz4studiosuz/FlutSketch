@@ -71,8 +71,24 @@ num fsMath(String fn, Object? v) {
       return x.abs();
     case 'sqrt':
       return math.sqrt(x);
+    case 'sin':
+      return _clean(math.sin(x * math.pi / 180));
+    case 'cos':
+      return _clean(math.cos(x * math.pi / 180));
+    case 'tan':
+      return _clean(math.tan(x * math.pi / 180));
+    case 'log10':
+      return math.log(x) / math.ln10;
+    case 'ln':
+      return math.log(x);
   }
   return x;
+}
+
+/// sin(180°) kabi juda kichik xatoliklarni yaxlitlaydi.
+num _clean(double v) {
+  final r = (v * 1e10).roundToDouble() / 1e10;
+  return r == r.truncateToDouble() ? r.toInt() : r;
 }
 
 /// 1 dan boshlanuvchi indeks. Chegaradan tashqarida bo'lsa bo'sh qator.
@@ -97,6 +113,10 @@ String fsTextFunc(String fn, Object? v) {
       return s.toLowerCase();
     case 'trim':
       return s.trim();
+    case 'reverse':
+      return String.fromCharCodes(s.runes.toList().reversed);
+    case 'capitalize':
+      return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
   }
   return s;
 }
@@ -193,6 +213,42 @@ Object? fsListRandom(List<dynamic> l) => l.isEmpty ? '' : l[_rnd.nextInt(l.lengt
 
 num fsListSum(List<dynamic> l) => l.fold<num>(0, (a, e) => a + fsNum(e));
 
+num fsListMinMax(List<dynamic> l, String fn) {
+  if (l.isEmpty) return 0;
+  return l.map(fsNum).reduce((a, b) => fn == 'max' ? math.max(a, b) : math.min(a, b));
+}
+
+void fsListRemoveValue(List<dynamic> l, Object? v) {
+  final i = l.indexWhere((e) => fsEq(e, v));
+  if (i >= 0) l.removeAt(i);
+}
+
+Object? fsFirstLast(List<dynamic> l, String which) => l.isEmpty ? '' : (which == 'last' ? l.last : l.first);
+
+String fsRgb(Object? r, Object? g, Object? b) {
+  String h(Object? v) => fsNum(v).round().clamp(0, 255).toRadixString(16).padLeft(2, '0').toUpperCase();
+  return '#${h(r)}${h(g)}${h(b)}';
+}
+
+String fsRepeat(Object? text, Object? n) => fsStr(text) * fsNum(n).toInt().clamp(0, 10000);
+
+String fsCharAt(Object? text, Object? n) {
+  final s = fsStr(text);
+  final i = fsNum(n).toInt() - 1;
+  return i >= 0 && i < s.length ? s[i] : '';
+}
+
+num fsConst(String c) => switch (c) {
+  'pi' => math.pi,
+  'e' => math.e,
+  _ => _rnd.nextDouble(),
+};
+
+String fsDate(DateTime t) =>
+    '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}.${t.year}';
+
+String fsTime(int hour, int minute) => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
 /// Eksport qilinadigan ilova uchun manba matni.
 const fsRuntimeSource = r'''
 // FlutSketch tomonidan generatsiya qilingan yordamchi funksiyalar.
@@ -267,8 +323,24 @@ num fsMath(String fn, Object? v) {
       return x.abs();
     case 'sqrt':
       return math.sqrt(x);
+    case 'sin':
+      return _clean(math.sin(x * math.pi / 180));
+    case 'cos':
+      return _clean(math.cos(x * math.pi / 180));
+    case 'tan':
+      return _clean(math.tan(x * math.pi / 180));
+    case 'log10':
+      return math.log(x) / math.ln10;
+    case 'ln':
+      return math.log(x);
   }
   return x;
+}
+
+/// sin(180°) kabi juda kichik xatoliklarni yaxlitlaydi.
+num _clean(double v) {
+  final r = (v * 1e10).roundToDouble() / 1e10;
+  return r == r.truncateToDouble() ? r.toInt() : r;
 }
 
 Object? fsListGet(List<dynamic> l, Object? index) {
@@ -292,6 +364,10 @@ String fsTextFunc(String fn, Object? v) {
       return s.toLowerCase();
     case 'trim':
       return s.trim();
+    case 'reverse':
+      return String.fromCharCodes(s.runes.toList().reversed);
+    case 'capitalize':
+      return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
   }
   return s;
 }
@@ -385,7 +461,43 @@ void fsListReverse(List<dynamic> l) {
 
 Object? fsListRandom(List<dynamic> l) => l.isEmpty ? '' : l[_rnd.nextInt(l.length)];
 
-num fsListSum(List<dynamic> l) => l.fold<num>(0, (a, e) => a + fsNum(e));''';
+num fsListSum(List<dynamic> l) => l.fold<num>(0, (a, e) => a + fsNum(e));
+
+num fsListMinMax(List<dynamic> l, String fn) {
+  if (l.isEmpty) return 0;
+  return l.map(fsNum).reduce((a, b) => fn == 'max' ? math.max(a, b) : math.min(a, b));
+}
+
+void fsListRemoveValue(List<dynamic> l, Object? v) {
+  final i = l.indexWhere((e) => fsEq(e, v));
+  if (i >= 0) l.removeAt(i);
+}
+
+Object? fsFirstLast(List<dynamic> l, String which) => l.isEmpty ? '' : (which == 'last' ? l.last : l.first);
+
+String fsRgb(Object? r, Object? g, Object? b) {
+  String h(Object? v) => fsNum(v).round().clamp(0, 255).toRadixString(16).padLeft(2, '0').toUpperCase();
+  return '#${h(r)}${h(g)}${h(b)}';
+}
+
+String fsRepeat(Object? text, Object? n) => fsStr(text) * fsNum(n).toInt().clamp(0, 10000);
+
+String fsCharAt(Object? text, Object? n) {
+  final s = fsStr(text);
+  final i = fsNum(n).toInt() - 1;
+  return i >= 0 && i < s.length ? s[i] : '';
+}
+
+num fsConst(String c) => switch (c) {
+  'pi' => math.pi,
+  'e' => math.e,
+  _ => _rnd.nextDouble(),
+};
+
+String fsDate(DateTime t) =>
+    '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}.${t.year}';
+
+String fsTime(int hour, int minute) => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';''';
 
 /// O'zgaruvchining boshlang'ich qiymati.
 Object? initialValue(String type, String initial) {

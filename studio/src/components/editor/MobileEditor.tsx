@@ -70,6 +70,34 @@ function BottomSheet({
   );
 }
 
+/** To'liq ekranli sinash rejimi boshqaruvlari: qayta ishga tushirish, konsol, chiqish. */
+function RunControls({ onStop, onRestart }: { onStop: () => void; onRestart: () => void }) {
+  const [log, setLog] = useState(false);
+  const count = useEditor((s) => s.console.length);
+  const pill = "grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white backdrop-blur active:scale-95";
+  return (
+    <>
+      <div className="fixed right-2 top-[max(8px,env(safe-area-inset-top))] z-[62] flex gap-1.5">
+        <button className={pill} onClick={onRestart} aria-label="Qayta ishga tushirish">
+          <Icon name="restart_alt" size={19} />
+        </button>
+        <button className={`${pill} relative`} onClick={() => setLog(!log)} aria-label="Konsol">
+          <Icon name="terminal" size={18} />
+          {count > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400" />}
+        </button>
+        <button className={pill} onClick={onStop} aria-label="Sinashni tugatish">
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+      {log && (
+        <div className="fixed inset-x-0 bottom-0 z-[62] h-[38dvh] overflow-hidden rounded-t-2xl border-t border-line bg-panel shadow-pop">
+          <ConsolePanel className="h-full" />
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * Telefon uchun muharrir (Sketchware uslubida): to'liq ekran kanvas,
  * pastki navigatsiya, widget qo'shish uchun "+" tugmasi, tanlangan widget
@@ -92,6 +120,11 @@ export default function MobileEditor() {
   const [building, setBuilding] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [sound, setSound] = useState(isSoundOn);
+
+  const stopRun = () => {
+    setRunning(false);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  };
 
   // Telefonda doim telefon ramkasi.
   useEffect(() => {
@@ -129,7 +162,7 @@ export default function MobileEditor() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-bg">
       {/* Sarlavha */}
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 pt-[env(safe-area-inset-top)]">
+      <header className="relative z-30 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 pt-[env(safe-area-inset-top)]">
         <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl text-text" aria-label="Loyihalar">
           <Icon name="arrow_back" />
         </Link>
@@ -138,8 +171,8 @@ export default function MobileEditor() {
             {project.name}
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${saved ? "bg-ok" : "bg-amber-400"}`} />
           </div>
-          <div className="-ml-2 -mt-1 scale-[0.92] origin-left">
-            <ScreenMenu />
+          <div className="-ml-2 -mt-1">
+            <ScreenMenu compact />
           </div>
         </div>
         <IconButton icon="undo" title="Bekor qilish" onClick={undo} disabled={!canUndo} size={38} />
@@ -197,16 +230,19 @@ export default function MobileEditor() {
               </button>
               <div className="flex-1" />
               <button
-                onClick={() => setRunning(!running)}
-                className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium shadow-card ${
-                  running ? "border border-line bg-panel" : "bg-text text-white"
-                }`}
+                onClick={() => {
+                  // Telefondagi kabi to'liq ekran (brauzer qo'llasa — manzil satrisiz).
+                  document.documentElement.requestFullscreen?.().catch(() => {});
+                  setRunning(true);
+                }}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-text px-3.5 text-[13px] font-medium text-white shadow-card"
               >
-                <Icon name={running ? "stop" : "play_arrow"} size={18} fill /> {running ? "To'xtatish" : "Sinash"}
+                <Icon name="play_arrow" size={18} fill /> Sinash
               </button>
             </div>
-            <PreviewSlot className="flex-1" />
-            {running && <ConsolePanel className="h-28 border-t border-line" />}
+            {/* Sinash rejimida xuddi shu slot butun ekranni egallaydi (iframe qayta yuklanmaydi). */}
+            <PreviewSlot className={running ? "fixed inset-0 z-[60] bg-black" : "flex-1"} bare={running} />
+            {running && <RunControls onStop={stopRun} onRestart={restart} />}
           </div>
         )}
 

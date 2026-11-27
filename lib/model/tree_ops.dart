@@ -12,6 +12,15 @@ bool expandedAllowed(ScreenModel s, WidgetNode? parent) {
   return false;
 }
 
+/// Tugun `IntrinsicHeight` ichidami (cho'zilgan Row). U yerda LayoutBuilder
+/// ishlatib bo'lmaydi — "kenglikni to'ldirish" o'chiriladi.
+bool underIntrinsic(ScreenModel s, WidgetNode n) {
+  for (var p = s.parentOf(n.id); p != null; p = s.parentOf(p.id)) {
+    if (p.type == 'row' && p.props['crossAxis'] == 'stretch') return true;
+  }
+  return false;
+}
+
 bool hasRoom(WidgetNode n) {
   final s = specOf(n.type);
   return s.maxChildren == -1 || n.children.length < s.maxChildren;

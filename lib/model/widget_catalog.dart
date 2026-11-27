@@ -12,6 +12,7 @@ class PropSpec {
     this.def,
     this.choices = const [],
     this.choiceLabels = const [],
+    this.group = '',
   });
 
   final String key;
@@ -20,6 +21,9 @@ class PropSpec {
   final dynamic def;
   final List<String> choices;
   final List<String> choiceLabels;
+
+  /// Xususiyatlar panelidagi bo'lim: '' — umumiy, 'text' — matn uslubi.
+  final String group;
 
   String choiceLabel(String v) {
     final i = choices.indexOf(v);
@@ -85,6 +89,56 @@ const _crossAxis = PropSpec(
 const _visible = PropSpec('visible', 'Ko\'rinadi', PropType.boolean, def: true);
 const _tap = EventSpec('tap', 'Bosilganda');
 
+/// Flutter `Alignment` nomlari (3×3 to'r).
+const kAlignments = [
+  'topLeft',
+  'topCenter',
+  'topRight',
+  'centerLeft',
+  'center',
+  'centerRight',
+  'bottomLeft',
+  'bottomCenter',
+  'bottomRight',
+];
+const _alignLabels = [
+  'Yuqori-chap',
+  'Yuqori',
+  'Yuqori-o\'ng',
+  'Chap',
+  'Markaz',
+  'O\'ng',
+  'Past-chap',
+  'Past',
+  'Past-o\'ng',
+];
+const kWeights = ['w300', 'w400', 'w500', 'w600', 'w700', 'w900'];
+const _weight = PropSpec(
+  'weight',
+  'Qalinlik',
+  PropType.choice,
+  def: 'w400',
+  choices: kWeights,
+  choiceLabels: ['Ingichka', 'Oddiy', 'O\'rta', 'Yarim qalin', 'Qalin', 'Juda qalin'],
+  group: 'text',
+);
+
+/// Matn qalinligi; eski loyihalardagi `bold: true` ham hisobga olinadi.
+String fontWeightOf(Map<String, dynamic> p) {
+  final w = p['weight'];
+  if (w is String && kWeights.contains(w) && (w != 'w400' || p['bold'] != true)) return w;
+  return p['bold'] == true ? 'w700' : 'w400';
+}
+
+const _align9 = PropSpec(
+  'alignment',
+  'Joylashuv',
+  PropType.choice,
+  def: 'center',
+  choices: kAlignments,
+  choiceLabels: _alignLabels,
+);
+
 final List<WidgetSpec> widgetCatalog = [
   const WidgetSpec(
     type: 'column',
@@ -135,8 +189,16 @@ final List<WidgetSpec> widgetCatalog = [
         'Joylashuv',
         PropType.choice,
         def: 'none',
-        choices: ['none', 'center', 'topLeft', 'topCenter', 'centerLeft', 'bottomCenter'],
-        choiceLabels: ['Yo\'q', 'Markaz', 'Yuqori-chap', 'Yuqori', 'Chap', 'Past'],
+        choices: ['none', ...kAlignments],
+        choiceLabels: ['Yo\'q', ..._alignLabels],
+      ),
+      PropSpec(
+        'shape',
+        'Shakl',
+        PropType.choice,
+        def: 'rect',
+        choices: ['rect', 'circle'],
+        choiceLabels: ['To\'rtburchak', 'Doira'],
       ),
       _visible,
     ],
@@ -152,6 +214,7 @@ final List<WidgetSpec> widgetCatalog = [
     props: [
       PropSpec('elevation', 'Soya', PropType.number, def: 2),
       PropSpec('color', 'Rang', PropType.color, def: ''),
+      PropSpec('radius', 'Burchak radiusi', PropType.number),
       PropSpec('padding', 'Ichki chekka', PropType.number, def: 16),
       _visible,
     ],
@@ -197,9 +260,10 @@ final List<WidgetSpec> widgetCatalog = [
     namePrefix: 'text',
     props: [
       PropSpec('text', 'Matn  ({o\'zgaruvchi})', PropType.multiline, def: 'Matn'),
-      PropSpec('fontSize', 'Shrift o\'lchami', PropType.number, def: 16),
-      PropSpec('color', 'Rang', PropType.color, def: ''),
-      PropSpec('bold', 'Qalin', PropType.boolean, def: false),
+      PropSpec('fontSize', 'Shrift o\'lchami', PropType.number, def: 16, group: 'text'),
+      PropSpec('color', 'Rang', PropType.color, def: '', group: 'text'),
+      _weight,
+      PropSpec('italic', 'Kursiv', PropType.boolean, def: false, group: 'text'),
       PropSpec(
         'align',
         'Tekislash',
@@ -207,7 +271,20 @@ final List<WidgetSpec> widgetCatalog = [
         def: 'start',
         choices: ['start', 'center', 'end'],
         choiceLabels: ['Chap', 'Markaz', 'O\'ng'],
+        group: 'text',
       ),
+      PropSpec(
+        'decoration',
+        'Chiziq',
+        PropType.choice,
+        def: 'none',
+        choices: ['none', 'underline', 'lineThrough'],
+        choiceLabels: ['Yo\'q', 'Ostidan', 'Ustidan'],
+        group: 'text',
+      ),
+      PropSpec('letterSpacing', 'Harflar oralig\'i', PropType.number, group: 'text'),
+      PropSpec('lineHeight', 'Qator balandligi (×)', PropType.number, group: 'text'),
+      PropSpec('maxLines', 'Maks. qatorlar', PropType.number, group: 'text'),
       _visible,
     ],
     events: [_tap],
@@ -229,6 +306,11 @@ final List<WidgetSpec> widgetCatalog = [
         choiceLabels: ['To\'ldirilgan', 'Ko\'tarilgan', 'Chegarali', 'Matnli'],
       ),
       PropSpec('color', 'Rang', PropType.color, def: ''),
+      PropSpec('icon', 'Ikonka', PropType.icon, def: ''),
+      PropSpec('radius', 'Burchak radiusi', PropType.number),
+      PropSpec('height', 'Balandlik', PropType.number),
+      PropSpec('textColor', 'Matn rangi', PropType.color, def: '', group: 'text'),
+      PropSpec('fontSize', 'Shrift o\'lchami', PropType.number, group: 'text'),
       _visible,
     ],
     events: [EventSpec('pressed', 'Bosilganda')],
@@ -252,6 +334,19 @@ final List<WidgetSpec> widgetCatalog = [
         choiceLabels: ['Matn', 'Raqam', 'Email', 'Telefon'],
       ),
       PropSpec('obscure', 'Parol (yashirin)', PropType.boolean, def: false),
+      PropSpec(
+        'variant',
+        'Ko\'rinish',
+        PropType.choice,
+        def: 'outlined',
+        choices: ['outlined', 'filled', 'underline'],
+        choiceLabels: ['Chegarali', 'To\'ldirilgan', 'Ost chiziq'],
+      ),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 12),
+      PropSpec('fillColor', 'Fon rangi', PropType.color, def: ''),
+      PropSpec('prefixIcon', 'Old ikonka', PropType.icon, def: ''),
+      PropSpec('lines', 'Qatorlar soni', PropType.number),
+      PropSpec('maxLength', 'Maks. belgilar', PropType.number),
       _visible,
     ],
     events: [EventSpec('changed', 'O\'zgarganda'), EventSpec('submitted', 'Yuborilganda (Enter)')],
@@ -334,6 +429,7 @@ final List<WidgetSpec> widgetCatalog = [
         choices: ['circular', 'linear'],
         choiceLabels: ['Doira', 'Chiziq'],
       ),
+      PropSpec('value', 'Qiymat (0–100, bo\'sh — cheksiz)', PropType.number),
       PropSpec('color', 'Rang', PropType.color, def: ''),
       _visible,
     ],
@@ -443,7 +539,204 @@ final List<WidgetSpec> widgetCatalog = [
     ],
     events: [_tap],
   ),
+  const WidgetSpec(
+    type: 'stack',
+    label: 'Ustma-ust (Stack)',
+    icon: 'layers',
+    category: 'Joylashuv',
+    namePrefix: 'stack',
+    maxChildren: -1,
+    props: [_align9, _visible],
+  ),
+  const WidgetSpec(
+    type: 'align',
+    label: 'Tekislash (Align)',
+    icon: 'format_align_center',
+    category: 'Joylashuv',
+    namePrefix: 'align',
+    maxChildren: 1,
+    props: [_align9, _visible],
+  ),
+  const WidgetSpec(
+    type: 'hscroll',
+    label: 'Gorizontal scroll',
+    icon: 'swipe',
+    category: 'Joylashuv',
+    namePrefix: 'scroll',
+    maxChildren: -1,
+    props: [
+      PropSpec('spacing', 'Oraliq', PropType.number, def: 12),
+      PropSpec('padding', 'Ichki chekka', PropType.number, def: 0),
+      PropSpec(
+        'crossAxis',
+        'Ko\'ndalang o\'q',
+        PropType.choice,
+        def: 'center',
+        choices: ['start', 'center', 'end'],
+        choiceLabels: ['Tepada', 'O\'rtada', 'Pastda'],
+      ),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'grid',
+    label: 'To\'r (Grid)',
+    icon: 'grid_view',
+    category: 'Joylashuv',
+    namePrefix: 'grid',
+    maxChildren: -1,
+    props: [
+      PropSpec('columns', 'Ustunlar soni', PropType.number, def: 2),
+      PropSpec('spacing', 'Oraliq', PropType.number, def: 8),
+      PropSpec('aspect', 'Nisbat (kenglik / balandlik)', PropType.number, def: 1),
+      PropSpec('padding', 'Ichki chekka', PropType.number, def: 0),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'listtile',
+    label: 'Ro\'yxat qatori (ListTile)',
+    icon: 'view_list',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'tile',
+    props: [
+      PropSpec('text', 'Sarlavha  ({o\'zgaruvchi})', PropType.text, def: 'Sarlavha'),
+      PropSpec('subtitle', 'Izoh', PropType.text, def: 'Qisqa izoh'),
+      PropSpec('leading', 'Chap ikonka', PropType.icon, def: 'person'),
+      PropSpec('trailing', 'O\'ng ikonka', PropType.icon, def: 'chevron_right'),
+      PropSpec('color', 'Ikonka rangi', PropType.color, def: ''),
+      _visible,
+    ],
+    events: [_tap],
+  ),
+  const WidgetSpec(
+    type: 'iconbutton',
+    label: 'Ikonka tugma',
+    icon: 'touch_app',
+    category: 'Asosiy',
+    namePrefix: 'iconButton',
+    props: [
+      PropSpec('icon', 'Ikonka', PropType.icon, def: 'favorite'),
+      PropSpec(
+        'style',
+        'Uslub',
+        PropType.choice,
+        def: 'standard',
+        choices: ['standard', 'filled', 'tonal', 'outlined'],
+        choiceLabels: ['Oddiy', 'To\'ldirilgan', 'Yumshoq', 'Chegarali'],
+      ),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      PropSpec('size', 'O\'lcham', PropType.number, def: 24),
+      _visible,
+    ],
+    events: [EventSpec('pressed', 'Bosilganda')],
+  ),
+  const WidgetSpec(
+    type: 'segmented',
+    label: 'Segment tanlov',
+    icon: 'view_week',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'segment',
+    props: [
+      PropSpec('options', 'Variantlar (vergul bilan)', PropType.text, def: 'Kun, Hafta, Oy'),
+      PropSpec('value', 'Boshlang\'ich qiymat', PropType.text, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
 ];
+
+/// Widgetlar orasida harakatlanish yo'nalishi gorizontal bo'lgan ota-onalar.
+bool isHorizontalParent(String? type) => type == 'row' || type == 'hscroll';
+
+// ------------------------------------------------------------------ uslub
+
+/// Figma uslubidagi umumiy bezak kalitlari (har qanday widget uchun; `st` bilan boshlanadi).
+const kStyleKeys = [
+  'stPadT', 'stPadR', 'stPadB', 'stPadL', //
+  'stMarT', 'stMarR', 'stMarB', 'stMarL',
+  'stBg', 'stBg2', 'stGrad',
+  'stRadTL', 'stRadTR', 'stRadBR', 'stRadBL',
+  'stBorderW', 'stBorderC', 'stShadow', 'stOpacity',
+  'stWMode', 'stW', 'stHMode', 'stH', 'stAlign',
+];
+
+/// Uslub qo'llanmaydigan widgetlar (Flex bolasi yoki bo'shliq).
+bool styleable(String type) => type != 'expanded' && type != 'spacer';
+
+/// Soya darajalari: (xiralik, pastga siljish, shaffoflik ARGB).
+const kShadows = <String, (double, double, int)>{
+  'sm': (4, 1, 0x1F000000),
+  'md': (12, 4, 0x29000000),
+  'lg': (24, 10, 0x38000000),
+};
+
+const kDefaultBorderColor = 0xFFBDBDBD;
+
+/// Gradient yo'nalishi -> (boshi, oxiri) Alignment nomlari.
+(String, String) gradientEnds(String dir) => switch (dir) {
+  'horizontal' => ('centerLeft', 'centerRight'),
+  'diagonal' => ('topLeft', 'bottomRight'),
+  _ => ('topCenter', 'bottomCenter'),
+};
+
+/// Widgetning umumiy bezagi (renderer va kod generatori bir xil o'qiydi).
+class FsStyle {
+  FsStyle._(this.p);
+  final Map<String, dynamic> p;
+
+  static FsStyle? of(WidgetNode n) {
+    if (!styleable(n.type) || !kStyleKeys.any(n.props.containsKey)) return null;
+    final s = FsStyle._(n.props);
+    return s.isEmpty ? null : s;
+  }
+
+  double _n(String k) => (numProp(p, k) ?? 0).clamp(0, 100000).toDouble();
+
+  double get padT => _n('stPadT');
+  double get padR => _n('stPadR');
+  double get padB => _n('stPadB');
+  double get padL => _n('stPadL');
+  double get marT => _n('stMarT');
+  double get marR => _n('stMarR');
+  double get marB => _n('stMarB');
+  double get marL => _n('stMarL');
+  double get radTL => _n('stRadTL');
+  double get radTR => _n('stRadTR');
+  double get radBR => _n('stRadBR');
+  double get radBL => _n('stRadBL');
+  double get borderW => _n('stBorderW');
+
+  int? get bg => parseHexArgb(p['stBg']);
+  int? get bg2 => bg == null ? null : parseHexArgb(p['stBg2']);
+  int get borderColor => parseHexArgb(p['stBorderC']) ?? kDefaultBorderColor;
+
+  /// vertical | horizontal | diagonal
+  String get gradient => switch (p['stGrad']) {
+    'horizontal' => 'horizontal',
+    'diagonal' => 'diagonal',
+    _ => 'vertical',
+  };
+
+  (double, double, int)? get shadow => kShadows[p['stShadow']];
+  double get opacity => (numProp(p, 'stOpacity') ?? 100).clamp(0, 100).toDouble();
+
+  /// auto | fixed | fill
+  String get widthMode => p['stWMode'] == 'fill' ? 'fill' : (p['stWMode'] == 'fixed' ? 'fixed' : 'auto');
+  double? get width => widthMode == 'fixed' ? numProp(p, 'stW') : null;
+  double? get height => p['stHMode'] == 'fixed' ? numProp(p, 'stH') : null;
+  bool get fill => widthMode == 'fill';
+  String? get align => kAlignments.contains(p['stAlign']) ? p['stAlign'] as String : null;
+
+  bool get hasPadding => padT + padR + padB + padL > 0;
+  bool get hasMargin => marT + marR + marB + marL > 0;
+  bool get hasRadius => radTL + radTR + radBR + radBL > 0;
+  bool get uniformRadius => radTL == radTR && radTR == radBR && radBR == radBL;
+  bool get hasDecoration => bg != null || borderW > 0 || shadow != null || hasRadius;
+  bool get needsContainer =>
+      hasPadding || hasMargin || hasDecoration || width != null || height != null || align != null;
+  bool get isEmpty => !needsContainer && opacity >= 100 && !fill;
+}
 
 final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: s};
 
@@ -491,6 +784,50 @@ const List<String> kIconNames = [
   'school',
   'work',
   'flutter_dash',
+  'chevron_right',
+  'more_vert',
+  'favorite_border',
+  'star_border',
+  'bookmark',
+  'cloud',
+  'download',
+  'upload',
+  'visibility',
+  'visibility_off',
+  'login',
+  'logout',
+  'dashboard',
+  'list',
+  'grid_view',
+  'shopping_bag',
+  'payment',
+  'directions_car',
+  'restaurant',
+  'local_cafe',
+  'sports_soccer',
+  'pets',
+  'wb_sunny',
+  'nightlight',
+  'help',
+  'check_circle',
+  'cancel',
+  'attach_file',
+  'mic',
+  'videocam',
+  'qr_code',
+  'filter_list',
+  'sort',
+  'account_circle',
+  'group',
+  'emoji_events',
+  'bolt',
+  'lightbulb',
+  'timer',
+  'alarm',
+  'event',
+  'call',
+  'message',
+  'thumb_down',
 ];
 
 /// `#RRGGBB` yoki `#AARRGGBB` -> ARGB int. Bo'sh/noto'g'ri bo'lsa null.
@@ -519,9 +856,21 @@ Object? initialWidgetValue(WidgetNode n) {
     case 'dropdown':
       final v = n.props['value']?.toString() ?? '';
       return dropdownOptions(n).contains(v) ? v : null;
+    case 'segmented':
+      final v = n.props['value']?.toString() ?? '';
+      final opts = dropdownOptions(n);
+      return opts.contains(v) ? v : (opts.isEmpty ? null : opts.first);
+    case 'progress':
+      return numProp(n.props, 'value')?.clamp(0, 100).toDouble();
   }
   return null;
 }
+
+/// Qiymatli widgetlar (getValue/setValue bloklari).
+const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress'];
+
+/// Faol/nofaol qilinadigan widgetlar (setEnabled bloki).
+const kEnableWidgets = ['button', 'iconbutton', 'textfield', 'switch', 'checkbox', 'slider'];
 
 List<String> dropdownOptions(WidgetNode n) => (n.props['options']?.toString() ?? '')
     .split(',')

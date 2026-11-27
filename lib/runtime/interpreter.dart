@@ -51,6 +51,12 @@ abstract class RuntimeScope {
 
   /// Telefonda tebranish.
   void vibrate();
+
+  /// setEnabled bloki (yo'q — faol).
+  Map<String, bool> get enabledOverride;
+
+  /// setTitle bloki.
+  set titleOverride(String? v);
 }
 
 /// Bloklarni to'g'ridan-to'g'ri bajaradi — kompilyatsiyasiz jonli preview.
@@ -212,6 +218,8 @@ class Interpreter {
         final v = input(b, 'value', 'any');
         if (n.type == 'slider') {
           s.values[n.id] = fsNum(v).toDouble();
+        } else if (n.type == 'progress') {
+          s.values[n.id] = fsNum(v).clamp(0, 100).toDouble();
         } else {
           final str = fsStr(v);
           s.values[n.id] = dropdownOptions(n).contains(str) ? str : null;
@@ -293,6 +301,67 @@ class Interpreter {
       case 'copy_clipboard':
         await Clipboard.setData(ClipboardData(text: fsStr(input(b, 'text', 'text'))));
         await _guard();
+      case 'set_enabled':
+        s.enabledOverride[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
+      case 'set_title':
+        s.titleOverride = fsStr(input(b, 'value', 'text'));
+      case 'hide_keyboard':
+        FocusManager.instance.primaryFocus?.unfocus();
+      case 'list_remove_value':
+        fsListRemoveValue(_list(b), input(b, 'value', 'any'));
+      case 'for_range':
+        final name = _var(b);
+        final from = fsNum(input(b, 'from', 'num')).toInt();
+        final to = fsNum(input(b, 'to', 'num')).toInt();
+        final step = from <= to ? 1 : -1;
+        for (var i = from; step > 0 ? i <= to : i >= to; i += step) {
+          _tick();
+          s.vars[name] = i;
+          await runStack(b.stacks['do'] ?? []);
+        }
+      case 'input_dialog':
+        final name = _var(b);
+        final title = fsStr(input(b, 'title', 'text'));
+        final hint = fsStr(input(b, 'hint', 'text'));
+        s.refresh();
+        final ctl = TextEditingController();
+        final res = await showDialog<String>(
+          context: s.context,
+          builder: (c) => AlertDialog(
+            title: Text(title),
+            content: TextField(
+              controller: ctl,
+              autofocus: true,
+              decoration: InputDecoration(hintText: hint),
+              onSubmitted: (v) => Navigator.pop(c, v),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c), child: const Text('Bekor')),
+              FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('OK')),
+            ],
+          ),
+        );
+        ctl.dispose();
+        await _guard();
+        _assign(name, res ?? '');
+      case 'date_picker':
+        final name = _var(b);
+        s.refresh();
+        final now = DateTime.now();
+        final d = await showDatePicker(
+          context: s.context,
+          initialDate: now,
+          firstDate: DateTime(1900),
+          lastDate: DateTime(2100),
+        );
+        await _guard();
+        if (d != null) _assign(name, fsDate(d));
+      case 'time_picker':
+        final name = _var(b);
+        s.refresh();
+        final t = await showTimePicker(context: s.context, initialTime: TimeOfDay.now());
+        await _guard();
+        if (t != null) _assign(name, fsTime(t.hour, t.minute));
       default:
         throw RuntimeError('Noma\'lum blok: ${b.type}');
     }
@@ -411,6 +480,22 @@ class Interpreter {
         return fsListSum(_list(b));
       case 'load_data':
         return PreviewStore.get(fsStr(input(b, 'key', 'text')));
+      case 'list_is_empty':
+        return _list(b).isEmpty;
+      case 'list_first_last':
+        return fsFirstLast(_list(b), b.fields['which']?.toString() ?? 'first');
+      case 'list_minmax':
+        return fsListMinMax(_list(b), b.fields['fn']?.toString() ?? 'min');
+      case 'ternary':
+        return fsBool(input(b, 'cond', 'bool')) ? input(b, 'a', 'any') : input(b, 'b', 'any');
+      case 'math_const':
+        return fsConst(b.fields['c']?.toString() ?? 'pi');
+      case 'color_rgb':
+        return fsRgb(input(b, 'r', 'num'), input(b, 'g', 'num'), input(b, 'b', 'num'));
+      case 'text_repeat':
+        return fsRepeat(input(b, 'a', 'text'), input(b, 'n', 'num'));
+      case 'text_char_at':
+        return fsCharAt(input(b, 'a', 'text'), input(b, 'n', 'num'));
     }
     throw RuntimeError('Noma\'lum qiymat bloki: ${b.type}');
   }

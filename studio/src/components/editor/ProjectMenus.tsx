@@ -8,7 +8,8 @@ import { useEditor } from "@/lib/store";
 import { Button, Icon, Modal } from "../ui";
 import ColorField from "./ColorField";
 
-export function ScreenMenu() {
+/** `compact` — telefon sarlavhasi uchun ixchamroq tugma. */
+export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
   const project = useEditor((s) => s.project)!;
   const screenId = useEditor((s) => s.screenId);
   const { openScreen, mutate } = useEditor.getState();
@@ -32,7 +33,7 @@ export function ScreenMenu() {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-medium text-text hover:bg-panel-3"
+        className={`flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-text hover:bg-panel-3 active:bg-panel-3 ${compact ? "text-[12px]" : "text-[13px]"}`}
       >
         <Icon name="smartphone" size={16} className="text-muted" />
         {current.name}
@@ -57,7 +58,11 @@ export function ScreenMenu() {
                   </span>
                 </button>
                 {i > 0 && (
-                  <button title="O'chirish" className="mr-2 hidden text-muted hover:text-danger group-hover:block" onClick={() => remove(s.id)}>
+                  <button
+                    title="O'chirish"
+                    className={`mr-2 text-muted hover:text-danger group-hover:block ${compact ? "block" : "hidden"}`}
+                    onClick={() => remove(s.id)}
+                  >
                     <Icon name="delete" size={16} />
                   </button>
                 )}

@@ -2,6 +2,8 @@ import 'package:flutsketch/main.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/model/tree_ops.dart';
+import 'package:flutsketch/model/widget_catalog.dart';
+import 'package:flutsketch/render/flutter_bits.dart';
 import 'package:flutsketch/preview/bridge.dart';
 import 'package:flutsketch/preview/preview_state.dart';
 import 'package:flutter/material.dart';
@@ -140,6 +142,44 @@ void main() {
     await tester.tap(find.text('alfa'));
     await tester.pumpAndSettle();
     expect(find.text('AlfA'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('har bir katalog ikonkasi Flutter da bor', () {
+    expect(kIcons.keys.toSet(), kIconNames.toSet());
+  });
+
+  testWidgets('Dizayn: uslub, yangi widgetlar va bloklar', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    await start(tester, 'design', project: sampleDesignProject());
+    tester.view.physicalSize = const Size(390, 1400);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(SegmentedButton<String>), findsOneWidget);
+    expect(find.text('Hisobot'), findsOneWidget);
+
+    await start(tester, 'run', project: sampleDesignProject());
+    tester.view.physicalSize = const Size(390, 1400);
+    await tester.pumpAndSettle();
+    expect(find.text('Profil · Dizayn'), findsOneWidget);
+    IconButton like() => tester.widget<IconButton>(find.byType(IconButton).last);
+    expect(like().onPressed, isNull);
+
+    await tester.tap(find.text('Hisoblash'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eng yuqori: 95'), findsOneWidget);
+    expect(find.text('Eng past: 64'), findsOneWidget);
+    expect(find.text('Natija: A\'lo'), findsOneWidget);
+    expect(like().onPressed, isNotNull);
+    final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    expect(bar.value, closeTo(0.7975, 1e-9));
+    final logs = bridge.sent.where((m) => m['type'] == 'console').map((m) => m['text']).toList();
+    expect(logs, containsAllInOrder(['319', 'haha', 'l', '88', '1', 'cba', 'false', '3']));
+
+    await tester.tap(find.text('Oy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oy'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

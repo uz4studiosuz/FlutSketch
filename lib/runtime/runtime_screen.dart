@@ -55,6 +55,10 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   final Map<String, Color?> colorOverride = {};
   @override
   final List<Timer> timers = [];
+  @override
+  final Map<String, bool> enabledOverride = {};
+  @override
+  String? titleOverride;
   final Map<String, TextEditingController> _controllers = {};
 
   @override
@@ -190,6 +194,12 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   @override
   Color? colorOf(WidgetNode n, Color? base) =>
       colorOverride.containsKey(n.id) ? colorOverride[n.id] ?? base : base;
+
+  @override
+  bool enabledOf(WidgetNode n) => enabledOverride[n.id] ?? true;
+
+  @override
+  String titleOf(ScreenModel s) => titleOverride ?? s.title;
 
   @override
   Widget build(BuildContext context) {

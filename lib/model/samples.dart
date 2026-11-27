@@ -590,3 +590,227 @@ void _addToolsSection(ScreenModel main) {
     ),
   ];
 }
+
+/// Namuna: Figma uslubidagi bezak, yangi widgetlar va bloklar.
+Project sampleDesignProject() {
+  final p = Project.create('Dizayn', 'uz.flutsketch.design');
+  final main = p.screens.first;
+  main.title = 'Profil';
+  main.bgColor = '#F5F5F7';
+  main.root.props['padding'] = 16;
+  main.root.props['spacing'] = 14;
+  main.root.props['crossAxis'] = 'stretch';
+  main.variables.addAll([
+    VariableDef(name: 'scores', type: 'list', initial: '72, 95, 64, 88'),
+    VariableDef(name: 'step', type: 'number', initial: '0'),
+    VariableDef(name: 'total', type: 'number', initial: '0'),
+    VariableDef(name: 'note', type: 'text', initial: ''),
+  ]);
+
+  Map<String, dynamic> radius(num r) => {'stRadTL': r, 'stRadTR': r, 'stRadBR': r, 'stRadBL': r};
+  Map<String, dynamic> pad(num v) => {'stPadT': v, 'stPadR': v, 'stPadB': v, 'stPadL': v};
+  Map<String, dynamic> card() => {
+    'stBg': '#FFFFFF',
+    ...radius(16),
+    ...pad(12),
+    'stBorderW': 1,
+    'stBorderC': '#ECECF2',
+  };
+
+  final hello = _node('text', 'helloText', {
+    'text': 'Salom, Dilnoza',
+    'fontSize': 22,
+    'weight': 'w700',
+    'color': '#FFFFFF',
+    'letterSpacing': 0.2,
+  });
+  final sub = _node('text', 'subText', {'text': 'Bugungi natijalar', 'color': '#E0E0FF', 'italic': true});
+  final header = _node(
+    'column',
+    'header',
+    {
+      'crossAxis': 'start',
+      'spacing': 4,
+      'stBg': '#6E56F8',
+      'stBg2': '#A78BFA',
+      'stGrad': 'diagonal',
+      ...radius(20),
+      ...pad(20),
+      'stShadow': 'md',
+    },
+    [hello, sub],
+  );
+
+  final maxText = _node('text', 'maxText', {'text': 'Eng yuqori: —', 'weight': 'w600'});
+  final minText = _node('text', 'minText', {'text': 'Eng past: —', 'weight': 'w600'});
+  final grid = _node('grid', 'stats', {'columns': 2, 'spacing': 10, 'aspect': 2.6}, [
+    _node('align', 'maxBox', {'alignment': 'centerLeft', ...card()}, [maxText]),
+    _node('align', 'minBox', {'alignment': 'centerLeft', ...card()}, [minText]),
+  ]);
+
+  final chips = _node('hscroll', 'chipsScroll', {'spacing': 8}, [
+    _node('chip', 'allChip', {'label': 'Hammasi', 'value': true}),
+    _node('chip', 'mathChip', {'label': 'Matematika'}),
+    _node('chip', 'physicsChip', {'label': 'Fizika'}),
+    _node('chip', 'englishChip', {'label': 'Ingliz tili'}),
+  ]);
+  final segment = _node('segmented', 'periodSegment', {'options': 'Kun, Hafta, Oy', 'value': 'Hafta'});
+  final progress = _node('progress', 'goalProgress', {'style': 'linear', 'value': 20, ...radius(8)});
+  final calcBtn = _node('button', 'calcButton', {
+    'text': 'Hisoblash',
+    'icon': 'bolt',
+    'radius': 14,
+    'height': 48,
+    'stWMode': 'fill',
+  });
+  final noteBtn = _node('iconbutton', 'noteButton', {'icon': 'edit', 'style': 'tonal'});
+  final likeBtn = _node('iconbutton', 'likeButton', {'icon': 'favorite_border', 'style': 'filled'});
+  final tile = _node('listtile', 'reportTile', {
+    'text': 'Hisobot',
+    'subtitle': 'Sanani tanlang',
+    'leading': 'dashboard',
+    ...card(),
+  });
+  final dot = _node('container', 'onlineDot', {
+    'width': 14,
+    'height': 14,
+    'color': '#22C55E',
+    'shape': 'circle',
+    'padding': 0,
+  });
+  final stack = _node('stack', 'avatarStack', {'alignment': 'bottomRight'}, [
+    _node('avatar', 'userAvatar', {'text': 'DS', 'radius': 30}),
+    dot,
+  ]);
+  final name = _node('text', 'nameText', {'text': 'Dilnoza S.', 'fontSize': 18, 'weight': 'w600', 'stWMode': 'fill'});
+  final resultText = _node('text', 'resultText', {'text': 'Natija: —', 'maxLines': 2, 'lineHeight': 1.4});
+
+  main.root.children.addAll([
+    header,
+    _node('row', 'profileRow', {'spacing': 12}, [stack, name, noteBtn, likeBtn]),
+    grid,
+    chips,
+    segment,
+    progress,
+    tile,
+    calcBtn,
+    resultText,
+  ]);
+
+  Block v(String name) => _b('get_var', fields: {'var': name});
+  Block log(Block value) => _b('print', inputs: {'value': value});
+  Block flag(bool x) => _b('bool_lit', fields: {'value': '$x'});
+
+  main.events[screenInitEvent] = [
+    _b('set_title', fields: {'value': 'Profil · Dizayn'}),
+    _b('set_enabled', fields: {'widget': likeBtn.id}, inputs: {'value': flag(false)}),
+  ];
+
+  main.events['${calcBtn.id}:pressed'] = [
+    _b('set_var', fields: {'var': 'total', 'value': '0'}),
+    _b(
+      'for_range',
+      fields: {'var': 'step', 'from': '1', 'to': '4'},
+      stacks: {
+        'do': [
+          _b(
+            'change_var',
+            fields: {'var': 'total'},
+            inputs: {
+              'value': _b('list_get', fields: {'var': 'scores'}, inputs: {'index': v('step')}),
+            },
+          ),
+        ],
+      },
+    ),
+    _b(
+      'set_text',
+      fields: {'widget': maxText.id},
+      inputs: {
+        'value': _b(
+          'join',
+          fields: {'a': 'Eng yuqori: '},
+          inputs: {
+            'b': _b('list_minmax', fields: {'var': 'scores', 'fn': 'max'}),
+          },
+        ),
+      },
+    ),
+    _b(
+      'set_text',
+      fields: {'widget': minText.id},
+      inputs: {
+        'value': _b(
+          'join',
+          fields: {'a': 'Eng past: '},
+          inputs: {
+            'b': _b('list_minmax', fields: {'var': 'scores', 'fn': 'min'}),
+          },
+        ),
+      },
+    ),
+    _b(
+      'set_value',
+      fields: {'widget': progress.id},
+      inputs: {
+        'value': _b('math', fields: {'op': '/', 'b': '4'}, inputs: {'a': v('total')}),
+      },
+    ),
+    _b(
+      'set_text',
+      fields: {'widget': resultText.id},
+      inputs: {
+        'value': _b(
+          'join',
+          fields: {'a': 'Natija: '},
+          inputs: {
+            'b': _b(
+              'ternary',
+              fields: {'a': 'A\'lo', 'b': 'Yaxshi'},
+              inputs: {
+                'cond': _b('compare', fields: {'op': '>=', 'b': '300'}, inputs: {'a': v('total')}),
+              },
+            ),
+          },
+        ),
+      },
+    ),
+    _b('set_enabled', fields: {'widget': likeBtn.id}, inputs: {'value': flag(true)}),
+    _b(
+      'set_color',
+      fields: {'widget': likeBtn.id},
+      inputs: {
+        'value': _b('color_rgb', fields: {'r': '239', 'g': '68', 'b': '68'}),
+      },
+    ),
+    log(v('total')),
+    log(_b('text_repeat', fields: {'a': 'ha', 'n': '2'})),
+    log(_b('text_char_at', fields: {'a': 'Flutter', 'n': '2'})),
+    log(_b('list_first_last', fields: {'var': 'scores', 'which': 'last'})),
+    log(_b('math_func', fields: {'fn': 'sin', 'a': '90'})),
+    log(_b('text_func', fields: {'fn': 'reverse', 'a': 'abc'})),
+    _b('list_remove_value', fields: {'var': 'scores', 'value': '64'}),
+    log(_b('list_is_empty', fields: {'var': 'scores'})),
+    log(_b('list_length', fields: {'var': 'scores'})),
+    log(_b('math_const', fields: {'c': 'pi'})),
+    _b('hide_keyboard'),
+  ];
+  main.events['${noteBtn.id}:pressed'] = [
+    _b('input_dialog', fields: {'var': 'note', 'title': 'Izoh', 'hint': 'Matn'}),
+    _b('set_text', fields: {'widget': resultText.id}, inputs: {'value': v('note')}),
+  ];
+  main.events['${tile.id}:tap'] = [
+    _b('date_picker', fields: {'var': 'note'}),
+    _b('time_picker', fields: {'var': 'note'}),
+    _b('set_text', fields: {'widget': resultText.id}, inputs: {'value': v('note')}),
+  ];
+  main.events['${segment.id}:changed'] = [
+    _b(
+      'snackbar',
+      inputs: {
+        'text': _b('get_value', fields: {'widget': segment.id}),
+      },
+    ),
+  ];
+  return p;
+}

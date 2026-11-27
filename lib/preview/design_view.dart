@@ -82,6 +82,12 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   Color? colorOf(WidgetNode n, Color? base) => base;
 
+  @override
+  bool enabledOf(WidgetNode n) => true;
+
+  @override
+  String titleOf(ScreenModel s) => s.title;
+
   /// Studiya aksent rangi (tanlash va tashlash ko'rsatkichi).
   static const _accent = Color(0xFF6E56F8);
 
@@ -90,7 +96,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     final isRoot = n.id == screen.root.id;
     final selected = _state.selectedId == n.id;
     final hover = _state.hover?.id == n.id ? _state.hover : null;
-    final horizontal = parent?.type == 'row';
+    final horizontal = isHorizontalParent(parent?.type);
     final Widget content = specOf(n.type).isContainer ? w : IgnorePointer(child: w);
 
     final inside = hover?.pos == DropPos.inside;

@@ -30,6 +30,7 @@ void main(List<String> args) {
                 'def': p.def,
                 'choices': p.choices,
                 'choiceLabels': p.choiceLabels,
+                'group': p.group,
               },
           ],
           'events': [
@@ -92,6 +93,13 @@ void main(List<String> args) {
         'description': 'Slider, Dropdown, Chip, Avatar, setColor, for each',
         'icon': 'interests',
         'project': sampleShowcaseProject().toJson(),
+      },
+      {
+        'key': 'design',
+        'title': 'Dizayn (Figma uslubi)',
+        'description': 'Gradient, soya, radius, Grid, Stack, ListTile va yangi bloklar',
+        'icon': 'palette',
+        'project': sampleDesignProject().toJson(),
       },
     ],
   };

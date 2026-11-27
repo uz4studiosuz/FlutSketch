@@ -9,6 +9,7 @@ import * as tree from "@/lib/tree";
 
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
+import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 export default function PropsPanel() {
   const screen = useScreen();
@@ -118,7 +119,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const screen = useScreen();
   const { mutate, select, openEvent } = useEditor.getState();
   const spec = specOf(node.type);
-  const [tab, setTab] = useState<"props" | "events">("props");
+  const [tab, setTab] = useState<"props" | "style" | "events">("props");
   const [nameErr, setNameErr] = useState<string | null>(null);
   const horizontal = parentOf(screen, node.id)?.type === "row";
 
@@ -161,6 +162,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
         onChange={setTab}
         items={[
           { value: "props", label: "Xususiyatlar" },
+          ...(spec.type === "expanded" || spec.type === "spacer" ? [] : [{ value: "style" as const, label: "Uslub" }]),
           {
             value: "events",
             label: (
@@ -174,7 +176,9 @@ function NodeProps({ node }: { node: WidgetNode }) {
       />
 
       <div className="min-h-0 flex-1 overflow-auto">
-        {tab === "props" ? (
+        {tab === "style" ? (
+          <StyleEditor key={node.id} node={node} />
+        ) : tab === "props" ? (
           <>
             <Group title="Identifikator">
               <Field label="Nom (kodda)">
@@ -191,10 +195,21 @@ function NodeProps({ node }: { node: WidgetNode }) {
               </Field>
             </Group>
             <Group title="Xususiyatlar">
-              {spec.props.map((p) => (
-                <PropEditor key={p.key} node={node} spec={p} />
-              ))}
+              {spec.props
+                .filter((p) => p.group !== "text")
+                .map((p) => (
+                  <PropEditor key={p.key} node={node} spec={p} />
+                ))}
             </Group>
+            {spec.props.some((p) => p.group === "text") && (
+              <Group title="Matn uslubi">
+                {spec.props
+                  .filter((p) => p.group === "text")
+                  .map((p) => (
+                    <PropEditor key={p.key} node={node} spec={p} />
+                  ))}
+              </Group>
+            )}
           </>
         ) : (
           <Group title="Hodisalar">
@@ -225,6 +240,8 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
                 ["card", "Karta bilan o'rash"],
                 ["row", "Qator bilan o'rash"],
                 ["column", "Ustun bilan o'rash"],
+                ["stack", "Stack bilan o'rash"],
+                ["align", "Align bilan o'rash"],
                 ["expanded", "Expanded bilan o'rash"],
               ] as const
             ).map(([t, l]) => (
@@ -282,7 +299,12 @@ function ListVariableField({ label, value, onChange }: { label: string; value: s
   );
 }
 
-const ICON_ALIASES: Record<string, string> = { camera_alt: "photo_camera", flutter_dash: "flutter_dash" };
+const ICON_ALIASES: Record<string, string> = {
+  camera_alt: "photo_camera",
+  favorite_border: "favorite",
+  star_border: "star",
+  wb_sunny: "sunny",
+};
 
 function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
   const mutate = useEditor((s) => s.mutate);
@@ -290,8 +312,10 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
   const set = (v: unknown) =>
     mutate((_, s) => {
       const n = findNode(s, node.id)!;
-      if (v === null || v === undefined || (v === "" && spec.key !== "text")) delete n.props[spec.key];
+      if (v === null || v === undefined || (v === "" && spec.key !== "text" && spec.def !== "")) delete n.props[spec.key];
       else n.props[spec.key] = v;
+      // Eski "bold" xususiyati yangi "weight" bilan almashadi.
+      if (spec.key === "weight") delete n.props.bold;
     }, `${node.id}.${spec.key}`);
 
   switch (spec.type) {
@@ -304,21 +328,39 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       );
     case "number":
       return (
-        <Field label={spec.label}>
-          <TextInput
-            value={value === undefined || value === null ? "" : String(value)}
+        <div>
+          <span className="field-label">{spec.label}</span>
+          <NumField
+            icon="swap_horiz"
+            title="Sudrab o'zgartiring"
+            min={-10000}
+            step={spec.key === "lineHeight" || spec.key === "aspect" ? 0.1 : 1}
+            value={typeof value === "number" ? value : value === undefined || value === null || value === "" ? null : Number(value)}
             placeholder="avto"
-            onChange={(v) => {
-              if (v.trim() === "") return set(null);
-              const n = Number(v);
-              if (!Number.isNaN(n)) set(n);
-            }}
+            onChange={set}
           />
-        </Field>
+        </div>
       );
     case "boolean":
       return <ToggleRow label={spec.label} value={value === true} onChange={set} />;
     case "choice":
+      if (ALIGNMENTS.every((a) => spec.choices.includes(a))) {
+        const none = spec.choices.includes("none");
+        const cur = String(value ?? spec.def ?? "");
+        return (
+          <div className="flex items-center gap-3">
+            <AlignGrid
+              value={cur === "none" || cur === "" ? null : cur}
+              allowNone={none}
+              onChange={(v) => set(v ?? (none ? "none" : spec.def))}
+            />
+            <span className="text-[13px]">
+              <span className="block font-medium">{spec.label}</span>
+              <span className="text-muted">{spec.choiceLabels[spec.choices.indexOf(cur)] ?? cur}</span>
+            </span>
+          </div>
+        );
+      }
       return spec.choices.length <= 4 ? (
         <div>
           <span className="field-label">{spec.label}</span>
@@ -355,7 +397,16 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       return (
         <div>
           <span className="field-label">{spec.label}</span>
-          <div className="grid grid-cols-8 gap-1 rounded-xl border border-line bg-panel-2 p-1.5">
+          <div className="grid max-h-[208px] grid-cols-8 gap-1 overflow-auto rounded-xl border border-line bg-panel-2 p-1.5">
+            {spec.def === "" && (
+              <button
+                title="Yo'q"
+                onClick={() => set("")}
+                className={`grid aspect-square place-items-center rounded-lg ${!value ? "bg-accent text-white" : "text-muted hover:bg-panel hover:text-text"}`}
+              >
+                <Icon name="block" size={18} />
+              </button>
+            )}
             {catalog.icons.map((ic) => (
               <button
                 key={ic}

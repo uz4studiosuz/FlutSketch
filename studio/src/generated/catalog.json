@@ -28,7 +28,8 @@
             "Orasida",
             "Atrofida",
             "Teng"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "crossAxis",
@@ -46,7 +47,8 @@
             "O'rtada",
             "Oxirida",
             "Cho'zilgan"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "spacing",
@@ -54,7 +56,8 @@
           "type": "number",
           "def": 8,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "padding",
@@ -62,7 +65,8 @@
           "type": "number",
           "def": 0,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -70,7 +74,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -103,7 +108,8 @@
             "Orasida",
             "Atrofida",
             "Teng"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "crossAxis",
@@ -121,7 +127,8 @@
             "O'rtada",
             "Oxirida",
             "Cho'zilgan"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "spacing",
@@ -129,7 +136,8 @@
           "type": "number",
           "def": 8,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "padding",
@@ -137,7 +145,8 @@
           "type": "number",
           "def": 0,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -145,7 +154,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -164,7 +174,8 @@
           "type": "number",
           "def": null,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "height",
@@ -172,7 +183,8 @@
           "type": "number",
           "def": null,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "color",
@@ -180,7 +192,8 @@
           "type": "color",
           "def": "#E8EAF6",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "radius",
@@ -188,7 +201,8 @@
           "type": "number",
           "def": 12,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "padding",
@@ -196,7 +210,8 @@
           "type": "number",
           "def": 12,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "margin",
@@ -204,7 +219,8 @@
           "type": "number",
           "def": 0,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "alignment",
@@ -213,20 +229,44 @@
           "def": "none",
           "choices": [
             "none",
-            "center",
             "topLeft",
             "topCenter",
+            "topRight",
             "centerLeft",
-            "bottomCenter"
+            "center",
+            "centerRight",
+            "bottomLeft",
+            "bottomCenter",
+            "bottomRight"
           ],
           "choiceLabels": [
             "Yo'q",
-            "Markaz",
             "Yuqori-chap",
             "Yuqori",
+            "Yuqori-o'ng",
             "Chap",
-            "Past"
-          ]
+            "Markaz",
+            "O'ng",
+            "Past-chap",
+            "Past",
+            "Past-o'ng"
+          ],
+          "group": ""
+        },
+        {
+          "key": "shape",
+          "label": "Shakl",
+          "type": "choice",
+          "def": "rect",
+          "choices": [
+            "rect",
+            "circle"
+          ],
+          "choiceLabels": [
+            "To'rtburchak",
+            "Doira"
+          ],
+          "group": ""
         },
         {
           "key": "visible",
@@ -234,7 +274,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -258,7 +299,8 @@
           "type": "number",
           "def": 2,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "color",
@@ -266,7 +308,17 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "radius",
+          "label": "Burchak radiusi",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "padding",
@@ -274,7 +326,8 @@
           "type": "number",
           "def": 16,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -282,7 +335,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -306,7 +360,8 @@
           "type": "number",
           "def": 1,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -325,7 +380,8 @@
           "type": "number",
           "def": null,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "height",
@@ -333,7 +389,8 @@
           "type": "number",
           "def": 16,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -352,7 +409,8 @@
           "type": "number",
           "def": 1,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "color",
@@ -360,7 +418,8 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -368,7 +427,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -387,7 +447,8 @@
           "type": "multiline",
           "def": "Matn",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "fontSize",
@@ -395,7 +456,8 @@
           "type": "number",
           "def": 16,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": "text"
         },
         {
           "key": "color",
@@ -403,15 +465,40 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": "text"
         },
         {
-          "key": "bold",
-          "label": "Qalin",
+          "key": "weight",
+          "label": "Qalinlik",
+          "type": "choice",
+          "def": "w400",
+          "choices": [
+            "w300",
+            "w400",
+            "w500",
+            "w600",
+            "w700",
+            "w900"
+          ],
+          "choiceLabels": [
+            "Ingichka",
+            "Oddiy",
+            "O'rta",
+            "Yarim qalin",
+            "Qalin",
+            "Juda qalin"
+          ],
+          "group": "text"
+        },
+        {
+          "key": "italic",
+          "label": "Kursiv",
           "type": "boolean",
           "def": false,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": "text"
         },
         {
           "key": "align",
@@ -427,7 +514,52 @@
             "Chap",
             "Markaz",
             "O'ng"
-          ]
+          ],
+          "group": "text"
+        },
+        {
+          "key": "decoration",
+          "label": "Chiziq",
+          "type": "choice",
+          "def": "none",
+          "choices": [
+            "none",
+            "underline",
+            "lineThrough"
+          ],
+          "choiceLabels": [
+            "Yo'q",
+            "Ostidan",
+            "Ustidan"
+          ],
+          "group": "text"
+        },
+        {
+          "key": "letterSpacing",
+          "label": "Harflar oralig'i",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": "text"
+        },
+        {
+          "key": "lineHeight",
+          "label": "Qator balandligi (×)",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": "text"
+        },
+        {
+          "key": "maxLines",
+          "label": "Maks. qatorlar",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": "text"
         },
         {
           "key": "visible",
@@ -435,7 +567,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -459,7 +592,8 @@
           "type": "text",
           "def": "Tugma",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "style",
@@ -477,7 +611,8 @@
             "Ko'tarilgan",
             "Chegarali",
             "Matnli"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "color",
@@ -485,7 +620,53 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "icon",
+          "label": "Ikonka",
+          "type": "icon",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "radius",
+          "label": "Burchak radiusi",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "height",
+          "label": "Balandlik",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "textColor",
+          "label": "Matn rangi",
+          "type": "color",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": "text"
+        },
+        {
+          "key": "fontSize",
+          "label": "Shrift o'lchami",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": "text"
         },
         {
           "key": "visible",
@@ -493,7 +674,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -517,7 +699,8 @@
           "type": "text",
           "def": "Ism",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "hint",
@@ -525,7 +708,8 @@
           "type": "text",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "initial",
@@ -533,7 +717,8 @@
           "type": "text",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "keyboard",
@@ -551,7 +736,8 @@
             "Raqam",
             "Email",
             "Telefon"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "obscure",
@@ -559,7 +745,70 @@
           "type": "boolean",
           "def": false,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "variant",
+          "label": "Ko'rinish",
+          "type": "choice",
+          "def": "outlined",
+          "choices": [
+            "outlined",
+            "filled",
+            "underline"
+          ],
+          "choiceLabels": [
+            "Chegarali",
+            "To'ldirilgan",
+            "Ost chiziq"
+          ],
+          "group": ""
+        },
+        {
+          "key": "radius",
+          "label": "Burchak radiusi",
+          "type": "number",
+          "def": 12,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "fillColor",
+          "label": "Fon rangi",
+          "type": "color",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "prefixIcon",
+          "label": "Old ikonka",
+          "type": "icon",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "lines",
+          "label": "Qatorlar soni",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "maxLength",
+          "label": "Maks. belgilar",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -567,7 +816,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -595,7 +845,8 @@
           "type": "text",
           "def": "https://picsum.photos/seed/flutsketch/400/240",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "width",
@@ -603,7 +854,8 @@
           "type": "number",
           "def": null,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "height",
@@ -611,7 +863,8 @@
           "type": "number",
           "def": 160,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "fit",
@@ -627,7 +880,8 @@
             "Qoplash",
             "Sig'dirish",
             "To'ldirish"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "radius",
@@ -635,7 +889,8 @@
           "type": "number",
           "def": 12,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -643,7 +898,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -667,7 +923,8 @@
           "type": "icon",
           "def": "star",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "size",
@@ -675,7 +932,8 @@
           "type": "number",
           "def": 32,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "color",
@@ -683,7 +941,8 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -691,7 +950,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -715,7 +975,8 @@
           "type": "text",
           "def": "Yoqish",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "value",
@@ -723,7 +984,8 @@
           "type": "boolean",
           "def": false,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -731,7 +993,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -755,7 +1018,8 @@
           "type": "text",
           "def": "Roziman",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "value",
@@ -763,7 +1027,8 @@
           "type": "boolean",
           "def": false,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -771,7 +1036,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -801,7 +1067,17 @@
           "choiceLabels": [
             "Doira",
             "Chiziq"
-          ]
+          ],
+          "group": ""
+        },
+        {
+          "key": "value",
+          "label": "Qiymat (0–100, bo'sh — cheksiz)",
+          "type": "number",
+          "def": null,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "color",
@@ -809,7 +1085,8 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -817,7 +1094,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -836,7 +1114,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -855,7 +1134,8 @@
           "type": "number",
           "def": 8,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "runSpacing",
@@ -863,7 +1143,8 @@
           "type": "number",
           "def": 8,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "alignment",
@@ -879,7 +1160,8 @@
             "Boshida",
             "O'rtada",
             "Oxirida"
-          ]
+          ],
+          "group": ""
         },
         {
           "key": "padding",
@@ -887,7 +1169,8 @@
           "type": "number",
           "def": 0,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -895,7 +1178,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": []
@@ -914,7 +1198,8 @@
           "type": "variable",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "showIcon",
@@ -922,7 +1207,8 @@
           "type": "boolean",
           "def": false,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "icon",
@@ -930,7 +1216,8 @@
           "type": "icon",
           "def": "check",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "dividers",
@@ -938,7 +1225,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "height",
@@ -946,7 +1234,8 @@
           "type": "number",
           "def": null,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -954,7 +1243,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -978,7 +1268,8 @@
           "type": "text",
           "def": "Toshkent, Samarqand, Buxoro",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "value",
@@ -986,7 +1277,8 @@
           "type": "text",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "hint",
@@ -994,7 +1286,8 @@
           "type": "text",
           "def": "Tanlang",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -1002,7 +1295,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -1026,7 +1320,8 @@
           "type": "text",
           "def": "Filtr",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "value",
@@ -1034,7 +1329,8 @@
           "type": "boolean",
           "def": false,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -1042,7 +1338,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -1066,7 +1363,8 @@
           "type": "number",
           "def": 50,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "min",
@@ -1074,7 +1372,8 @@
           "type": "number",
           "def": 0,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "max",
@@ -1082,7 +1381,8 @@
           "type": "number",
           "def": 100,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "divisions",
@@ -1090,7 +1390,8 @@
           "type": "number",
           "def": null,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "showLabel",
@@ -1098,7 +1399,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -1106,7 +1408,8 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
@@ -1130,7 +1433,8 @@
           "type": "text",
           "def": "AB",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "url",
@@ -1138,7 +1442,8 @@
           "type": "text",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "radius",
@@ -1146,7 +1451,8 @@
           "type": "number",
           "def": 28,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "color",
@@ -1154,7 +1460,8 @@
           "type": "color",
           "def": "",
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         },
         {
           "key": "visible",
@@ -1162,13 +1469,407 @@
           "type": "boolean",
           "def": true,
           "choices": [],
-          "choiceLabels": []
+          "choiceLabels": [],
+          "group": ""
         }
       ],
       "events": [
         {
           "key": "tap",
           "label": "Bosilganda"
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "label": "Ustma-ust (Stack)",
+      "icon": "layers",
+      "category": "Joylashuv",
+      "namePrefix": "stack",
+      "maxChildren": -1,
+      "props": [
+        {
+          "key": "alignment",
+          "label": "Joylashuv",
+          "type": "choice",
+          "def": "center",
+          "choices": [
+            "topLeft",
+            "topCenter",
+            "topRight",
+            "centerLeft",
+            "center",
+            "centerRight",
+            "bottomLeft",
+            "bottomCenter",
+            "bottomRight"
+          ],
+          "choiceLabels": [
+            "Yuqori-chap",
+            "Yuqori",
+            "Yuqori-o'ng",
+            "Chap",
+            "Markaz",
+            "O'ng",
+            "Past-chap",
+            "Past",
+            "Past-o'ng"
+          ],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": []
+    },
+    {
+      "type": "align",
+      "label": "Tekislash (Align)",
+      "icon": "format_align_center",
+      "category": "Joylashuv",
+      "namePrefix": "align",
+      "maxChildren": 1,
+      "props": [
+        {
+          "key": "alignment",
+          "label": "Joylashuv",
+          "type": "choice",
+          "def": "center",
+          "choices": [
+            "topLeft",
+            "topCenter",
+            "topRight",
+            "centerLeft",
+            "center",
+            "centerRight",
+            "bottomLeft",
+            "bottomCenter",
+            "bottomRight"
+          ],
+          "choiceLabels": [
+            "Yuqori-chap",
+            "Yuqori",
+            "Yuqori-o'ng",
+            "Chap",
+            "Markaz",
+            "O'ng",
+            "Past-chap",
+            "Past",
+            "Past-o'ng"
+          ],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": []
+    },
+    {
+      "type": "hscroll",
+      "label": "Gorizontal scroll",
+      "icon": "swipe",
+      "category": "Joylashuv",
+      "namePrefix": "scroll",
+      "maxChildren": -1,
+      "props": [
+        {
+          "key": "spacing",
+          "label": "Oraliq",
+          "type": "number",
+          "def": 12,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "padding",
+          "label": "Ichki chekka",
+          "type": "number",
+          "def": 0,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "crossAxis",
+          "label": "Ko'ndalang o'q",
+          "type": "choice",
+          "def": "center",
+          "choices": [
+            "start",
+            "center",
+            "end"
+          ],
+          "choiceLabels": [
+            "Tepada",
+            "O'rtada",
+            "Pastda"
+          ],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": []
+    },
+    {
+      "type": "grid",
+      "label": "To'r (Grid)",
+      "icon": "grid_view",
+      "category": "Joylashuv",
+      "namePrefix": "grid",
+      "maxChildren": -1,
+      "props": [
+        {
+          "key": "columns",
+          "label": "Ustunlar soni",
+          "type": "number",
+          "def": 2,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "spacing",
+          "label": "Oraliq",
+          "type": "number",
+          "def": 8,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "aspect",
+          "label": "Nisbat (kenglik / balandlik)",
+          "type": "number",
+          "def": 1,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "padding",
+          "label": "Ichki chekka",
+          "type": "number",
+          "def": 0,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": []
+    },
+    {
+      "type": "listtile",
+      "label": "Ro'yxat qatori (ListTile)",
+      "icon": "view_list",
+      "category": "Ro'yxat va tanlov",
+      "namePrefix": "tile",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "text",
+          "label": "Sarlavha  ({o'zgaruvchi})",
+          "type": "text",
+          "def": "Sarlavha",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "subtitle",
+          "label": "Izoh",
+          "type": "text",
+          "def": "Qisqa izoh",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "leading",
+          "label": "Chap ikonka",
+          "type": "icon",
+          "def": "person",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "trailing",
+          "label": "O'ng ikonka",
+          "type": "icon",
+          "def": "chevron_right",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "color",
+          "label": "Ikonka rangi",
+          "type": "color",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": [
+        {
+          "key": "tap",
+          "label": "Bosilganda"
+        }
+      ]
+    },
+    {
+      "type": "iconbutton",
+      "label": "Ikonka tugma",
+      "icon": "touch_app",
+      "category": "Asosiy",
+      "namePrefix": "iconButton",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "icon",
+          "label": "Ikonka",
+          "type": "icon",
+          "def": "favorite",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "style",
+          "label": "Uslub",
+          "type": "choice",
+          "def": "standard",
+          "choices": [
+            "standard",
+            "filled",
+            "tonal",
+            "outlined"
+          ],
+          "choiceLabels": [
+            "Oddiy",
+            "To'ldirilgan",
+            "Yumshoq",
+            "Chegarali"
+          ],
+          "group": ""
+        },
+        {
+          "key": "color",
+          "label": "Rang",
+          "type": "color",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "size",
+          "label": "O'lcham",
+          "type": "number",
+          "def": 24,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": [
+        {
+          "key": "pressed",
+          "label": "Bosilganda"
+        }
+      ]
+    },
+    {
+      "type": "segmented",
+      "label": "Segment tanlov",
+      "icon": "view_week",
+      "category": "Ro'yxat va tanlov",
+      "namePrefix": "segment",
+      "maxChildren": 0,
+      "props": [
+        {
+          "key": "options",
+          "label": "Variantlar (vergul bilan)",
+          "type": "text",
+          "def": "Kun, Hafta, Oy",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "value",
+          "label": "Boshlang'ich qiymat",
+          "type": "text",
+          "def": "",
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        },
+        {
+          "key": "visible",
+          "label": "Ko'rinadi",
+          "type": "boolean",
+          "def": true,
+          "choices": [],
+          "choiceLabels": [],
+          "group": ""
+        }
+      ],
+      "events": [
+        {
+          "key": "changed",
+          "label": "O'zgarganda"
         }
       ]
     }
@@ -1229,7 +1930,8 @@
           "filter": [
             "text",
             "button",
-            "textfield"
+            "textfield",
+            "listtile"
           ],
           "options": [],
           "optionLabels": []
@@ -2474,14 +3176,24 @@
             "floor",
             "ceil",
             "abs",
-            "sqrt"
+            "sqrt",
+            "sin",
+            "cos",
+            "tan",
+            "log10",
+            "ln"
           ],
           "optionLabels": [
             "round",
             "floor",
             "ceil",
             "abs",
-            "sqrt"
+            "sqrt",
+            "sin°",
+            "cos°",
+            "tan°",
+            "log₁₀",
+            "ln"
           ]
         },
         {
@@ -2679,7 +3391,9 @@
           "fieldKind": "widget",
           "filter": [
             "slider",
-            "dropdown"
+            "dropdown",
+            "segmented",
+            "progress"
           ],
           "options": [],
           "optionLabels": []
@@ -2713,7 +3427,9 @@
           "fieldKind": "widget",
           "filter": [
             "slider",
-            "dropdown"
+            "dropdown",
+            "segmented",
+            "progress"
           ],
           "options": [],
           "optionLabels": []
@@ -2762,7 +3478,10 @@
             "container",
             "icon",
             "card",
-            "avatar"
+            "avatar",
+            "iconbutton",
+            "listtile",
+            "progress"
           ],
           "options": [],
           "optionLabels": []
@@ -3057,12 +3776,16 @@
           "options": [
             "upper",
             "lower",
-            "trim"
+            "trim",
+            "reverse",
+            "capitalize"
           ],
           "optionLabels": [
             "toUpperCase",
             "toLowerCase",
-            "trim"
+            "trim",
+            "reverse",
+            "capitalize"
           ]
         },
         {
@@ -4441,6 +5164,807 @@
           "optionLabels": []
         }
       ]
+    },
+    {
+      "type": "set_enabled",
+      "category": "view",
+      "shape": "statement",
+      "output": "any",
+      "help": "Tugma yoki maydonni faol/nofaol qiladi",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "widget",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "widget",
+          "filter": [
+            "button",
+            "iconbutton",
+            "textfield",
+            "switch",
+            "checkbox",
+            "slider"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "setEnabled",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "bool",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "set_title",
+      "category": "view",
+      "shape": "statement",
+      "output": "any",
+      "help": "Ekran sarlavhasini o'zgartiradi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "AppBar setTitle",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "text",
+          "def": "Yangi sarlavha",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_is_empty",
+      "category": "list",
+      "shape": "boolean",
+      "output": "bool",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "isEmpty",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_first_last",
+      "category": "list",
+      "shape": "reporter",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "which",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "first",
+            "last"
+          ],
+          "optionLabels": [
+            "first",
+            "last"
+          ]
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "item of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_remove_value",
+      "category": "list",
+      "shape": "statement",
+      "output": "any",
+      "help": "Ro'yxatdagi birinchi mos elementni o'chiradi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "remove item",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "value",
+          "text": "",
+          "valueKind": "any",
+          "def": "element",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "from",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "list_minmax",
+      "category": "list",
+      "shape": "reporter",
+      "output": "num",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "fn",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "min",
+            "max"
+          ],
+          "optionLabels": [
+            "min",
+            "max"
+          ]
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "list"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "for_range",
+      "category": "control",
+      "shape": "cblock",
+      "output": "any",
+      "help": "Son o'zgaruvchini boshlang'ich qiymatdan oxirgisigacha 1 qadam bilan o'zgartiradi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "for",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "number"
+          ],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "from",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "from",
+          "text": "",
+          "valueKind": "num",
+          "def": "1",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "to",
+          "text": "",
+          "valueKind": "num",
+          "def": "10",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "stack",
+          "name": "do",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "ternary",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "any",
+      "help": "Shart to'g'ri bo'lsa birinchi, aks holda ikkinchi qiymat",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "if",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "cond",
+          "text": "",
+          "valueKind": "bool",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "then",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "any",
+          "def": "ha",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "else",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "b",
+          "text": "",
+          "valueKind": "any",
+          "def": "yo'q",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "math_const",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "num",
+      "help": "",
+      "parts": [
+        {
+          "kind": "field",
+          "name": "c",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "choice",
+          "filter": [],
+          "options": [
+            "pi",
+            "e",
+            "rand"
+          ],
+          "optionLabels": [
+            "π",
+            "e",
+            "random 0–1"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "color_rgb",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "#RRGGBB rang (setColor bilan ishlating)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "color R",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "r",
+          "text": "",
+          "valueKind": "num",
+          "def": "255",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "G",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "g",
+          "text": "",
+          "valueKind": "num",
+          "def": "87",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "B",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "b",
+          "text": "",
+          "valueKind": "num",
+          "def": "34",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_repeat",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "repeat",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "ha",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "n",
+          "text": "",
+          "valueKind": "num",
+          "def": "3",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "times",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "text_char_at",
+      "category": "operator",
+      "shape": "reporter",
+      "output": "text",
+      "help": "1 dan boshlanadi",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "letter",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "n",
+          "text": "",
+          "valueKind": "num",
+          "def": "1",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "of",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "a",
+          "text": "",
+          "valueKind": "text",
+          "def": "Flutter",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "input_dialog",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "Foydalanuvchi kiritgan matnni o'zgaruvchiga yozadi (bekor qilinsa — bo'sh)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "Dialog input title",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "title",
+          "text": "",
+          "valueKind": "text",
+          "def": "Ismingiz?",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "hint",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "input",
+          "name": "hint",
+          "text": "",
+          "valueKind": "text",
+          "def": "Ism",
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "label",
+          "name": "",
+          "text": "to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "date_picker",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "Sana tanlash oynasi: kk.oo.yyyy (bekor qilinsa — o'zgarmaydi)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "DatePicker pick to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "text"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "time_picker",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "Vaqt tanlash oynasi: ss:dd (bekor qilinsa — o'zgarmaydi)",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "TimePicker pick to",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        },
+        {
+          "kind": "field",
+          "name": "var",
+          "text": "",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "var",
+          "filter": [
+            "text"
+          ],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
+    },
+    {
+      "type": "hide_keyboard",
+      "category": "action",
+      "shape": "statement",
+      "output": "any",
+      "help": "",
+      "parts": [
+        {
+          "kind": "label",
+          "name": "",
+          "text": "hide keyboard",
+          "valueKind": "",
+          "def": null,
+          "fieldKind": "",
+          "filter": [],
+          "options": [],
+          "optionLabels": []
+        }
+      ]
     }
   ],
   "icons": [
@@ -4483,7 +6007,51 @@
     "language",
     "school",
     "work",
-    "flutter_dash"
+    "flutter_dash",
+    "chevron_right",
+    "more_vert",
+    "favorite_border",
+    "star_border",
+    "bookmark",
+    "cloud",
+    "download",
+    "upload",
+    "visibility",
+    "visibility_off",
+    "login",
+    "logout",
+    "dashboard",
+    "list",
+    "grid_view",
+    "shopping_bag",
+    "payment",
+    "directions_car",
+    "restaurant",
+    "local_cafe",
+    "sports_soccer",
+    "pets",
+    "wb_sunny",
+    "nightlight",
+    "help",
+    "check_circle",
+    "cancel",
+    "attach_file",
+    "mic",
+    "videocam",
+    "qr_code",
+    "filter_list",
+    "sort",
+    "account_circle",
+    "group",
+    "emoji_events",
+    "bolt",
+    "lightbulb",
+    "timer",
+    "alarm",
+    "event",
+    "call",
+    "message",
+    "thumb_down"
   ],
   "samples": [
     {
@@ -4494,22 +6062,22 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hojzfpxrxln22q55",
+        "id": "hok4ncqduwa73uz",
         "name": "Hisoblagich",
         "packageId": "uz.flutsketch.counter",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795791958201,
+        "updatedAt": 1795803303666,
         "screens": [
           {
-            "id": "hojzfpxspfgcnf2j",
+            "id": "hok4ncqhle7vqq61",
             "name": "main",
             "title": "Hisoblagich",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojzfpxspfi7nt65",
+              "id": "hok4ncqhlencf54e",
               "type": "column",
               "name": "root",
               "props": {
@@ -4519,7 +6087,7 @@
               },
               "children": [
                 {
-                  "id": "hojzfpxtviqswyue",
+                  "id": "hok4ncqhle7cro90",
                   "type": "icon",
                   "name": "logo",
                   "props": {
@@ -4531,21 +6099,24 @@
                   "children": []
                 },
                 {
-                  "id": "hojzfpxspfkz1qnd",
+                  "id": "hok4ncqhle16jpd7",
                   "type": "text",
                   "name": "countText",
                   "props": {
                     "text": "Hisob: {count}",
                     "fontSize": 32,
                     "color": "",
-                    "bold": true,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "center",
-                    "visible": true
+                    "decoration": "none",
+                    "visible": true,
+                    "bold": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxunfpflq1s",
+                  "id": "hok4ncqhle6vpl72",
                   "type": "row",
                   "name": "buttonsRow",
                   "props": {
@@ -4557,25 +6128,29 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxtvi3w5pdv",
+                      "id": "hok4ncqhlem3frh4",
                       "type": "button",
                       "name": "minusButton",
                       "props": {
                         "text": "−1",
                         "style": "outlined",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
                     },
                     {
-                      "id": "hojzfpxtvii57qeu",
+                      "id": "hok4ncqhle2kulcs",
                       "type": "button",
                       "name": "plusButton",
                       "props": {
                         "text": "+1",
                         "style": "filled",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
@@ -4583,19 +6158,21 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxtviq6eg8t",
+                  "id": "hok4ncqhle9g7rue",
                   "type": "button",
                   "name": "resetButton",
                   "props": {
                     "text": "Nolga",
                     "style": "text",
                     "color": "",
+                    "icon": "",
+                    "textColor": "",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxunfrj66ad",
+                  "id": "hok4ncqhle9o5jbh",
                   "type": "divider",
                   "name": "divider1",
                   "props": {
@@ -4606,7 +6183,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojzfpxtvi9jcklt",
+                  "id": "hok4ncqhleuzo1d5",
                   "type": "textfield",
                   "name": "nameInput",
                   "props": {
@@ -4615,44 +6192,54 @@
                     "initial": "",
                     "keyboard": "text",
                     "obscure": false,
+                    "variant": "outlined",
+                    "radius": 12,
+                    "fillColor": "",
+                    "prefixIcon": "",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxtvidokxf4",
+                  "id": "hok4ncqhle97p8ss",
                   "type": "button",
                   "name": "greetButton",
                   "props": {
                     "text": "Salomlash",
                     "style": "elevated",
                     "color": "",
+                    "icon": "",
+                    "textColor": "",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxtvis6xqv7",
+                  "id": "hok4ncqhle9arapo",
                   "type": "text",
                   "name": "greetingText",
                   "props": {
                     "text": "",
                     "fontSize": 18,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxtvi5dk6xv",
+                  "id": "hok4ncqhlem1vll3",
                   "type": "button",
                   "name": "aboutButton",
                   "props": {
                     "text": "Ilova haqida →",
                     "style": "text",
                     "color": "",
+                    "icon": "",
+                    "textColor": "",
                     "visible": true
                   },
                   "children": []
@@ -4667,9 +6254,9 @@
               }
             ],
             "events": {
-              "hojzfpxtvii57qeu:pressed": [
+              "hok4ncqhle2kulcs:pressed": [
                 {
-                  "id": "hojzfpxvf7hw6irg",
+                  "id": "hok4ncqhlen3qco5",
                   "type": "change_var",
                   "fields": {
                     "value": "1",
@@ -4679,14 +6266,14 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxtvi3w5pdv:pressed": [
+              "hok4ncqhlem3frh4:pressed": [
                 {
-                  "id": "hojzfpxvf7zb0qgv",
+                  "id": "hok4ncqlxxk0tfb4",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojzfpxvf7gapwn1",
+                      "id": "hok4ncqlxx30eybe",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -4695,7 +6282,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojzfpxvf7c5tv2i",
+                          "id": "hok4ncqhle2klruq",
                           "type": "get_var",
                           "fields": {
                             "var": "count"
@@ -4710,7 +6297,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxvf7qo0a3a",
+                        "id": "hok4ncqlxxekppdb",
                         "type": "change_var",
                         "fields": {
                           "value": "-1",
@@ -4723,9 +6310,9 @@
                   }
                 }
               ],
-              "hojzfpxtviq6eg8t:pressed": [
+              "hok4ncqhle9g7rue:pressed": [
                 {
-                  "id": "hojzfpxvf7ichqkm",
+                  "id": "hok4ncqlxxotg8zp",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -4735,7 +6322,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxvf7oj9fqp",
+                  "id": "hok4ncqlxxfykf5n",
                   "type": "snackbar",
                   "fields": {
                     "text": "Hisob nolga tushirildi"
@@ -4744,14 +6331,14 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxtvidokxf4:pressed": [
+              "hok4ncqhle97p8ss:pressed": [
                 {
-                  "id": "hojzfpxvf7w6pj3z",
+                  "id": "hok4ncqlxxr64upp",
                   "type": "if_else",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojzfpxvf7ntlwkj",
+                      "id": "hok4ncqlxxalsr2p",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -4760,10 +6347,10 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojzfpxvf75hxtan",
+                          "id": "hok4ncqlxxn00au3",
                           "type": "get_text",
                           "fields": {
-                            "widget": "hojzfpxtvi9jcklt"
+                            "widget": "hok4ncqhleuzo1d5"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -4775,7 +6362,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxvf718msnc",
+                        "id": "hok4ncqlxxnozyss",
                         "type": "dialog",
                         "fields": {
                           "title": "Xato",
@@ -4787,15 +6374,15 @@
                     ],
                     "else": [
                       {
-                        "id": "hojzfpxvf7hucz14",
+                        "id": "hok4ncqlxxayg141",
                         "type": "set_text",
                         "fields": {
                           "value": "Salom",
-                          "widget": "hojzfpxtvis6xqv7"
+                          "widget": "hok4ncqhle9arapo"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxvf7iqx0qz",
+                            "id": "hok4ncqlxxeut98u",
                             "type": "join",
                             "fields": {
                               "a": "Salom, ",
@@ -4803,10 +6390,10 @@
                             },
                             "inputs": {
                               "b": {
-                                "id": "hojzfpxvf7ge0zbv",
+                                "id": "hok4ncqlxxvym428",
                                 "type": "get_text",
                                 "fields": {
-                                  "widget": "hojzfpxtvi9jcklt"
+                                  "widget": "hok4ncqhleuzo1d5"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -4818,17 +6405,17 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojzfpxvf7if86yi",
+                        "id": "hok4ncqlxx1iheqb",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxvf7ss9zsm",
+                            "id": "hok4ncqlxx66xgwg",
                             "type": "get_text",
                             "fields": {
-                              "widget": "hojzfpxtvi9jcklt"
+                              "widget": "hok4ncqhleuzo1d5"
                             },
                             "inputs": {},
                             "stacks": {}
@@ -4840,12 +6427,12 @@
                   }
                 }
               ],
-              "hojzfpxtvi5dk6xv:pressed": [
+              "hok4ncqhlem1vll3:pressed": [
                 {
-                  "id": "hojzfpxvf7aejxvs",
+                  "id": "hok4ncqlxx152z2a",
                   "type": "navigate",
                   "fields": {
-                    "screen": "hojzfpxspfjje1ry"
+                    "screen": "hok4ncqhlekctcgp"
                   },
                   "inputs": {},
                   "stacks": {}
@@ -4854,14 +6441,14 @@
             }
           },
           {
-            "id": "hojzfpxspfjje1ry",
+            "id": "hok4ncqhlekctcgp",
             "name": "about",
             "title": "Ilova haqida",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojzfpxspf2ng0no",
+              "id": "hok4ncqhlek8d0l6",
               "type": "column",
               "name": "root",
               "props": {
@@ -4871,41 +6458,48 @@
               },
               "children": [
                 {
-                  "id": "hojzfpxvf7yj0wpb",
+                  "id": "hok4ncqlxxsol1nk",
                   "type": "text",
                   "name": "aboutTitle",
                   "props": {
                     "text": "FlutSketch",
                     "fontSize": 28,
                     "color": "",
-                    "bold": true,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
-                    "visible": true
+                    "decoration": "none",
+                    "visible": true,
+                    "bold": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxvf7541ciy",
+                  "id": "hok4ncqlxx4u2mrz",
                   "type": "text",
                   "name": "aboutBody",
                   "props": {
                     "text": "Bu ilova to'liq bloklar bilan yaratilgan va toza Flutter kodiga eksport qilinadi.",
                     "fontSize": 16,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxvf7hp9gwq",
+                  "id": "hok4ncqlxxapeyei",
                   "type": "button",
                   "name": "backButton",
                   "props": {
                     "text": "Orqaga",
                     "style": "filled",
                     "color": "",
+                    "icon": "",
+                    "textColor": "",
                     "visible": true
                   },
                   "children": []
@@ -4914,9 +6508,9 @@
             },
             "variables": [],
             "events": {
-              "hojzfpxvf7hp9gwq:pressed": [
+              "hok4ncqlxxapeyei:pressed": [
                 {
-                  "id": "hojzfpxvf7ntgx8v",
+                  "id": "hok4ncqlxxk1lnjx",
                   "type": "go_back",
                   "fields": {},
                   "inputs": {},
@@ -4936,22 +6530,22 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hojzfpxw6z2csddf",
+        "id": "hok4ncqlxxie3i6l",
         "name": "Vazifalar",
         "packageId": "uz.flutsketch.todo",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795791958206,
+        "updatedAt": 1795803303672,
         "screens": [
           {
-            "id": "hojzfpxw6zz0sx90",
+            "id": "hok4ncqlxx66973f",
             "name": "main",
             "title": "Vazifalarim",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojzfpxw6zs6tqty",
+              "id": "hok4ncqlxxbqw6tn",
               "type": "column",
               "name": "root",
               "props": {
@@ -4961,7 +6555,7 @@
               },
               "children": [
                 {
-                  "id": "hojzfpxxcxn759ml",
+                  "id": "hok4ncqlxxs6bg2y",
                   "type": "row",
                   "name": "inputRow",
                   "props": {
@@ -4973,7 +6567,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxxcx1kasxp",
+                      "id": "hok4ncqlxx4q926d",
                       "type": "expanded",
                       "name": "inputBox",
                       "props": {
@@ -4981,7 +6575,7 @@
                       },
                       "children": [
                         {
-                          "id": "hojzfpxw6zkxl6j2",
+                          "id": "hok4ncqlxxmh3dbl",
                           "type": "textfield",
                           "name": "taskInput",
                           "props": {
@@ -4990,6 +6584,10 @@
                             "initial": "",
                             "keyboard": "text",
                             "obscure": false,
+                            "variant": "outlined",
+                            "radius": 12,
+                            "fillColor": "",
+                            "prefixIcon": "",
                             "visible": true
                           },
                           "children": []
@@ -4997,13 +6595,15 @@
                       ]
                     },
                     {
-                      "id": "hojzfpxw6z82vtcm",
+                      "id": "hok4ncqlxxnf2j76",
                       "type": "button",
                       "name": "addButton",
                       "props": {
                         "text": "Qo'shish",
                         "style": "filled",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
@@ -5011,21 +6611,23 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxw6zft0b6l",
+                  "id": "hok4ncqlxxuzc0a",
                   "type": "text",
                   "name": "infoText",
                   "props": {
                     "text": "Jami: {count} ta vazifa",
                     "fontSize": 14,
                     "color": "#74747F",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxxcx4fwx5h",
+                  "id": "hok4ncqlxxk2rk24",
                   "type": "card",
                   "name": "listCard",
                   "props": {
@@ -5036,7 +6638,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxxcx1p5r2y",
+                      "id": "hok4ncqlxxa3zcud",
                       "type": "listview",
                       "name": "taskList",
                       "props": {
@@ -5051,27 +6653,31 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxxcx28p92v",
+                  "id": "hok4ncqlxxegldfe",
                   "type": "text",
                   "name": "hintText",
                   "props": {
                     "text": "Bajarilgan vazifa ustiga bosing — ro'yxatdan o'chadi.",
                     "fontSize": 12,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxxcxqhkoeg",
+                  "id": "hok4ncqlxx8whlmj",
                   "type": "button",
                   "name": "clearButton",
                   "props": {
                     "text": "Hammasini tozalash",
                     "style": "text",
                     "color": "#E53935",
+                    "icon": "",
+                    "textColor": "",
                     "visible": true
                   },
                   "children": []
@@ -5093,7 +6699,7 @@
             "events": {
               "screen:init": [
                 {
-                  "id": "hojzfpxxcxa4drmt",
+                  "id": "hok4ncqlxxmgylb3",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -5101,7 +6707,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxxcx1sn5my",
+                      "id": "hok4ncqlxxbc0hes",
                       "type": "text_split",
                       "fields": {
                         "a": "olma,nok",
@@ -5109,7 +6715,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojzfpxxcx7yhh1f",
+                          "id": "hok4ncqlxx2w820z",
                           "type": "load_data",
                           "fields": {
                             "key": "tasks"
@@ -5124,7 +6730,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcxesp8ma",
+                  "id": "hok4ncqlxx4pj87u",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -5132,7 +6738,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxxcx9aiu5n",
+                      "id": "hok4ncqlxxmzx6w2",
                       "type": "list_length",
                       "fields": {
                         "var": "tasks"
@@ -5144,14 +6750,14 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxw6z82vtcm:pressed": [
+              "hok4ncqlxxnf2j76:pressed": [
                 {
-                  "id": "hojzfpxxcxh3mkdo",
+                  "id": "hok4ncqlxx5blfpc",
                   "type": "if_else",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojzfpxxcxduq2s8",
+                      "id": "hok4ncqlxxdbptp0",
                       "type": "compare",
                       "fields": {
                         "a": "",
@@ -5160,7 +6766,7 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojzfpxxcxgu1q4d",
+                          "id": "hok4ncqlxxwcy4h5",
                           "type": "text_func",
                           "fields": {
                             "fn": "trim",
@@ -5168,10 +6774,10 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hojzfpxxcxkgs101",
+                              "id": "hok4ncqlxxl58q33",
                               "type": "get_text",
                               "fields": {
-                                "widget": "hojzfpxw6zkxl6j2"
+                                "widget": "hok4ncqlxxmh3dbl"
                               },
                               "inputs": {},
                               "stacks": {}
@@ -5186,7 +6792,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxxcxprq66h",
+                        "id": "hok4ncqlxxbz22aj",
                         "type": "snackbar",
                         "fields": {
                           "text": "Vazifa matnini kiriting"
@@ -5197,7 +6803,7 @@
                     ],
                     "else": [
                       {
-                        "id": "hojzfpxxcxg28ww3",
+                        "id": "hok4ncqlxxsbukkd",
                         "type": "list_add",
                         "fields": {
                           "value": "element",
@@ -5205,7 +6811,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxxcxwc2ni5",
+                            "id": "hok4ncqlxxihyub6",
                             "type": "text_func",
                             "fields": {
                               "fn": "trim",
@@ -5213,10 +6819,10 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojzfpxxcx33mduj",
+                                "id": "hok4ncqlxxc6zs67",
                                 "type": "get_text",
                                 "fields": {
-                                  "widget": "hojzfpxw6zkxl6j2"
+                                  "widget": "hok4ncqlxxmh3dbl"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -5228,17 +6834,17 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojzfpxxcx4u6q69",
+                        "id": "hok4ncqlxxa7xvsy",
                         "type": "set_text",
                         "fields": {
                           "value": "",
-                          "widget": "hojzfpxw6zkxl6j2"
+                          "widget": "hok4ncqlxxmh3dbl"
                         },
                         "inputs": {},
                         "stacks": {}
                       },
                       {
-                        "id": "hojzfpxxcxv74xs1",
+                        "id": "hok4ncqlxxiziu45",
                         "type": "save_data",
                         "fields": {
                           "key": "tasks",
@@ -5246,7 +6852,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxxcxcigwea",
+                            "id": "hok4ncqlxx75n5nx",
                             "type": "list_join",
                             "fields": {
                               "sep": "\n",
@@ -5259,7 +6865,7 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojzfpxxcxn2ggtq",
+                        "id": "hok4ncqlxxed42os",
                         "type": "set_var",
                         "fields": {
                           "value": "0",
@@ -5267,7 +6873,7 @@
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxxcx2us5pv",
+                            "id": "hok4ncqlxxertwsn",
                             "type": "list_length",
                             "fields": {
                               "var": "tasks"
@@ -5282,16 +6888,16 @@
                   }
                 }
               ],
-              "hojzfpxxcx1p5r2y:itemTap": [
+              "hok4ncqlxxa3zcud:itemTap": [
                 {
-                  "id": "hojzfpxxcxu6154n",
+                  "id": "hok4ncqlxxpr4o6k",
                   "type": "snackbar",
                   "fields": {
                     "text": "Salom!"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hojzfpxxcxangdyo",
+                      "id": "hok4ncqlxxak4ufj",
                       "type": "join",
                       "fields": {
                         "a": "Bajarildi: ",
@@ -5299,11 +6905,11 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojzfpxxcxay1e8i",
+                          "id": "hok4ncqlxx623g02",
                           "type": "list_tapped",
                           "fields": {
                             "what": "item",
-                            "widget": "hojzfpxxcx1p5r2y"
+                            "widget": "hok4ncqlxxa3zcud"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -5315,7 +6921,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcxnxrjgu",
+                  "id": "hok4ncqlxx8xj06x",
                   "type": "list_remove_at",
                   "fields": {
                     "index": "1",
@@ -5323,11 +6929,11 @@
                   },
                   "inputs": {
                     "index": {
-                      "id": "hojzfpxxcxix1w8x",
+                      "id": "hok4ncqlxxhin8qr",
                       "type": "list_tapped",
                       "fields": {
                         "what": "position",
-                        "widget": "hojzfpxxcx1p5r2y"
+                        "widget": "hok4ncqlxxa3zcud"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -5336,7 +6942,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcxf0ddju",
+                  "id": "hok4ncqlxxaqz4yr",
                   "type": "save_data",
                   "fields": {
                     "key": "tasks",
@@ -5344,7 +6950,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxxcx3n706h",
+                      "id": "hok4ncqlxxial4w6",
                       "type": "list_join",
                       "fields": {
                         "sep": "\n",
@@ -5357,7 +6963,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcx6zxrpn",
+                  "id": "hok4ncqlxxu1m27u",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -5365,7 +6971,7 @@
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxxcxmnen04",
+                      "id": "hok4ncqlxxizvloo",
                       "type": "list_length",
                       "fields": {
                         "var": "tasks"
@@ -5377,9 +6983,9 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxxcxqhkoeg:pressed": [
+              "hok4ncqlxx8whlmj:pressed": [
                 {
-                  "id": "hojzfpxxcxujy2io",
+                  "id": "hok4ncqlxx1x3shf",
                   "type": "list_clear",
                   "fields": {
                     "var": "tasks"
@@ -5388,7 +6994,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcxltxejo",
+                  "id": "hok4ncqlxxahn8n7",
                   "type": "remove_data",
                   "fields": {
                     "key": "tasks"
@@ -5397,7 +7003,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcxohtr52",
+                  "id": "hok4ncqlxxcpgcpt",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -5407,7 +7013,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcx2dzy6y",
+                  "id": "hok4ncqlxxf0rr0k",
                   "type": "snackbar",
                   "fields": {
                     "text": "Ro'yxat tozalandi"
@@ -5429,22 +7035,22 @@
       "project": {
         "format": "flutsketch",
         "formatVersion": 1,
-        "id": "hojzfpxxcxvhr0gl",
+        "id": "hok4ncqlxxvfvlqz",
         "name": "Ko'rgazma",
         "packageId": "uz.flutsketch.showcase",
         "primaryColor": "#3F51B5",
         "dark": false,
-        "updatedAt": 1795791958207,
+        "updatedAt": 1795803303672,
         "screens": [
           {
-            "id": "hojzfpxxcxu5txa3",
+            "id": "hok4ncqlxxazyasq",
             "name": "main",
             "title": "Widgetlar ko'rgazmasi",
             "showAppBar": true,
             "scrollable": true,
             "bgColor": "",
             "root": {
-              "id": "hojzfpxxcxmd8ymb",
+              "id": "hok4ncqlxxa5mpd8",
               "type": "column",
               "name": "root",
               "props": {
@@ -5454,7 +7060,7 @@
               },
               "children": [
                 {
-                  "id": "hojzfpxxcxunmvjo",
+                  "id": "hok4ncqlxxu8b5vq",
                   "type": "row",
                   "name": "header",
                   "props": {
@@ -5466,7 +7072,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxxcx4xeqbn",
+                      "id": "hok4ncqlxx46x9mc",
                       "type": "avatar",
                       "name": "avatar1",
                       "props": {
@@ -5479,23 +7085,26 @@
                       "children": []
                     },
                     {
-                      "id": "hojzfpxxcx94h8ce",
+                      "id": "hok4ncqlxxeu9cwu",
                       "type": "text",
                       "name": "titleText",
                       "props": {
                         "text": "FlutSketch",
                         "fontSize": 22,
                         "color": "",
-                        "bold": true,
+                        "weight": "w400",
+                        "italic": false,
                         "align": "start",
-                        "visible": true
+                        "decoration": "none",
+                        "visible": true,
+                        "bold": true
                       },
                       "children": []
                     }
                   ]
                 },
                 {
-                  "id": "hojzfpxxcxevf50q",
+                  "id": "hok4ncqlxxksmp2c",
                   "type": "center",
                   "name": "clockBox",
                   "props": {
@@ -5503,15 +7112,17 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxxcxsibjb8",
+                      "id": "hok4ncqlxxoie8y1",
                       "type": "text",
                       "name": "clockText",
                       "props": {
                         "text": "Soat: —",
                         "fontSize": 16,
                         "color": "",
-                        "bold": false,
+                        "weight": "w400",
+                        "italic": false,
                         "align": "start",
+                        "decoration": "none",
                         "visible": true
                       },
                       "children": []
@@ -5519,7 +7130,7 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxxcx9v1rz0",
+                  "id": "hok4ncqlxxko8kx8",
                   "type": "dropdown",
                   "name": "cityDropdown",
                   "props": {
@@ -5531,21 +7142,23 @@
                   "children": []
                 },
                 {
-                  "id": "hojzfpxxcxb9iguf",
+                  "id": "hok4ncqlxxjpeqqh",
                   "type": "text",
                   "name": "cityText",
                   "props": {
                     "text": "Shahar: —",
                     "fontSize": 16,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxxcxnkx2x7",
+                  "id": "hok4ncqlxxsi4sg0",
                   "type": "slider",
                   "name": "sizeSlider",
                   "props": {
@@ -5559,21 +7172,23 @@
                   "children": []
                 },
                 {
-                  "id": "hojzfpxxcxn71cpl",
+                  "id": "hok4ncqlxxz28z2y",
                   "type": "text",
                   "name": "sizeText",
                   "props": {
                     "text": "Qiymat: 20",
                     "fontSize": 16,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxxcxom1bm9",
+                  "id": "hok4ncqlxxmficl2",
                   "type": "wrap",
                   "name": "chips",
                   "props": {
@@ -5585,7 +7200,7 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxxcxk160tz",
+                      "id": "hok4ncqlxxmooesh",
                       "type": "chip",
                       "name": "flutterChip",
                       "props": {
@@ -5596,7 +7211,7 @@
                       "children": []
                     },
                     {
-                      "id": "hojzfpxxcxauls93",
+                      "id": "hok4ncqlxx6jkr2w",
                       "type": "chip",
                       "name": "dartChip",
                       "props": {
@@ -5609,7 +7224,7 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxxcx5kf1kr",
+                  "id": "hok4ncqlxxu0otk6",
                   "type": "wrap",
                   "name": "actions",
                   "props": {
@@ -5621,25 +7236,29 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxxcx8rti34",
+                      "id": "hok4ncqlxx3usedg",
                       "type": "button",
                       "name": "colorButton",
                       "props": {
                         "text": "Ranglarni o'zgartirish",
                         "style": "filled",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
                     },
                     {
-                      "id": "hojzfpxxcxbmdaq0",
+                      "id": "hok4ncqlxxptw106",
                       "type": "button",
                       "name": "copyButton",
                       "props": {
                         "text": "Ro'yxatni nusxalash",
                         "style": "outlined",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
@@ -5647,7 +7266,7 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxxcxs1sgj7",
+                  "id": "hok4ncqlxxiag0by",
                   "type": "listview",
                   "name": "letterList",
                   "props": {
@@ -5660,7 +7279,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojzfpxyjjdn7evb",
+                  "id": "hok4ncqp3695qy1t",
                   "type": "divider",
                   "name": "toolsDivider",
                   "props": {
@@ -5671,7 +7290,7 @@
                   "children": []
                 },
                 {
-                  "id": "hojzfpxyjjyx5y3p",
+                  "id": "hok4ncqp362vyu30",
                   "type": "wrap",
                   "name": "tools",
                   "props": {
@@ -5683,37 +7302,43 @@
                   },
                   "children": [
                     {
-                      "id": "hojzfpxyjj1lnv66",
+                      "id": "hok4ncqp36de1ci7",
                       "type": "button",
                       "name": "timerButton",
                       "props": {
                         "text": "Taymer",
                         "style": "outlined",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
                     },
                     {
-                      "id": "hojzfpxyjjmeh3vz",
+                      "id": "hok4ncqp369mo95u",
                       "type": "button",
                       "name": "sortButton",
                       "props": {
                         "text": "Ro'yxat amallari",
                         "style": "outlined",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
                     },
                     {
-                      "id": "hojzfpxyjj3gf8tw",
+                      "id": "hok4ncqp36ywdyzs",
                       "type": "button",
                       "name": "confirmButton",
                       "props": {
                         "text": "Rasmni almashtirish",
                         "style": "outlined",
                         "color": "",
+                        "icon": "",
+                        "textColor": "",
                         "visible": true
                       },
                       "children": []
@@ -5721,35 +7346,39 @@
                   ]
                 },
                 {
-                  "id": "hojzfpxyjjey7kw4",
+                  "id": "hok4ncqp365ycqvs",
                   "type": "text",
                   "name": "tickText",
                   "props": {
                     "text": "Taymer: {ticks}",
                     "fontSize": 16,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxyjjjdoij9",
+                  "id": "hok4ncqp36dxe4kw",
                   "type": "text",
                   "name": "sumText",
                   "props": {
                     "text": "Ro'yxat: —",
                     "fontSize": 16,
                     "color": "",
-                    "bold": false,
+                    "weight": "w400",
+                    "italic": false,
                     "align": "start",
+                    "decoration": "none",
                     "visible": true
                   },
                   "children": []
                 },
                 {
-                  "id": "hojzfpxyjjz4tdym",
+                  "id": "hok4ncqp36bf53zk",
                   "type": "image",
                   "name": "photo",
                   "props": {
@@ -5793,15 +7422,15 @@
             "events": {
               "screen:init": [
                 {
-                  "id": "hojzfpxxcx53khkj",
+                  "id": "hok4ncqlxxywih8l",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojzfpxxcxsibjb8"
+                    "widget": "hok4ncqlxxoie8y1"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxxcxemhg3w",
+                      "id": "hok4ncqlxxf026op",
                       "type": "join",
                       "fields": {
                         "a": "Soat: ",
@@ -5809,7 +7438,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojzfpxxcx2vx7o",
+                          "id": "hok4ncqlxx3rljbd",
                           "type": "now",
                           "fields": {
                             "kind": "time"
@@ -5824,7 +7453,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxxcxjproj0",
+                  "id": "hok4ncqlxxv2wbx0",
                   "type": "for_each",
                   "fields": {
                     "item": "letter",
@@ -5834,14 +7463,14 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxxcxve453z",
+                        "id": "hok4ncqlxxl904ug",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxxcxdtxfgx",
+                            "id": "hok4ncqlxxf9umea",
                             "type": "text_func",
                             "fields": {
                               "fn": "upper",
@@ -5849,7 +7478,7 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojzfpxxcxmnqq1c",
+                                "id": "hok4ncqlxxgk09ey",
                                 "type": "get_var",
                                 "fields": {
                                   "var": "letter"
@@ -5867,7 +7496,7 @@
                   }
                 },
                 {
-                  "id": "hojzfpxyjjn168sk",
+                  "id": "hok4ncqp36fpga3x",
                   "type": "timer_after",
                   "fields": {
                     "ms": "300"
@@ -5876,14 +7505,14 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxyjju4asf2",
+                        "id": "hok4ncqp36o3kqrx",
                         "type": "print",
                         "fields": {
                           "value": "log"
                         },
                         "inputs": {
                           "value": {
-                            "id": "hojzfpxyjjd3mr2g",
+                            "id": "hok4ncqp36myg8o8",
                             "type": "join",
                             "fields": {
                               "a": "Tayyor: ",
@@ -5891,7 +7520,7 @@
                             },
                             "inputs": {
                               "b": {
-                                "id": "hojzfpxyjjidgog2",
+                                "id": "hok4ncqp363iu64j",
                                 "type": "now",
                                 "fields": {
                                   "kind": "date"
@@ -5909,17 +7538,17 @@
                   }
                 }
               ],
-              "hojzfpxxcx9v1rz0:changed": [
+              "hok4ncqlxxko8kx8:changed": [
                 {
-                  "id": "hojzfpxyjjl2rum1",
+                  "id": "hok4ncqlxxuvu6ph",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojzfpxxcxb9iguf"
+                    "widget": "hok4ncqlxxjpeqqh"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxyjjgy41ty",
+                      "id": "hok4ncqlxxiehu07",
                       "type": "join",
                       "fields": {
                         "a": "Shahar: ",
@@ -5927,10 +7556,10 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojzfpxyjje3nusr",
+                          "id": "hok4ncqlxx967gl6",
                           "type": "get_value",
                           "fields": {
-                            "widget": "hojzfpxxcx9v1rz0"
+                            "widget": "hok4ncqlxxko8kx8"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -5942,17 +7571,17 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxxcxnkx2x7:changed": [
+              "hok4ncqlxxsi4sg0:changed": [
                 {
-                  "id": "hojzfpxyjjyh1cpa",
+                  "id": "hok4ncqlxxck8mfr",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojzfpxxcxn71cpl"
+                    "widget": "hok4ncqlxxz28z2y"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxyjjxtj99v",
+                      "id": "hok4ncqlxxlcjybi",
                       "type": "join",
                       "fields": {
                         "a": "Qiymat: ",
@@ -5960,7 +7589,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojzfpxyjjb5foid",
+                          "id": "hok4ncqlxxn7sdmd",
                           "type": "to_fixed",
                           "fields": {
                             "a": "3.14159",
@@ -5968,10 +7597,10 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hojzfpxyjju9aag5",
+                              "id": "hok4ncqlxxcmz6vg",
                               "type": "get_value",
                               "fields": {
-                                "widget": "hojzfpxxcxnkx2x7"
+                                "widget": "hok4ncqlxxsi4sg0"
                               },
                               "inputs": {},
                               "stacks": {}
@@ -5986,17 +7615,17 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxxcxk160tz:changed": [
+              "hok4ncqlxxmooesh:changed": [
                 {
-                  "id": "hojzfpxyjjqhzms1",
+                  "id": "hok4ncqlxxb79a6o",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojzfpxyjjk92c3s",
+                      "id": "hok4ncqlxxceoh3",
                       "type": "get_switch",
                       "fields": {
-                        "widget": "hojzfpxxcxk160tz"
+                        "widget": "hok4ncqlxxmooesh"
                       },
                       "inputs": {},
                       "stacks": {}
@@ -6005,7 +7634,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxyjj4prp2r",
+                        "id": "hok4ncqlxxvl9jp3",
                         "type": "snackbar",
                         "fields": {
                           "text": "Flutter tanlandi"
@@ -6017,56 +7646,56 @@
                   }
                 }
               ],
-              "hojzfpxxcx8rti34:pressed": [
+              "hok4ncqlxx3usedg:pressed": [
                 {
-                  "id": "hojzfpxyjjzi9yna",
+                  "id": "hok4ncqlxx9cd5t6",
                   "type": "set_color",
                   "fields": {
                     "value": "#E53935",
-                    "widget": "hojzfpxxcx4xeqbn"
+                    "widget": "hok4ncqlxx46x9mc"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxyjju9k03w",
+                  "id": "hok4ncqlxxk7xa4c",
                   "type": "set_color",
                   "fields": {
                     "value": "#6E56F8",
-                    "widget": "hojzfpxxcx94h8ce"
+                    "widget": "hok4ncqlxxeu9cwu"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxyjjofm0ib",
+                  "id": "hok4ncqlxxk1aaa",
                   "type": "set_value",
                   "fields": {
                     "value": "30",
-                    "widget": "hojzfpxxcxnkx2x7"
+                    "widget": "hok4ncqlxxsi4sg0"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxyjjz5bnw8",
+                  "id": "hok4ncqlxxmxylu0",
                   "type": "set_value",
                   "fields": {
                     "value": "Buxoro",
-                    "widget": "hojzfpxxcx9v1rz0"
+                    "widget": "hok4ncqlxxko8kx8"
                   },
                   "inputs": {},
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxyjj2st585",
+                  "id": "hok4ncqlxxunaumo",
                   "type": "set_switch",
                   "fields": {
-                    "widget": "hojzfpxxcxk160tz"
+                    "widget": "hok4ncqlxxmooesh"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxyjjcwhty3",
+                      "id": "hok4ncqlxxa48ykv",
                       "type": "bool_lit",
                       "fields": {
                         "value": "true"
@@ -6078,16 +7707,16 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxxcxbmdaq0:pressed": [
+              "hok4ncqlxxptw106:pressed": [
                 {
-                  "id": "hojzfpxyjjckfqk3",
+                  "id": "hok4ncqlxxk5oblk",
                   "type": "copy_clipboard",
                   "fields": {
                     "text": "matn"
                   },
                   "inputs": {
                     "text": {
-                      "id": "hojzfpxyjjza5mjt",
+                      "id": "hok4ncqlxxf9wnyc",
                       "type": "list_join",
                       "fields": {
                         "sep": ", ",
@@ -6100,7 +7729,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxyjjwft9d8",
+                  "id": "hok4ncqlxx4cvovn",
                   "type": "snackbar",
                   "fields": {
                     "text": "Nusxalandi"
@@ -6109,14 +7738,14 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxxcxs1sgj7:itemTap": [
+              "hok4ncqlxxiag0by:itemTap": [
                 {
-                  "id": "hojzfpxyjjq0bnmv",
+                  "id": "hok4ncqlxx251lgr",
                   "type": "if",
                   "fields": {},
                   "inputs": {
                     "cond": {
-                      "id": "hojzfpxyjjw7iolv",
+                      "id": "hok4ncqlxxt7zbg2",
                       "type": "text_contains",
                       "fields": {
                         "a": "Salom dunyo",
@@ -6124,11 +7753,11 @@
                       },
                       "inputs": {
                         "a": {
-                          "id": "hojzfpxyjjjng51i",
+                          "id": "hok4ncqlxxtkzswf",
                           "type": "list_tapped",
                           "fields": {
                             "what": "item",
-                            "widget": "hojzfpxxcxs1sgj7"
+                            "widget": "hok4ncqlxxiag0by"
                           },
                           "inputs": {},
                           "stacks": {}
@@ -6140,7 +7769,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxyjjh2xyay",
+                        "id": "hok4ncqlxxihq8mw",
                         "type": "list_set",
                         "fields": {
                           "index": "1",
@@ -6149,17 +7778,17 @@
                         },
                         "inputs": {
                           "index": {
-                            "id": "hojzfpxyjj82yof3",
+                            "id": "hok4ncqlxxjvpvye",
                             "type": "list_tapped",
                             "fields": {
                               "what": "position",
-                              "widget": "hojzfpxxcxs1sgj7"
+                              "widget": "hok4ncqlxxiag0by"
                             },
                             "inputs": {},
                             "stacks": {}
                           },
                           "value": {
-                            "id": "hojzfpxyjjwst1ws",
+                            "id": "hok4ncqlxxsmkjho",
                             "type": "text_replace",
                             "fields": {
                               "from": "a",
@@ -6168,11 +7797,11 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojzfpxyjj5szu9f",
+                                "id": "hok4ncqlxxiaffa5",
                                 "type": "list_tapped",
                                 "fields": {
                                   "what": "item",
-                                  "widget": "hojzfpxxcxs1sgj7"
+                                  "widget": "hok4ncqlxxiag0by"
                                 },
                                 "inputs": {},
                                 "stacks": {}
@@ -6187,9 +7816,9 @@
                   }
                 }
               ],
-              "hojzfpxyjj1lnv66:pressed": [
+              "hok4ncqp36de1ci7:pressed": [
                 {
-                  "id": "hojzfpxyjjwpjj1b",
+                  "id": "hok4ncqp36a8dcad",
                   "type": "set_var",
                   "fields": {
                     "value": "0",
@@ -6199,7 +7828,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp813ebo",
+                  "id": "hok4ncqp36ypvt95",
                   "type": "timer_every",
                   "fields": {
                     "ms": "200"
@@ -6208,7 +7837,7 @@
                   "stacks": {
                     "do": [
                       {
-                        "id": "hojzfpxyjjjs801c",
+                        "id": "hok4ncqp36lq1xls",
                         "type": "change_var",
                         "fields": {
                           "value": "1",
@@ -6218,12 +7847,12 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojzfpxzbpb4mskd",
+                        "id": "hok4ncqp3647hkyk",
                         "type": "if",
                         "fields": {},
                         "inputs": {
                           "cond": {
-                            "id": "hojzfpxzbpyzl5kf",
+                            "id": "hok4ncqp366nxoug",
                             "type": "compare",
                             "fields": {
                               "a": "",
@@ -6232,7 +7861,7 @@
                             },
                             "inputs": {
                               "a": {
-                                "id": "hojzfpxzbpxvote3",
+                                "id": "hok4ncqp36aodobv",
                                 "type": "get_var",
                                 "fields": {
                                   "var": "ticks"
@@ -6247,14 +7876,14 @@
                         "stacks": {
                           "do": [
                             {
-                              "id": "hojzfpxzbpttkjyx",
+                              "id": "hok4ncqp36x458fw",
                               "type": "timer_cancel",
                               "fields": {},
                               "inputs": {},
                               "stacks": {}
                             },
                             {
-                              "id": "hojzfpxzbp2w0lc0",
+                              "id": "hok4ncqp363faxzw",
                               "type": "vibrate",
                               "fields": {},
                               "inputs": {},
@@ -6267,9 +7896,9 @@
                   }
                 }
               ],
-              "hojzfpxyjjmeh3vz:pressed": [
+              "hok4ncqp369mo95u:pressed": [
                 {
-                  "id": "hojzfpxzbpn09bn1",
+                  "id": "hok4ncqp363lgut5",
                   "type": "list_sort",
                   "fields": {
                     "order": "desc",
@@ -6279,7 +7908,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp6nptbj",
+                  "id": "hok4ncqp36pxvzem",
                   "type": "list_insert",
                   "fields": {
                     "value": "1",
@@ -6290,7 +7919,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpwxvq7x",
+                  "id": "hok4ncqp36dpospd",
                   "type": "list_reverse",
                   "fields": {
                     "var": "nums"
@@ -6299,7 +7928,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpa03iuc",
+                  "id": "hok4ncqp36wfuweo",
                   "type": "toggle_var",
                   "fields": {
                     "var": "flag"
@@ -6308,15 +7937,15 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp78tetx",
+                  "id": "hok4ncqp36n1293s",
                   "type": "set_text",
                   "fields": {
                     "value": "Salom",
-                    "widget": "hojzfpxyjjjdoij9"
+                    "widget": "hok4ncqp36dxe4kw"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbpyhz7f2",
+                      "id": "hok4ncqp36br7fkd",
                       "type": "join",
                       "fields": {
                         "a": "Ro'yxat: ",
@@ -6324,7 +7953,7 @@
                       },
                       "inputs": {
                         "b": {
-                          "id": "hojzfpxzbpns2ela",
+                          "id": "hok4ncqp36j8vv7h",
                           "type": "join",
                           "fields": {
                             "a": "Salom, ",
@@ -6332,7 +7961,7 @@
                           },
                           "inputs": {
                             "a": {
-                              "id": "hojzfpxzbpeo00kf",
+                              "id": "hok4ncqp368ly47h",
                               "type": "list_join",
                               "fields": {
                                 "sep": ", ",
@@ -6342,7 +7971,7 @@
                               "stacks": {}
                             },
                             "b": {
-                              "id": "hojzfpxzbpgzrxxd",
+                              "id": "hok4ncqp36mn27e5",
                               "type": "join",
                               "fields": {
                                 "a": " | yig'indi: ",
@@ -6350,7 +7979,7 @@
                               },
                               "inputs": {
                                 "b": {
-                                  "id": "hojzfpxzbp6d33q",
+                                  "id": "hok4ncqp365w3767",
                                   "type": "list_sum",
                                   "fields": {
                                     "var": "nums"
@@ -6371,14 +8000,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpnkg7pn",
+                  "id": "hok4ncqp36xawfxr",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbpb22hgd",
+                      "id": "hok4ncqp368hp0ai",
                       "type": "list_index_of",
                       "fields": {
                         "value": "9",
@@ -6391,14 +8020,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp7x51p6",
+                  "id": "hok4ncqp36jtp504",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbp69qnzw",
+                      "id": "hok4ncqp3696h4k9",
                       "type": "math",
                       "fields": {
                         "a": "2",
@@ -6412,14 +8041,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpz83cf0",
+                  "id": "hok4ncqp36tcy5vo",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbpajfxbp",
+                      "id": "hok4ncqp3664v87z",
                       "type": "math_minmax",
                       "fields": {
                         "fn": "max",
@@ -6433,14 +8062,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp86bnlr",
+                  "id": "hok4ncqp362w0ug9",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbp42j1nw",
+                      "id": "hok4ncqp36gymw03",
                       "type": "math_check",
                       "fields": {
                         "a": "4",
@@ -6453,14 +8082,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpbhpgyn",
+                  "id": "hok4ncqp36rzegk1",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbp21nzf7",
+                      "id": "hok4ncqp36vwhuxr",
                       "type": "text_index_of",
                       "fields": {
                         "b": "lo",
@@ -6473,14 +8102,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbptkyoc4",
+                  "id": "hok4ncqp36ql2lw8",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbppgguaj",
+                      "id": "hok4ncqp36f8evd6",
                       "type": "text_sub",
                       "fields": {
                         "a": "Flutter",
@@ -6494,14 +8123,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp4970rv",
+                  "id": "hok4ncqp36ioip2q",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbpn6gdyr",
+                      "id": "hok4ncqp362o565c",
                       "type": "text_starts",
                       "fields": {
                         "a": "Flutter",
@@ -6515,14 +8144,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbp8t6xgg",
+                  "id": "hok4ncqp36jaeg2u",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbpo301dy",
+                      "id": "hok4ncqp366clmc9",
                       "type": "text_is_empty",
                       "fields": {
                         "a": ""
@@ -6534,14 +8163,14 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpxagw1m",
+                  "id": "hok4ncqp36xowj4f",
                   "type": "print",
                   "fields": {
                     "value": "log"
                   },
                   "inputs": {
                     "value": {
-                      "id": "hojzfpxzbpcp8w12",
+                      "id": "hok4ncqp36g1tptd",
                       "type": "list_random",
                       "fields": {
                         "var": "nums"
@@ -6553,7 +8182,7 @@
                   "stacks": {}
                 },
                 {
-                  "id": "hojzfpxzbpmf3kie",
+                  "id": "hok4ncqp36zbwlgv",
                   "type": "list_shuffle",
                   "fields": {
                     "var": "nums"
@@ -6562,9 +8191,9 @@
                   "stacks": {}
                 }
               ],
-              "hojzfpxyjj3gf8tw:pressed": [
+              "hok4ncqp36ywdyzs:pressed": [
                 {
-                  "id": "hojzfpxzbph55i8w",
+                  "id": "hok4ncqp367q2qof",
                   "type": "confirm",
                   "fields": {
                     "title": "Rasm",
@@ -6574,11 +8203,11 @@
                   "stacks": {
                     "yes": [
                       {
-                        "id": "hojzfpxzbpaabkel",
+                        "id": "hok4ncqp361ozz84",
                         "type": "set_image",
                         "fields": {
                           "value": "https://picsum.photos/seed/b/400/200",
-                          "widget": "hojzfpxyjjz4tdym"
+                          "widget": "hok4ncqp36bf53zk"
                         },
                         "inputs": {},
                         "stacks": {}
@@ -6586,7 +8215,7 @@
                     ],
                     "no": [
                       {
-                        "id": "hojzfpxzbp3s7zkj",
+                        "id": "hok4ncqp36hw08fx",
                         "type": "snackbar",
                         "fields": {
                           "text": "Bekor qilindi"
@@ -6595,7 +8224,7 @@
                         "stacks": {}
                       },
                       {
-                        "id": "hojzfpxzbp602nwu",
+                        "id": "hok4ncqp36x1ikzw",
                         "type": "open_url",
                         "fields": {
                           "url": "https://flutter.dev"
@@ -6605,6 +8234,1024 @@
                       }
                     ]
                   }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "design",
+      "title": "Dizayn (Figma uslubi)",
+      "description": "Gradient, soya, radius, Grid, Stack, ListTile va yangi bloklar",
+      "icon": "palette",
+      "project": {
+        "format": "flutsketch",
+        "formatVersion": 1,
+        "id": "hok4ncqp369b4rjv",
+        "name": "Dizayn",
+        "packageId": "uz.flutsketch.design",
+        "primaryColor": "#3F51B5",
+        "dark": false,
+        "updatedAt": 1795803303676,
+        "screens": [
+          {
+            "id": "hok4ncqp36r0x5as",
+            "name": "main",
+            "title": "Profil",
+            "showAppBar": true,
+            "scrollable": true,
+            "bgColor": "#F5F5F7",
+            "root": {
+              "id": "hok4ncqp36iqla67",
+              "type": "column",
+              "name": "root",
+              "props": {
+                "padding": 16,
+                "spacing": 14,
+                "crossAxis": "stretch"
+              },
+              "children": [
+                {
+                  "id": "hok4ncqp36w1epfg",
+                  "type": "column",
+                  "name": "header",
+                  "props": {
+                    "mainAxis": "start",
+                    "crossAxis": "start",
+                    "spacing": 4,
+                    "padding": 0,
+                    "visible": true,
+                    "stBg": "#6E56F8",
+                    "stBg2": "#A78BFA",
+                    "stGrad": "diagonal",
+                    "stRadTL": 20,
+                    "stRadTR": 20,
+                    "stRadBR": 20,
+                    "stRadBL": 20,
+                    "stPadT": 20,
+                    "stPadR": 20,
+                    "stPadB": 20,
+                    "stPadL": 20,
+                    "stShadow": "md"
+                  },
+                  "children": [
+                    {
+                      "id": "hok4ncqp3695w1ua",
+                      "type": "text",
+                      "name": "helloText",
+                      "props": {
+                        "text": "Salom, Dilnoza",
+                        "fontSize": 22,
+                        "color": "#FFFFFF",
+                        "weight": "w700",
+                        "italic": false,
+                        "align": "start",
+                        "decoration": "none",
+                        "visible": true,
+                        "letterSpacing": 0.2
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hok4ncqp36jtgvdy",
+                      "type": "text",
+                      "name": "subText",
+                      "props": {
+                        "text": "Bugungi natijalar",
+                        "fontSize": 16,
+                        "color": "#E0E0FF",
+                        "weight": "w400",
+                        "italic": true,
+                        "align": "start",
+                        "decoration": "none",
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hok4ncqp367i3lfw",
+                  "type": "row",
+                  "name": "profileRow",
+                  "props": {
+                    "mainAxis": "start",
+                    "crossAxis": "center",
+                    "spacing": 12,
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hok4ncqp361zefp5",
+                      "type": "stack",
+                      "name": "avatarStack",
+                      "props": {
+                        "alignment": "bottomRight",
+                        "visible": true
+                      },
+                      "children": [
+                        {
+                          "id": "hok4ncqp3690omze",
+                          "type": "avatar",
+                          "name": "userAvatar",
+                          "props": {
+                            "text": "DS",
+                            "url": "",
+                            "radius": 30,
+                            "color": "",
+                            "visible": true
+                          },
+                          "children": []
+                        },
+                        {
+                          "id": "hok4ncqp36sso54g",
+                          "type": "container",
+                          "name": "onlineDot",
+                          "props": {
+                            "color": "#22C55E",
+                            "radius": 12,
+                            "padding": 0,
+                            "margin": 0,
+                            "alignment": "none",
+                            "shape": "circle",
+                            "visible": true,
+                            "width": 14,
+                            "height": 14
+                          },
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "id": "hok4ncqp36ekxn1p",
+                      "type": "text",
+                      "name": "nameText",
+                      "props": {
+                        "text": "Dilnoza S.",
+                        "fontSize": 18,
+                        "color": "",
+                        "weight": "w600",
+                        "italic": false,
+                        "align": "start",
+                        "decoration": "none",
+                        "visible": true,
+                        "stWMode": "fill"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hok4ncqp36isyvjx",
+                      "type": "iconbutton",
+                      "name": "noteButton",
+                      "props": {
+                        "icon": "edit",
+                        "style": "tonal",
+                        "color": "",
+                        "size": 24,
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hok4ncqp36lmijge",
+                      "type": "iconbutton",
+                      "name": "likeButton",
+                      "props": {
+                        "icon": "favorite_border",
+                        "style": "filled",
+                        "color": "",
+                        "size": 24,
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hok4ncqp36peezd6",
+                  "type": "grid",
+                  "name": "stats",
+                  "props": {
+                    "columns": 2,
+                    "spacing": 10,
+                    "aspect": 2.6,
+                    "padding": 0,
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hok4ncqp36m1ooq9",
+                      "type": "align",
+                      "name": "maxBox",
+                      "props": {
+                        "alignment": "centerLeft",
+                        "visible": true,
+                        "stBg": "#FFFFFF",
+                        "stRadTL": 16,
+                        "stRadTR": 16,
+                        "stRadBR": 16,
+                        "stRadBL": 16,
+                        "stPadT": 12,
+                        "stPadR": 12,
+                        "stPadB": 12,
+                        "stPadL": 12,
+                        "stBorderW": 1,
+                        "stBorderC": "#ECECF2"
+                      },
+                      "children": [
+                        {
+                          "id": "hok4ncqp3699e3ir",
+                          "type": "text",
+                          "name": "maxText",
+                          "props": {
+                            "text": "Eng yuqori: —",
+                            "fontSize": 16,
+                            "color": "",
+                            "weight": "w600",
+                            "italic": false,
+                            "align": "start",
+                            "decoration": "none",
+                            "visible": true
+                          },
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "id": "hok4ncqp36xqk0vc",
+                      "type": "align",
+                      "name": "minBox",
+                      "props": {
+                        "alignment": "centerLeft",
+                        "visible": true,
+                        "stBg": "#FFFFFF",
+                        "stRadTL": 16,
+                        "stRadTR": 16,
+                        "stRadBR": 16,
+                        "stRadBL": 16,
+                        "stPadT": 12,
+                        "stPadR": 12,
+                        "stPadB": 12,
+                        "stPadL": 12,
+                        "stBorderW": 1,
+                        "stBorderC": "#ECECF2"
+                      },
+                      "children": [
+                        {
+                          "id": "hok4ncqp36jtrsd2",
+                          "type": "text",
+                          "name": "minText",
+                          "props": {
+                            "text": "Eng past: —",
+                            "fontSize": 16,
+                            "color": "",
+                            "weight": "w600",
+                            "italic": false,
+                            "align": "start",
+                            "decoration": "none",
+                            "visible": true
+                          },
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "hok4ncqp3634laod",
+                  "type": "hscroll",
+                  "name": "chipsScroll",
+                  "props": {
+                    "spacing": 8,
+                    "padding": 0,
+                    "crossAxis": "center",
+                    "visible": true
+                  },
+                  "children": [
+                    {
+                      "id": "hok4ncqp36wg9h50",
+                      "type": "chip",
+                      "name": "allChip",
+                      "props": {
+                        "label": "Hammasi",
+                        "value": true,
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hok4ncqp36iiweuy",
+                      "type": "chip",
+                      "name": "mathChip",
+                      "props": {
+                        "label": "Matematika",
+                        "value": false,
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hok4ncqp36c7bxy5",
+                      "type": "chip",
+                      "name": "physicsChip",
+                      "props": {
+                        "label": "Fizika",
+                        "value": false,
+                        "visible": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "hok4ncqp365po4on",
+                      "type": "chip",
+                      "name": "englishChip",
+                      "props": {
+                        "label": "Ingliz tili",
+                        "value": false,
+                        "visible": true
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "hok4ncqp361g0624",
+                  "type": "segmented",
+                  "name": "periodSegment",
+                  "props": {
+                    "options": "Kun, Hafta, Oy",
+                    "value": "Hafta",
+                    "visible": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hok4ncqp36chn30i",
+                  "type": "progress",
+                  "name": "goalProgress",
+                  "props": {
+                    "style": "linear",
+                    "color": "",
+                    "visible": true,
+                    "value": 20,
+                    "stRadTL": 8,
+                    "stRadTR": 8,
+                    "stRadBR": 8,
+                    "stRadBL": 8
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hok4ncqp36714vph",
+                  "type": "listtile",
+                  "name": "reportTile",
+                  "props": {
+                    "text": "Hisobot",
+                    "subtitle": "Sanani tanlang",
+                    "leading": "dashboard",
+                    "trailing": "chevron_right",
+                    "color": "",
+                    "visible": true,
+                    "stBg": "#FFFFFF",
+                    "stRadTL": 16,
+                    "stRadTR": 16,
+                    "stRadBR": 16,
+                    "stRadBL": 16,
+                    "stPadT": 12,
+                    "stPadR": 12,
+                    "stPadB": 12,
+                    "stPadL": 12,
+                    "stBorderW": 1,
+                    "stBorderC": "#ECECF2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hok4ncqp36rpzrd",
+                  "type": "button",
+                  "name": "calcButton",
+                  "props": {
+                    "text": "Hisoblash",
+                    "style": "filled",
+                    "color": "",
+                    "icon": "bolt",
+                    "textColor": "",
+                    "visible": true,
+                    "radius": 14,
+                    "height": 48,
+                    "stWMode": "fill"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "hok4ncqp36v1y7cq",
+                  "type": "text",
+                  "name": "resultText",
+                  "props": {
+                    "text": "Natija: —",
+                    "fontSize": 16,
+                    "color": "",
+                    "weight": "w400",
+                    "italic": false,
+                    "align": "start",
+                    "decoration": "none",
+                    "visible": true,
+                    "maxLines": 2,
+                    "lineHeight": 1.4
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "variables": [
+              {
+                "name": "scores",
+                "type": "list",
+                "initial": "72, 95, 64, 88"
+              },
+              {
+                "name": "step",
+                "type": "number",
+                "initial": "0"
+              },
+              {
+                "name": "total",
+                "type": "number",
+                "initial": "0"
+              },
+              {
+                "name": "note",
+                "type": "text",
+                "initial": ""
+              }
+            ],
+            "events": {
+              "screen:init": [
+                {
+                  "id": "hok4ncqp36a9knk4",
+                  "type": "set_title",
+                  "fields": {
+                    "value": "Profil · Dizayn"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp366a2ux",
+                  "type": "set_enabled",
+                  "fields": {
+                    "widget": "hok4ncqp36lmijge"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36ba9kfr",
+                      "type": "bool_lit",
+                      "fields": {
+                        "value": "false"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hok4ncqp36rpzrd:pressed": [
+                {
+                  "id": "hok4ncqp36fvww6",
+                  "type": "set_var",
+                  "fields": {
+                    "value": "0",
+                    "var": "total"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36n92ei",
+                  "type": "for_range",
+                  "fields": {
+                    "from": "1",
+                    "to": "4",
+                    "var": "step"
+                  },
+                  "inputs": {},
+                  "stacks": {
+                    "do": [
+                      {
+                        "id": "hok4ncqp36w61bnp",
+                        "type": "change_var",
+                        "fields": {
+                          "value": "1",
+                          "var": "total"
+                        },
+                        "inputs": {
+                          "value": {
+                            "id": "hok4ncqp366cnreb",
+                            "type": "list_get",
+                            "fields": {
+                              "index": "1",
+                              "var": "scores"
+                            },
+                            "inputs": {
+                              "index": {
+                                "id": "hok4ncqp36by8fvs",
+                                "type": "get_var",
+                                "fields": {
+                                  "var": "step"
+                                },
+                                "inputs": {},
+                                "stacks": {}
+                              }
+                            },
+                            "stacks": {}
+                          }
+                        },
+                        "stacks": {}
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "hok4ncqp3655muc5",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hok4ncqp3699e3ir"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36i4u0mw",
+                      "type": "join",
+                      "fields": {
+                        "a": "Eng yuqori: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hok4ncqp36qus7zb",
+                          "type": "list_minmax",
+                          "fields": {
+                            "fn": "max",
+                            "var": "scores"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp362m5zc3",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hok4ncqp36jtrsd2"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36ulvh59",
+                      "type": "join",
+                      "fields": {
+                        "a": "Eng past: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hok4ncqp366ci9zn",
+                          "type": "list_minmax",
+                          "fields": {
+                            "fn": "min",
+                            "var": "scores"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36d93s7o",
+                  "type": "set_value",
+                  "fields": {
+                    "value": "50",
+                    "widget": "hok4ncqp36chn30i"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp365n03kq",
+                      "type": "math",
+                      "fields": {
+                        "a": "1",
+                        "op": "/",
+                        "b": "4"
+                      },
+                      "inputs": {
+                        "a": {
+                          "id": "hok4ncqp36j02kkb",
+                          "type": "get_var",
+                          "fields": {
+                            "var": "total"
+                          },
+                          "inputs": {},
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36ewo42f",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hok4ncqp36v1y7cq"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp363u6vu7",
+                      "type": "join",
+                      "fields": {
+                        "a": "Natija: ",
+                        "b": "dunyo"
+                      },
+                      "inputs": {
+                        "b": {
+                          "id": "hok4ncqp36dbbfvp",
+                          "type": "ternary",
+                          "fields": {
+                            "a": "A'lo",
+                            "b": "Yaxshi"
+                          },
+                          "inputs": {
+                            "cond": {
+                              "id": "hok4ncqp36nvp9c2",
+                              "type": "compare",
+                              "fields": {
+                                "a": "",
+                                "op": ">=",
+                                "b": "300"
+                              },
+                              "inputs": {
+                                "a": {
+                                  "id": "hok4ncqp369b5xki",
+                                  "type": "get_var",
+                                  "fields": {
+                                    "var": "total"
+                                  },
+                                  "inputs": {},
+                                  "stacks": {}
+                                }
+                              },
+                              "stacks": {}
+                            }
+                          },
+                          "stacks": {}
+                        }
+                      },
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36ni55n3",
+                  "type": "set_enabled",
+                  "fields": {
+                    "widget": "hok4ncqp36lmijge"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36iqhpzz",
+                      "type": "bool_lit",
+                      "fields": {
+                        "value": "true"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36nak8jy",
+                  "type": "set_color",
+                  "fields": {
+                    "value": "#E53935",
+                    "widget": "hok4ncqp36lmijge"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36rew976",
+                      "type": "color_rgb",
+                      "fields": {
+                        "r": "239",
+                        "g": "68",
+                        "b": "68"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36yfycxd",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp364ch4dl",
+                      "type": "get_var",
+                      "fields": {
+                        "var": "total"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp363z86bk",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36vy14ku",
+                      "type": "text_repeat",
+                      "fields": {
+                        "a": "ha",
+                        "n": "2"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp362i0u6f",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36djo7l",
+                      "type": "text_char_at",
+                      "fields": {
+                        "n": "2",
+                        "a": "Flutter"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp363lsl6w",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36vn0zl0",
+                      "type": "list_first_last",
+                      "fields": {
+                        "which": "last",
+                        "var": "scores"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36hiej3t",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp366pamo9",
+                      "type": "math_func",
+                      "fields": {
+                        "fn": "sin",
+                        "a": "90"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36upqaaf",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36j3vsok",
+                      "type": "text_func",
+                      "fields": {
+                        "fn": "reverse",
+                        "a": "abc"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36ds9rjf",
+                  "type": "list_remove_value",
+                  "fields": {
+                    "value": "64",
+                    "var": "scores"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36813fd7",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36l4u3pq",
+                      "type": "list_is_empty",
+                      "fields": {
+                        "var": "scores"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp368jfxsy",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36wspq0o",
+                      "type": "list_length",
+                      "fields": {
+                        "var": "scores"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36dblg52",
+                  "type": "print",
+                  "fields": {
+                    "value": "log"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp361lgqa2",
+                      "type": "math_const",
+                      "fields": {
+                        "c": "pi"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36dqexpz",
+                  "type": "hide_keyboard",
+                  "fields": {},
+                  "inputs": {},
+                  "stacks": {}
+                }
+              ],
+              "hok4ncqp36isyvjx:pressed": [
+                {
+                  "id": "hok4ncqp3635c971",
+                  "type": "input_dialog",
+                  "fields": {
+                    "title": "Izoh",
+                    "hint": "Matn",
+                    "var": "note"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp364a6mk0",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hok4ncqp36v1y7cq"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36m7u8wf",
+                      "type": "get_var",
+                      "fields": {
+                        "var": "note"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hok4ncqp36714vph:tap": [
+                {
+                  "id": "hok4ncqp3674xoyy",
+                  "type": "date_picker",
+                  "fields": {
+                    "var": "note"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36op8dli",
+                  "type": "time_picker",
+                  "fields": {
+                    "var": "note"
+                  },
+                  "inputs": {},
+                  "stacks": {}
+                },
+                {
+                  "id": "hok4ncqp36q39g3c",
+                  "type": "set_text",
+                  "fields": {
+                    "value": "Salom",
+                    "widget": "hok4ncqp36v1y7cq"
+                  },
+                  "inputs": {
+                    "value": {
+                      "id": "hok4ncqp36upfto9",
+                      "type": "get_var",
+                      "fields": {
+                        "var": "note"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
+                }
+              ],
+              "hok4ncqp361g0624:changed": [
+                {
+                  "id": "hok4ncqp36xlgg9x",
+                  "type": "snackbar",
+                  "fields": {
+                    "text": "Salom!"
+                  },
+                  "inputs": {
+                    "text": {
+                      "id": "hok4ncqp36nr1in1",
+                      "type": "get_value",
+                      "fields": {
+                        "widget": "hok4ncqp361g0624"
+                      },
+                      "inputs": {},
+                      "stacks": {}
+                    }
+                  },
+                  "stacks": {}
                 }
               ]
             }

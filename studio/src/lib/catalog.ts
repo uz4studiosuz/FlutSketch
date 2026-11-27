@@ -12,6 +12,8 @@ export interface PropSpec {
   def: unknown;
   choices: string[];
   choiceLabels: string[];
+  /** '' — umumiy, 'text' — matn uslubi. */
+  group: string;
 }
 
 export interface WidgetSpec {

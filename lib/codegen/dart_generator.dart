@@ -52,18 +52,39 @@ class DartGenerator {
 
   GenerationResult generate() {
     final warnings = <String>[];
+    final screens = [
+      for (final s in project.screens)
+        GeneratedFile('lib/screens/${screenFile(s)}', _ScreenGen(project, s, warnings).generate()),
+    ];
+    final usesFill = screens.any((f) => f.content.contains('FsFill('));
     final files = <GeneratedFile>[
       GeneratedFile('pubspec.yaml', _pubspec()),
       GeneratedFile('analysis_options.yaml', 'include: package:flutter_lints/flutter.yaml\n'),
       GeneratedFile('lib/main.dart', _main()),
-      for (final s in project.screens)
-        GeneratedFile('lib/screens/${screenFile(s)}', _ScreenGen(project, s, warnings).generate()),
+      ...screens,
       GeneratedFile('lib/fs_runtime.dart', _runtimeSource),
       if (usesStore) const GeneratedFile('lib/fs_store.dart', _fsStoreSource),
+      if (usesFill) const GeneratedFile('lib/fs_widgets.dart', _fsWidgetsSource),
       GeneratedFile('README.md', _readme()),
     ];
     return GenerationResult(files, warnings);
   }
+
+  static const _fsWidgetsSource = r'''
+// FlutSketch: umumiy yordamchi widgetlar.
+import 'package:flutter/widgets.dart';
+
+/// Kenglikni to'ldiradi; cheklanmagan joyda (gorizontal scroll) o'z kengligida qoladi.
+class FsFill extends StatelessWidget {
+  const FsFill({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => SizedBox(width: c.hasBoundedWidth ? double.infinity : null, child: child),
+  );
+}
+''';
 
   /// Bitta hodisaning Dart kodi (Mantiq muharriridagi "Kod" paneli uchun).
   GenerationResult eventCode(String screenId, String eventKey) {
@@ -267,7 +288,12 @@ class _ScreenGen {
   final visibleOverride = <String>{};
   final navTargets = <String>{};
   final colorOverride = <String>{};
+  final enabledOverride = <String>{};
+
+  /// setValue bloki bilan boshqariladigan Progress widgetlari.
+  final progressState = <String>{};
   bool usesTimers = false;
+  bool usesTitle = false;
 
   /// ListView id -> {'item', 'position'} (list_tapped bloklari ishlatgan qismlar).
   final tapRefs = <String, Set<String>>{};
@@ -297,6 +323,9 @@ class _ScreenGen {
         if (b.type == 'set_color' && n != null) colorOverride.add(n.id);
         if (b.type == 'set_image' && n != null && n.type == 'image') textOverride.add(n.id);
         if (b.type.startsWith('timer_')) usesTimers = true;
+        if (b.type == 'set_enabled' && n != null) enabledOverride.add(n.id);
+        if (b.type == 'set_title') usesTitle = true;
+        if (b.type == 'set_value' && n != null && n.type == 'progress') progressState.add(n.id);
         if (b.type == 'list_tapped' && n != null) {
           tapRefs.putIfAbsent(n.id, () => {}).add(b.fields['what'] == 'position' ? 'position' : 'item');
         }
@@ -314,6 +343,7 @@ class _ScreenGen {
       fields.add('${_dartType(v.type)} ${v.name} = ${_initLit(v)};');
     }
     if (usesTimers) fields.add('final List<Timer> _timers = [];');
+    if (usesTitle) fields.add('String _title = ${dartStr(s.title)};');
     final nodes = s.root.walk().toList();
     final controllers = <String>[];
     for (final n in nodes) {
@@ -328,10 +358,15 @@ class _ScreenGen {
       if (n.type == 'slider') {
         fields.add('double ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
       }
-      if (n.type == 'dropdown') {
+      if (n.type == 'dropdown' || n.type == 'segmented') {
         final v = initialWidgetValue(n) as String?;
         fields.add('String? ${n.name}${v == null ? '' : ' = ${dartStr(v)}'};');
       }
+      if (progressState.contains(n.id)) {
+        final v = initialWidgetValue(n) as num?;
+        fields.add('double? _${n.name}Value${v == null ? '' : ' = ${numLit(v)}'};');
+      }
+      if (enabledOverride.contains(n.id)) fields.add('bool _${n.name}Enabled = true;');
       if (colorOverride.contains(n.id)) fields.add('Color? _${n.name}Color;');
       final refs = tapRefs[n.id];
       if (refs != null && n.type == 'listview') {
@@ -424,6 +459,7 @@ class _ScreenGen {
     final imports = <String>[];
     if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
     if (code.contains('FsStore.')) imports.add("import '../fs_store.dart';");
+    if (code.contains('FsFill(')) imports.add("import '../fs_widgets.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
@@ -598,7 +634,11 @@ class _ScreenGen {
       case 'get_value':
         final n = _widget(b);
         if (n?.type == 'slider') return _E(n!.name, 'num');
-        if (n?.type == 'dropdown') return _E("(${n!.name} ?? '')", 'text');
+        if (n?.type == 'dropdown' || n?.type == 'segmented') return _E("(${n!.name} ?? '')", 'text');
+        if (n?.type == 'progress') {
+          if (progressState.contains(n!.id)) return _E('(_${n.name}Value ?? 0)', 'num');
+          return _E(numLit(initialWidgetValue(n) as num? ?? 0), 'num');
+        }
         return const _E("''", 'text');
       case 'list_tapped':
         final n = _widget(b);
@@ -662,6 +702,37 @@ class _ScreenGen {
         final v = _var(b);
         if (v == null || v.type != 'list') return const _E('0', 'num');
         return _E('fsListSum(${v.name})', 'num');
+      case 'list_is_empty':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E('true', 'bool');
+        return _E('${v.name}.isEmpty', 'bool');
+      case 'list_first_last':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E("''", 'text');
+        final which = b.fields['which'] == 'last' ? 'last' : 'first';
+        return _E("fsFirstLast(${v.name}, '$which')", 'any');
+      case 'list_minmax':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return const _E('0', 'num');
+        final fn = b.fields['fn'] == 'max' ? 'max' : 'min';
+        return _E("fsListMinMax(${v.name}, '$fn')", 'num');
+      case 'ternary':
+        final a = _in(b, 'a', 'any');
+        final c = _in(b, 'b', 'any');
+        final t = a.type == c.type ? a.type : 'any';
+        return _E('(${_cond(b, 'cond')} ? ${a.code} : ${c.code})', t);
+      case 'math_const':
+        final c = b.fields['c']?.toString() ?? 'pi';
+        return _E("fsConst(${dartStr(const ['pi', 'e', 'rand'].contains(c) ? c : 'pi')})", 'num');
+      case 'color_rgb':
+        return _E(
+          'fsRgb(${_in(b, 'r', 'num').code}, ${_in(b, 'g', 'num').code}, ${_in(b, 'b', 'num').code})',
+          'text',
+        );
+      case 'text_repeat':
+        return _E('fsRepeat(${_in(b, 'a', 'text').code}, ${_in(b, 'n', 'num').code})', 'text');
+      case 'text_char_at':
+        return _E('fsCharAt(${_in(b, 'a', 'text').code}, ${_in(b, 'n', 'num').code})', 'text');
     }
     _warn('Noma\'lum qiymat bloki: ${b.type}');
     return const _E("''", 'text');
@@ -784,7 +855,9 @@ class _ScreenGen {
         if (n == null) return;
         if (n.type == 'slider') {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toDouble();');
-        } else if (n.type == 'dropdown') {
+        } else if (n.type == 'progress') {
+          w('_${n.name}Value = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, 100).toDouble();');
+        } else if (n.type == 'dropdown' || n.type == 'segmented') {
           final k = ++_tmp;
           w('final dropdownValue$k = ${_as(_in(b, 'value', 'any'), 'text')};');
           w('${n.name} = ${_ddLiteral(n)}.contains(dropdownValue$k) ? dropdownValue$k : null;');
@@ -893,6 +966,85 @@ class _ScreenGen {
       case 'copy_clipboard':
         w('await Clipboard.setData(ClipboardData(text: ${_as(_in(b, 'text', 'text'), 'text')}));');
         w('if (!mounted) return;');
+      case 'set_enabled':
+        final n = _widget(b);
+        if (n == null || !kEnableWidgets.contains(n.type)) return;
+        w('_${n.name}Enabled = ${_as(_in(b, 'value', 'bool'), 'bool')};');
+      case 'set_title':
+        w('_title = ${_as(_in(b, 'value', 'text'), 'text')};');
+      case 'hide_keyboard':
+        w('FocusManager.instance.primaryFocus?.unfocus();');
+      case 'list_remove_value':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w('fsListRemoveValue(${v.name}, ${_in(b, 'value', 'any').code});');
+      case 'for_range':
+        final v = _var(b);
+        if (v == null || v.type != 'number') return;
+        final k = ++_tmp;
+        _loopDepth++;
+        final i = 'fsI$_loopDepth';
+        w('final rangeFrom$k = ${_as(_in(b, 'from', 'num'), 'num')}.toInt();');
+        w('final rangeTo$k = ${_as(_in(b, 'to', 'num'), 'num')}.toInt();');
+        w('final rangeStep$k = rangeFrom$k <= rangeTo$k ? 1 : -1;');
+        w('for (var $i = rangeFrom$k; rangeStep$k > 0 ? $i <= rangeTo$k : $i >= rangeTo$k; $i += rangeStep$k) {');
+        w('  ${v.name} = $i;');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('}');
+        _loopDepth--;
+      case 'input_dialog':
+        final v = _var(b);
+        if (v == null) return;
+        final k = ++_tmp;
+        w('final inputTitle$k = ${_as(_in(b, 'title', 'text'), 'text')};');
+        w('final inputHint$k = ${_as(_in(b, 'hint', 'text'), 'text')};');
+        w('final inputController$k = TextEditingController();');
+        w('if (mounted) setState(() {});');
+        w('final inputResult$k = await showDialog<String>(');
+        w('  context: context,');
+        w('  builder: (dialogContext) => AlertDialog(');
+        w('    title: Text(inputTitle$k),');
+        w('    content: TextField(');
+        w('      controller: inputController$k,');
+        w('      autofocus: true,');
+        w('      decoration: InputDecoration(hintText: inputHint$k),');
+        w('      onSubmitted: (v) => Navigator.pop(dialogContext, v),');
+        w('    ),');
+        w('    actions: [');
+        w("      TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Bekor')),");
+        w('      FilledButton(');
+        w('        onPressed: () => Navigator.pop(dialogContext, inputController$k.text),');
+        w("        child: const Text('OK'),");
+        w('      ),');
+        w('    ],');
+        w('  ),');
+        w(');');
+        w('inputController$k.dispose();');
+        w('if (!mounted) return;');
+        w('${v.name} = ${_as(_E("(inputResult$k ?? '')", 'text'), _varType(v.type))};');
+      case 'date_picker':
+        final v = _var(b);
+        if (v == null) return;
+        final k = ++_tmp;
+        w('if (mounted) setState(() {});');
+        w('final pickedDate$k = await showDatePicker(');
+        w('  context: context,');
+        w('  initialDate: DateTime.now(),');
+        w('  firstDate: DateTime(1900),');
+        w('  lastDate: DateTime(2100),');
+        w(');');
+        w('if (!mounted) return;');
+        w('if (pickedDate$k != null) ${v.name} = ${_as(_E('fsDate(pickedDate$k)', 'text'), _varType(v.type))};');
+      case 'time_picker':
+        final v = _var(b);
+        if (v == null) return;
+        final k = ++_tmp;
+        w('if (mounted) setState(() {});');
+        w('final pickedTime$k = await showTimePicker(context: context, initialTime: TimeOfDay.now());');
+        w('if (!mounted) return;');
+        w(
+          'if (pickedTime$k != null) ${v.name} = ${_as(_E('fsTime(pickedTime$k.hour, pickedTime$k.minute)', 'text'), _varType(v.type))};',
+        );
       default:
         _warn('Noma\'lum blok: ${b.type}');
     }
@@ -911,7 +1063,7 @@ class _ScreenGen {
     final args = <String>[];
     final bg = _colorLit(s.bgColor);
     if (bg.isNotEmpty) args.add('backgroundColor: const $bg');
-    if (s.showAppBar) args.add('appBar: AppBar(title: Text(${dartStr(s.title)}))');
+    if (s.showAppBar) args.add('appBar: AppBar(title: Text(${usesTitle ? '_title' : dartStr(s.title)}))');
     final root = _w(s.root, null, ind + 3);
     final body = s.scrollable
         ? 'SafeArea(\n${'  ' * (ind + 2)}child: SingleChildScrollView(\n${'  ' * (ind + 3)}child: $root,\n${'  ' * (ind + 2)}),\n${'  ' * (ind + 1)})'
@@ -953,21 +1105,114 @@ class _ScreenGen {
     final spec = specOf(n.type);
     var code = _core(n, ind);
 
+    final st = n.id == s.root.id ? null : FsStyle.of(n);
+    final fillRow = st != null && st.fill && parent?.type == 'row';
+    if (st != null) {
+      if (n.type == 'listtile' && st.hasDecoration) {
+        code = _call('Material', ['type: MaterialType.transparency', 'child: ${_shift(code)}'], ind);
+      }
+      code = _style(st, code, ind);
+      if (st.fill && !fillRow && !underIntrinsic(s, n)) code = _call('FsFill', ['child: ${_shift(code)}'], ind);
+    }
+
     if (spec.props.any((p) => p.key == 'visible')) {
       if (visibleOverride.contains(n.id)) {
-        code = _call('Visibility', ['visible: _${n.name}Visible', 'child: $code'], ind);
+        code = _call('Visibility', ['visible: _${n.name}Visible', 'child: ${_shift(code)}'], ind);
       } else if (n.props['visible'] == false) {
-        code = _call('Visibility', ['visible: false', 'child: $code'], ind);
+        code = _call('Visibility', ['visible: false', 'child: ${_shift(code)}'], ind);
       }
     }
-    if (spec.events.any((e) => e.key == 'tap') && _hasEvent(n, 'tap')) {
-      code = _call('GestureDetector', ['onTap: ${_handler(n, 'tap')}', 'child: $code'], ind);
+    if (n.type != 'listtile' && spec.events.any((e) => e.key == 'tap') && _hasEvent(n, 'tap')) {
+      code = _call('GestureDetector', ['onTap: ${_handler(n, 'tap')}', 'child: ${_shift(code)}'], ind);
     }
     if (n.type == 'expanded' && expandedAllowed(s, parent)) {
       final flex = (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99);
-      code = _call('Expanded', [if (flex != 1) 'flex: $flex', 'child: $code'], ind);
+      code = _call('Expanded', [if (flex != 1) 'flex: $flex', 'child: ${_shift(code)}'], ind);
+    } else if (fillRow) {
+      code = _call('Expanded', ['child: ${_shift(code)}'], ind);
     }
     return code;
+  }
+
+  /// O'raladigan (allaqachon generatsiya qilingan) kodni bir pog'ona ichkariga suradi.
+  String _shift(String code) => code.replaceAll('\n', '\n  ');
+
+  /// `EdgeInsets` literali (eng qisqa shakl).
+  String _insets(double t, double r, double b, double l) {
+    if (t == r && r == b && b == l) return 'EdgeInsets.all(${numLit(t)})';
+    if (t == b && l == r) {
+      return 'EdgeInsets.symmetric(${[if (l > 0) 'horizontal: ${numLit(l)}', if (t > 0) 'vertical: ${numLit(t)}'].join(', ')})';
+    }
+    return 'EdgeInsets.fromLTRB(${numLit(l)}, ${numLit(t)}, ${numLit(r)}, ${numLit(b)})';
+  }
+
+  String _radiusLit(FsStyle st) {
+    if (st.uniformRadius) return 'BorderRadius.all(Radius.circular(${numLit(st.radTL)}))';
+    final parts = <String>[
+      if (st.radTL > 0) 'topLeft: Radius.circular(${numLit(st.radTL)})',
+      if (st.radTR > 0) 'topRight: Radius.circular(${numLit(st.radTR)})',
+      if (st.radBR > 0) 'bottomRight: Radius.circular(${numLit(st.radBR)})',
+      if (st.radBL > 0) 'bottomLeft: Radius.circular(${numLit(st.radBL)})',
+    ];
+    return 'BorderRadius.only(${parts.join(', ')})';
+  }
+
+  /// Figma uslubidagi umumiy bezak -> Container / Opacity.
+  String _style(FsStyle st, String code, int ind) {
+    if (st.needsContainer) {
+      final args = <String>[];
+      if (st.width != null) args.add('width: ${numLit(st.width!)}');
+      if (st.height != null) args.add('height: ${numLit(st.height!)}');
+      if (st.align != null) args.add('alignment: Alignment.${st.align}');
+      if (st.hasPadding) args.add('padding: const ${_insets(st.padT, st.padR, st.padB, st.padL)}');
+      if (st.hasMargin) args.add('margin: const ${_insets(st.marT, st.marR, st.marB, st.marL)}');
+      if (st.hasDecoration) {
+        final deco = <String>[];
+        final bg = st.bg;
+        final bg2 = st.bg2;
+        if (bg != null && bg2 == null) deco.add('color: ${_colorLit('#${bg.toRadixString(16).padLeft(8, '0')}')}');
+        if (bg != null && bg2 != null) {
+          final ends = gradientEnds(st.gradient);
+          deco.add(
+            'gradient: LinearGradient(begin: Alignment.${ends.$1}, end: Alignment.${ends.$2}, '
+            'colors: [${_colorLit('#${bg.toRadixString(16).padLeft(8, '0')}')}, '
+            '${_colorLit('#${bg2.toRadixString(16).padLeft(8, '0')}')}])',
+          );
+        }
+        if (st.hasRadius) deco.add('borderRadius: ${_radiusLit(st)}');
+        if (st.borderW > 0) {
+          deco.add(
+            'border: Border.fromBorderSide(BorderSide(color: ${_colorLit('#${st.borderColor.toRadixString(16).padLeft(8, '0')}')}, width: ${numLit(st.borderW)}))',
+          );
+        }
+        final sh = st.shadow;
+        if (sh != null) {
+          deco.add(
+            'boxShadow: [BoxShadow(color: ${_colorLit('#${sh.$3.toRadixString(16).padLeft(8, '0')}')}, blurRadius: ${numLit(sh.$1)}, offset: Offset(0, ${numLit(sh.$2)}))]',
+          );
+        }
+        args.add('decoration: const BoxDecoration(${deco.join(', ')})');
+        if (st.hasRadius) args.add('clipBehavior: Clip.antiAlias');
+      }
+      args.add('child: ${_shift(code)}');
+      code = _call('Container', args, ind);
+    }
+    if (st.opacity < 100) code = _call('Opacity', ['opacity: ${numLit(st.opacity / 100)}', 'child: ${_shift(code)}'], ind);
+    return code;
+  }
+
+  String _iconLit(dynamic name) => name is String && kIconNames.contains(name) ? 'Icons.$name' : '';
+
+  /// Nofaol bo'lishi mumkin bo'lgan widget uchun hodisa ifodasi.
+  String _onPress(WidgetNode n, String event) {
+    final h = _hasEvent(n, event) ? _handler(n, event) : '() {}';
+    return enabledOverride.contains(n.id) ? '_${n.name}Enabled ? $h : null' : h;
+  }
+
+  String _kids(WidgetNode n, int inner) {
+    final cpad = '  ' * (inner + 2);
+    final kids = n.children.map((c) => '$cpad${_w(c, n, inner + 2)},').join('\n');
+    return n.children.isEmpty ? 'children: const []' : 'children: [\n$kids\n${'  ' * (inner + 1)}]';
   }
 
   String? _single(WidgetNode n, int ind) => n.children.isEmpty ? null : _w(n.children.first, n, ind);
@@ -1018,9 +1263,11 @@ class _ScreenGen {
         final al = p['alignment']?.toString() ?? 'none';
         if (al != 'none') args.add('alignment: Alignment.$al');
         final r = numProp(p, 'radius') ?? 0;
+        final circle = p['shape'] == 'circle';
         final deco = <String>[
           if (color.isNotEmpty) 'color: $color',
-          if (r > 0) 'borderRadius: BorderRadius.circular(${numLit(r)})',
+          if (circle) 'shape: BoxShape.circle',
+          if (!circle && r > 0) 'borderRadius: BorderRadius.all(Radius.circular(${numLit(r)}))',
         ];
         if (deco.isNotEmpty) args.add('decoration: ${k}BoxDecoration(${deco.join(', ')})');
         final ch = _single(n, ind + 1);
@@ -1030,7 +1277,11 @@ class _ScreenGen {
       case 'card':
         final args = <String>[];
         args.add('elevation: ${_n(n, 'elevation') ?? '1'}');
-        if (color.isNotEmpty) args.add('color: $k$color');
+        if (color.isNotEmpty) args.add('color: $color');
+        final cr = _n(n, 'radius');
+        if (cr != null) {
+          args.add('shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular($cr)))');
+        }
         final pad = numLit(numProp(p, 'padding') ?? 0);
         final ch = _single(n, ind + 2);
         args.add(
@@ -1061,10 +1312,21 @@ class _ScreenGen {
         final args = <String>[_textOf(n)];
         final align = p['align']?.toString() ?? 'start';
         if (align != 'start') args.add('textAlign: TextAlign.$align');
+        final maxLines = numProp(p, 'maxLines')?.toInt();
+        if (maxLines != null && maxLines > 0) {
+          args.add('maxLines: $maxLines');
+          args.add('overflow: TextOverflow.ellipsis');
+        }
+        final weight = fontWeightOf(p);
+        final deco = p['decoration']?.toString() ?? 'none';
         final style = <String>[
           'fontSize: ${_n(n, 'fontSize') ?? '16'}',
           if (color.isNotEmpty) 'color: $color',
-          if (p['bold'] == true) 'fontWeight: FontWeight.bold',
+          if (weight != 'w400') 'fontWeight: FontWeight.$weight',
+          if (p['italic'] == true) 'fontStyle: FontStyle.italic',
+          if (deco == 'underline' || deco == 'lineThrough') 'decoration: TextDecoration.$deco',
+          if (_n(n, 'letterSpacing') != null) 'letterSpacing: ${_n(n, 'letterSpacing')}',
+          if (_n(n, 'lineHeight') != null) 'height: ${_n(n, 'lineHeight')}',
         ];
         args.add('style: ${k}TextStyle(${style.join(', ')})');
         return _call('Text', args, ind);
@@ -1077,13 +1339,30 @@ class _ScreenGen {
           'text' => 'TextButton',
           _ => 'FilledButton',
         };
-        final args = <String>['onPressed: ${_hasEvent(n, 'pressed') ? _handler(n, 'pressed') : '() {}'}'];
-        if (color.isNotEmpty) {
-          args.add(
-            style == 'filled' || style == 'elevated'
-                ? 'style: $cls.styleFrom(backgroundColor: $color, foregroundColor: Colors.white)'
-                : 'style: $cls.styleFrom(foregroundColor: $color)',
-          );
+        final solid = style == 'filled' || style == 'elevated';
+        final args = <String>['onPressed: ${_onPress(n, 'pressed')}'];
+        final textColor = _colorLit(p['textColor']);
+        final fg = textColor.isNotEmpty ? textColor : (color.isEmpty ? '' : (solid ? 'Colors.white' : color));
+        final r = _n(n, 'radius');
+        final h = _n(n, 'height');
+        final fs = _n(n, 'fontSize');
+        final so = <String>[
+          if (solid && color.isNotEmpty) 'backgroundColor: $color',
+          if (fg.isNotEmpty) 'foregroundColor: $fg',
+          if (r != null) 'shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular($r)))',
+          if (h != null) 'minimumSize: const Size(64, $h)',
+          if (fs != null) 'textStyle: const TextStyle(fontSize: $fs)',
+          if (style == 'outlined' && color.isNotEmpty)
+            dyn && lit.isEmpty
+                ? 'side: _${n.name}Color == null ? null : BorderSide(color: _${n.name}Color!)'
+                : 'side: BorderSide(color: $color)',
+        ];
+        if (so.isNotEmpty) args.add('style: $cls.styleFrom(${so.join(', ')})');
+        final icon = _iconLit(p['icon']);
+        if (icon.isNotEmpty) {
+          args.add('icon: const Icon($icon)');
+          args.add('label: Text(${_textOf(n)})');
+          return _call('$cls.icon', args, ind);
         }
         args.add('child: Text(${_textOf(n)})');
         return _call(cls, args, ind);
@@ -1092,15 +1371,35 @@ class _ScreenGen {
         final label = p['label']?.toString() ?? '';
         final hint = p['hint']?.toString() ?? '';
         final kb = p['keyboard']?.toString() ?? 'text';
+        final obscure = p['obscure'] == true;
+        final lines = obscure ? 1 : (numProp(p, 'lines')?.toInt() ?? 1).clamp(1, 20);
+        final maxLength = numProp(p, 'maxLength')?.toInt();
         final args = <String>['controller: ${n.name}'];
-        if (p['obscure'] == true) args.add('obscureText: true');
-        if (kb != 'text') {
+        if (enabledOverride.contains(n.id)) args.add('enabled: _${n.name}Enabled');
+        if (obscure) args.add('obscureText: true');
+        if (lines > 1) {
+          args.add('maxLines: $lines');
+          args.add('minLines: $lines');
+          args.add('keyboardType: TextInputType.multiline');
+        } else if (kb != 'text') {
           args.add('keyboardType: TextInputType.${kb == 'email' ? 'emailAddress' : kb}');
         }
+        if (maxLength != null && maxLength > 0) args.add('maxLength: $maxLength');
+        final variant = p['variant']?.toString() ?? 'outlined';
+        final r = numLit(numProp(p, 'radius') ?? 4);
+        final fill = _colorLit(p['fillColor']);
+        final prefix = _iconLit(p['prefixIcon']);
         final deco = <String>[
           if (label.isNotEmpty) 'labelText: ${dartStr(label)}',
           if (hint.isNotEmpty) 'hintText: ${dartStr(hint)}',
-          'border: OutlineInputBorder()',
+          if (prefix.isNotEmpty) 'prefixIcon: Icon($prefix)',
+          if (variant == 'filled' || fill.isNotEmpty) 'filled: true',
+          if (fill.isNotEmpty) 'fillColor: $fill',
+          switch (variant) {
+            'underline' => 'border: UnderlineInputBorder()',
+            'filled' => 'border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular($r)), borderSide: BorderSide.none)',
+            _ => 'border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular($r)))',
+          },
         ];
         args.add('decoration: const InputDecoration(${deco.join(', ')})');
         if (_hasEvent(n, 'changed')) args.add('onChanged: (_) => ${_handler(n, 'changed')}()');
@@ -1143,11 +1442,14 @@ class _ScreenGen {
       case 'switch':
       case 'checkbox':
         final setter = '_set${pascal(n.name)}';
+        final en = enabledOverride.contains(n.id) ? '_${n.name}Enabled' : null;
+        final onSwitch = en == null ? setter : '$en ? $setter : null';
+        final onCheck = en == null ? '(v) => $setter(v ?? false)' : '$en ? (v) => $setter(v ?? false) : null';
         final ctl = n.type == 'switch'
-            ? 'Switch(value: ${n.name}, onChanged: $setter)'
-            : 'Checkbox(value: ${n.name}, onChanged: (v) => $setter(v ?? false))';
+            ? 'Switch(value: ${n.name}, onChanged: $onSwitch)'
+            : 'Checkbox(value: ${n.name}, onChanged: $onCheck)';
         return _call('GestureDetector', [
-          'onTap: () => $setter(!${n.name})',
+          en == null ? 'onTap: () => $setter(!${n.name})' : 'onTap: $en ? () => $setter(!${n.name}) : null',
           'child: Row(\n$pad1  mainAxisSize: MainAxisSize.min,\n$pad1  children: [\n'
               '$pad1    $ctl,\n'
               '$pad1    const SizedBox(width: 8),\n'
@@ -1156,10 +1458,16 @@ class _ScreenGen {
         ], ind);
 
       case 'progress':
-        final c = color.isEmpty ? '' : 'color: $color';
+        final initial = initialWidgetValue(n) as num?;
+        final stateful = progressState.contains(n.id);
+        final value = stateful
+            ? 'value: _${n.name}Value == null ? null : _${n.name}Value! / 100'
+            : (initial == null ? '' : 'value: ${numLit(initial / 100)}');
+        final pa = [if (color.isNotEmpty) 'color: $color', if (value.isNotEmpty) value].join(', ');
+        final kk = stateful || dyn ? '' : 'const ';
         return p['style'] == 'linear'
-            ? 'const LinearProgressIndicator($c)'
-            : 'const Center(child: CircularProgressIndicator($c))';
+            ? '${kk}LinearProgressIndicator($pa)'
+            : '${kk}Center(child: CircularProgressIndicator($pa))';
 
       case 'center':
         final ch = _single(n, ind + 1);
@@ -1255,7 +1563,7 @@ class _ScreenGen {
           if (div != null && div > 0) 'divisions: $div',
           if (p['showLabel'] != false)
             'label: fsStr($v.roundToDouble() == $v ? $v.toInt() : $v.toStringAsFixed(1))',
-          'onChanged: $change',
+          enabledOverride.contains(n.id) ? 'onChanged: _${n.name}Enabled ? $change : null' : 'onChanged: $change',
         ], ind);
 
       case 'avatar':
@@ -1270,6 +1578,90 @@ class _ScreenGen {
           'alignment: Alignment.centerLeft',
           'widthFactor: 1',
           'child: ${_call('CircleAvatar', args, ind + 1)}',
+        ], ind);
+
+      case 'stack':
+        final al = kAlignments.contains(p['alignment']) ? p['alignment'] : 'center';
+        return _call('Stack', [if (al != 'topLeft') 'alignment: Alignment.$al', _kids(n, ind)], ind);
+
+      case 'align':
+        final al = kAlignments.contains(p['alignment']) ? p['alignment'] : 'center';
+        final ch = _single(n, ind + 1);
+        return _call('Align', ['alignment: Alignment.$al', if (ch != null) 'child: $ch'], ind);
+
+      case 'hscroll':
+        final pad = numProp(p, 'padding') ?? 0;
+        final spacing = numProp(p, 'spacing') ?? 0;
+        final cross = p['crossAxis']?.toString() ?? 'center';
+        final row = _call('Row', [
+          if (cross != 'center') 'crossAxisAlignment: CrossAxisAlignment.$cross',
+          if (spacing > 0) 'spacing: ${numLit(spacing)}',
+          _kids(n, ind + 1),
+        ], ind + 1);
+        return _call('SingleChildScrollView', [
+          'scrollDirection: Axis.horizontal',
+          if (pad > 0) 'padding: const EdgeInsets.all(${numLit(pad)})',
+          'child: $row',
+        ], ind);
+
+      case 'grid':
+        final spacing = numProp(p, 'spacing') ?? 0;
+        final aspect = numProp(p, 'aspect') ?? 1;
+        final pad = numProp(p, 'padding') ?? 0;
+        return _call('GridView.count', [
+          'crossAxisCount: ${(numProp(p, 'columns') ?? 2).toInt().clamp(1, 12)}',
+          if (spacing > 0) 'mainAxisSpacing: ${numLit(spacing)}',
+          if (spacing > 0) 'crossAxisSpacing: ${numLit(spacing)}',
+          if (aspect > 0 && aspect != 1) 'childAspectRatio: ${numLit(aspect)}',
+          if (pad > 0) 'padding: const EdgeInsets.all(${numLit(pad)})' else 'padding: EdgeInsets.zero',
+          'shrinkWrap: true',
+          'physics: const NeverScrollableScrollPhysics()',
+          _kids(n, ind),
+        ], ind);
+
+      case 'listtile':
+        final lead = _iconLit(p['leading']);
+        final trail = _iconLit(p['trailing']);
+        final sub = p['subtitle']?.toString() ?? '';
+        final title = textOverride.contains(n.id) ? '_${n.name}Text ?? ${_template(p['text']?.toString() ?? '')}' : _template(p['text']?.toString() ?? '');
+        return _call('ListTile', [
+          if (lead.isNotEmpty) color.isEmpty ? 'leading: const Icon($lead)' : 'leading: Icon($lead, color: $color)',
+          'title: Text($title)',
+          if (sub.isNotEmpty) 'subtitle: Text(${dartStr(sub)})',
+          if (trail.isNotEmpty) 'trailing: const Icon($trail)',
+          if (_hasEvent(n, 'tap')) 'onTap: ${_handler(n, 'tap')}',
+        ], ind);
+
+      case 'iconbutton':
+        final icon = _iconLit(p['icon']).isEmpty ? 'Icons.favorite' : _iconLit(p['icon']);
+        final size = _n(n, 'size');
+        final style = p['style']?.toString() ?? 'standard';
+        final ctor = switch (style) {
+          'filled' => 'IconButton.filled',
+          'tonal' => 'IconButton.filledTonal',
+          'outlined' => 'IconButton.outlined',
+          _ => 'IconButton',
+        };
+        return _call(ctor, [
+          'onPressed: ${_onPress(n, 'pressed')}',
+          if (size != null) 'iconSize: $size',
+          if (color.isNotEmpty && style == 'filled') 'style: IconButton.styleFrom(backgroundColor: $color)',
+          if (color.isNotEmpty && style != 'filled') 'color: $color',
+          'icon: const Icon($icon)',
+        ], ind);
+
+      case 'segmented':
+        final opts = _ddLiteral(n);
+        if (dropdownOptions(n).isEmpty) return 'const SizedBox.shrink()';
+        final change = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v.isEmpty ? null : v.first);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v.isEmpty ? null : v.first)';
+        return _call('SegmentedButton<String>', [
+          'emptySelectionAllowed: true',
+          'showSelectedIcon: false',
+          'segments: [for (final o in $opts) ButtonSegment(value: o, label: Text(o))]',
+          'selected: ${n.name} == null ? <String>{} : {${n.name}!}',
+          'onSelectionChanged: $change',
         ], ind);
     }
     return 'const SizedBox.shrink()';

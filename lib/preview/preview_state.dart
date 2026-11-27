@@ -192,7 +192,7 @@ class PreviewState extends ChangeNotifier {
         continue;
       }
       final local = t.globalToLocal(global);
-      final horizontal = s.parentOf(id)?.type == 'row';
+      final horizontal = isHorizontalParent(s.parentOf(id)?.type);
       final extent = horizontal ? t.size.width : t.size.height;
       final frac = extent <= 0 ? 0.5 : (horizontal ? local.dx : local.dy) / extent;
       final container = specOf(node.type).isContainer;

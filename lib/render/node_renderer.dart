@@ -33,6 +33,12 @@ abstract class RenderHost {
 
   /// "setColor" bloki bilan o'zgartirilgan rang.
   Color? colorOf(WidgetNode n, Color? base) => base;
+
+  /// "setEnabled" bloki: nofaol widget bosilmaydi.
+  bool enabledOf(WidgetNode n) => true;
+
+  /// "setTitle" bloki bilan o'zgartirilgan sarlavha.
+  String titleOf(ScreenModel s) => s.title;
 }
 
 ThemeData projectTheme(Project p) => ThemeData(
@@ -63,10 +69,73 @@ Alignment? alignmentOf(dynamic v) => switch (v) {
   'center' => Alignment.center,
   'topLeft' => Alignment.topLeft,
   'topCenter' => Alignment.topCenter,
+  'topRight' => Alignment.topRight,
   'centerLeft' => Alignment.centerLeft,
+  'centerRight' => Alignment.centerRight,
+  'bottomLeft' => Alignment.bottomLeft,
   'bottomCenter' => Alignment.bottomCenter,
+  'bottomRight' => Alignment.bottomRight,
   _ => null,
 };
+
+FontWeight fontWeightFrom(String w) => switch (w) {
+  'w300' => FontWeight.w300,
+  'w500' => FontWeight.w500,
+  'w600' => FontWeight.w600,
+  'w700' => FontWeight.w700,
+  'w900' => FontWeight.w900,
+  _ => FontWeight.w400,
+};
+
+TextDecoration? textDecorationOf(dynamic v) => switch (v) {
+  'underline' => TextDecoration.underline,
+  'lineThrough' => TextDecoration.lineThrough,
+  _ => null,
+};
+
+/// Figma uslubidagi umumiy bezak: o'lcham, chekkalar, fon, burchaklar, chegara, soya.
+Widget applyFsStyle(FsStyle st, Widget w) {
+  if (st.needsContainer) {
+    final shadow = st.shadow;
+    final bg = st.bg;
+    final bg2 = st.bg2;
+    w = Container(
+      width: st.width,
+      height: st.height,
+      alignment: alignmentOf(st.align),
+      padding: st.hasPadding ? EdgeInsets.fromLTRB(st.padL, st.padT, st.padR, st.padB) : null,
+      margin: st.hasMargin ? EdgeInsets.fromLTRB(st.marL, st.marT, st.marR, st.marB) : null,
+      clipBehavior: st.hasRadius ? Clip.antiAlias : Clip.none,
+      decoration: st.hasDecoration
+          ? BoxDecoration(
+              color: bg2 == null && bg != null ? Color(bg) : null,
+              gradient: bg != null && bg2 != null
+                  ? LinearGradient(
+                      begin: alignmentOf(gradientEnds(st.gradient).$1)!,
+                      end: alignmentOf(gradientEnds(st.gradient).$2)!,
+                      colors: [Color(bg), Color(bg2)],
+                    )
+                  : null,
+              borderRadius: st.hasRadius
+                  ? BorderRadius.only(
+                      topLeft: Radius.circular(st.radTL),
+                      topRight: Radius.circular(st.radTR),
+                      bottomRight: Radius.circular(st.radBR),
+                      bottomLeft: Radius.circular(st.radBL),
+                    )
+                  : null,
+              border: st.borderW > 0 ? Border.all(color: Color(st.borderColor), width: st.borderW) : null,
+              boxShadow: shadow == null
+                  ? null
+                  : [BoxShadow(color: Color(shadow.$3), blurRadius: shadow.$1, offset: Offset(0, shadow.$2))],
+            )
+          : null,
+      child: w,
+    );
+  }
+  if (st.opacity < 100) w = Opacity(opacity: st.opacity / 100, child: w);
+  return w;
+}
 
 BoxFit fitOf(dynamic v) => switch (v) {
   'contain' => BoxFit.contain,
@@ -108,6 +177,15 @@ class NodeRenderer {
     final spec = specOf(n.type);
     Widget w = _core(n);
 
+    final st = n.id == screen.root.id ? null : FsStyle.of(n);
+    final fillRow = st != null && st.fill && parent?.type == 'row';
+    if (st != null) {
+      // ListTile to'lqin effekti fon ustida ko'rinishi uchun shaffof Material kerak.
+      if (n.type == 'listtile' && st.hasDecoration) w = Material(type: MaterialType.transparency, child: w);
+      w = applyFsStyle(st, w);
+      if (st.fill && !fillRow && !underIntrinsic(screen, n)) w = FsFill(child: w);
+    }
+
     final hasVisible = spec.props.any((p) => p.key == 'visible');
     if (hasVisible) {
       if (host.design) {
@@ -117,7 +195,7 @@ class NodeRenderer {
       }
     }
 
-    if (!host.design && spec.events.any((e) => e.key == 'tap') && host.hasEvent(n, 'tap')) {
+    if (!host.design && n.type != 'listtile' && spec.events.any((e) => e.key == 'tap') && host.hasEvent(n, 'tap')) {
       w = GestureDetector(onTap: () => host.fire(n, 'tap'), child: w);
     }
 
@@ -125,8 +203,27 @@ class NodeRenderer {
 
     if (n.type == 'expanded' && expandedAllowed(screen, parent)) {
       w = Expanded(flex: (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99), child: w);
+    } else if (fillRow) {
+      w = Expanded(child: w);
     }
     return w;
+  }
+
+  /// Ikonka nomi (bo'sh — yo'q).
+  IconData? _icon(dynamic name) => name is String && name.isNotEmpty ? kIcons[name] : null;
+
+  /// Hodisa chaqiruvchi (dizaynda yoki nofaol bo'lsa — bosilsa ham hech narsa qilmaydi).
+  VoidCallback? _press(WidgetNode n, String event) {
+    if (!host.enabledOf(n)) return null;
+    return () {
+      if (!host.design) host.fire(n, event);
+    };
+  }
+
+  List<Widget> _children(WidgetNode n) {
+    final children = n.children.map((c) => build(c, n)).toList();
+    if (host.design && children.isEmpty) children.add(_placeholder(n));
+    return children;
   }
 
   Widget _placeholder(WidgetNode n) => Container(
@@ -188,18 +285,19 @@ class NodeRenderer {
           padding: pad > 0 ? EdgeInsets.all(pad) : null,
           margin: margin > 0 ? EdgeInsets.all(margin) : null,
           alignment: alignmentOf(p['alignment']),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(numProp(p, 'radius') ?? 0),
-          ),
+          decoration: p['shape'] == 'circle'
+              ? BoxDecoration(color: color, shape: BoxShape.circle)
+              : BoxDecoration(color: color, borderRadius: BorderRadius.circular(numProp(p, 'radius') ?? 0)),
           child: _single(n),
         );
 
       case 'card':
         final pad = numProp(p, 'padding') ?? 0;
+        final r = numProp(p, 'radius');
         return Card(
           elevation: numProp(p, 'elevation') ?? 1,
           color: color,
+          shape: r == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
           child: Padding(padding: EdgeInsets.all(pad), child: _single(n)),
         );
 
@@ -213,63 +311,109 @@ class NodeRenderer {
         return Divider(thickness: numProp(p, 'thickness') ?? 1, color: color);
 
       case 'text':
+        final maxLines = numProp(p, 'maxLines')?.toInt();
         return Text(
           host.textOf(n, p['text']?.toString() ?? ''),
           textAlign: textAlignOf(p['align']),
+          maxLines: maxLines != null && maxLines > 0 ? maxLines : null,
+          overflow: maxLines != null && maxLines > 0 ? TextOverflow.ellipsis : null,
           style: TextStyle(
             fontSize: numProp(p, 'fontSize') ?? 16,
             color: color,
-            fontWeight: p['bold'] == true ? FontWeight.bold : null,
+            fontWeight: fontWeightOf(p) == 'w400' ? null : fontWeightFrom(fontWeightOf(p)),
+            fontStyle: p['italic'] == true ? FontStyle.italic : null,
+            decoration: textDecorationOf(p['decoration']),
+            letterSpacing: numProp(p, 'letterSpacing'),
+            height: numProp(p, 'lineHeight'),
           ),
         );
 
       case 'button':
-        final label = Text(host.textOf(n, p['text']?.toString() ?? ''));
-        void onPressed() {
-          if (!host.design) host.fire(n, 'pressed');
-        }
-        switch (p['style']) {
+        final text = Text(host.textOf(n, p['text']?.toString() ?? ''));
+        final icon = _icon(p['icon']);
+        final onPressed = _press(n, 'pressed');
+        final style = p['style']?.toString() ?? 'filled';
+        final solid = style == 'filled' || style == 'elevated';
+        final fg = parseHexColor(p['textColor']) ?? (color != null ? (solid ? Colors.white : color) : null);
+        final r = numProp(p, 'radius');
+        final h = numProp(p, 'height');
+        final fs = numProp(p, 'fontSize');
+        final shape = r == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+        final size = h == null ? null : Size(64, h);
+        final ts = fs == null ? null : TextStyle(fontSize: fs);
+        final side = style == 'outlined' && color != null ? BorderSide(color: color) : null;
+        final bg = solid ? color : null;
+        switch (style) {
           case 'elevated':
-            return ElevatedButton(
-              onPressed: onPressed,
-              style: color == null
-                  ? null
-                  : ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white),
-              child: label,
+            final s = ElevatedButton.styleFrom(
+              backgroundColor: bg,
+              foregroundColor: fg,
+              shape: shape,
+              minimumSize: size,
+              textStyle: ts,
             );
+            return icon == null
+                ? ElevatedButton(onPressed: onPressed, style: s, child: text)
+                : ElevatedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
           case 'outlined':
-            return OutlinedButton(
-              onPressed: onPressed,
-              style: color == null ? null : OutlinedButton.styleFrom(foregroundColor: color),
-              child: label,
+            final s = OutlinedButton.styleFrom(
+              foregroundColor: fg,
+              shape: shape,
+              minimumSize: size,
+              textStyle: ts,
+              side: side,
             );
+            return icon == null
+                ? OutlinedButton(onPressed: onPressed, style: s, child: text)
+                : OutlinedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
           case 'text':
-            return TextButton(
-              onPressed: onPressed,
-              style: color == null ? null : TextButton.styleFrom(foregroundColor: color),
-              child: label,
-            );
+            final s = TextButton.styleFrom(foregroundColor: fg, shape: shape, minimumSize: size, textStyle: ts);
+            return icon == null
+                ? TextButton(onPressed: onPressed, style: s, child: text)
+                : TextButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
           default:
-            return FilledButton(
-              onPressed: onPressed,
-              style: color == null
-                  ? null
-                  : FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white),
-              child: label,
+            final s = FilledButton.styleFrom(
+              backgroundColor: bg,
+              foregroundColor: fg,
+              shape: shape,
+              minimumSize: size,
+              textStyle: ts,
             );
+            return icon == null
+                ? FilledButton(onPressed: onPressed, style: s, child: text)
+                : FilledButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
         }
 
       case 'textfield':
         final label = p['label']?.toString() ?? '';
         final hint = p['hint']?.toString() ?? '';
+        final obscure = p['obscure'] == true;
+        final lines = obscure ? 1 : (numProp(p, 'lines')?.toInt() ?? 1).clamp(1, 20);
+        final maxLength = numProp(p, 'maxLength')?.toInt();
+        final r = numProp(p, 'radius');
+        final variant = p['variant']?.toString() ?? 'outlined';
+        final radius = BorderRadius.circular(r ?? 4);
+        final fill = parseHexColor(p['fillColor']);
+        final prefix = _icon(p['prefixIcon']);
         return TextField(
           controller: host.controllerOf(n),
-          obscureText: p['obscure'] == true,
-          keyboardType: keyboardOf(p['keyboard']),
+          enabled: host.enabledOf(n),
+          obscureText: obscure,
+          maxLines: lines,
+          minLines: lines > 1 ? lines : null,
+          maxLength: maxLength != null && maxLength > 0 ? maxLength : null,
+          keyboardType: lines > 1 ? TextInputType.multiline : keyboardOf(p['keyboard']),
           decoration: InputDecoration(
             labelText: label.isEmpty ? null : label,
             hintText: hint.isEmpty ? null : hint,
-            border: const OutlineInputBorder(),
+            prefixIcon: prefix == null ? null : Icon(prefix),
+            filled: variant == 'filled' || fill != null ? true : null,
+            fillColor: fill,
+            border: switch (variant) {
+              'underline' => const UnderlineInputBorder(),
+              'filled' => OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
+              _ => OutlineInputBorder(borderRadius: radius),
+            },
           ),
           onChanged: (_) => host.fire(n, 'changed'),
           onSubmitted: (_) => host.fire(n, 'submitted'),
@@ -306,19 +450,20 @@ class NodeRenderer {
       case 'switch':
       case 'checkbox':
         final v = host.toggleOf(n);
+        final enabled = host.enabledOf(n);
         void change(bool nv) {
           if (host.design) return;
           host.setToggle(n, nv);
           host.fire(n, 'changed');
         }
         return GestureDetector(
-          onTap: () => change(!v),
+          onTap: enabled ? () => change(!v) : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               n.type == 'switch'
-                  ? Switch(value: v, onChanged: change)
-                  : Checkbox(value: v, onChanged: (x) => change(x ?? false)),
+                  ? Switch(value: v, onChanged: enabled ? change : null)
+                  : Checkbox(value: v, onChanged: enabled ? (x) => change(x ?? false) : null),
               const SizedBox(width: 8),
               Text(p['label']?.toString() ?? ''),
             ],
@@ -326,9 +471,11 @@ class NodeRenderer {
         );
 
       case 'progress':
+        final v = host.valueOf(n) as num?;
+        final value = v == null ? null : (v / 100).clamp(0, 1).toDouble();
         return p['style'] == 'linear'
-            ? LinearProgressIndicator(color: color)
-            : Center(child: CircularProgressIndicator(color: color));
+            ? LinearProgressIndicator(color: color, value: value)
+            : Center(child: CircularProgressIndicator(color: color, value: value));
 
       case 'center':
         return Center(child: _single(n));
@@ -408,11 +555,13 @@ class NodeRenderer {
           label: p['showLabel'] == false
               ? null
               : fsStr(v.roundToDouble() == v ? v.toInt() : v.toStringAsFixed(1)),
-          onChanged: (nv) {
-            if (host.design) return;
-            host.setValue(n, nv);
-            host.fire(n, 'changed');
-          },
+          onChanged: host.enabledOf(n)
+              ? (nv) {
+                  if (host.design) return;
+                  host.setValue(n, nv);
+                  host.fire(n, 'changed');
+                }
+              : null,
         );
 
       case 'avatar':
@@ -427,6 +576,88 @@ class NodeRenderer {
             child: url.isEmpty ? Text(host.textOf(n, p['text']?.toString() ?? '')) : null,
           ),
         );
+
+      case 'stack':
+        return Stack(alignment: alignmentOf(p['alignment']) ?? Alignment.center, children: _children(n));
+
+      case 'align':
+        return Align(alignment: alignmentOf(p['alignment']) ?? Alignment.center, child: _single(n));
+
+      case 'hscroll':
+        final pad = numProp(p, 'padding') ?? 0;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: pad > 0 ? EdgeInsets.all(pad) : null,
+          child: Row(
+            crossAxisAlignment: crossAxisOf(p['crossAxis']),
+            spacing: numProp(p, 'spacing') ?? 0,
+            children: _children(n),
+          ),
+        );
+
+      case 'grid':
+        final spacing = numProp(p, 'spacing') ?? 0;
+        final aspect = numProp(p, 'aspect') ?? 1;
+        final pad = numProp(p, 'padding') ?? 0;
+        return GridView.count(
+          crossAxisCount: (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12),
+          mainAxisSpacing: spacing,
+          crossAxisSpacing: spacing,
+          childAspectRatio: aspect > 0 ? aspect : 1,
+          padding: EdgeInsets.all(pad),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: _children(n),
+        );
+
+      case 'listtile':
+        final lead = _icon(p['leading']);
+        final trail = _icon(p['trailing']);
+        final sub = p['subtitle']?.toString() ?? '';
+        return ListTile(
+          leading: lead == null ? null : Icon(lead, color: color),
+          title: Text(host.textOf(n, p['text']?.toString() ?? '')),
+          subtitle: sub.isEmpty ? null : Text(sub),
+          trailing: trail == null ? null : Icon(trail),
+          // ListTile o'zi bosilishni qabul qiladi (umumiy GestureDetector ishlatilmaydi).
+          onTap: !host.design && host.hasEvent(n, 'tap') ? () => host.fire(n, 'tap') : null,
+        );
+
+      case 'iconbutton':
+        final ic = Icon(_icon(p['icon']) ?? Icons.favorite);
+        final size = numProp(p, 'size');
+        final onPressed = _press(n, 'pressed');
+        switch (p['style']) {
+          case 'filled':
+            return IconButton.filled(
+              onPressed: onPressed,
+              iconSize: size,
+              style: color == null ? null : IconButton.styleFrom(backgroundColor: color),
+              icon: ic,
+            );
+          case 'tonal':
+            return IconButton.filledTonal(onPressed: onPressed, iconSize: size, color: color, icon: ic);
+          case 'outlined':
+            return IconButton.outlined(onPressed: onPressed, iconSize: size, color: color, icon: ic);
+          default:
+            return IconButton(onPressed: onPressed, iconSize: size, color: color, icon: ic);
+        }
+
+      case 'segmented':
+        final options = dropdownOptions(n);
+        if (options.isEmpty) return host.design ? _placeholder(n) : const SizedBox.shrink();
+        final value = host.valueOf(n) as String?;
+        return SegmentedButton<String>(
+          emptySelectionAllowed: true,
+          showSelectedIcon: false,
+          segments: [for (final o in options) ButtonSegment(value: o, label: Text(o))],
+          selected: value == null ? <String>{} : {value},
+          onSelectionChanged: (v) {
+            if (host.design) return;
+            host.setValue(n, v.isEmpty ? null : v.first);
+            host.fire(n, 'changed');
+          },
+        );
     }
     return const SizedBox.shrink();
   }
@@ -436,7 +667,7 @@ class NodeRenderer {
 Widget buildScreenScaffold(ScreenModel s, RenderHost host) {
   return Scaffold(
     backgroundColor: parseHexColor(s.bgColor),
-    appBar: s.showAppBar ? AppBar(title: Text(s.title), automaticallyImplyLeading: !host.design) : null,
+    appBar: s.showAppBar ? AppBar(title: Text(host.titleOf(s)), automaticallyImplyLeading: !host.design) : null,
     body: SafeArea(child: NodeRenderer(s, host).buildBody()),
   );
 }

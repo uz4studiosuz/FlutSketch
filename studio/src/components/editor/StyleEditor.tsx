@@ -1,0 +1,497 @@
+"use client";
+
+// Figma uslubidagi bezak muharriri: o'lcham, chekkalar (box model), fon/gradient,
+// burchaklar, chegara, soya va shaffoflik. Kalitlar Dart dagi `kStyleKeys` bilan bir xil.
+import { useRef, useState, type ReactNode } from "react";
+
+import { findNode, type WidgetNode } from "@/lib/model";
+import { useEditor } from "@/lib/store";
+
+import { Icon, SectionTitle } from "../ui";
+import ColorField from "./ColorField";
+
+export const STYLE_KEYS = [
+  "stPadT", "stPadR", "stPadB", "stPadL",
+  "stMarT", "stMarR", "stMarB", "stMarL",
+  "stBg", "stBg2", "stGrad",
+  "stRadTL", "stRadTR", "stRadBR", "stRadBL",
+  "stBorderW", "stBorderC", "stShadow", "stOpacity",
+  "stWMode", "stW", "stHMode", "stH", "stAlign",
+] as const;
+
+export const ALIGNMENTS = [
+  "topLeft", "topCenter", "topRight",
+  "centerLeft", "center", "centerRight",
+  "bottomLeft", "bottomCenter", "bottomRight",
+];
+
+type Patch = Record<string, unknown>;
+
+/** Bir nechta xususiyatni birdaniga yozish (null / "" — o'chiriladi). */
+export function usePatch(node: WidgetNode) {
+  const mutate = useEditor((s) => s.mutate);
+  return (patch: Patch, coalesce?: string) =>
+    mutate((_, s) => {
+      const n = findNode(s, node.id);
+      if (!n) return;
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === undefined || v === "") delete n.props[k];
+        else n.props[k] = v;
+      }
+    }, coalesce ?? `${node.id}.${Object.keys(patch).join(",")}`);
+}
+
+const num = (v: unknown): number | null => {
+  if (typeof v === "number") return v;
+  if (typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v))) return Number(v);
+  return null;
+};
+
+/**
+ * Figma kabi son maydoni: yorliqni chapga-o'ngga sudrab qiymatni o'zgartirish
+ * mumkin (sichqoncha va barmoq bilan). Bo'sh — qiymat yo'q.
+ */
+export function NumField({
+  value,
+  onChange,
+  label,
+  icon,
+  placeholder = "—",
+  min = 0,
+  max = 10000,
+  step = 1,
+  className = "",
+  iconClassName = "",
+  title,
+}: {
+  value: number | null;
+  onChange: (v: number | null) => void;
+  label?: string;
+  icon?: string;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  className?: string;
+  iconClassName?: string;
+  title?: string;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const drag = useRef<{ x: number; start: number; moved: boolean } | null>(null);
+  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
+  const shown = text ?? (value === null ? "" : String(+value.toFixed(2)));
+
+  return (
+    <label
+      title={title}
+      className={`flex h-9 min-w-0 items-center gap-1 rounded-[10px] border border-line-strong bg-panel pl-1.5 pr-1 text-[13px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 ${className}`}
+    >
+      {(icon || label) && (
+        <span
+          className="grid h-7 min-w-6 shrink-0 cursor-ew-resize touch-none select-none place-items-center rounded-md px-1 text-[11px] font-semibold text-muted hover:bg-panel-3"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            (e.target as HTMLElement).setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, start: value ?? 0, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            const dx = e.clientX - d.x;
+            if (!d.moved && Math.abs(dx) < 3) return;
+            d.moved = true;
+            const factor = e.shiftKey ? 10 : 1;
+            onChange(clamp(d.start + Math.round(dx / 3) * step * factor));
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+        >
+          {icon ? <Icon name={icon} size={15} className={iconClassName} /> : label}
+        </span>
+      )}
+      <input
+        inputMode="decimal"
+        className="h-full min-w-0 flex-1 bg-transparent text-[13px] tabular-nums outline-none placeholder:text-faint"
+        value={shown}
+        placeholder={placeholder}
+        onFocus={(e) => {
+          setText(shown);
+          e.target.select();
+        }}
+        onChange={(e) => {
+          setText(e.target.value);
+          const t = e.target.value.trim();
+          if (t === "") onChange(null);
+          else if (!Number.isNaN(Number(t))) onChange(clamp(Number(t)));
+        }}
+        onBlur={() => setText(null)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const nv = clamp((value ?? 0) + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
+            setText(String(nv));
+            onChange(nv);
+          }
+        }}
+      />
+    </label>
+  );
+}
+
+/** Kichik segmentli tanlov (ikonka yoki matn). */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  items,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  items: { value: T; label?: string; icon?: string; title?: string }[];
+}) {
+  return (
+    <div className="flex rounded-[10px] bg-panel-3 p-[3px]">
+      {items.map((it) => (
+        <button
+          key={it.value}
+          type="button"
+          title={it.title ?? it.label}
+          onClick={() => onChange(it.value)}
+          className={`flex h-[30px] flex-1 items-center justify-center gap-1 rounded-[8px] px-1.5 text-[12px] font-medium transition ${
+            value === it.value ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"
+          }`}
+        >
+          {it.icon && <Icon name={it.icon} size={16} />}
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 3×3 joylashuv to'ri (Figma "Alignment"). Tanlangan katakni qayta bossangiz — tozalanadi. */
+export function AlignGrid({
+  value,
+  onChange,
+  allowNone = true,
+}: {
+  value: string | null;
+  onChange: (v: string | null) => void;
+  allowNone?: boolean;
+}) {
+  return (
+    <div className="grid w-[84px] shrink-0 grid-cols-3 gap-[3px] rounded-[10px] border border-line-strong bg-panel-2 p-[5px]">
+      {ALIGNMENTS.map((a) => (
+        <button
+          key={a}
+          type="button"
+          title={a}
+          onClick={() => onChange(allowNone && value === a ? null : a)}
+          className="group grid aspect-square place-items-center rounded-[5px] hover:bg-panel"
+        >
+          <span
+            className={`block rounded-full transition-all ${
+              value === a ? "h-[9px] w-[9px] bg-accent" : "h-[4px] w-[4px] bg-faint group-hover:bg-muted"
+            }`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border-b border-line px-4 py-4 last:border-0">
+      <SectionTitle right={right}>{title}</SectionTitle>
+      <div className="mt-3 space-y-3">{children}</div>
+    </section>
+  );
+}
+
+/** Box model: tashqi (margin) va ichki (padding) chekkalar, har tomon alohida. */
+function BoxModel({ node, patch }: { node: WidgetNode; patch: (p: Patch, c?: string) => void }) {
+  const p = node.props;
+  const side = (key: string, cls: string) => (
+    <input
+      inputMode="decimal"
+      aria-label={key}
+      className={`h-6 w-9 rounded-md bg-transparent text-center text-[12px] tabular-nums outline-none placeholder:text-faint focus:bg-panel focus:ring-2 focus:ring-accent/30 ${cls}`}
+      placeholder="0"
+      value={num(p[key]) ?? ""}
+      onChange={(e) => {
+        const t = e.target.value.trim();
+        if (t === "" || t === "0") patch({ [key]: null }, `${node.id}.${key}`);
+        else if (!Number.isNaN(Number(t))) patch({ [key]: Math.max(0, Number(t)) }, `${node.id}.${key}`);
+      }}
+    />
+  );
+  return (
+    <div className="relative rounded-xl border border-dashed border-[#f0b46a] bg-[#fff7ec] px-1.5 pb-1 pt-4">
+      <span className="absolute left-2 top-1 text-[10px] font-semibold uppercase tracking-wide text-[#c27a1f]">margin</span>
+      <div className="flex justify-center">{side("stMarT", "")}</div>
+      <div className="flex items-center gap-1">
+        {side("stMarL", "")}
+        <div className="relative flex-1 rounded-lg border border-[#8fd3a8] bg-[#ecfaf1] px-1 pb-1 pt-4">
+          <span className="absolute left-2 top-1 text-[10px] font-semibold uppercase tracking-wide text-[#2f9b5b]">padding</span>
+          <div className="flex justify-center">{side("stPadT", "")}</div>
+          <div className="flex items-center gap-1">
+            {side("stPadL", "")}
+            <div className="grid h-9 flex-1 place-items-center rounded-md border border-line bg-panel text-[11px] font-medium text-muted">
+              {node.name}
+            </div>
+            {side("stPadR", "")}
+          </div>
+          <div className="flex justify-center">{side("stPadB", "")}</div>
+        </div>
+        {side("stMarR", "")}
+      </div>
+      <div className="flex justify-center">{side("stMarB", "")}</div>
+    </div>
+  );
+}
+
+const CORNERS: [string, string, string][] = [
+  ["stRadTL", "Yuqori-chap", "rotate-0"],
+  ["stRadTR", "Yuqori-o'ng", "rotate-90"],
+  ["stRadBR", "Past-o'ng", "rotate-180"],
+  ["stRadBL", "Past-chap", "-rotate-90"],
+];
+
+export default function StyleEditor({ node }: { node: WidgetNode }) {
+  const patch = usePatch(node);
+  const p = node.props;
+  const [splitCorners, setSplitCorners] = useState(() => {
+    const r = CORNERS.map(([k]) => num(p[k]) ?? 0);
+    return r.some((x) => x !== r[0]);
+  });
+  const [allPad, setAllPad] = useState(false);
+
+  const wMode = (p.stWMode as string) ?? "auto";
+  const hMode = (p.stHMode as string) ?? "auto";
+  const radii = CORNERS.map(([k]) => num(p[k]) ?? 0);
+  const uniform = radii.every((x) => x === radii[0]);
+  const hasStyle = STYLE_KEYS.some((k) => k in p);
+  const pads = ["stPadT", "stPadR", "stPadB", "stPadL"].map((k) => num(p[k]) ?? 0);
+  const mars = ["stMarT", "stMarR", "stMarB", "stMarL"].map((k) => num(p[k]) ?? 0);
+  const setAll = (keys: string[], v: number | null) =>
+    patch(Object.fromEntries(keys.map((k) => [k, v === null || v === 0 ? null : v])), `${node.id}.${keys[0]}*`);
+
+  return (
+    <div>
+      <Section
+        title="O'lcham va joylashuv"
+        right={
+          hasStyle && (
+            <button
+              className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-muted hover:bg-panel-3 hover:text-danger"
+              onClick={() => patch(Object.fromEntries(STYLE_KEYS.map((k) => [k, null])), `${node.id}.reset`)}
+            >
+              <Icon name="format_color_reset" size={14} /> Tozalash
+            </button>
+          )
+        }
+      >
+        <div className="flex gap-3">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-1.5">
+              <span className="w-5 text-[12px] font-semibold text-muted">W</span>
+              <div className="flex-1">
+                <Segmented
+                  value={wMode as "auto" | "fixed" | "fill"}
+                  onChange={(v) => patch({ stWMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stW: null } : { stW: num(p.stW) ?? 120 }) })}
+                  items={[
+                    { value: "auto", label: "Avto", title: "Mazmunga qarab" },
+                    { value: "fixed", label: "Aniq", title: "Belgilangan kenglik" },
+                    { value: "fill", label: "To'liq", title: "Butun kenglikni to'ldirish" },
+                  ]}
+                />
+              </div>
+            </div>
+            {wMode === "fixed" && (
+              <NumField label="W" value={num(p.stW)} onChange={(v) => patch({ stW: v }, `${node.id}.stW`)} />
+            )}
+            <div className="flex items-center gap-1.5">
+              <span className="w-5 text-[12px] font-semibold text-muted">H</span>
+              <div className="flex-1">
+                <Segmented
+                  value={hMode as "auto" | "fixed"}
+                  onChange={(v) => patch({ stHMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stH: null } : { stH: num(p.stH) ?? 48 }) })}
+                  items={[
+                    { value: "auto", label: "Avto", title: "Mazmunga qarab" },
+                    { value: "fixed", label: "Aniq", title: "Belgilangan balandlik" },
+                  ]}
+                />
+              </div>
+            </div>
+            {hMode === "fixed" && (
+              <NumField label="H" value={num(p.stH)} onChange={(v) => patch({ stH: v }, `${node.id}.stH`)} />
+            )}
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <AlignGrid value={(p.stAlign as string) ?? null} onChange={(v) => patch({ stAlign: v })} />
+            <span className="text-[10px] text-muted">Ichki joylashuv</span>
+          </div>
+        </div>
+      </Section>
+
+      <Section
+        title="Chekkalar"
+        right={
+          <button
+            className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal ${allPad ? "bg-accent-soft text-accent" : "text-muted hover:bg-panel-3"}`}
+            onClick={() => setAllPad(!allPad)}
+          >
+            <Icon name="link" size={14} /> Hammasi
+          </button>
+        }
+      >
+        {allPad ? (
+          <div className="grid grid-cols-2 gap-2">
+            <NumField
+              icon="padding"
+              title="Padding (hamma tomon)"
+              value={pads.every((x) => x === pads[0]) ? pads[0] || null : null}
+              placeholder={pads.every((x) => x === pads[0]) ? "0" : "Aralash"}
+              onChange={(v) => setAll(["stPadT", "stPadR", "stPadB", "stPadL"], v)}
+            />
+            <NumField
+              icon="margin"
+              title="Margin (hamma tomon)"
+              value={mars.every((x) => x === mars[0]) ? mars[0] || null : null}
+              placeholder={mars.every((x) => x === mars[0]) ? "0" : "Aralash"}
+              onChange={(v) => setAll(["stMarT", "stMarR", "stMarB", "stMarL"], v)}
+            />
+          </div>
+        ) : (
+          <BoxModel node={node} patch={patch} />
+        )}
+      </Section>
+
+      <Section title="To'ldirish">
+        <ColorField label="Fon rangi" value={String(p.stBg ?? "")} onChange={(v) => patch({ stBg: v, ...(v ? {} : { stBg2: null, stGrad: null }) })} />
+        {p.stBg ? (
+          p.stBg2 ? (
+            <>
+              <ColorField label="Gradient — ikkinchi rang" value={String(p.stBg2)} onChange={(v) => patch({ stBg2: v })} />
+              <Segmented
+                value={((p.stGrad as string) ?? "vertical") as "vertical" | "horizontal" | "diagonal"}
+                onChange={(v) => patch({ stGrad: v === "vertical" ? null : v })}
+                items={[
+                  { value: "vertical", icon: "south", title: "Yuqoridan pastga" },
+                  { value: "horizontal", icon: "east", title: "Chapdan o'ngga" },
+                  { value: "diagonal", icon: "south_east", title: "Diagonal" },
+                ]}
+              />
+            </>
+          ) : (
+            <button
+              className="flex items-center gap-1.5 text-[12px] font-medium text-accent"
+              onClick={() => patch({ stBg2: "#A78BFA" })}
+            >
+              <Icon name="gradient" size={16} /> Gradient qo&apos;shish
+            </button>
+          )
+        ) : null}
+      </Section>
+
+      <Section
+        title="Burchaklar"
+        right={
+          <button
+            title="Har bir burchak alohida"
+            className={`grid h-6 w-6 place-items-center rounded-md ${splitCorners ? "bg-accent-soft text-accent" : "text-muted hover:bg-panel-3"}`}
+            onClick={() => setSplitCorners(!splitCorners)}
+          >
+            <Icon name="rounded_corner" size={15} />
+          </button>
+        }
+      >
+        {splitCorners ? (
+          <div className="grid grid-cols-2 gap-2">
+            {CORNERS.map(([k, t, rot]) => (
+              <NumField
+                key={k}
+                title={t}
+                icon="rounded_corner"
+                iconClassName={rot}
+                value={num(p[k])}
+                placeholder="0"
+                onChange={(v) => patch({ [k]: v === 0 ? null : v }, `${node.id}.${k}`)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <NumField
+              icon="rounded_corner"
+              className="flex-1"
+              value={uniform ? radii[0] || null : null}
+              placeholder={uniform ? "0" : "Aralash"}
+              onChange={(v) => setAll(CORNERS.map(([k]) => k), v)}
+            />
+            <div className="flex gap-1">
+              {[0, 8, 16, 999].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setAll(CORNERS.map(([k]) => k), r)}
+                  className={`h-9 rounded-[10px] border px-2 text-[11px] font-medium ${
+                    uniform && radii[0] === r ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted hover:text-text"
+                  }`}
+                >
+                  {r === 999 ? "◯" : r}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </Section>
+
+      <Section title="Chegara">
+        <div className="grid grid-cols-[96px_1fr] items-end gap-2">
+          <NumField icon="line_weight" title="Qalinlik" value={num(p.stBorderW)} placeholder="0" max={40} onChange={(v) => patch({ stBorderW: v === 0 ? null : v }, `${node.id}.stBorderW`)} />
+          <ColorField label="Rang" value={String(p.stBorderC ?? "")} onChange={(v) => patch({ stBorderC: v })} />
+        </div>
+      </Section>
+
+      <Section title="Effektlar">
+        <div>
+          <span className="field-label">Soya</span>
+          <Segmented
+            value={((p.stShadow as string) ?? "none") as "none" | "sm" | "md" | "lg"}
+            onChange={(v) => patch({ stShadow: v === "none" ? null : v })}
+            items={[
+              { value: "none", label: "Yo'q" },
+              { value: "sm", label: "S" },
+              { value: "md", label: "M" },
+              { value: "lg", label: "L" },
+            ]}
+          />
+        </div>
+        <div>
+          <span className="field-label">Shaffoflik</span>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={num(p.stOpacity) ?? 100}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                patch({ stOpacity: v >= 100 ? null : v }, `${node.id}.stOpacity`);
+              }}
+              className="h-1.5 flex-1 accent-[var(--color-accent,#6e56f8)]"
+            />
+            <NumField
+              className="w-[76px]"
+              label="%"
+              value={num(p.stOpacity) ?? 100}
+              max={100}
+              onChange={(v) => patch({ stOpacity: v === null || v >= 100 ? null : v }, `${node.id}.stOpacity`)}
+            />
+          </div>
+        </div>
+      </Section>
+    </div>
+  );
+}

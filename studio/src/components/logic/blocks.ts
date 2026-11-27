@@ -24,7 +24,8 @@ const WIDGET_CLASS: Record<string, string> = {
   spacer: "SizedBox", divider: "Divider", text: "Text", button: "Button", textfield: "TextField",
   image: "Image", icon: "Icon", switch: "Switch", checkbox: "Checkbox", progress: "Progress",
   center: "Center", wrap: "Wrap", listview: "ListView", dropdown: "Dropdown", chip: "Chip", slider: "Slider",
-  avatar: "Avatar",
+  avatar: "Avatar", stack: "Stack", align: "Align", hscroll: "ScrollView", grid: "GridView",
+  listtile: "ListTile", iconbutton: "IconButton", segmented: "Segmented",
 };
 const VAR_CLASS: Record<string, string> = { number: "Number", text: "String", bool: "Boolean", list: "List" };
 
@@ -198,6 +199,23 @@ function shadowFor(part: BlockPart, value?: unknown) {
     : { type: TEXT, fields: { V: String(v) } };
 }
 
+function categoryContents(key: string) {
+  return [
+    ...(key === "var" || key === "list" ? [{ kind: "button", text: "+ O'zgaruvchi yaratish", callbackKey: "ADD_VAR" }] : []),
+    ...catalog.blocks
+      .filter((b) => b.category === key)
+      .map((b) => {
+        const inputs: Record<string, unknown> = {};
+        for (const p of b.parts) {
+          if (p.kind !== "input") continue;
+          const sh = shadowFor(p);
+          if (sh) inputs[p.name] = { shadow: sh };
+        }
+        return { kind: "block", type: b.type, inputs };
+      }),
+  ];
+}
+
 export function buildToolbox(): Blockly.utils.toolbox.ToolboxDefinition {
   return {
     kind: "categoryToolbox",
@@ -205,24 +223,14 @@ export function buildToolbox(): Blockly.utils.toolbox.ToolboxDefinition {
       kind: "category",
       name: c.label,
       colour: c.color,
-      contents: [
-        ...(c.key === "var" || c.key === "list"
-          ? [{ kind: "button", text: "+ O'zgaruvchi yaratish", callbackKey: "ADD_VAR" }]
-          : []),
-        ...catalog.blocks
-          .filter((b) => b.category === c.key)
-          .map((b) => {
-            const inputs: Record<string, unknown> = {};
-            for (const p of b.parts) {
-              if (p.kind !== "input") continue;
-              const sh = shadowFor(p);
-              if (sh) inputs[p.name] = { shadow: sh };
-            }
-            return { kind: "block", type: b.type, inputs };
-          }),
-      ],
+      contents: categoryContents(c.key),
     })),
   } as Blockly.utils.toolbox.ToolboxDefinition;
+}
+
+/** Telefon: bitta kategoriyaning doim ochiq ro'yxati (Sketchware palitrasi). */
+export function buildFlyout(key: string): Blockly.utils.toolbox.ToolboxDefinition {
+  return { kind: "flyoutToolbox", contents: categoryContents(key) } as Blockly.utils.toolbox.ToolboxDefinition;
 }
 
 // ---------------------------------------------------------------- Model -> Blockly
