@@ -252,6 +252,12 @@ const catalogEn: Record<string, string> = {
   "Do'kon": "Shop",
   "Ro'yxat shabloni (kartochkalar), global savat, tafsilotlar ekrani": "List template (cards), a global cart, a details screen",
   "Yangi widgetlar": "New widgets",
+  "Moslashuvchan dashboard": "Responsive dashboard",
+  "Wrap kartochkalari har qanday ekranga moslashadi, grafik": "Wrap cards that adapt to any screen, a chart",
+  "Kirish ekrani": "Login screen",
+  "Email/parol, tekshiruv (agar/aks holda) va bosh ekran": "Email & password, if/else validation and a home screen",
+  "Ob-havo (API)": "Weather (API)",
+  "HTTP so'rov, JSON va jonli ma'lumot": "An HTTP request, JSON and live data",
   "TabBar, karusel, grafik, reyting, radio, animatsiya va shrift": "Tabs, carousel, chart, rating, radio, animation and fonts",
 };
 

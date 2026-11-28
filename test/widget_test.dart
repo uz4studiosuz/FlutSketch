@@ -50,6 +50,18 @@ void main() {
     expect(result.files.any((f) => f.path == 'lib/fs_store.dart'), isFalse);
   });
 
+  test('New samples (responsive, login, weather) generate clean code', () {
+    for (final (name, p) in [
+      ('responsive', sampleResponsiveProject()),
+      ('login', sampleLoginProject()),
+      ('weather', sampleWeatherProject()),
+    ]) {
+      final result = DartGenerator(p).generate();
+      expect(result.warnings, isEmpty, reason: name);
+      writeOut(name, result);
+    }
+  });
+
   test('Free canvas: Stack + Positioned with rotation', () {
     final p = sampleCounterProject();
     p.screens.first.root.children.add(

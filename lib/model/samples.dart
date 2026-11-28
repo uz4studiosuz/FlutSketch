@@ -916,3 +916,112 @@ Project sampleExtrasProject() {
   main.events['${go.id}:pressed'] = [_b('navigate', fields: {'screen': second.id})];
   return p;
 }
+
+/// Sample: a responsive dashboard — KPI cards in a Wrap reflow from one column
+/// on a small phone to a row on tablets and desktops (try "Device preview").
+Project sampleResponsiveProject() {
+  final p = Project.create('Dashboard', 'uz.fluttersketch.dashboard')
+    ..fontFamily = 'Inter'
+    ..radius = 14;
+  final s = p.screens.first;
+  s.title = 'Dashboard';
+  WidgetNode card(String name, String icon, String label, String value, String color) => _node('container', name, {
+    'color': '',
+    'padding': 16,
+    'stBg': color,
+    'stRadTL': 16,
+    'stRadTR': 16,
+    'stRadBR': 16,
+    'stRadBL': 16,
+    'stWMode': 'fixed',
+    'stW': 160,
+    'stShadow': 'sm',
+  }, [
+    _node('column', '${name}Col', {'crossAxis': 'start', 'spacing': 6}, [
+      _node('icon', '${name}Icon', {'icon': icon, 'size': 26, 'color': '#FFFFFF'}),
+      _node('text', '${name}Value', {'text': value, 'fontSize': 24, 'weight': 'w700', 'color': '#FFFFFF'}),
+      _node('text', '${name}Label', {'text': label, 'fontSize': 13, 'color': '#E5E7EB'}),
+    ]),
+  ]);
+  s.variables.add(VariableDef(name: 'weekly', type: 'list', initial: '12, 18, 9, 22, 17, 25, 30'));
+  s.root.children.addAll([
+    _node('text', 'hello', {'text': 'Good morning 👋', 'fontSize': 22, 'weight': 'w700', 'stAnim': 'fade'}),
+    _node('text', 'hint', {'text': 'Cards wrap to fit any screen — open Device preview.', 'color': '#6B7280'}),
+    _node('wrap', 'kpis', {'spacing': 12, 'runSpacing': 12}, [
+      card('revenue', 'payments_rounded', 'Revenue', '\$8,240', '#1F6FEB'),
+      card('orders', 'shopping_bag_rounded', 'Orders', '312', '#10B981'),
+      card('users', 'group_rounded', 'New users', '1,204', '#F59E0B'),
+      card('rating', 'star_rounded', 'Rating', '4.8', '#EF4444'),
+    ]),
+    _node('text', 'chartTitle', {'text': 'This week', 'fontSize': 16, 'weight': 'w600'}),
+    _node('chart', 'weekChart', {'source': 'weekly', 'kind': 'bar'}),
+  ]);
+  return p;
+}
+
+/// Sample: login form with validation and a home screen.
+Project sampleLoginProject() {
+  final p = Project.create('Login', 'uz.fluttersketch.login')..radius = 12;
+  final s = p.screens.first;
+  s.title = 'Sign in';
+  final home = ScreenModel.create('home', 'Home');
+  p.screens.add(home);
+  home.root.children.add(_node('text', 'welcome', {'text': 'Welcome! 🎉', 'fontSize': 26, 'weight': 'w700'}));
+  final email = _node('textfield', 'emailInput', {'label': 'Email', 'keyboard': 'email', 'prefixIcon': 'mail_outline'});
+  final pass = _node('textfield', 'passwordInput', {'label': 'Password', 'obscure': true, 'prefixIcon': 'lock_outline'});
+  final btn = _node('button', 'signIn', {'text': 'Sign in', 'height': 48});
+  s.root.children.addAll([
+    _node('icon', 'logo', {'icon': 'lock_person_rounded', 'size': 64, 'color': '#1F6FEB'}),
+    _node('text', 'heading', {'text': 'Welcome back', 'fontSize': 26, 'weight': 'w700', 'align': 'center'}),
+    email,
+    pass,
+    btn,
+  ]);
+  s.events['${btn.id}:pressed'] = [
+    _b('if_else', inputs: {
+      'cond': _b('text_contains', inputs: {'a': _b('get_text', fields: {'widget': email.id})}, fields: {'b': '@'}),
+    }, stacks: {
+      'do': [_b('navigate', fields: {'screen': home.id})],
+      'else': [_b('snackbar', fields: {'text': 'Please enter a valid email'})],
+    }),
+  ];
+  return p;
+}
+
+/// Sample: live weather from a public API (HTTP + JSON).
+Project sampleWeatherProject() {
+  final p = Project.create('Weather', 'uz.fluttersketch.weather');
+  final s = p.screens.first;
+  s.title = 'Weather';
+  s.variables.add(VariableDef(name: 'response', type: 'text'));
+  final temp = _node('text', 'temperature', {'text': '…', 'fontSize': 56, 'weight': 'w700', 'align': 'center'});
+  final wind = _node('text', 'wind', {'text': '', 'color': '#6B7280', 'align': 'center'});
+  final refresh = _node('button', 'refresh', {'text': 'Refresh', 'icon': 'refresh'});
+  s.root.children.addAll([
+    _node('icon', 'sun', {'icon': 'wb_sunny_rounded', 'size': 72, 'color': '#F59E0B'}),
+    _node('text', 'city', {'text': 'Tashkent', 'fontSize': 20, 'weight': 'w600', 'align': 'center'}),
+    temp,
+    wind,
+    refresh,
+  ]);
+  final load = [
+    _b('http_request', fields: {
+      'method': 'GET',
+      'url': 'https://api.open-meteo.com/v1/forecast?latitude=41.31&longitude=69.28&current_weather=true',
+      'var': 'response',
+    }),
+    _b('set_text', fields: {'widget': temp.id}, inputs: {
+      'value': _b('join', inputs: {
+        'a': _b('json_get', inputs: {'json': _b('get_var', fields: {'var': 'response'})}, fields: {'path': 'current_weather.temperature'}),
+      }, fields: {'b': ' °C'}),
+    }),
+    _b('set_text', fields: {'widget': wind.id}, inputs: {
+      'value': _b('join', fields: {'a': 'Wind: '}, inputs: {
+        'b': _b('json_get', inputs: {'json': _b('get_var', fields: {'var': 'response'})}, fields: {'path': 'current_weather.windspeed'}),
+      }),
+    }),
+  ];
+  s.events[screenInitEvent] = load;
+  s.events['${refresh.id}:pressed'] = [for (final b in load) Block.fromJson(b.toJson())];
+  return p;
+}

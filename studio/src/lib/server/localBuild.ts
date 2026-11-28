@@ -154,8 +154,8 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
           if (existsSync(f)) job.outputs[abi] = f;
         }
       } else job.outputs.app = path.join(out, "flutter-apk", "app-release.apk");
-      const apk = job.outputs["arm64-v8a"] ?? Object.values(job.outputs).find((f) => existsSync(f));
-      if (!apk || !existsSync(apk)) throw new Error(`${aab ? "AAB" : "APK"} file not found`);
+      const apk = job.outputs["arm64-v8a"] ?? Object.values(job.outputs).find((f) => existsSync(/* turbopackIgnore: true */ f));
+      if (!apk || !existsSync(/* turbopackIgnore: true */ apk)) throw new Error(`${aab ? "AAB" : "APK"} file not found`);
       job.apk = apk;
       job.step = "Done";
       job.state = "success";

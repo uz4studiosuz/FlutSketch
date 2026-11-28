@@ -113,6 +113,7 @@ Qoidalar:
    Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
    (Firebase o'rniga Supabase yoki HTTP API, xarita o'rniga open_url bilan Google Maps havolasi). Javobda nima o'rniga nima qilinganini qisqa ayting.
    Muqobil umuman yo'q bo'lsa — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
+12a. Layoutni add_widget_tree bilan BIR chaqiruvda quring (ichma-ich children bilan); set_event_blocks da blocks_json o'rniga massivni to'g'ridan-to'g'ri bering. Katta bloklarni bir nechta append chaqiruvga bo'ling.
 12b. Erkin joylashuv kerak bo'lsa (banner, kartochka bezagi, logotip kompozitsiyasi) — 'canvas' widgeti: props width/height/color/radius; uning bolalariga stX, stY (px) va stRot (gradus) bering, o'lchamni container width/height yoki stWMode:fixed+stW bilan belgilang.
 13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —
    tuzilma (tepadan pastga bo'limlar), ranglar (#hex taxmini), matnlar (rasmdagi so'zlar bilan), burchaklar, soyalar, ikonkalar.

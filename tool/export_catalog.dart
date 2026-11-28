@@ -118,6 +118,27 @@ void main(List<String> args) {
         'icon': 'auto_awesome',
         'project': sampleExtrasProject().toJson(),
       },
+      {
+        'key': 'responsive',
+        'title': 'Moslashuvchan dashboard',
+        'description': "Wrap kartochkalari har qanday ekranga moslashadi, grafik",
+        'icon': 'dashboard',
+        'project': sampleResponsiveProject().toJson(),
+      },
+      {
+        'key': 'login',
+        'title': 'Kirish ekrani',
+        'description': "Email/parol, tekshiruv (agar/aks holda) va bosh ekran",
+        'icon': 'login',
+        'project': sampleLoginProject().toJson(),
+      },
+      {
+        'key': 'weather',
+        'title': 'Ob-havo (API)',
+        'description': "HTTP so'rov, JSON va jonli ma'lumot",
+        'icon': 'wb_sunny',
+        'project': sampleWeatherProject().toJson(),
+      },
     ],
   };
   final file = File(out)..parent.createSync(recursive: true);

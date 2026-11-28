@@ -63,6 +63,20 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "add_widget_tree",
+    description:
+      "Bir chaqiruvda butun layout qurish (tavsiya etiladi — ko'p add_widget o'rniga). tree — bitta widget obyekti yoki massiv: {type, name?, props?, children?: [...]}. props ichida uslub (st*) ham bo'lishi mumkin. Obyektni to'g'ridan-to'g'ri bering (JSON matn emas). parent — qayerga (bo'sh — ekran ildizi).",
+    parameters: {
+      type: "object",
+      properties: {
+        parent: str,
+        screen: str,
+        tree: { type: "array", items: { type: "object" }, description: "[{type, name?, props?, children?: [...]}, ...]" },
+      },
+      required: ["tree"],
+    },
+  },
+  {
     name: "update_widget",
     description: "Widget xususiyatlarini o'zgartirish (props_json da null — xususiyatni o'chirish) yoki nomini o'zgartirish.",
     parameters: {
@@ -98,11 +112,11 @@ export const TOOLS: ToolDef[] = [
   {
     name: "set_event_blocks",
     description:
-      "Hodisaga bloklar yozish. widget — widget nomi/id, 'screen' (ekran ochilganda), 'fab' yoki VERGUL bilan bir nechta widget (masalan 'btn1,btn2,btn3') — shunda bir xil bloklar hammasiga yoziladi, matndagi {{text}} har bir widget yozuviga, {{name}} nomiga almashadi. event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks_json — bloklar massivi JSON matni. mode: replace (standart) yoki append.",
+      "Hodisaga bloklar yozish. widget — widget nomi/id, 'screen' (ekran ochilganda), 'fab' yoki VERGUL bilan bir nechta widget (masalan 'btn1,btn2,btn3') — shunda bir xil bloklar hammasiga yoziladi, matndagi {{text}} har bir widget yozuviga, {{name}} nomiga almashadi. event — hodisa kaliti (pressed, tap, changed, submitted, itemTap; ekran uchun init). blocks — bloklar massivi (to'g'ridan-to'g'ri, tavsiya) yoki blocks_json — JSON matn. mode: replace (standart) yoki append.",
     parameters: {
       type: "object",
-      properties: { widget: str, event: str, blocks_json: str, mode: str, screen: str },
-      required: ["widget", "event", "blocks_json"],
+      properties: { widget: str, event: str, blocks: { type: "array", items: { type: "object" } }, blocks_json: str, mode: str, screen: str },
+      required: ["widget", "event"],
     },
   },
   {
@@ -540,6 +554,35 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           summary = `+ ${W(type)}: ${node.name}`;
           break;
         }
+        case "add_widget_tree": {
+          const s = screenOf(p, args.screen);
+          const root = nodeOf(s, args.parent, true);
+          const raw = parseJson<unknown>(args.tree ?? args.tree_json, "tree");
+          const items = Array.isArray(raw) ? raw : [raw];
+          const made: string[] = [];
+          const build = (parent: typeof root, j: unknown, path: string) => {
+            if (!j || typeof j !== "object") throw new ToolError(`${path}: widget obyekti kerak`);
+            const o = j as { type?: unknown; name?: unknown; props?: unknown; children?: unknown };
+            const type = String(o.type ?? "");
+            if (!catalog.widgets.some((w) => w.type === type)) throw new ToolError(`${path}: "${type}" widget turi yo'q`);
+            if (specOf(parent.type).maxChildren === 0 || !tree.hasRoom(parent)) throw new ToolError(`${path}: "${parent.name}" (${parent.type}) ichiga joy yo'q`);
+            const node = tree.createNode(s, type);
+            const want = typeof o.name === "string" ? o.name.trim() : "";
+            if (want) {
+              const e = validateIdentifier(want) ?? (tree.usedNames(s).has(want) ? "bu nom band" : null);
+              if (e) warn.push(`nom "${want}": ${e} — "${node.name}" ishlatildi`);
+              else node.name = want;
+            }
+            applyProps(node, parseJson(o.props, `${path}.props`), warn);
+            parent.children.push(node);
+            made.push(node.name);
+            if (Array.isArray(o.children)) o.children.forEach((c, i) => build(node, c, `${path}.children[${i}]`));
+          };
+          items.forEach((it, i) => build(root, it, `tree[${i}]`));
+          out = { created: made, parent: root.name };
+          summary = `+ ${made.length} widget: ${made.slice(0, 6).join(", ")}${made.length > 6 ? "…" : ""}`;
+          break;
+        }
         case "update_widget": {
           const s = screenOf(p, args.screen);
           const n = nodeOf(s, args.widget);
@@ -600,7 +643,7 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
         }
         case "set_event_blocks": {
           const s = screenOf(p, args.screen);
-          const raw = parseJson<unknown>(args.blocks_json, "blocks_json");
+          const raw = parseJson<unknown>(args.blocks ?? args.blocks_json, "blocks");
           const list = Array.isArray(raw) ? raw : [raw];
           // Bir nechta widget (vergul bilan) — bir xil shablon, {{text}} / {{name}} har biriga almashtiriladi.
           const refs = String(args.widget ?? "")
