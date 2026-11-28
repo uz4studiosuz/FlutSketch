@@ -471,8 +471,11 @@ final List<WidgetSpec> widgetCatalog = [
     icon: 'list',
     category: 'Ro\'yxat va tanlov',
     namePrefix: 'list',
+    maxChildren: 1,
     props: [
       PropSpec('source', 'Ma\'lumot (ro\'yxat o\'zgaruvchisi)', PropType.variable, def: ''),
+      PropSpec('columns', 'Ustunlar (shablon bilan)', PropType.number, def: 1),
+      PropSpec('gap', 'Oraliq (shablon bilan)', PropType.number, def: 8),
       PropSpec('showIcon', 'Ikonka ko\'rsatish', PropType.boolean, def: false),
       PropSpec('icon', 'Ikonka', PropType.icon, def: 'check'),
       PropSpec('dividers', 'Ajratuvchi chiziqlar', PropType.boolean, def: true),
@@ -653,6 +656,106 @@ final List<WidgetSpec> widgetCatalog = [
     ],
     events: [EventSpec('changed', 'O\'zgarganda')],
   ),
+  const WidgetSpec(
+    type: 'tabs',
+    label: 'Yorliqlar (TabBar)',
+    icon: 'tab',
+    category: 'Joylashuv',
+    namePrefix: 'tabs',
+    maxChildren: -1,
+    props: [
+      PropSpec('options', 'Yorliqlar (vergul bilan; har biriga bitta bola)', PropType.text, def: 'Bosh, Profil, Sozlamalar'),
+      PropSpec('value', 'Boshlang\'ich yorliq', PropType.text, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'Yorliq almashganda')],
+  ),
+  const WidgetSpec(
+    type: 'pageview',
+    label: 'Karusel (PageView)',
+    icon: 'view_carousel',
+    category: 'Joylashuv',
+    namePrefix: 'pager',
+    maxChildren: -1,
+    props: [
+      PropSpec('height', 'Balandlik', PropType.number, def: 200),
+      PropSpec('dots', 'Nuqtali ko\'rsatkich', PropType.boolean, def: true),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'Sahifa almashganda')],
+  ),
+  const WidgetSpec(
+    type: 'expansion',
+    label: 'Ochiluvchi blok',
+    icon: 'expand_circle_down',
+    category: 'Joylashuv',
+    namePrefix: 'expansion',
+    maxChildren: -1,
+    props: [
+      PropSpec('text', 'Sarlavha', PropType.text, def: 'Batafsil'),
+      PropSpec('leading', 'Ikonka', PropType.icon, def: ''),
+      PropSpec('expanded', 'Ochiq holda', PropType.boolean, def: false),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'badge',
+    label: 'Belgi (Badge)',
+    icon: 'notifications_active',
+    category: 'Asosiy',
+    namePrefix: 'badge',
+    maxChildren: 1,
+    props: [
+      PropSpec('text', 'Belgi matni ({o\'zgaruvchi}; bo\'sh yoki 0 — yashirin)', PropType.text, def: '3'),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'chart',
+    label: 'Grafik (Chart)',
+    icon: 'bar_chart',
+    category: 'Asosiy',
+    namePrefix: 'chart',
+    props: [
+      PropSpec('source', 'Ma\'lumot (ro\'yxat o\'zgaruvchisi)', PropType.variable, def: ''),
+      PropSpec('kind', 'Turi', PropType.choice, def: 'bar', choices: ['bar', 'line'], choiceLabels: ['Ustunli', 'Chiziqli']),
+      PropSpec('valueKey', 'Qiymat maydoni (JSON; bo\'sh — element o\'zi)', PropType.text, def: ''),
+      PropSpec('labelKey', 'Yorliq maydoni (JSON)', PropType.text, def: ''),
+      PropSpec('height', 'Balandlik', PropType.number, def: 180),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'rating',
+    label: 'Reyting (yulduzcha)',
+    icon: 'star',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'rating',
+    props: [
+      PropSpec('value', 'Qiymat', PropType.number, def: 3),
+      PropSpec('max', 'Yulduzlar soni', PropType.number, def: 5),
+      PropSpec('size', 'O\'lcham', PropType.number, def: 28),
+      PropSpec('editable', 'Bosib o\'zgartirish', PropType.boolean, def: true),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
+  const WidgetSpec(
+    type: 'radio',
+    label: 'Radio tanlov',
+    icon: 'radio_button_checked',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'radio',
+    props: [
+      PropSpec('options', 'Variantlar (vergul bilan)', PropType.text, def: 'Naqd, Karta, Click'),
+      PropSpec('value', 'Boshlang\'ich qiymat', PropType.text, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
 ];
 
 /// Grid katak rejimi: auto — kontentga qarab (sig'may qolmaydi), aspect — nisbat, fixed — aniq balandlik.
@@ -676,6 +779,7 @@ const kStyleKeys = [
   'stRadTL', 'stRadTR', 'stRadBR', 'stRadBL',
   'stBorderW', 'stBorderC', 'stShadow', 'stOpacity',
   'stWMode', 'stW', 'stHMode', 'stH', 'stAlign',
+  'stAnim', 'stAnimMs', 'stAnimDelay',
 ];
 
 /// Uslub qo'llanmaydigan widgetlar (Flex bolasi yoki bo'shliq).
@@ -736,6 +840,11 @@ class FsStyle {
   };
 
   (double, double, int)? get shadow => kShadows[p['stShadow']];
+  /// Paydo bo'lish animatsiyasi (bo'sh — yo'q).
+  String get anim => const ['fade', 'slideUp', 'slideLeft', 'scale', 'bounce'].contains(p['stAnim']) ? p['stAnim'] as String : '';
+  int get animMs => (numProp(p, 'stAnimMs') ?? 450).toInt().clamp(50, 5000);
+  int get animDelay => (numProp(p, 'stAnimDelay') ?? 0).toInt().clamp(0, 10000);
+
   double get opacity => (numProp(p, 'stOpacity') ?? 100).clamp(0, 100).toDouble();
 
   /// auto | fixed | fill
@@ -753,7 +862,7 @@ class FsStyle {
   bool get hasDecoration => bg != null || borderW > 0 || shadow != null || hasRadius;
   bool get needsContainer =>
       hasPadding || hasMargin || hasDecoration || width != null || height != null || align != null;
-  bool get isEmpty => !needsContainer && opacity >= 100 && !fill && !fillH;
+  bool get isEmpty => !needsContainer && opacity >= 100 && !fill && !fillH && anim.isEmpty;
 }
 
 final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: s};
@@ -880,12 +989,25 @@ Object? initialWidgetValue(WidgetNode n) {
       return opts.contains(v) ? v : (opts.isEmpty ? null : opts.first);
     case 'progress':
       return numProp(n.props, 'value')?.clamp(0, 100).toDouble();
+    case 'tabs':
+    case 'radio':
+      final v = n.props['value']?.toString() ?? '';
+      final opts = dropdownOptions(n);
+      return opts.contains(v) ? v : (opts.isEmpty || n.type == 'radio' ? null : opts.first);
+    case 'pageview':
+      return 1;
+    case 'rating':
+      final max = (numProp(n.props, 'max') ?? 5).clamp(1, 10);
+      return (numProp(n.props, 'value') ?? 0).clamp(0, max);
   }
   return null;
 }
 
 /// Qiymatli widgetlar (getValue/setValue bloklari).
-const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress'];
+const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating'];
+
+/// Qiymati matn (variantlardan biri) bo'lgan widgetlar.
+const kChoiceWidgets = ['dropdown', 'segmented', 'tabs', 'radio'];
 
 /// Faol/nofaol qilinadigan widgetlar (setEnabled bloki).
 const kEnableWidgets = ['button', 'iconbutton', 'textfield', 'switch', 'checkbox', 'slider'];
@@ -896,3 +1018,12 @@ List<String> dropdownOptions(WidgetNode n) => (n.props['options']?.toString() ??
     .where((e) => e.isNotEmpty)
     .toSet()
     .toList();
+
+/// Tanlash mumkin bo'lgan Google Fonts shriftlari.
+const kFonts = [
+  'Inter', 'Roboto', 'Poppins', 'Montserrat', 'Nunito', 'Lato', 'Open Sans', 'Raleway', //
+  'Ubuntu', 'Rubik', 'Manrope', 'Playfair Display', 'Merriweather', 'Source Code Pro', 'Comfortaa', 'Lobster',
+];
+
+/// Ro'yxat shablonidagi `{item}`, `{item.title}`, `{index}` belgilari.
+final RegExp kItemToken = RegExp(r'\{(item(?:\.[A-Za-z0-9_.]+)?|index)\}');

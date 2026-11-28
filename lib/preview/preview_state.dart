@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -70,7 +72,29 @@ class PreviewState extends ChangeNotifier {
 
   ScreenModel? get screen => project?.screenById(screenId) ?? project?.screens.firstOrNull;
 
-  void start() => bridge.send({'type': 'ready'});
+  /// Web eksport: studiyasiz, to'g'ridan-to'g'ri ilova sifatida ishlaydi.
+  bool standalone = false;
+
+  Future<void> start() async {
+    final app = await bridge.standaloneApp();
+    if (app != null) {
+      try {
+        final p = Project.fromJson(Map<String, dynamic>.from(jsonDecode(app) as Map));
+        if (p.screens.isNotEmpty) {
+          standalone = true;
+          project = p;
+          PreviewStore.useProject(p.id);
+          screenId = p.screens.first.id;
+          mode = 'run';
+          notifyListeners();
+          return;
+        }
+      } catch (_) {
+        // Buzilgan app.json — oddiy preview kabi davom etamiz.
+      }
+    }
+    bridge.send({'type': 'ready'});
+  }
 
   void log(String text, {bool error = false}) =>
       bridge.send({'type': 'console', 'text': text, 'error': error});
@@ -227,6 +251,8 @@ class PreviewScope extends InheritedNotifier<PreviewState> {
 /// shunda AppBar status bar ostiga, kontent home indicator dan yuqoriga tushadi.
 Widget applyDeviceInsets(BuildContext context, Widget? child) {
   final state = PreviewScope.read(context);
+  // Mustaqil web ilova: haqiqiy qurilma insetlari.
+  if (state.standalone) return child ?? const SizedBox.shrink();
   final pad = EdgeInsets.only(top: state.safeTop, bottom: state.safeBottom);
   return MediaQuery(
     data: MediaQuery.of(context).copyWith(padding: pad, viewPadding: pad),

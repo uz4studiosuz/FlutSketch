@@ -814,3 +814,105 @@ Project sampleDesignProject() {
   ];
   return p;
 }
+
+/// Namuna: do'kon — ro'yxat shabloni (kartochkalar), global savat va tafsilotlar ekrani.
+Project sampleShopProject() {
+  final p = Project.create("Do'kon", 'uz.flutsketch.shop');
+  final main = p.screens.first;
+  main.title = "Do'kon";
+  final details = ScreenModel.create('details', 'Tafsilotlar');
+  p.screens.add(details);
+  p.globals.addAll([
+    VariableDef(name: 'cartCount', type: 'number', initial: '0'),
+    VariableDef(name: 'selected', type: 'text'),
+  ]);
+  main.variables.add(VariableDef(name: 'products', type: 'list'));
+
+  final buy = _node('button', 'buyButton', {'text': 'Savatga'});
+  final card = _node('card', 'productCard', {}, [
+    _node('column', 'productColumn', {'padding': 12, 'spacing': 6}, [
+      _node('text', 'productName', {'text': '{index}. {item.name}', 'bold': true}),
+      _node('text', 'productPrice', {'text': "{item.price} so'm"}),
+      buy,
+    ]),
+  ]);
+  final list = _node('listview', 'productList', {'source': 'products', 'columns': 2, 'gap': 10}, [card]);
+  main.root.children.addAll([
+    _node('text', 'cartText', {'text': 'Savatda: {cartCount}', 'fontSize': 20}),
+    list,
+  ]);
+  main.events[screenInitEvent] = [
+    _b(
+      'set_var',
+      fields: {'var': 'products'},
+      inputs: {
+        'value': _b(
+          'json_get',
+          fields: {'json': '[{"name":"Olma","price":5000},{"name":"Nok","price":7000},{"name":"Uzum","price":12000}]', 'path': ''},
+        ),
+      },
+    ),
+  ];
+  main.events['${buy.id}:pressed'] = [
+    _b('change_var', fields: {'var': 'cartCount', 'value': '1'}),
+  ];
+  main.events['${list.id}:itemTap'] = [
+    _b(
+      'set_var',
+      fields: {'var': 'selected'},
+      inputs: {
+        'value': _b(
+          'json_get',
+          fields: {'path': 'name'},
+          inputs: {'json': _b('list_tapped', fields: {'widget': list.id, 'what': 'item'})},
+        ),
+      },
+    ),
+    _b('navigate', fields: {'screen': details.id}),
+  ];
+  details.root.children.add(_node('text', 'selectedText', {'text': 'Tanlangan: {selected}, savatda {cartCount} ta'}));
+  return p;
+}
+
+/// Namuna: yangi widgetlar, animatsiya, shrift va ekran o'tishi.
+Project sampleExtrasProject() {
+  final p = Project.create('Extras', 'uz.flutsketch.extras')
+    ..fontFamily = 'Poppins'
+    ..radius = 16
+    ..transition = 'fade';
+  final main = p.screens.first;
+  final second = ScreenModel.create('second', 'Ikkinchi');
+  p.screens.add(second);
+  main.variables.add(VariableDef(name: 'sales', type: 'list', initial: '5, 9, 3, 7'));
+  final rating = _node('rating', 'starRating', {'value': 2});
+  final pager = _node('pageview', 'promoPager', {'height': 120}, [
+    _node('container', 'page1', {'color': '#FFCDD2'}),
+    _node('container', 'page2', {'color': '#C8E6C9'}),
+    _node('container', 'page3', {'color': '#BBDEFB'}),
+  ]);
+  final tabs = _node('tabs', 'mainTabs', {'options': 'Bir, Ikki'}, [
+    _node('text', 'tabOne', {'text': 'Birinchi yorliq'}),
+    _node('text', 'tabTwo', {'text': 'Ikkinchi yorliq'}),
+  ]);
+  final radio = _node('radio', 'payRadio', {'options': 'Naqd, Karta'});
+  final go = _node('button', 'goButton', {'text': 'Keyingi', 'stAnim': 'slideUp', 'stAnimMs': 300});
+  main.root.children.addAll([
+    _node('text', 'title', {'text': 'Salom', 'stAnim': 'fade'}),
+    tabs,
+    pager,
+    _node('expansion', 'faq', {'text': 'Savol'}, [_node('text', 'answer', {'text': 'Javob'})]),
+    _node('badge', 'cartBadge', {'text': '3'}, [_node('icon', 'cartIcon', {'icon': 'shopping_cart'})]),
+    _node('chart', 'salesChart', {'source': 'sales', 'kind': 'line'}),
+    rating,
+    radio,
+    go,
+  ]);
+  main.events['${rating.id}:changed'] = [
+    _b('set_value', fields: {'widget': pager.id}, inputs: {'value': _b('get_value', fields: {'widget': rating.id})}),
+  ];
+  main.events['${radio.id}:changed'] = [
+    _b('set_value', fields: {'widget': tabs.id, 'value': 'Ikki'}),
+  ];
+  main.events['${go.id}:pressed'] = [_b('navigate', fields: {'screen': second.id})];
+  return p;
+}

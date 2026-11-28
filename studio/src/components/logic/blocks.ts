@@ -3,7 +3,7 @@
 import * as Blockly from "blockly/core";
 
 import { blockSpecOf, catalog, categoryOf, customSpec, customSpecs, specOf, type BlockPart, type BlockSpec } from "@/lib/catalog";
-import { newId, walk, type Block, type CustomBlockDef, type Project, type ScreenModel } from "@/lib/model";
+import { allVars, newId, walk, type Block, type CustomBlockDef, type Project, type ScreenModel } from "@/lib/model";
 
 /** Dropdownlar joriy ekran ma'lumotlarini shu yerdan oladi. */
 export const ctx: {
@@ -98,9 +98,9 @@ function dropdownOptions(part: BlockPart, current: string | null): Option[] {
   let opts: Option[] = [];
   switch (part.fieldKind) {
     case "var":
-      opts = (s?.variables ?? [])
+      opts = (s ? allVars(ctx.project, s) : [])
         .filter((v) => part.filter.length === 0 || part.filter.includes(v.type))
-        .map((v) => [`${VAR_CLASS[v.type] ?? v.type} : ${v.name}`, v.name]);
+        .map((v) => [`${v.global ? "🌐 " : ""}${VAR_CLASS[v.type] ?? v.type} : ${v.name}`, v.name]);
       break;
     case "widget":
       opts = s

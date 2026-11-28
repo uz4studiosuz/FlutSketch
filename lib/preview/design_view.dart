@@ -36,7 +36,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   @override
   String textOf(WidgetNode n, String template) => interpolate(template, (name) {
-    final v = screen.variable(name);
+    final v = _state.project!.varFor(screen, name);
     return v == null ? missingVar : initialValue(v.type, v.initial);
   });
 
@@ -72,13 +72,17 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   /// Dizaynda: o'zgaruvchining boshlang'ich qiymati yoki namuna elementlar.
   @override
   List<dynamic> listOf(WidgetNode n) {
-    final v = screen.variable(n.props['source']?.toString() ?? '');
+    final v = _state.project!.varFor(screen, n.props['source']?.toString() ?? '');
     final init = v == null ? null : initialValue(v.type, v.initial);
+    if (n.type == 'chart' && (init is! List || init.isEmpty)) return const [4, 7, 3, 8, 5];
     return init is List && init.isNotEmpty ? init : const ['Element 1', 'Element 2', 'Element 3'];
   }
 
   @override
   void listTap(WidgetNode n, int position, Object? item) {}
+
+  @override
+  void setListItem(WidgetNode list, int position, Object? item) {}
 
   @override
   Color? colorOf(WidgetNode n, Color? base) => base;

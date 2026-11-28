@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../model/block_catalog.dart' show screenFabEvent;
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
-import '../runtime/values.dart' show fsStr;
+import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr;
 import 'flutter_bits.dart';
+import 'fs_app_theme.dart';
+import 'fs_extra.dart';
 
 /// Renderer qayerda ishlayotganiga qarab qiymat va hodisalarni beradi:
 /// dizayn kanvasi yoki ishga tushirilgan preview.
@@ -49,14 +52,18 @@ abstract class RenderHost {
 
   /// Pastki navigatsiya: boshqa ekranga (orqaga qaytmasdan) o'tish.
   void navTo(String screenId) {}
+
+  /// Ro'yxat shablonidagi element bosilishidan oldin: "clicked item/position" bloklari uchun.
+  void setListItem(WidgetNode list, int position, Object? item) {}
 }
 
-ThemeData projectTheme(Project p, {bool? dark}) => ThemeData(
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: parseHexColor(p.primaryColor) ?? Colors.indigo,
-    brightness: (dark ?? p.dark) ? Brightness.dark : Brightness.light,
-  ),
-  useMaterial3: true,
+
+
+ThemeData projectTheme(Project p, {bool? dark}) => fsAppTheme(
+  seed: parseHexColor(p.primaryColor) ?? Colors.indigo,
+  dark: dark ?? p.dark,
+  radius: p.radius,
+  font: kFonts.contains(p.fontFamily) ? (t) => GoogleFonts.getTextTheme(p.fontFamily, t) : null,
 );
 
 MainAxisAlignment mainAxisOf(dynamic v) => switch (v) {
@@ -178,6 +185,42 @@ class NodeRenderer {
   final ScreenModel screen;
   final RenderHost host;
 
+  /// Ro'yxat shablonini chizish paytida: joriy element va o'rni (1 dan).
+  (Object?, int)? _scope;
+
+  /// Matn shabloni: avval ro'yxat elementi belgilari, keyin o'zgaruvchilar.
+  String _text(WidgetNode n, String tpl) {
+    final scope = _scope;
+    if (scope != null && tpl.contains('{')) {
+      tpl = tpl.replaceAllMapped(kItemToken, (m) {
+        final key = m[1]!;
+        if (key == 'index') return '${scope.$2}';
+        final v = key == 'item' ? scope.$1 : fsJsonGet(scope.$1, key.substring(5));
+        final s = fsStr(v);
+        return s.isEmpty && host.design ? m[0]! : s;
+      });
+    }
+    return host.textOf(n, tpl);
+  }
+
+  /// Shablonni bitta element uchun chizadi.
+  Widget _templateItem(WidgetNode list, WidgetNode tpl, Object? item, int position) {
+    final prev = _scope;
+    _scope = (item, position);
+    try {
+      Widget w = build(tpl, list);
+      if (!host.design) {
+        w = Listener(onPointerDown: (_) => host.setListItem(list, position, item), child: w);
+        if (host.hasEvent(list, 'itemTap')) {
+          w = InkWell(onTap: () => host.listTap(list, position, item), child: w);
+        }
+      }
+      return w;
+    } finally {
+      _scope = prev;
+    }
+  }
+
   Widget buildBody() {
     final root = build(screen.root, null);
     return screen.scrollable ? SingleChildScrollView(child: root) : root;
@@ -193,6 +236,7 @@ class NodeRenderer {
       // ListTile to'lqin effekti fon ustida ko'rinishi uchun shaffof Material kerak.
       if (n.type == 'listtile' && st.hasDecoration) w = Material(type: MaterialType.transparency, child: w);
       w = applyFsStyle(st, w);
+      if (st.anim.isNotEmpty) w = FsAnimIn(kind: st.anim, ms: st.animMs, delay: st.animDelay, child: w);
       if (st.fill && !fillRow && !underIntrinsic(screen, n)) w = FsFill(child: w);
     }
     final fillCol = st != null && st.fillH && parent?.type == 'column' && expandedAllowed(screen, parent);
@@ -327,7 +371,7 @@ class NodeRenderer {
       case 'text':
         final maxLines = numProp(p, 'maxLines')?.toInt();
         return Text(
-          host.textOf(n, p['text']?.toString() ?? ''),
+          _text(n, p['text']?.toString() ?? ''),
           textAlign: textAlignOf(p['align']),
           maxLines: maxLines != null && maxLines > 0 ? maxLines : null,
           overflow: maxLines != null && maxLines > 0 ? TextOverflow.ellipsis : null,
@@ -343,7 +387,7 @@ class NodeRenderer {
         );
 
       case 'button':
-        final text = Text(host.textOf(n, p['text']?.toString() ?? ''), maxLines: 1, softWrap: false);
+        final text = Text(_text(n, p['text']?.toString() ?? ''), maxLines: 1, softWrap: false);
         final icon = _icon(p['icon']);
         final onPressed = _press(n, 'pressed');
         final style = p['style']?.toString() ?? 'filled';
@@ -440,7 +484,7 @@ class NodeRenderer {
 
       case 'image':
         // setImageUrl bloki va {o'zgaruvchi} shabloni ham ishlaydi.
-        final url = host.textOf(n, p['url']?.toString() ?? '');
+        final url = _text(n, p['url']?.toString() ?? '');
         final w = numProp(p, 'width');
         final h = numProp(p, 'height');
         Widget broken() => Container(
@@ -514,6 +558,16 @@ class NodeRenderer {
       case 'listview':
         final items = host.listOf(n);
         final height = numProp(p, 'height');
+        if (n.children.isNotEmpty) {
+          // Shablon: har bir element uchun bola widget daraxti chiziladi.
+          final tpl = n.children.first;
+          final shown = host.design ? items.take(3).toList() : items;
+          final cols = (numProp(p, 'columns') ?? 1).toInt().clamp(1, 6);
+          final gap = numProp(p, 'gap') ?? 8;
+          final cells = [for (var i = 0; i < shown.length; i++) _templateItem(n, tpl, shown[i], i + 1)];
+          final Widget body = FsGrid(columns: cols, gap: gap.toDouble(), children: cells);
+          return height == null ? body : SizedBox(height: height, child: SingleChildScrollView(child: body));
+        }
         final icon = p['showIcon'] == true ? Icon(kIcons[p['icon']] ?? Icons.check) : null;
         final list = ListView.separated(
           shrinkWrap: true,
@@ -584,7 +638,7 @@ class NodeRenderer {
         );
 
       case 'avatar':
-        final url = p['url']?.toString() ?? '';
+        final url = _text(n, p['url']?.toString() ?? '');
         return Align(
           alignment: Alignment.centerLeft,
           widthFactor: 1,
@@ -592,7 +646,7 @@ class NodeRenderer {
             radius: numProp(p, 'radius') ?? 28,
             backgroundColor: color,
             backgroundImage: url.isEmpty ? null : NetworkImage(url),
-            child: url.isEmpty ? Text(host.textOf(n, p['text']?.toString() ?? '')) : null,
+            child: url.isEmpty ? Text(_text(n, p['text']?.toString() ?? '')) : null,
           ),
         );
 
@@ -656,10 +710,10 @@ class NodeRenderer {
       case 'listtile':
         final lead = _icon(p['leading']);
         final trail = _icon(p['trailing']);
-        final sub = p['subtitle']?.toString() ?? '';
+        final sub = _text(n, p['subtitle']?.toString() ?? '');
         return ListTile(
           leading: lead == null ? null : Icon(lead, color: color),
-          title: Text(host.textOf(n, p['text']?.toString() ?? '')),
+          title: Text(_text(n, p['text']?.toString() ?? '')),
           subtitle: sub.isEmpty ? null : Text(sub),
           trailing: trail == null ? null : Icon(trail),
           // ListTile o'zi bosilishni qabul qiladi (umumiy GestureDetector ishlatilmaydi).
@@ -685,6 +739,112 @@ class NodeRenderer {
           default:
             return IconButton(onPressed: onPressed, iconSize: size, color: color, icon: ic);
         }
+
+      case 'tabs':
+        final labels = dropdownOptions(n);
+        final cur = host.valueOf(n) as String?;
+        return FsTabs(
+          labels: labels,
+          index: cur == null ? 0 : labels.indexOf(cur).clamp(0, labels.length),
+          onChanged: (i) {
+            if (host.design) return;
+            host.setValue(n, labels[i]);
+            host.fire(n, 'changed');
+          },
+          children: _children(n),
+        );
+
+      case 'pageview':
+        final kids = _children(n);
+        final page = fsNum(host.valueOf(n)).toInt() - 1;
+        return FsPager(
+          page: page.clamp(0, kids.isEmpty ? 0 : kids.length - 1),
+          height: numProp(p, 'height') ?? 200,
+          dots: p['dots'] != false,
+          onChanged: (i) {
+            if (host.design) return;
+            host.setValue(n, i + 1);
+            host.fire(n, 'changed');
+          },
+          children: kids,
+        );
+
+      case 'expansion':
+        final lead = _icon(p['leading']);
+        return Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            key: host.design ? ValueKey('exp-${n.id}') : null,
+            initiallyExpanded: host.design || p['expanded'] == true,
+            leading: lead == null ? null : Icon(lead, color: color),
+            title: Text(_text(n, p['text']?.toString() ?? '')),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _children(n),
+          ),
+        );
+
+      case 'badge':
+        final label = _text(n, p['text']?.toString() ?? '');
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: Badge(
+            isLabelVisible: label.isNotEmpty && label != '0',
+            label: Text(label),
+            backgroundColor: color,
+            child: _single(n) ?? const Icon(Icons.notifications),
+          ),
+        );
+
+      case 'chart':
+        final items = host.listOf(n);
+        final vk = p['valueKey']?.toString().trim() ?? '';
+        final lk = p['labelKey']?.toString().trim() ?? '';
+        return FsChart(
+          values: [for (final it in items) fsNum(vk.isEmpty ? it : fsJsonGet(it, vk))],
+          labels: [for (final it in items) lk.isEmpty ? '' : fsStr(fsJsonGet(it, lk))],
+          line: p['kind'] == 'line',
+          height: numProp(p, 'height') ?? 180,
+          color: color,
+        );
+
+      case 'rating':
+        final max = (numProp(p, 'max') ?? 5).toInt().clamp(1, 10);
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: FsRating(
+            value: fsNum(host.valueOf(n)),
+            max: max,
+            size: numProp(p, 'size') ?? 28,
+            color: color,
+            onChanged: host.design || p['editable'] == false
+                ? null
+                : (v) {
+                    host.setValue(n, v);
+                    host.fire(n, 'changed');
+                  },
+          ),
+        );
+
+      case 'radio':
+        final opts = dropdownOptions(n);
+        return RadioGroup<String>(
+          groupValue: host.valueOf(n) as String?,
+          onChanged: (v) {
+            if (host.design) return;
+            host.setValue(n, v);
+            host.fire(n, 'changed');
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final o in opts)
+                RadioListTile<String>(value: o, title: Text(o), contentPadding: EdgeInsets.zero, dense: true),
+            ],
+          ),
+        );
 
       case 'segmented':
         final options = dropdownOptions(n);

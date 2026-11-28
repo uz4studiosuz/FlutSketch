@@ -126,6 +126,8 @@ function TouchTile({ type, icon, label, hooks, onHint }: {
   );
 }
 
+const NO_COMPONENTS: never[] = [];
+
 export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
   const [query, setQuery] = useState("");
   const [hint, setHint] = useState(false);
@@ -145,6 +147,18 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
     });
     if (added) st.select(added);
   };
+  const components = useEditor((s) => s.project?.components) ?? NO_COMPONENTS;
+  const addComponent = (id: string) => {
+    const st = useEditor.getState();
+    const c = st.project?.components?.find((x) => x.id === id);
+    if (!c) return;
+    let added: string | null = null;
+    st.mutate((_, s) => {
+      added = tree.addSmart(s, st.selectedId, tree.instantiate(s, c.node));
+    });
+    if (added) st.select(added);
+  };
+  const shownComponents = components.filter((c) => !query || c.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -160,6 +174,38 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
+        {shownComponents.length > 0 && (
+          <div className="mb-4">
+            <SectionTitle>Komponentlarim</SectionTitle>
+            <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
+              {shownComponents.map((c) => (
+                <div key={c.id} className="group relative">
+                  <button
+                    onClick={() => addComponent(c.id)}
+                    title={`${c.name} — bosib qo'shing`}
+                    className="flex w-full flex-col items-center gap-2 rounded-xl bg-accent-soft px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-accent-ink transition hover:brightness-95"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-panel text-accent shadow-card ring-1 ring-line">
+                      <Icon name="widgets" size={20} />
+                    </span>
+                    <span className="w-full truncate">{c.name}</span>
+                  </button>
+                  <button
+                    title="Komponentni o'chirish"
+                    onClick={() =>
+                      useEditor.getState().mutate((p) => {
+                        p.components = (p.components ?? []).filter((x) => x.id !== c.id);
+                      })
+                    }
+                    className={`absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-panel text-muted shadow-card hover:text-danger ${touch ? "" : "opacity-0 group-hover:opacity-100"}`}
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {[...groups.entries()].map(([cat, items]) => (
           <div key={cat} className="mb-4">
             <SectionTitle>{cat}</SectionTitle>

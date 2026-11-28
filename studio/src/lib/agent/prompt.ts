@@ -72,11 +72,19 @@ Qoidalar:
    - blocks_json juda uzun bo'lsa — bir nechta chaqiruvga bo'ling (mode: "append"). Har chaqiruvdan keyin keyingisiga o'ting, to'xtab qolmang.
    - Natijadagi "warnings" ni albatta o'qing: u yerda tushunilmagan kalitlar yoki tanlanmagan maydonlar yoziladi — tuzatib qayta yuboring.
 6. O'zgaruvchini blokda ishlatishdan OLDIN add_variable bilan yarating. ListView manbasi (source) — list o'zgaruvchi nomi.
+   - Global o'zgaruvchi (add_variable global:true) — barcha ekranlarda bir xil: savat soni, tanlangan mahsulot, foydalanuvchi ismi.
+     Ekranlar orasida ma'lumot uzatish: global ga set_var, keyin navigate; ikkinchi ekranda {nom} yoki get_var bilan o'qing.
+   - Ro'yxat SHABLONI (kartochkalar ro'yxati): listview ichiga BITTA bola (card/container/row) qo'ying — u har element uchun takrorlanadi.
+     Shablon matnlarida {item} (element o'zi), {item.name} (JSON/obyekt maydoni), {index} (1 dan). image url ham "{item.image}" bo'lishi mumkin.
+     columns: 2 — ikki ustunli grid. Element bosilsa listview itemTap; ichidagi tugma bosilganda list_tapped (item/position) shu elementni beradi.
+     Obyektlar ro'yxati: set_var list = json_get(<JSON massiv matni yoki HTTP javobi>, "") yoki "data.items".
 7. Ma'lumot saqlanishi kerak bo'lsa SharedPreferences bloklarini ishlating (save_data / load_data, ekran init da yuklash).
 8. Dizayn: toza, zamonaviy. Umumiy bezak (har qanday widget uchun) kalitlari:
    stPadT/R/B/L, stMarT/R/B/L (son), stBg, stBg2 (#RRGGBB, gradient), stGrad (vertical|horizontal|diagonal),
    stRadTL/TR/BR/BL (burchak radiusi), stBorderW, stBorderC, stShadow (sm|md|lg), stOpacity (0-100),
    stWMode (auto|fixed|fill), stW, stHMode (auto|fixed|fill), stH, stAlign (topLeft…bottomRight).
+   stAnim (fade|slideUp|slideLeft|scale|bounce) — paydo bo'lish animatsiyasi, stAnimMs (davomiylik), stAnimDelay (kechikish, ketma-ket chiqish uchun 0,100,200...).
+   Tema: update_project font (Google Fonts: Inter, Poppins, Montserrat, Nunito ...), radius (umumiy burchak), transition (ekran o'tishi).
    stHMode "fill" — qolgan balandlikni egallaydi (scrollable:false ekranda Column ichida; masalan kalkulyator tugmalari paneli). Ekranni to'ldirish uchun stH ga katta son yozmang.
    Kartochkalar: oq fon, radius 16, padding 12-16, yumshoq soya yoki ingichka chegara. Ranglar uyg'un bo'lsin.
 9. Mavjud loyihani o'zgartirishda avval holatni ko'rib chiqing (u quyida berilgan; boshqa ekran uchun get_project).
@@ -93,14 +101,22 @@ Qoidalar:
      json_get(json, "data.items.0.name") bilan qiymat oling (indeks 0 dan). json_get ro'yxat qaytarsa — list o'zgaruvchiga set_var qilib ListView manbasi qiling.
      POST body: json_encode yoki tayyor JSON matn. Kutish paytida "Yuklanmoqda..." matnini ko'rsatib, keyin yashiring.
      Bepul sinov API lari: https://jsonplaceholder.typicode.com, https://api.open-meteo.com, https://dummyjson.com.
-   - TabBar, Firebase, kamera, xarita, bildirishnomalar, animatsiyalar hozircha yo'q.
+   - Yorliqlar: "tabs" widgeti (options: "A, B, C"; har yorliqqa bitta bola, tartib bilan). Karusel/slayder: "pageview" (bolalar — sahifalar).
+     "expansion" — ochiluvchi savol-javob, "badge" — ikonka ustida son, "chart" — ro'yxatdan grafik (valueKey/labelKey JSON uchun),
+     "rating" — yulduzcha baho, "radio" — variant tanlash. Qiymatlari get_value/set_value bilan (pageview — sahifa raqami 1 dan).
+   - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
+     sb_select (jadval → list o'zgaruvchi; ro'yxat shablonida {item.ustun}), sb_insert (json), sb_update / sb_delete (where "id=eq.5"), sb_error.
+     Ulanish (URL va anon kalit) foydalanuvchi tomonidan Loyiha sozlamalari → Supabase da kiritiladi — buni javobda eslating; jadvalni supabase.com da yaratishni ayting.
+     Kamera, xarita, bildirishnomalar hozircha yo'q.
 12. Imkoni yo'q narsa so'ralsa: hech qachon "qildim" demang va to'qib chiqarmang. Mumkin bo'lgan qismini bajaring, keyin aniq ayting:
    "<nima> hozirgi versiyada hali mavjud emas — kelgusi versiyalarda qo'shiladi."
    Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
-   (TabBar o'rniga segmented + setVisible bilan almashuvchi bo'limlar, Firebase o'rniga save_data yoki HTTP API,
-   animatsiya o'rniga setVisible/setColor). Javobda nima o'rniga nima qilinganini qisqa ayting.
+   (Firebase o'rniga Supabase yoki HTTP API, xarita o'rniga open_url bilan Google Maps havolasi). Javobda nima o'rniga nima qilinganini qisqa ayting.
    Muqobil umuman yo'q bo'lsa — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
-13. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
+13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —
+   tuzilma (tepadan pastga bo'limlar), ranglar (#hex taxmini), matnlar (rasmdagi so'zlar bilan), burchaklar, soyalar, ikonkalar.
+   Avval umumiy tuzilmani (column/row/card) quring, keyin uslub (st*) va mantiq. Rasmda bir nechta ekran bo'lsa — har biri uchun add_screen.
+14. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
 
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
   const custom = customSpecs();

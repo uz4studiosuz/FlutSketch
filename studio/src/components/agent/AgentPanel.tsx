@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { findNode } from "@/lib/model";
 import { PROVIDERS, loadConfig, providerInfo, saveConfig, type AgentConfig, type Msg } from "@/lib/agent/providers";
 import { useAgent } from "@/lib/agent/store";
+import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 
 import { Button, Icon, IconButton } from "../ui";
@@ -110,10 +111,17 @@ function Chat({
   busy: boolean;
   error: string | null;
   changed: boolean;
-  onSend: (t: string) => void;
+  onSend: (t: string, images?: string[]) => void;
   onStop: () => void;
 }) {
   const [text, setText] = useState("");
+  const [images, setImages] = useState<string[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const addFiles = async (files: Iterable<Blob>) => {
+    const urls: string[] = [];
+    for (const f of files) if (f.type.startsWith("image/")) urls.push(await imageToDataUrl(f, 1280, 0.8));
+    if (urls.length) setImages((x) => [...x, ...urls].slice(0, 3));
+  };
   const list = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const screen = useScreen();
@@ -126,9 +134,10 @@ function Chat({
   }, [msgs, steps, busy, error]);
 
   const submit = (t = text) => {
-    if (!t.trim() || busy) return;
-    onSend(t);
+    if ((!t.trim() && images.length === 0) || busy) return;
+    onSend(t, images.length ? images : undefined);
     setText("");
+    setImages([]);
     if (area.current) area.current.style.height = "";
   };
 
@@ -164,6 +173,14 @@ function Chat({
               m.role === "user" ? (
                 <div key={i} className="flex justify-end">
                   <div className="max-w-[85%] rounded-2xl rounded-br-md bg-text px-3.5 py-2 text-[13.5px] leading-relaxed text-white">
+                    {m.images?.length ? (
+                      <div className="mb-1.5 flex gap-1.5">
+                        {m.images.map((src, k) => (
+                          // eslint-disable-next-line @next/next/no-img-element -- foydalanuvchi yuborgan data URL
+                          <img key={k} src={src} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                        ))}
+                      </div>
+                    ) : null}
                     <RichText text={m.text} />
                   </div>
                 </div>
@@ -227,8 +244,51 @@ function Chat({
             <Icon name="ads_click" size={14} /> Tanlangan: <span className="font-medium text-text">{selected.name}</span>
           </div>
         )}
+        {images.length > 0 && (
+          <div className="mb-2 flex gap-2">
+            {images.map((src, k) => (
+              <div key={k} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- yuklangan rasm (data URL) */}
+                <img src={src} alt="" className="h-14 w-14 rounded-lg border border-line object-cover" />
+                <button
+                  onClick={() => setImages((x) => x.filter((_, j) => j !== k))}
+                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-white"
+                  title="Olib tashlash"
+                >
+                  <Icon name="close" size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex items-end gap-2 rounded-2xl border border-line-strong bg-panel px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+          <button
+            onClick={() => fileRef.current?.click()}
+            title="Rasm yoki skrinshot (dizayn bo'yicha ekran qurish)"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-3 hover:text-text"
+          >
+            <Icon name="add_photo_alternate" size={20} />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files;
+              if (f) void addFiles(Array.from(f));
+              e.target.value = "";
+            }}
+          />
           <textarea
+            onPaste={(e) => {
+              const files = Array.from(e.clipboardData.files);
+              if (files.some((f) => f.type.startsWith("image/"))) {
+                e.preventDefault();
+                void addFiles(files);
+              }
+            }}
             ref={area}
             rows={1}
             value={text}
@@ -253,7 +313,7 @@ function Chat({
           ) : (
             <button
               onClick={() => submit()}
-              disabled={!text.trim()}
+              disabled={!text.trim() && images.length === 0}
               title="Yuborish"
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-white transition disabled:bg-panel-3 disabled:text-faint"
             >

@@ -83,6 +83,7 @@ const blockCategories = [
   BlockCategory('operator', 'Operator', 0xFF5CB712, 'calculate'),
   BlockCategory('action', 'Amallar', 0xFF8A55D7, 'bolt'),
   BlockCategory('net', 'Internet', 0xFF0E9F9A, 'cloud'),
+  BlockCategory('cloud', 'Supabase', 0xFF2FA572, 'cloud_sync'),
   BlockCategory('custom', 'Bloklarim', 0xFFE0457B, 'construction'),
 ];
 BlockCategory categoryOf(String key) =>
@@ -760,6 +761,77 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('to JSON'),
     BlockPart.input('value', 'any'),
   ], output: 'text', help: 'Qiymat yoki ro\'yxatni JSON matnga aylantiradi (POST body uchun)'),
+  // ---------- Supabase ----------
+  BlockSpec(
+    'sb_sign_up',
+    'cloud',
+    BlockShape.statement,
+    [
+      BlockPart.label('Supabase sign up email'),
+      BlockPart.input('email', 'text', def: ''),
+      BlockPart.label('password'),
+      BlockPart.input('password', 'text', def: ''),
+      BlockPart.label('error to'),
+      BlockPart.field('var', 'var', filter: ['text']),
+    ],
+    help: 'Ro\'yxatdan o\'tkazadi. O\'zgaruvchiga xato yoziladi (bo\'sh — muvaffaqiyatli)',
+  ),
+  BlockSpec(
+    'sb_sign_in',
+    'cloud',
+    BlockShape.statement,
+    [
+      BlockPart.label('Supabase sign in email'),
+      BlockPart.input('email', 'text', def: ''),
+      BlockPart.label('password'),
+      BlockPart.input('password', 'text', def: ''),
+      BlockPart.label('error to'),
+      BlockPart.field('var', 'var', filter: ['text']),
+    ],
+    help: 'Email va parol bilan kirish. O\'zgaruvchiga xato yoziladi (bo\'sh — kirdi)',
+  ),
+  BlockSpec('sb_sign_out', 'cloud', BlockShape.statement, [BlockPart.label('Supabase sign out')]),
+  BlockSpec('sb_user', 'cloud', BlockShape.reporter, [
+    BlockPart.label('Supabase user email'),
+  ], output: 'text', help: 'Kirgan foydalanuvchi emaili (kirmagan bo\'lsa — bo\'sh)'),
+  BlockSpec('sb_logged_in', 'cloud', BlockShape.boolean, [BlockPart.label('Supabase logged in')]),
+  BlockSpec(
+    'sb_select',
+    'cloud',
+    BlockShape.statement,
+    [
+      BlockPart.label('Supabase select table'),
+      BlockPart.input('table', 'text', def: 'notes'),
+      BlockPart.label('query'),
+      BlockPart.input('query', 'text', def: 'select=*&order=id.desc'),
+      BlockPart.label('to'),
+      BlockPart.field('var', 'var', filter: ['list']),
+    ],
+    help: 'Jadval qatorlarini ro\'yxatga yuklaydi (har biri JSON obyekt — shablonda {item.ustun})',
+  ),
+  BlockSpec('sb_insert', 'cloud', BlockShape.statement, [
+    BlockPart.label('Supabase insert table'),
+    BlockPart.input('table', 'text', def: 'notes'),
+    BlockPart.label('json'),
+    BlockPart.input('json', 'text', def: '{"text":"Salom"}'),
+  ], help: 'Yangi qator qo\'shadi. JSON ni json_encode yoki join bilan tuzing'),
+  BlockSpec('sb_update', 'cloud', BlockShape.statement, [
+    BlockPart.label('Supabase update table'),
+    BlockPart.input('table', 'text', def: 'notes'),
+    BlockPart.label('json'),
+    BlockPart.input('json', 'text', def: '{"done":true}'),
+    BlockPart.label('where'),
+    BlockPart.input('filter', 'text', def: 'id=eq.1'),
+  ], help: 'Shartga mos qatorlarni yangilaydi: where "id=eq.5"'),
+  BlockSpec('sb_delete', 'cloud', BlockShape.statement, [
+    BlockPart.label('Supabase delete table'),
+    BlockPart.input('table', 'text', def: 'notes'),
+    BlockPart.label('where'),
+    BlockPart.input('filter', 'text', def: 'id=eq.1'),
+  ], help: 'Shartga mos qatorlarni o\'chiradi: where "id=eq.5"'),
+  BlockSpec('sb_error', 'cloud', BlockShape.reporter, [
+    BlockPart.label('Supabase last error'),
+  ], output: 'text', help: 'Oxirgi Supabase amalining xatosi (bo\'sh — muvaffaqiyatli)'),
   BlockSpec('hide_keyboard', 'action', BlockShape.statement, [BlockPart.label('hide keyboard')]),
   BlockSpec('set_theme', 'view', BlockShape.statement, [
     BlockPart.label('App theme'),

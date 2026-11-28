@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { catalog, specOf, symbolName, type PropSpec } from "@/lib/catalog";
-import { findNode, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
+import { allVars, findNode, newId, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
+import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -136,24 +137,6 @@ function ScreenProps() {
       </div>
     </div>
   );
-}
-
-/** Rasmni ekran foni uchun kichraytirib JPEG data URL ga aylantiradi. */
-function imageToDataUrl(file: File, max = 1280): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      resolve(c.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
-    img.src = URL.createObjectURL(file);
-  });
 }
 
 /** Ekran foni (rasm) va status bar ko'rinishi. */
@@ -329,6 +312,14 @@ function NodeProps({ node }: { node: WidgetNode }) {
         />
         <span className="mx-1 h-5 w-px bg-line" />
         <IconButton icon="content_copy" title="Nusxa (Ctrl+D)" onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
+        <IconButton
+          icon="widgets"
+          title="Komponent sifatida saqlash (palitrada qayta ishlatish)"
+          onClick={() => {
+            mutate((p) => void (p.components ??= []).push({ id: newId(), name: node.name, node: structuredClone(node) }));
+            useEditor.getState().log(`"${node.name}" komponentlarga saqlandi — palitradagi "Komponentlarim" bo'limida`);
+          }}
+        />
         <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
         <IconButton icon="arrow_upward_alt" title="Ota-onani tanlash" onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
         <div className="flex-1" />
@@ -358,6 +349,12 @@ function NodeProps({ node }: { node: WidgetNode }) {
           <StyleEditor key={node.id} node={node} />
         ) : tab === "props" ? (
           <>
+            {node.type === "listview" && (
+              <div className="mx-4 mt-3 rounded-xl bg-accent-soft p-3 text-[12px] leading-relaxed text-accent-ink">
+                <b>Shablon:</b> ichiga Karta yoki Ustun tashlang — u har bir element uchun takrorlanadi. Matnda{" "}
+                <code>{"{item}"}</code>, JSON maydoni <code>{"{item.name}"}</code>, tartib raqami <code>{"{index}"}</code>.
+              </div>
+            )}
             <Group title="Identifikator">
               <Field label="Nom (kodda)">
                 <TextInput
@@ -445,7 +442,8 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
 /** ListView manbasi: ekrandagi "ro'yxat" turidagi o'zgaruvchilar; kerak bo'lsa shu yerda yaratiladi. */
 function ListVariableField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const screen = useScreen();
-  const lists = screen.variables.filter((v) => v.type === "list");
+  const project = useEditor((s) => s.project);
+  const lists = allVars(project, screen).filter((v) => v.type === "list");
   const create = () => {
     const used = tree.usedNames(screen);
     let i = 1;

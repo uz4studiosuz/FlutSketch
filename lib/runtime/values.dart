@@ -35,6 +35,12 @@ bool fsBool(Object? v) {
 List<dynamic> fsList(Object? v) {
   if (v is List) return v;
   if (v == null || v == '') return [];
+  if (v is String && v.trimLeft().startsWith('[')) {
+    try {
+      final d = jsonDecode(v);
+      if (d is List) return d;
+    } catch (_) {}
+  }
   return [v];
 }
 
@@ -332,6 +338,12 @@ bool fsBool(Object? v) {
 List<dynamic> fsList(Object? v) {
   if (v is List) return v;
   if (v == null || v == '') return [];
+  if (v is String && v.trimLeft().startsWith('[')) {
+    try {
+      final d = jsonDecode(v);
+      if (d is List) return d;
+    } catch (_) {}
+  }
   return [v];
 }
 

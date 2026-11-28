@@ -137,3 +137,40 @@ ImageProvider? fsImageProvider(String url) {
 
 /// Rang yorug'mi (status bar ikonkalari qora bo'lishi kerak).
 bool isLightColor(Color c) => c.computeLuminance() > 0.5;
+
+/// Ro'yxat shabloni: 1 ustun — oddiy ustun, ko'p ustun — balandligi tenglashgan qatorlar.
+class FsGrid extends StatelessWidget {
+  const FsGrid({super.key, required this.columns, required this.gap, required this.children});
+  final int columns;
+  final double gap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (columns <= 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: gap,
+        children: children,
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: gap,
+      children: [
+        for (var r = 0; r < children.length; r += columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: gap,
+              children: [
+                for (var c = 0; c < columns; c++)
+                  Expanded(child: r + c < children.length ? children[r + c] : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -72,6 +72,7 @@ void main(List<String> args) {
         },
     ],
     'icons': kIconNames,
+    'fonts': kFonts,
     'samples': [
       {
         'key': 'counter',
@@ -100,6 +101,20 @@ void main(List<String> args) {
         'description': 'Gradient, soya, radius, Grid, Stack, ListTile va yangi bloklar',
         'icon': 'palette',
         'project': sampleDesignProject().toJson(),
+      },
+      {
+        'key': 'shop',
+        'title': "Do'kon",
+        'description': "Ro'yxat shabloni (kartochkalar), global savat, tafsilotlar ekrani",
+        'icon': 'storefront',
+        'project': sampleShopProject().toJson(),
+      },
+      {
+        'key': 'extras',
+        'title': 'Yangi widgetlar',
+        'description': 'TabBar, karusel, grafik, reyting, radio, animatsiya va shrift',
+        'icon': 'auto_awesome',
+        'project': sampleExtrasProject().toJson(),
       },
     ],
   };

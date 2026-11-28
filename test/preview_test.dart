@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutsketch/main.dart';
 import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
@@ -5,6 +7,7 @@ import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/model/tree_ops.dart';
 import 'package:flutsketch/model/widget_catalog.dart';
 import 'package:flutsketch/render/flutter_bits.dart';
+import 'package:flutsketch/render/fs_extra.dart';
 import 'package:flutsketch/runtime/net.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -28,7 +31,7 @@ void main() {
     addTearDown(tester.view.reset);
     final p = project ?? sampleCounterProject();
     await tester.pumpWidget(PreviewRoot(state: state));
-    state.start();
+    await state.start();
     bridge.receive({'type': 'sync', 'project': p.toJson(), 'screenId': p.screens.first.id, 'mode': mode});
     await tester.pumpAndSettle();
   }
@@ -217,6 +220,51 @@ void main() {
     expect(find.text('Ilova haqida'), findsWidgets);
     expect(tester.takeException(), isNull);
     fsHttpClient = http.Client.new;
+  });
+
+  testWidgets('Do\'kon: shablon kartochkalar, global savat, tafsilotlar ekrani', (tester) async {
+    await start(tester, 'run', project: sampleShopProject());
+    expect(find.text('2. Nok'), findsOneWidget);
+    expect(find.text("12000 so'm"), findsOneWidget);
+    await tester.tap(find.text('Savatga').at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Savatda: 1'), findsOneWidget);
+    await tester.tap(find.text('3. Uzum'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tanlangan: Uzum, savatda 1 ta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Yangi widgetlar: yorliq, karusel, reyting, radio, grafik', (tester) async {
+    final p = sampleExtrasProject()..fontFamily = '';
+    await start(tester, 'run', project: p);
+    await tester.pumpAndSettle();
+    expect(find.text('Birinchi yorliq'), findsOneWidget);
+    expect(find.byType(FsChart), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.star_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Karta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ikkinchi yorliq'), findsOneWidget);
+    await tester.tap(find.text('Savol'));
+    await tester.pumpAndSettle();
+    expect(find.text('Javob'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Web eksport: app.json bilan studiyasiz ishga tushadi', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final b = MemoryBridge()..app = jsonEncode(sampleShopProject().toJson());
+    final st = PreviewState(b);
+    await tester.pumpWidget(PreviewRoot(state: st));
+    await st.start();
+    await tester.pumpAndSettle();
+    expect(st.standalone, isTrue);
+    expect(b.sent.where((m) => m['type'] == 'ready'), isEmpty);
+    expect(find.text('1. Olma'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Tema almashtirish va ekran foni bloklari', (tester) async {

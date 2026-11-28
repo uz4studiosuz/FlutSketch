@@ -1,16 +1,16 @@
 // Widget daraxti amallari. Qoidalar Dart dagi `lib/model/tree_ops.dart` bilan bir xil.
 import { specOf, widgetDefaults } from "./catalog";
-import { findNode, newId, parentOf, walk, type ScreenModel, type WidgetNode } from "./model";
+import { findNode, newId, parentOf, walk, type Project, type ScreenModel, type WidgetNode } from "./model";
 
-export type DropPayload = { newType: string } | { moveId: string };
+export type DropPayload = { newType: string } | { moveId: string } | { node: WidgetNode };
 
 export function hasRoom(n: WidgetNode): boolean {
   const s = specOf(n.type);
   return s.maxChildren === -1 || n.children.length < s.maxChildren;
 }
 
-export function usedNames(s: ScreenModel): Set<string> {
-  return new Set([...[...walk(s.root)].map((n) => n.name), ...s.variables.map((v) => v.name)]);
+export function usedNames(s: ScreenModel, p?: Project | null): Set<string> {
+  return new Set([...[...walk(s.root)].map((n) => n.name), ...s.variables.map((v) => v.name), ...(p?.globals ?? []).map((v) => v.name)]);
 }
 
 export function uniqueName(s: ScreenModel, prefix: string): string {
@@ -47,7 +47,7 @@ export function canDrop(s: ScreenModel, targetId: string, payload: DropPayload, 
 export function drop(s: ScreenModel, targetId: string, payload: DropPayload, pos: DropPos = "inside"): string | null {
   if (!canDrop(s, targetId, payload, pos)) return null;
   const target = findNode(s, targetId)!;
-  const node = "newType" in payload ? createNode(s, payload.newType) : findNode(s, payload.moveId)!;
+  const node = "newType" in payload ? createNode(s, payload.newType) : "node" in payload ? payload.node : findNode(s, payload.moveId)!;
 
   let parent: WidgetNode;
   let index: number;
@@ -68,9 +68,28 @@ export function drop(s: ScreenModel, targetId: string, payload: DropPayload, pos
   return node.id;
 }
 
+/** Komponent nusxasi: yangi id lar, ekranda band bo'lmagan nomlar (mavjud nom bo'sh bo'lsa saqlanadi). */
+export function instantiate(s: ScreenModel, tpl: WidgetNode): WidgetNode {
+  const copy = structuredClone(tpl);
+  const used = usedNames(s);
+  for (const n of walk(copy)) {
+    n.id = newId();
+    let name = n.name;
+    if (!name || used.has(name)) {
+      const prefix = name.replace(/\d+$/, "") || specOf(n.type).namePrefix;
+      let i = 1;
+      while (used.has(`${prefix}${i}`)) i++;
+      name = `${prefix}${i}`;
+    }
+    used.add(name);
+    n.name = name;
+  }
+  return copy;
+}
+
 /** Palitradan bosib qo'shish: tanlangan konteyner ichiga, bo'lmasa undan keyin, bo'lmasa ekranga. */
-export function addSmart(s: ScreenModel, selectedId: string | null, type: string): string | null {
-  const p = { newType: type };
+export function addSmart(s: ScreenModel, selectedId: string | null, type: string | WidgetNode): string | null {
+  const p: DropPayload = typeof type === "string" ? { newType: type } : { node: type };
   if (selectedId) {
     const r = drop(s, selectedId, p, "inside") ?? drop(s, selectedId, p, "after");
     if (r) return r;

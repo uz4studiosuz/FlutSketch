@@ -229,7 +229,7 @@ class _Android {
   }
 }
 
-String _pubspec(String name, String appName, bool store, bool launcher, [String version = '1.0.0+1', bool http = false]) {
+String _pubspec(String name, String appName, bool store, bool launcher, [String version = '1.0.0+1', bool http = false, bool fonts = false]) {
   final desc = appName.replaceAll(RegExp(r'''["\\\n]'''), '').trim();
   return '''
 name: $name
@@ -243,7 +243,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${store ? '  shared_preferences: ^2.5.0\n' : ''}${launcher ? '  url_launcher: ^6.3.0\n' : ''}${http ? '  http: ^1.2.0\n' : ''}
+${store ? '  shared_preferences: ^2.5.0\n' : ''}${launcher ? '  url_launcher: ^6.3.0\n' : ''}${http ? '  http: ^1.2.0\n' : ''}${fonts ? '  google_fonts: ^6.2.1\n' : ''}
 flutter:
   uses-material-design: true
 ''';
@@ -265,9 +265,10 @@ Future<void> _build(Job job, Map<String, dynamic> body) async {
     final store = files.any((f) => f['path'] == 'lib/fs_store.dart');
     final launcher = files.any((f) => (f['content'] as String).contains('package:url_launcher/'));
     final usesHttp = files.any((f) => (f['content'] as String).contains('package:http/'));
+    final usesFonts = files.any((f) => (f['content'] as String).contains('package:google_fonts/'));
     final android = _Android(body['android'], body['appName'] as String);
     await File('${job.dir}/pubspec.yaml').writeAsString(
-      _pubspec(name, body['appName'] as String, store, launcher, '${android.version}+${android.build}', usesHttp),
+      _pubspec(name, body['appName'] as String, store, launcher, '${android.version}+${android.build}', usesHttp, usesFonts),
     );
 
     job.step = 'Android loyihasi yaratilmoqda';

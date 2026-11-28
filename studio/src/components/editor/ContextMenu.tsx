@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
-import { findNode, parentOf } from "@/lib/model";
+import { findNode, newId, parentOf } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -84,6 +84,22 @@ export default function ContextMenu() {
           run: act((s) => tree.moveNode(s, node.id, 1)),
         },
         { kind: "item", icon: "content_copy", label: "Nusxa olish", hint: "Ctrl+D", run: act((s) => tree.duplicateNode(s, node.id)) },
+        ...(isRoot
+          ? []
+          : [
+              {
+                kind: "item",
+                icon: "widgets",
+                label: "Komponent sifatida saqlash",
+                run: () => {
+                  st.mutate((p) => {
+                    (p.components ??= []).push({ id: newId(), name: node.name, node: structuredClone(node) });
+                  });
+                  st.closeMenu();
+                  st.log(`"${node.name}" komponentlarga saqlandi — palitradagi "Komponentlarim" bo'limidan istalgan ekranga qo'shing`);
+                },
+              } as Item,
+            ]),
         { kind: "sep" },
         { kind: "item", icon: "crop_square", label: "Konteyner bilan o'rash", run: act((s) => tree.wrapNode(s, node.id, "container")) },
         { kind: "item", icon: "view_column", label: "Qator bilan o'rash", run: act((s) => tree.wrapNode(s, node.id, "row")) },

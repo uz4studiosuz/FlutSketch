@@ -27,12 +27,13 @@ export async function runAgent(opts: {
   cfg: AgentConfig;
   history: Msg[];
   text: string;
+  images?: string[];
   signal: AbortSignal;
   onMessages: (m: Msg[]) => void;
   onStep: (s: Step) => void;
 }): Promise<Msg[]> {
   const coalesce = `agent:${Date.now().toString(36)}`;
-  let msgs: Msg[] = [...opts.history, { role: "user", text: opts.text }];
+  let msgs: Msg[] = [...opts.history, { role: "user", text: opts.text, ...(opts.images?.length ? { images: opts.images } : {}) }];
   opts.onMessages(msgs);
 
   for (let i = 0; i < MAX_STEPS; i++) {

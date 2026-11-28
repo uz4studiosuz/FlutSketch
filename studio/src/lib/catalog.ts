@@ -61,6 +61,7 @@ interface Catalog {
   blockCategories: BlockCategory[];
   blocks: BlockSpec[];
   icons: string[];
+  fonts?: string[];
   samples: { key: string; title: string; description: string; icon: string; project: Project }[];
 }
 

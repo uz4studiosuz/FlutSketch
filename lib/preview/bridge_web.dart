@@ -30,6 +30,19 @@ class _WebBridge implements Bridge {
   }
 
   @override
+  Future<String?> standaloneApp() async {
+    // Studiya iframe'ida emas (yuqori oyna) — eksport qilingan web ilova bo'lishi mumkin.
+    if (web.window.frameElement != null) return null;
+    try {
+      final res = await web.window.fetch('app.json'.toJS).toDart;
+      if (!res.ok) return null;
+      return (await res.text().toDart).toDart;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   void send(Map<String, dynamic> message) {
     final parent = web.window.parent;
     if (parent == null) return;

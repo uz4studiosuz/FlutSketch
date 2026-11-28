@@ -3,6 +3,8 @@
 // foydalanuvchi brauzerida saqlanadi; so'rovlar CORS sababli bizning
 // `/api/agent` proksimiz orqali o'tadi (kalit saqlanmaydi, yozilmaydi).
 
+import { splitDataUrl } from "../image";
+
 export type ProviderId = "openai" | "anthropic" | "gemini" | "deepseek" | "openrouter" | "groq" | "custom";
 
 export interface ProviderInfo {
@@ -111,7 +113,7 @@ export interface ToolCall {
 }
 
 export type Msg =
-  | { role: "user"; text: string }
+  | { role: "user"; text: string; images?: string[] }
   | { role: "assistant"; text: string; calls: ToolCall[]; raw?: unknown }
   | { role: "tool"; results: { id: string; name: string; result: string }[] };
 
@@ -149,7 +151,13 @@ function parseArgs(v: unknown): Record<string, unknown> {
 function toOpenAI(system: string, msgs: Msg[], tools: ToolDef[], model: string) {
   const messages: unknown[] = [{ role: "system", content: system }];
   for (const m of msgs) {
-    if (m.role === "user") messages.push({ role: "user", content: m.text });
+    if (m.role === "user")
+      messages.push({
+        role: "user",
+        content: m.images?.length
+          ? [{ type: "text", text: m.text }, ...m.images.map((url) => ({ type: "image_url", image_url: { url } }))]
+          : m.text,
+      });
     else if (m.role === "assistant")
       messages.push({
         role: "assistant",
@@ -176,7 +184,19 @@ function fromOpenAI(j: { choices?: { message?: { content?: string | null; tool_c
 function toAnthropic(system: string, msgs: Msg[], tools: ToolDef[], model: string) {
   const messages: unknown[] = [];
   for (const m of msgs) {
-    if (m.role === "user") messages.push({ role: "user", content: m.text });
+    if (m.role === "user")
+      messages.push({
+        role: "user",
+        content: m.images?.length
+          ? [
+              ...m.images.map((url) => {
+                const [media_type, data] = splitDataUrl(url);
+                return { type: "image", source: { type: "base64", media_type, data } };
+              }),
+              { type: "text", text: m.text },
+            ]
+          : m.text,
+      });
     else if (m.role === "assistant")
       messages.push({
         role: "assistant",
@@ -203,7 +223,17 @@ function fromAnthropic(j: { content?: { type: string; text?: string; id?: string
 function toGemini(system: string, msgs: Msg[], tools: ToolDef[]) {
   const contents: unknown[] = [];
   for (const m of msgs) {
-    if (m.role === "user") contents.push({ role: "user", parts: [{ text: m.text }] });
+    if (m.role === "user")
+      contents.push({
+        role: "user",
+        parts: [
+          ...(m.images ?? []).map((url) => {
+            const [mime_type, data] = splitDataUrl(url);
+            return { inline_data: { mime_type, data } };
+          }),
+          { text: m.text },
+        ],
+      });
     else if (m.role === "assistant")
       contents.push({
         role: "model",
@@ -257,7 +287,13 @@ export async function callModel(cfg: AgentConfig, system: string, msgs: Msg[], t
   }
 }
 
+/** Rasmni tushunadigan provayderlar (DeepSeek va Groq dagi modellar rasm qabul qilmaydi). */
+export const supportsImages = (p: ProviderId) => p === "anthropic" || p === "openai" || p === "gemini" || p === "openrouter" || p === "custom";
+
 async function callModelOnce(cfg: AgentConfig, system: string, msgs: Msg[], tools: ToolDef[], signal?: AbortSignal): Promise<ModelReply> {
+  if (!supportsImages(cfg.provider) && msgs.some((m) => m.role === "user" && m.images?.length)) {
+    throw new Error(`${providerInfo(cfg.provider).label} rasmni qabul qilmaydi — rasm uchun Claude, ChatGPT yoki Gemini ni tanlang (sozlamalar ⚙).`);
+  }
   const isAnthropic = cfg.provider === "anthropic";
   const isGemini = cfg.provider === "gemini";
   const body = isAnthropic ? toAnthropic(system, msgs, tools, cfg.model) : isGemini ? toGemini(system, msgs, tools) : toOpenAI(system, msgs, tools, cfg.model);

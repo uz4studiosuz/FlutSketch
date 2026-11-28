@@ -62,6 +62,13 @@ export interface CustomBlockDef {
   imports: string;
 }
 
+/** Qayta ishlatiladigan komponent: saqlangan widget daraxti (har qo'shilganda nusxasi olinadi). */
+export interface ComponentDef {
+  id: string;
+  name: string;
+  node: WidgetNode;
+}
+
 /** Pastki navigatsiya elementi (loyiha darajasida). */
 export interface NavItem {
   label: string;
@@ -93,8 +100,44 @@ export interface Project {
   /** Yon menyu (Drawer): ro'yxatdagi ekranlarda AppBar dagi ☰ tugmasi bilan ochiladi. */
   drawerItems?: NavItem[];
   drawerTitle?: string;
+  /** Global o'zgaruvchilar: barcha ekranlar uchun umumiy (ekranlar orasida ma'lumot uzatish). */
+  globals?: VariableDef[];
+  /** Ekranlar orasidagi o'tish: material | fade | slide | up | none. */
+  transition?: string;
+  /** Google Fonts shrifti (bo'sh — standart). */
+  fontFamily?: string;
+  /** Tugma, karta, maydon burchagi (-1 — standart). */
+  radius?: number;
+  /** Supabase: Project URL va anon (public) kalit. */
+  supabaseUrl?: string;
+  supabaseKey?: string;
+  /** Komponentlarim: palitradan istalgan ekranga qo'shiladi. */
+  components?: ComponentDef[];
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
   blockly?: Record<string, unknown>;
+}
+
+/** Ekranda ko'rinadigan o'zgaruvchilar: mahalliy + (shu nomli mahalliy bo'lmagan) globallar. */
+export function allVars(p: Project | null | undefined, s: ScreenModel): (VariableDef & { global?: boolean })[] {
+  const local = new Set(s.variables.map((v) => v.name));
+  return [...s.variables, ...(p?.globals ?? []).filter((g) => !local.has(g.name)).map((g) => ({ ...g, global: true }))];
+}
+
+/** O'zgaruvchini o'chiradi va unga murojaat qilgan bloklar maydonini tozalaydi. */
+export function removeVariable(p: Project, s: ScreenModel, name: string, global: boolean) {
+  if (global) p.globals = (p.globals ?? []).filter((x) => x.name !== name);
+  else s.variables = s.variables.filter((x) => x.name !== name);
+  const screens = global ? p.screens.filter((x) => !x.variables.some((v) => v.name === name)) : [s];
+  const visit = (b: Block) => {
+    if (b.fields.var === name) delete b.fields.var;
+    Object.values(b.inputs).forEach(visit);
+    Object.values(b.stacks).forEach((l) => l.forEach(visit));
+  };
+  for (const sc of screens) {
+    for (const st of Object.values(sc.events)) st.forEach(visit);
+    // Blockly holatlari stekdan qayta quriladi.
+    if (p.blockly) for (const k of Object.keys(p.blockly)) if (k.startsWith(`${sc.id}|`)) delete p.blockly[k];
+  }
 }
 
 export const SCREEN_INIT = "screen:init";

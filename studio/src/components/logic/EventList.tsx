@@ -5,7 +5,7 @@
 import { useState } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
-import { SCREEN_FAB, SCREEN_INIT, walk, walkBlocks } from "@/lib/model";
+import { SCREEN_FAB, SCREEN_INIT, allVars, removeVariable, walk, walkBlocks } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 
 import { Icon, IconButton } from "../ui";
@@ -62,13 +62,7 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
     .map((x) => x.n);
   const customs = project.customBlocks ?? [];
 
-  const removeVar = (name: string) =>
-    mutate((p, s) => {
-      s.variables = s.variables.filter((x) => x.name !== name);
-      for (const st of Object.values(s.events))
-        for (const b of st) for (const x of walkBlocks(b)) if (x.fields.var === name) delete x.fields.var;
-      if (p.blockly) for (const k of Object.keys(p.blockly)) if (k.startsWith(`${s.id}|`)) delete p.blockly[k];
-    });
+  const removeVar = (name: string, global: boolean) => mutate((p, s) => removeVariable(p, s, name, global));
 
   const fab =
     section === "vars" ? { icon: "add", label: "O'zgaruvchi", onClick: () => setAddVar(true) } : section === "blocks" ? { icon: "add", label: "Blok yaratish", onClick: () => setMaker(true) } : null;
@@ -149,19 +143,22 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
 
         {section === "vars" && (
           <>
-            <SectionHead title="O'zgaruvchilar" sub="Ekran bo'yicha; matnda {nom} bilan ko'rsatiladi" />
-            {screen.variables.length === 0 ? (
+            <SectionHead title="O'zgaruvchilar" sub="Ekran va global (barcha ekranlar); matnda {nom} bilan ko'rsatiladi" />
+            {allVars(project, screen).length === 0 ? (
               <Empty icon="data_object" text="Hali o'zgaruvchi yo'q. Pastdagi + tugmasi bilan qo'shing." />
             ) : (
               <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
-                {screen.variables.map((v) => (
+                {allVars(project, screen).map((v) => (
                   <div key={v.name} className="flex items-center gap-3 px-3.5 py-3">
                     <span className="rounded-md bg-[#EE7D16] px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{TYPE_LABEL[v.type] ?? v.type}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-[13.5px] font-medium">{v.name}</span>
+                      <span className="block truncate font-mono text-[13.5px] font-medium">
+                        {v.name}
+                        {v.global && <span className="ml-1.5 rounded bg-accent-soft px-1 py-px font-sans text-[10.5px] text-accent-ink">global</span>}
+                      </span>
                       <span className="block truncate text-[12px] text-muted">= {v.initial || "—"}</span>
                     </span>
-                    <IconButton icon="delete" title="O'chirish" onClick={() => removeVar(v.name)} size={34} className="hover:!text-danger" />
+                    <IconButton icon="delete" title="O'chirish" onClick={() => removeVar(v.name, !!v.global)} size={34} className="hover:!text-danger" />
                   </div>
                 ))}
               </div>

@@ -16,6 +16,7 @@ import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanel
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
+import { DevicesView, HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 
 const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   ssr: false,
@@ -36,6 +37,8 @@ export default function Editor() {
   const canRedo = useEditor((s) => s.redoStack.length > 0);
   const { setTab, setRunning, setDevice, undo, redo, restart } = useEditor.getState();
   const [settings, setSettings] = useState(false);
+  const [tool, setTool] = useState<null | "history" | "share" | "web" | "devices">(null);
+  const [more, setMore] = useState(false);
   const [building, setBuilding] = useState(false);
   const [agent, setAgent] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
@@ -141,6 +144,37 @@ export default function Editor() {
               title={device === "phone" ? "Planshet ko'rinishi" : "Telefon ko'rinishi"}
               onClick={() => setDevice(device === "phone" ? "tablet" : "phone")}
             />
+            <IconButton icon="devices" title="Bir nechta qurilmada ko'rish" onClick={() => setTool("devices")} />
+            <div className="relative">
+              <IconButton icon="more_horiz" title="Ko'proq" onClick={() => setMore(!more)} active={more} />
+              {more && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setMore(false)} />
+                  <div className="absolute right-0 top-10 z-40 w-60 rounded-xl border border-line bg-panel p-1 shadow-pop">
+                    {(
+                      [
+                        ["history", "Versiyalar tarixi", () => setTool("history")],
+                        ["share", "Havola orqali ulashish", () => setTool("share")],
+                        ["language", "Web ilova sifatida eksport", () => setTool("web")],
+                        ["devices", "Qurilmalarda ko'rish", () => setTool("devices")],
+                      ] as [string, string, () => void][]
+                    ).map(([icon, label, fn]) => (
+                      <button
+                        key={label}
+                        onClick={() => {
+                          setMore(false);
+                          fn();
+                        }}
+                        className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[13.5px] hover:bg-panel-3"
+                      >
+                        <Icon name={icon} size={19} className="text-muted" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
           <div className="h-6 w-px bg-line" />
           {tab === "design" &&
@@ -224,6 +258,10 @@ export default function Editor() {
       )}
       {settings && <ProjectSettingsModal onClose={() => setSettings(false)} />}
       {building && <BuildModal onClose={() => setBuilding(false)} />}
+      {tool === "history" && <HistoryModal onClose={() => setTool(null)} />}
+      {tool === "share" && <ShareModal onClose={() => setTool(null)} />}
+      {tool === "web" && <WebExportModal onClose={() => setTool(null)} />}
+      {tool === "devices" && <DevicesView onClose={() => setTool(null)} />}
       <ContextMenu />
     </div>
   );

@@ -15,12 +15,19 @@ export default function AddVarModal({ onClose }: { onClose: () => void }) {
   const [type, setType] = useState("number");
   const [initial, setInitial] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [global, setGlobal] = useState(false);
+  const project = useEditor((s) => s.project);
   const hints: Record<string, string> = { number: "0", text: "Salom", bool: "true yoki false", list: "olma, nok, 3" };
   const submit = () => {
     const n = name.trim();
-    const e = validateIdentifier(n) ?? (usedNames(screen).has(n) ? "Bu nom band" : null);
+    const taken = global ? (project?.screens ?? []).some((s) => usedNames(s, project).has(n)) : usedNames(screen, project).has(n);
+    const e = validateIdentifier(n) ?? (taken ? "Bu nom band" : null);
     if (e) return setErr(e);
-    useEditor.getState().mutate((_, s) => void s.variables.push({ name: n, type, initial: initial.trim() }));
+    useEditor.getState().mutate((p, s) => {
+      const v = { name: n, type, initial: initial.trim() };
+      if (global) (p.globals ??= []).push(v);
+      else s.variables.push(v);
+    });
     onClose();
   };
   return (
@@ -57,6 +64,13 @@ export default function AddVarModal({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-2.5">
+        <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={global} onChange={(e) => setGlobal(e.target.checked)} />
+        <span className="text-[13px] leading-snug">
+          <span className="font-medium">Global</span>
+          <span className="block text-[12px] text-muted">Barcha ekranlarda bir xil — ekranlar orasida ma&apos;lumot uzatish uchun (savat, tanlangan mahsulot, foydalanuvchi)</span>
+        </span>
+      </label>
       <label className="block">
         <span className="field-label">Boshlang&apos;ich qiymat</span>
         <input className="field" value={initial} placeholder={hints[type]} onChange={(e) => setInitial(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />

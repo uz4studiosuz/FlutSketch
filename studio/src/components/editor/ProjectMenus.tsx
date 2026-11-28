@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { PERMISSION_KEYS, PERMISSIONS, buildOf, iconFromFile, iconFromLetter, permissionsOf, versionOf } from "@/lib/android";
+import { catalog } from "@/lib/catalog";
 import { createScreen, isValidPackageId, validateIdentifier, walkBlocks } from "@/lib/model";
 import { pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
@@ -128,7 +129,7 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-type SettingsTab = "general" | "app" | "permissions";
+type SettingsTab = "general" | "theme" | "cloud" | "app" | "permissions";
 
 /** Loyiha sozlamalari: umumiy, ikonka va versiya, Android ruxsatlari. */
 export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onClose: () => void; initialTab?: SettingsTab }) {
@@ -138,6 +139,11 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
   const [pkg, setPkg] = useState(p.packageId);
   const [color, setColor] = useState(p.primaryColor);
   const [dark, setDark] = useState(p.dark);
+  const [font, setFont] = useState(p.fontFamily ?? "");
+  const [radius, setRadius] = useState(p.radius ?? -1);
+  const [transition, setTransition] = useState(p.transition ?? "material");
+  const [sbUrl, setSbUrl] = useState(p.supabaseUrl ?? "");
+  const [sbKey, setSbKey] = useState(p.supabaseKey ?? "");
   const [version, setVersion] = useState(versionOf(p));
   const [build, setBuild] = useState(buildOf(p));
   const [perms, setPerms] = useState<string[]>(permissionsOf(p));
@@ -149,6 +155,10 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
       setTab("general");
       return setErr("Paket: masalan uz.example.myapp (kichik harflar)");
     }
+    if (sbUrl.trim() && !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(sbUrl.trim())) {
+      setTab("cloud");
+      return setErr("Supabase URL: https://xxxx.supabase.co");
+    }
     if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version.trim())) {
       setTab("app");
       return setErr("Versiya: masalan 1.2.0");
@@ -158,6 +168,11 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
       x.packageId = pkg.trim();
       x.primaryColor = color || "#3F51B5";
       x.dark = dark;
+      x.fontFamily = font;
+      x.radius = radius;
+      x.transition = transition;
+      x.supabaseUrl = sbUrl.trim();
+      x.supabaseKey = sbKey.trim();
       x.version = version.trim();
       x.buildNumber = Math.max(1, Math.floor(build) || 1);
       x.permissions = PERMISSION_KEYS.filter((k) => perms.includes(k));
@@ -195,6 +210,8 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
           onChange={setTab}
           items={[
             { value: "general", label: "Umumiy" },
+            { value: "theme", label: "Tema" },
+            { value: "cloud", label: "Supabase" },
             { value: "app", label: "Ikonka va versiya" },
             { value: "permissions", label: `Ruxsatlar (${perms.length})` },
           ]}
@@ -212,9 +229,79 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
             <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
             <span className="mt-1 block text-[12px] text-muted">Google Play da ilovaning yagona identifikatori — chiqarilgandan keyin o&apos;zgartirmang.</span>
           </label>
+        </>
+      )}
+
+      {tab === "cloud" && (
+        <>
+          <p className="text-[12.5px] leading-relaxed text-muted">
+            Login va bulutdagi jadvallar uchun. supabase.com da bepul loyiha oching, so&apos;ng Project Settings → API dan{" "}
+            <b>Project URL</b> va <b>anon public</b> kalitni shu yerga qo&apos;ying. Mantiqdagi &quot;Supabase&quot; bloklari ishlaydi.
+          </p>
+          <label className="block">
+            <span className="field-label">Project URL</span>
+            <input className="field font-mono" placeholder="https://xxxx.supabase.co" value={sbUrl} onChange={(e) => setSbUrl(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="field-label">anon public kalit</span>
+            <textarea className="field min-h-[72px] font-mono text-[12px]" value={sbKey} onChange={(e) => setSbKey(e.target.value)} />
+          </label>
+          <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-800">
+            Faqat <b>anon</b> kalitni qo&apos;ying — u ilova ichiga yoziladi. <b>service_role</b> kalitni hech qachon qo&apos;ymang. Jadvallar
+            uchun Row Level Security (RLS) yoqing va kerakli ruxsatlarni (policy) bering.
+          </p>
+        </>
+      )}
+
+      {tab === "theme" && (
+        <>
           <ColorField label="Asosiy rang" value={color} onChange={setColor} />
           <label className="flex items-center gap-2 text-[13px]">
             <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} /> Qorong&apos;i tema
+          </label>
+          <label className="block">
+            <span className="field-label">Shrift (Google Fonts)</span>
+            <select className="field" value={font} onChange={(e) => setFont(e.target.value)} style={{ fontFamily: font || undefined }}>
+              <option value="">Standart (Roboto)</option>
+              {(catalog.fonts ?? []).map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div>
+            <span className="field-label">Burchaklar (tugma, karta, maydon): {radius < 0 ? "standart" : `${radius}px`}</span>
+            <input
+              type="range"
+              min={-1}
+              max={32}
+              value={radius}
+              onChange={(e) => setRadius(Number(e.target.value))}
+              className="w-full accent-[var(--accent)]"
+            />
+            <div className="mt-2 flex gap-2">
+              {[0, 8, 16, 24].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRadius(r)}
+                  className={`h-9 flex-1 border text-[12px] ${radius === r ? "border-accent bg-accent-soft text-accent-ink" : "border-line"}`}
+                  style={{ borderRadius: r }}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="block">
+            <span className="field-label">Ekranlar orasidagi o&apos;tish</span>
+            <select className="field" value={transition} onChange={(e) => setTransition(e.target.value)}>
+              <option value="material">Standart (Material)</option>
+              <option value="fade">Asta almashish (fade)</option>
+              <option value="slide">O&apos;ngdan surilish</option>
+              <option value="up">Pastdan chiqish</option>
+              <option value="none">Animatsiyasiz</option>
+            </select>
           </label>
         </>
       )}

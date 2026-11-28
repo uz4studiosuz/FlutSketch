@@ -362,10 +362,17 @@ class Project {
     List<NavItem>? navItems,
     List<NavItem>? drawerItems,
     this.drawerTitle = '',
+    List<VariableDef>? globals,
+    this.transition = 'material',
+    this.fontFamily = '',
+    this.radius = -1,
+    this.supabaseUrl = '',
+    this.supabaseKey = '',
     int? updatedAt,
   }) : permissions = permissions ?? ['INTERNET'],
        navItems = navItems ?? [],
        drawerItems = drawerItems ?? [],
+       globals = globals ?? [],
        customBlocks = customBlocks ?? [],
        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -398,6 +405,40 @@ class Project {
   /// Yon menyu (Drawer): elementlari bo'lsa, ro'yxatdagi ekranlarda AppBar da ochiladi.
   List<NavItem> drawerItems;
   String drawerTitle;
+
+  /// Ekranlar orasidagi o'tish animatsiyasi: material | fade | slide | up | none.
+  String transition;
+
+  /// Google Fonts shrifti (bo'sh — standart).
+  String fontFamily;
+
+  /// Tugma, karta va maydonlar burchagi (-1 — Material standarti).
+  int radius;
+
+  /// Supabase: Project URL va anon (public) kalit.
+  String supabaseUrl;
+  String supabaseKey;
+
+  /// Global o'zgaruvchilar: barcha ekranlarda bir xil (ekranlar orasida ma'lumot uzatish).
+  List<VariableDef> globals;
+
+  /// Ekran uchun o'zgaruvchi: avval ekranning o'zidan, keyin globallardan.
+  VariableDef? varFor(ScreenModel s, String name) {
+    final local = s.variable(name);
+    if (local != null) return local;
+    for (final g in globals) {
+      if (g.name == name) return g;
+    }
+    return null;
+  }
+
+  /// Ekranda ko'rinadigan barcha o'zgaruvchilar (mahalliy + yopilmagan globallar).
+  List<VariableDef> varsFor(ScreenModel s) => [
+    ...s.variables,
+    ...globals.where((g) => s.variable(g.name) == null),
+  ];
+
+  bool isGlobal(ScreenModel s, String name) => s.variable(name) == null && globals.any((g) => g.name == name);
 
   /// Shu ekranda ko'rinadigan drawer elementlari (bo'sh — drawer yo'q).
   List<NavItem> drawerFor(ScreenModel s) {
@@ -450,6 +491,12 @@ class Project {
     navItems: _list(j['navItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
     drawerItems: _list(j['drawerItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
     drawerTitle: j['drawerTitle'] as String? ?? '',
+    globals: _list(j['globals']).map((e) => VariableDef.fromJson(_map(e))).toList(),
+    transition: j['transition'] as String? ?? 'material',
+    fontFamily: j['fontFamily'] as String? ?? '',
+    radius: (j['radius'] as num?)?.toInt() ?? -1,
+    supabaseUrl: j['supabaseUrl'] as String? ?? '',
+    supabaseKey: j['supabaseKey'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -470,6 +517,12 @@ class Project {
     'navItems': navItems.map((e) => e.toJson()).toList(),
     'drawerItems': drawerItems.map((e) => e.toJson()).toList(),
     'drawerTitle': drawerTitle,
+    'globals': globals.map((e) => e.toJson()).toList(),
+    'transition': transition,
+    'fontFamily': fontFamily,
+    'radius': radius,
+    'supabaseUrl': supabaseUrl,
+    'supabaseKey': supabaseKey,
   };
 
   ScreenModel? screenById(String id) {

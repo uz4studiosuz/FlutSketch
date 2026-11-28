@@ -19,7 +19,7 @@ Future<void> main() async {
   if (kIsWeb) BrowserContextMenu.disableContextMenu();
   final state = PreviewState(Bridge.platform());
   runApp(PreviewRoot(state: state));
-  state.start();
+  await state.start();
 }
 
 class PreviewRoot extends StatelessWidget {

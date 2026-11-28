@@ -5,7 +5,7 @@ import * as Uz from "blockly/msg/uz";
 import { useEffect, useRef, useState } from "react";
 
 import { catalog, setCustomBlocks, specOf, symbolName } from "@/lib/catalog";
-import { SCREEN_FAB, SCREEN_INIT, walk } from "@/lib/model";
+import { SCREEN_FAB, SCREEN_INIT, allVars, removeVariable, walk } from "@/lib/model";
 import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
 
@@ -275,7 +275,7 @@ export default function LogicEditor({
   useEffect(() => {
     if (compact) ws.current?.updateToolbox(buildFlyout(catRef.current));
     else ws.current?.refreshToolboxSelection();
-  }, [screen.variables, screen.root, compact]);
+  }, [screen.variables, screen.root, project.globals, compact]);
 
   // Block Maker bloklari o'zgarganda toolbox ni yangilash.
   useEffect(() => {
@@ -458,6 +458,8 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
       items.push([`${n.id}:${e.key}`, eventTitle(screen, `${n.id}:${e.key}`), symbolName(specOf(n.type).icon)]);
 
   const typeLabel: Record<string, string> = { number: "Number", text: "String", bool: "Boolean", list: "List" };
+  const project = useEditor((s) => s.project);
+  const vars = allVars(project, screen);
 
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
@@ -487,32 +489,18 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
           <span className="flex-1">O&apos;zgaruvchilar</span>
           <IconButton icon="add" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={28} />
         </div>
-        {screen.variables.length === 0 && <p className="px-2 pb-2 text-[12px] text-muted">Hali yo&apos;q</p>}
-        {screen.variables.map((v) => (
+        {vars.length === 0 && <p className="px-2 pb-2 text-[12px] text-muted">Hali yo&apos;q</p>}
+        {vars.map((v) => (
           <div key={v.name} className="group flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-panel-3">
             <span className="rounded bg-[#EE7D16] px-1.5 py-px text-[10px] font-semibold text-white">{typeLabel[v.type]}</span>
             <span className="flex-1 truncate font-medium">
+              {v.global && <Icon name="public" size={13} className="mr-1 align-[-2px] text-accent" />}
               {v.name} <span className="font-normal text-muted">= {v.initial || "—"}</span>
             </span>
             <button
               title="O'chirish"
               className="hidden text-muted hover:text-danger group-hover:block"
-              onClick={() =>
-                mutate((p, s) => {
-                  s.variables = s.variables.filter((x) => x.name !== v.name);
-                  for (const st of Object.values(s.events))
-                    for (const b of st) {
-                      const visit = (x: typeof b) => {
-                        if (x.fields.var === v.name) delete x.fields.var;
-                        Object.values(x.inputs).forEach(visit);
-                        Object.values(x.stacks).forEach((l) => l.forEach(visit));
-                      };
-                      visit(b);
-                    }
-                  // Blockly holatlari stekdan qayta quriladi.
-                  if (p.blockly) for (const k of Object.keys(p.blockly)) if (k.startsWith(`${s.id}|`)) delete p.blockly[k];
-                })
-              }
+              onClick={() => mutate((p, s) => removeVariable(p, s, v.name, !!v.global))}
             >
               <Icon name="close" size={16} />
             </button>

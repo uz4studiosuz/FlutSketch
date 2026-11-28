@@ -5,6 +5,7 @@ import { blockSpecOf, catalog, specOf, type BlockPart } from "../catalog";
 import {
   SCREEN_FAB,
   SCREEN_INIT,
+  allVars,
   createScreen,
   findNode,
   newId,
@@ -24,6 +25,7 @@ const STYLE_KEYS = [
   "stPadT", "stPadR", "stPadB", "stPadL", "stMarT", "stMarR", "stMarB", "stMarL",
   "stBg", "stBg2", "stGrad", "stRadTL", "stRadTR", "stRadBR", "stRadBL",
   "stBorderW", "stBorderC", "stShadow", "stOpacity", "stWMode", "stW", "stHMode", "stH", "stAlign",
+  "stAnim", "stAnimMs", "stAnimDelay",
 ];
 const STYLE_COLORS = new Set(["stBg", "stBg2", "stBorderC"]);
 const STYLE_CHOICES: Record<string, string[]> = {
@@ -31,6 +33,7 @@ const STYLE_CHOICES: Record<string, string[]> = {
   stShadow: ["sm", "md", "lg"],
   stWMode: ["auto", "fixed", "fill"],
   stHMode: ["auto", "fixed", "fill"],
+  stAnim: ["fade", "slideUp", "slideLeft", "scale", "bounce"],
   stAlign: ["topLeft", "topCenter", "topRight", "centerLeft", "center", "centerRight", "bottomLeft", "bottomCenter", "bottomRight"],
 };
 
@@ -83,10 +86,11 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "add_variable",
-    description: "Ekran o'zgaruvchisi qo'shish yoki yangilash. type: number | text | bool | list. list uchun initial: 'olma, nok'.",
+    description:
+      "O'zgaruvchi qo'shish yoki yangilash. type: number | text | bool | list. list uchun initial: 'olma, nok'. global: true — barcha ekranlar uchun umumiy (savat, tanlangan element, foydalanuvchi — ekranlar orasida ma'lumot uzatish).",
     parameters: {
       type: "object",
-      properties: { name: str, type: str, initial: str, screen: str },
+      properties: { name: str, type: str, initial: str, screen: str, global: { type: "boolean" } },
       required: ["name", "type"],
     },
   },
@@ -130,8 +134,21 @@ export const TOOLS: ToolDef[] = [
   {
     name: "update_project",
     description:
-      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash). drawer_json — yon menyu (Drawer), xuddi shu format (1 ta va undan ko'p; ro'yxatdagi ekranlarda AppBar da ☰ chiqadi, AppBar yoqilgan bo'lsin), drawer_title — menyu sarlavhasi.",
-    parameters: { type: "object", properties: { name: str, primaryColor: str, dark: { type: "boolean" }, nav_json: str, drawer_json: str, drawer_title: str } },
+      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash). drawer_json — yon menyu (Drawer), xuddi shu format (1 ta va undan ko'p; ro'yxatdagi ekranlarda AppBar da ☰ chiqadi, AppBar yoqilgan bo'lsin), drawer_title — menyu sarlavhasi. font — Google Fonts shrifti (ro'yxatdan; bo'sh — standart), radius — tugma/karta/maydon burchagi (0-32, -1 standart), transition — ekranlar o'tishi (material|fade|slide|up|none).",
+    parameters: {
+      type: "object",
+      properties: {
+        name: str,
+        primaryColor: str,
+        dark: { type: "boolean" },
+        nav_json: str,
+        drawer_json: str,
+        drawer_title: str,
+        font: str,
+        radius: { type: "number" },
+        transition: { type: "string", enum: ["material", "fade", "slide", "up", "none"] },
+      },
+    },
   },
 ];
 
@@ -332,7 +349,7 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
         break;
       }
       case "var":
-        if (!s.variables.some((x) => x.name === sv)) throw new ToolError(`${path}.${type}: "${sv}" o'zgaruvchisi yo'q — avval add_variable`);
+        if (!allVars(p, s).some((x) => x.name === sv)) throw new ToolError(`${path}.${type}: "${sv}" o'zgaruvchisi yo'q — avval add_variable`);
         b.fields[part.name] = sv;
         break;
       case "screen": {
@@ -443,6 +460,9 @@ export function screenState(p: Project, s: ScreenModel): unknown {
       dark: p.dark,
       nav: (p.navItems ?? []).map((i) => ({ label: i.label, icon: i.icon, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
       drawer: (p.drawerItems ?? []).map((i) => ({ label: i.label, icon: i.icon, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
+      font: p.fontFamily ?? "",
+      radius: p.radius ?? -1,
+      transition: p.transition ?? "material",
     },
     screens: p.screens.map((x) => x.name),
     screen: {
@@ -456,6 +476,7 @@ export function screenState(p: Project, s: ScreenModel): unknown {
       ...(s.edgeToEdge ? { edgeToEdge: true } : {}),
       ...(s.statusBar && s.statusBar !== "auto" ? { statusBar: s.statusBar } : {}),
       variables: s.variables,
+      globals: p.globals ?? [],
       tree: nodeOut(s.root),
       events,
     },
@@ -560,16 +581,19 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           const vname = String(args.name ?? "").trim();
           const type = String(args.type ?? "");
           if (!["number", "text", "bool", "list"].includes(type)) throw new ToolError("type: number | text | bool | list");
-          const existing = s.variables.find((v) => v.name === vname);
+          const global = args.global === true;
+          const pool = global ? (p.globals ??= []) : s.variables;
+          const existing = pool.find((v) => v.name === vname);
           if (existing) {
             existing.type = type;
             existing.initial = String(args.initial ?? "");
           } else {
-            const e = validateIdentifier(vname) ?? (tree.usedNames(s).has(vname) ? "bu nom widgetda band" : null);
+            const taken = global ? p.screens.some((sc) => tree.usedNames(sc, p).has(vname)) : tree.usedNames(s, p).has(vname);
+            const e = validateIdentifier(vname) ?? (taken ? "bu nom band" : null);
             if (e) throw new ToolError(`o'zgaruvchi nomi: ${e}`);
-            s.variables.push({ name: vname, type, initial: String(args.initial ?? "") });
+            pool.push({ name: vname, type, initial: String(args.initial ?? "") });
           }
-          out = { name: vname, type };
+          out = { name: vname, type, ...(global ? { global: true } : {}) };
           summary = `{ } ${vname}: ${type}`;
           break;
         }
@@ -685,6 +709,15 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             if (noBar.length) warn.push(`Drawer ☰ tugmasi AppBar da: ${noBar.map((x) => x.name).join(", ")} ekranida AppBar o'chiq`);
           }
           if (typeof args.drawer_title === "string") p.drawerTitle = args.drawer_title.slice(0, 40);
+          if (typeof args.font === "string") {
+            if (args.font === "" || (catalog.fonts ?? []).includes(args.font)) p.fontFamily = args.font;
+            else throw new ToolError(`font: ${(catalog.fonts ?? []).join(", ")} dan biri`);
+          }
+          if (args.radius !== undefined) p.radius = Math.max(-1, Math.min(32, Math.round(Number(args.radius))));
+          if (args.transition !== undefined) {
+            if (["material", "fade", "slide", "up", "none"].includes(String(args.transition))) p.transition = String(args.transition);
+            else throw new ToolError("transition: material | fade | slide | up | none");
+          }
           out = {
             name: p.name,
             primaryColor: p.primaryColor,

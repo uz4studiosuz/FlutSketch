@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 import { SCREEN_INIT, clone, findNode, screenById, type Project, type ScreenModel } from "./model";
 import { saveProject } from "./storage";
+import { saveSnapshot } from "./history";
 import * as tree from "./tree";
 
 export type Tab = "design" | "logic" | "code";
@@ -68,7 +69,11 @@ export const useEditor = create<EditorState>((set, get) => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       const p = get().project;
-      if (p) set({ saved: saveProject(p) });
+      if (p) {
+        set({ saved: saveProject(p) });
+        // Har 10 daqiqada avtomatik versiya (Versiyalar tarixi).
+        saveSnapshot(p, "Avtomatik", true);
+      }
     }, 500);
   };
 

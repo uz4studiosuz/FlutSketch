@@ -2,7 +2,10 @@ import '../model/block_catalog.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
+import '../render/fs_app_theme_source.dart';
+import '../render/fs_extra_source.dart';
 import '../runtime/net_source.dart';
+import '../runtime/supabase_source.dart';
 import '../runtime/values.dart' show fsRuntimeSource, initialValue;
 
 class GeneratedFile {
@@ -65,7 +68,17 @@ class DartGenerator {
       ...screens,
       GeneratedFile('lib/fs_runtime.dart', _runtimeSource),
       if (usesStore) const GeneratedFile('lib/fs_store.dart', _fsStoreSource),
+      if (project.globals.isNotEmpty) GeneratedFile('lib/fs_globals.dart', _globalsSource(warnings)),
       if (usesHttp) GeneratedFile('lib/fs_net.dart', fsNetSource),
+      if (screens.any((f) => f.content.contains("import '../fs_supabase.dart';")))
+        GeneratedFile(
+          'lib/fs_supabase.dart',
+          fsSupabaseSource
+              .replaceFirst("String fsSbUrl = '';", 'String fsSbUrl = ${dartStr(project.supabaseUrl.trim())};')
+              .replaceFirst("String fsSbKey = '';", 'String fsSbKey = ${dartStr(project.supabaseKey.trim())};'),
+        ),
+      const GeneratedFile('lib/fs_app_theme.dart', fsAppThemeSource),
+      if (screens.any((f) => f.content.contains("import '../fs_extra.dart';"))) const GeneratedFile('lib/fs_extra.dart', fsExtraSource),
       if (usesFill) const GeneratedFile('lib/fs_widgets.dart', _fsWidgetsSource),
       if (usesTheme)
         GeneratedFile(
@@ -85,6 +98,43 @@ class DartGenerator {
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
+
+/// Ro'yxat shabloni: 1 ustun — oddiy ustun, ko'p ustun — balandligi tenglashgan qatorlar.
+class FsGrid extends StatelessWidget {
+  const FsGrid({super.key, required this.columns, required this.gap, required this.children});
+  final int columns;
+  final double gap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (columns <= 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: gap,
+        children: children,
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: gap,
+      children: [
+        for (var r = 0; r < children.length; r += columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: gap,
+              children: [
+                for (var c = 0; c < columns; c++)
+                  Expanded(child: r + c < children.length ? children[r + c] : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// Balandlikni to'ldiradi; cheklanmagan joyda o'z balandligida qoladi.
 class FsFillH extends StatelessWidget {
@@ -117,6 +167,19 @@ class FsFill extends StatelessWidget {
   );
 }
 ''';
+
+  /// Global o'zgaruvchilar: barcha ekranlar import qiladi.
+  String _globalsSource(List<String> warnings) {
+    final g = _ScreenGen(project, project.screens.first, warnings);
+    final sb = StringBuffer()
+      ..writeln("// FlutSketch: global o'zgaruvchilar (barcha ekranlar uchun umumiy).")
+      ..writeln('// ignore_for_file: prefer_final_fields')
+      ..writeln();
+    for (final v in project.globals) {
+      sb.writeln('${_dartType(v.type)} ${v.name} = ${g._initLit(v)};');
+    }
+    return sb.toString();
+  }
 
   /// Bitta hodisaning Dart kodi (Mantiq muharriridagi "Kod" paneli uchun).
   GenerationResult eventCode(String screenId, String eventKey) {
@@ -153,7 +216,9 @@ class FsFill extends StatelessWidget {
 
   /// "HTTP request" bloki ishlatilganmi (http paketi kerak).
   bool get usesHttp => project.screens.any(
-    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type.startsWith('http_'))),
+    (s) => s.events.values.any(
+      (l) => l.expand((b) => b.walk()).any((b) => b.type.startsWith('http_') || b.type.startsWith('sb_')),
+    ),
   );
 
   /// SharedPreferences bloklari ishlatilganmi.
@@ -214,7 +279,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}
+${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -226,11 +291,11 @@ flutter:
 
   String _main() {
     final first = project.screens.first;
-    final seed = _colorLit(project.primaryColor);
     return '''
 // FlutSketch tomonidan generatsiya qilingan.
 import 'package:flutter/material.dart';
-
+${usesFont ? "import 'package:google_fonts/google_fonts.dart';\n" : ''}
+import 'fs_app_theme.dart';
 ${usesStore ? "import 'fs_store.dart';\n" : ''}${usesTheme ? "import 'fs_theme.dart';\n" : ''}import 'screens/${screenFile(first)}';
 
 ${usesStore ? '''Future<void> main() async {
@@ -251,30 +316,32 @@ ${usesTheme ? '''    return ValueListenableBuilder<bool>(
       builder: (context, dark, _) => MaterialApp(
         title: ${dartStr(project.name)},
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: ${seed.isEmpty ? 'Colors.indigo' : 'const $seed'},
-            brightness: dark ? Brightness.dark : Brightness.light,
-          ),
-          useMaterial3: true,
-        ),
+        theme: ${_themeCall('dark', 4)},
         home: const ${screenClass(first)}(),
       ),
     );''' : '''    return MaterialApp(
       title: ${dartStr(project.name)},
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: ${seed.isEmpty ? 'Colors.indigo' : 'const $seed'},
-          brightness: Brightness.${project.dark ? 'dark' : 'light'},
-        ),
-        useMaterial3: true,
-      ),
+      theme: ${_themeCall('${project.dark}', 3)},
       home: const ${screenClass(first)}(),
     );'''}
   }
 }
 ''';
+  }
+
+  bool get usesFont => kFonts.contains(project.fontFamily);
+
+  /// `fsAppTheme(...)` chaqiruvi (main.dart).
+  String _themeCall(String dark, int ind) {
+    final seed = _colorLit(project.primaryColor);
+    final pad = '  ' * (ind + 1);
+    return 'fsAppTheme(\n'
+        '${pad}seed: ${seed.isEmpty ? 'Colors.indigo' : 'const $seed'},\n'
+        '${pad}dark: $dark,\n'
+        '${project.radius >= 0 ? '${pad}radius: ${project.radius},\n' : ''}'
+        '${usesFont ? '${pad}font: (t) => GoogleFonts.getTextTheme(${dartStr(project.fontFamily)}, t),\n' : ''}'
+        '${'  ' * ind})';
   }
 
   String _readme() {
@@ -362,6 +429,9 @@ class _ScreenGen {
   int _tmp = 0;
   int _loopDepth = 0;
 
+  /// Ro'yxat shablonini generatsiya qilish paytida: `item` va `index` mavjud.
+  bool _inItem = false;
+
   String get cls => screenClass(s);
 
   void _warn(String m) => warnings.add('${s.name}: $m');
@@ -427,7 +497,9 @@ class _ScreenGen {
       if (n.type == 'slider') {
         fields.add('double ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
       }
-      if (n.type == 'dropdown' || n.type == 'segmented') {
+      if (n.type == 'pageview') fields.add('int ${n.name} = 1;');
+      if (n.type == 'rating') fields.add('num ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
+      if (kChoiceWidgets.contains(n.type)) {
         final v = initialWidgetValue(n) as String?;
         fields.add('String? ${n.name}${v == null ? '' : ' = ${dartStr(v)}'};');
       }
@@ -530,11 +602,14 @@ class _ScreenGen {
     final imports = <String>[];
     if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
     if (code.contains('FsStore.')) imports.add("import '../fs_store.dart';");
-    if (code.contains('FsFill(') || code.contains('FsFillH(') || code.contains('fsImageProvider(')) {
+    if (code.contains('FsFill(') || code.contains('FsFillH(') || code.contains('fsImageProvider(') || code.contains('FsGrid(')) {
       imports.add("import '../fs_widgets.dart';");
     }
     if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
+    if (p.globals.isNotEmpty) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
+    if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
+    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsRating|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
@@ -638,7 +713,7 @@ class _ScreenGen {
 
   VariableDef? _var(Block b) {
     final name = b.fields['var']?.toString();
-    final v = name == null ? null : s.variable(name);
+    final v = name == null ? null : p.varFor(s, name);
     if (v == null) _warn('"${blockSpecOf(b.type)?.type}" blokida o\'zgaruvchi tanlanmagan');
     return v;
   }
@@ -728,6 +803,12 @@ class _ScreenGen {
         return const _E('fsDarkMode.value', 'bool');
       case 'http_status':
         return const _E('fsHttpStatus', 'num');
+      case 'sb_user':
+        return const _E('fsSbEmail', 'text');
+      case 'sb_logged_in':
+        return const _E('fsSbToken.isNotEmpty', 'bool');
+      case 'sb_error':
+        return const _E('fsSbError', 'text');
       case 'http_ok':
         return const _E('(fsHttpStatus >= 200 && fsHttpStatus < 300)', 'bool');
       case 'json_get':
@@ -754,7 +835,8 @@ class _ScreenGen {
       case 'get_value':
         final n = _widget(b);
         if (n?.type == 'slider') return _E(n!.name, 'num');
-        if (n?.type == 'dropdown' || n?.type == 'segmented') return _E("(${n!.name} ?? '')", 'text');
+        if (kChoiceWidgets.contains(n?.type)) return _E("(${n!.name} ?? '')", 'text');
+        if (n?.type == 'pageview' || n?.type == 'rating') return _E(n!.name, 'num');
         if (n?.type == 'progress') {
           if (progressState.contains(n!.id)) return _E('(_${n.name}Value ?? 0)', 'num');
           return _E(numLit(initialWidgetValue(n) as num? ?? 0), 'num');
@@ -984,7 +1066,10 @@ class _ScreenGen {
           _warn('"ekranga o\'t" blokida ekran tanlanmagan');
           return;
         }
-        w('Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ${screenClass(t)}()));');
+        final tr = p.transition;
+        w(tr == 'material'
+            ? 'Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ${screenClass(t)}()));'
+            : "Navigator.of(context).push(fsRoute(const ${screenClass(t)}(), '$tr'));");
       case 'go_back':
         w('Navigator.of(context).maybePop();');
       case 'print':
@@ -996,7 +1081,11 @@ class _ScreenGen {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toDouble();');
         } else if (n.type == 'progress') {
           w('_${n.name}Value = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, 100).toDouble();');
-        } else if (n.type == 'dropdown' || n.type == 'segmented') {
+        } else if (n.type == 'pageview') {
+          w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toInt().clamp(1, ${n.children.isEmpty ? 1 : n.children.length});');
+        } else if (n.type == 'rating') {
+          w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, ${(numProp(n.props, 'max') ?? 5).toInt().clamp(1, 10)});');
+        } else if (kChoiceWidgets.contains(n.type)) {
           final k = ++_tmp;
           w('final dropdownValue$k = ${_as(_in(b, 'value', 'any'), 'text')};');
           w('${n.name} = ${_ddLiteral(n)}.contains(dropdownValue$k) ? dropdownValue$k : null;');
@@ -1011,7 +1100,7 @@ class _ScreenGen {
         w('fsListSet(${v.name}, ${_in(b, 'index', 'num').code}, ${_in(b, 'value', 'any').code});');
       case 'for_each':
         final list = _var(b);
-        final target = s.variable(b.fields['item']?.toString() ?? '');
+        final target = p.varFor(s, b.fields['item']?.toString() ?? '');
         if (list == null || list.type != 'list' || target == null) {
           _warn('"for each" blokida o\'zgaruvchi tanlanmagan');
           return;
@@ -1113,6 +1202,30 @@ class _ScreenGen {
         w('_title = ${_as(_in(b, 'value', 'text'), 'text')};');
       case 'hide_keyboard':
         w('FocusManager.instance.primaryFocus?.unfocus();');
+      case 'sb_sign_up':
+      case 'sb_sign_in':
+        final v = _var(b);
+        if (v == null) return;
+        final fn = b.type == 'sb_sign_up' ? 'fsSbSignUp' : 'fsSbSignIn';
+        w('${v.name} = await $fn(${_as(_in(b, 'email', 'text'), 'text')}, ${_as(_in(b, 'password', 'text'), 'text')});');
+        w('if (!mounted) return;');
+      case 'sb_sign_out':
+        w('await fsSbSignOut();');
+        w('if (!mounted) return;');
+      case 'sb_select':
+        final v = _var(b);
+        if (v == null) return;
+        w('${v.name} = await fsSbSelect(${_as(_in(b, 'table', 'text'), 'text')}, ${_as(_in(b, 'query', 'text'), 'text')});');
+        w('if (!mounted) return;');
+      case 'sb_insert':
+        w('await fsSbInsert(${_as(_in(b, 'table', 'text'), 'text')}, ${_as(_in(b, 'json', 'text'), 'text')});');
+        w('if (!mounted) return;');
+      case 'sb_update':
+        w('await fsSbUpdate(${_as(_in(b, 'table', 'text'), 'text')}, ${_as(_in(b, 'json', 'text'), 'text')}, ${_as(_in(b, 'filter', 'text'), 'text')});');
+        w('if (!mounted) return;');
+      case 'sb_delete':
+        w('await fsSbDelete(${_as(_in(b, 'table', 'text'), 'text')}, ${_as(_in(b, 'filter', 'text'), 'text')});');
+        w('if (!mounted) return;');
       case 'http_request':
         final v = _var(b);
         if (v == null) return;
@@ -1381,16 +1494,27 @@ class _ScreenGen {
   }
 
   String _template(String t) {
-    final re = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
+    final re = RegExp(_inItem ? r'\{(item(?:\.[A-Za-z0-9_.]+)?|[a-zA-Z][a-zA-Z0-9_]*)\}' : r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
     // Matn butunlay bitta o'zgaruvchi bo'lsa — interpolatsiyasiz.
     final whole = RegExp(r'^\{([a-zA-Z][a-zA-Z0-9_]*)\}$').firstMatch(t);
-    if (whole != null && s.variable(whole[1]!) != null) return 'fsStr(${whole[1]})';
+    if (whole != null && p.varFor(s, whole[1]!) != null) return 'fsStr(${whole[1]})';
+    if (_inItem) {
+      final it = RegExp(r'^\{(item(?:\.[A-Za-z0-9_.]+)?|index)\}$').firstMatch(t);
+      if (it != null) {
+        final k = it[1]!;
+        return k == 'index' ? "'\${index + 1}'" : k == 'item' ? 'fsStr(item)' : "fsStr(fsJsonGet(item, '${k.substring(5)}'))";
+      }
+    }
     final sb = StringBuffer("'");
     var last = 0;
     for (final m in re.allMatches(t)) {
       sb.write(_esc(t.substring(last, m.start)));
       final name = m[1]!;
-      if (s.variable(name) != null) {
+      if (_inItem && (name == 'index' || name == 'item')) {
+        sb.write(name == 'index' ? '\${index + 1}' : '\${fsStr(item)}');
+      } else if (_inItem && name.startsWith('item.')) {
+        sb.write("\${fsStr(fsJsonGet(item, '${name.substring(5)}'))}");
+      } else if (p.varFor(s, name) != null) {
         sb.write('\${fsStr($name)}');
       } else {
         sb.write(_esc(m[0]!));
@@ -1423,6 +1547,14 @@ class _ScreenGen {
         code = _call('Material', ['type: MaterialType.transparency', 'child: ${_shift(code)}'], ind);
       }
       code = _style(st, code, ind);
+      if (st.anim.isNotEmpty) {
+        code = _call('FsAnimIn', [
+          'kind: ${dartStr(st.anim)}',
+          'ms: ${st.animMs}',
+          if (st.animDelay > 0) 'delay: ${st.animDelay}',
+          'child: ${_shift(code)}',
+        ], ind);
+      }
       if (st.fill && !fillRow && !underIntrinsic(s, n)) code = _call('FsFill', ['child: ${_shift(code)}'], ind);
     }
     final fillCol = st != null && st.fillH && parent?.type == 'column' && expandedAllowed(s, parent);
@@ -1811,7 +1943,7 @@ class _ScreenGen {
         return code;
 
       case 'listview':
-        final src = s.variable(p['source']?.toString() ?? '');
+        final src = this.p.varFor(s, p['source']?.toString() ?? '');
         if (src == null || src.type != 'list') {
           _warn('"${n.name}" ListView uchun ro\'yxat o\'zgaruvchisi tanlanmagan');
           return 'const SizedBox.shrink()';
@@ -1819,6 +1951,41 @@ class _ScreenGen {
         final h = _n(n, 'height');
         final refs = tapRefs[n.id] ?? const <String>{};
         final hasTap = _hasEvent(n, 'itemTap');
+        if (n.children.isNotEmpty) {
+          if (_inItem) {
+            _warn('"${n.name}": ro\'yxat shabloni ichida yana shablonli ro\'yxat qo\'llanmaydi');
+            return 'const SizedBox.shrink()';
+          }
+          final cols = (numProp(p, 'columns') ?? 1).toInt().clamp(1, 6);
+          final gap = numProp(p, 'gap') ?? 8;
+          _inItem = true;
+          var item = _w(n.children.first, n, ind + 5);
+          _inItem = false;
+          final pad = '  ' * (ind + 5);
+          final down = [
+            if (refs.contains('position')) '_${n.name}Index = index + 1;',
+            if (refs.contains('item')) '_${n.name}Item = item;',
+          ];
+          if (hasTap) item = 'InkWell(\n$pad  onTap: ${_handler(n, 'itemTap')},\n$pad  child: ${_shift(item)},\n$pad)';
+          if (down.isNotEmpty) {
+            item = 'Listener(\n$pad  onPointerDown: (_) {\n${down.map((l) => '$pad    $l').join('\n')}\n$pad  },\n$pad  child: ${_shift(item)},\n$pad)';
+          }
+          var code = _call('FsGrid', [
+            'columns: $cols',
+            'gap: ${numLit(gap)}',
+            'children: [\n'
+                '${'  ' * (ind + 2)}for (var index = 0; index < ${src.name}.length; index++)\n'
+                '${'  ' * (ind + 3)}Builder(\n'
+                '${'  ' * (ind + 4)}builder: (context) {\n'
+                '${'  ' * (ind + 5)}final Object? item = ${src.name}[index];\n'
+                '${'  ' * (ind + 5)}return ${item.replaceAll('\n', '\n  ')};\n'
+                '${'  ' * (ind + 4)}},\n'
+                '${'  ' * (ind + 3)}),\n'
+                '${'  ' * (ind + 1)}]',
+          ], ind);
+          if (h != null) code = _call('SizedBox', ['height: $h', 'child: SingleChildScrollView(child: $code)'], ind);
+          return code;
+        }
         final tile = <String>[
           if (p['showIcon'] == true)
             'leading: const Icon(Icons.${kIconNames.contains(p['icon']) ? p['icon'] : 'check'})',
@@ -1858,6 +2025,116 @@ class _ScreenGen {
           'onChanged: $change',
         ], ind);
 
+      case 'tabs':
+        final opts = _ddLiteral(n);
+        if (dropdownOptions(n).isEmpty) return 'const SizedBox.shrink()';
+        final onTab = _hasEvent(n, 'changed')
+            ? '(i) {\n$pad1  setState(() => ${n.name} = $opts[i]);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(i) => setState(() => ${n.name} = $opts[i])';
+        return _call('FsTabs', [
+          'labels: $opts',
+          'index: $opts.indexOf(${n.name} ?? \'\').clamp(0, ${dropdownOptions(n).length - 1})',
+          'onChanged: $onTab',
+          _kids(n, ind),
+        ], ind);
+
+      case 'pageview':
+        final onPage = _hasEvent(n, 'changed')
+            ? '(i) {\n$pad1  setState(() => ${n.name} = i + 1);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(i) => setState(() => ${n.name} = i + 1)';
+        return _call('FsPager', [
+          'page: ${n.name} - 1',
+          'height: ${_n(n, 'height') ?? '200'}',
+          'dots: ${p['dots'] != false}',
+          'onChanged: $onPage',
+          _kids(n, ind),
+        ], ind);
+
+      case 'expansion':
+        final lead = _iconLit(p['leading']);
+        return _call('Material', [
+          'type: MaterialType.transparency',
+          'child: ${_call('ExpansionTile', [
+            if (p['expanded'] == true) 'initiallyExpanded: true',
+            if (lead.isNotEmpty) color.isEmpty ? 'leading: const Icon($lead)' : 'leading: Icon($lead, color: $color)',
+            'title: Text(${_textOf(n)})',
+            'childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12)',
+            'expandedCrossAxisAlignment: CrossAxisAlignment.stretch',
+            _kids(n, ind + 1),
+          ], ind + 1)}',
+        ], ind);
+
+      case 'badge':
+        final label = _template(p['text']?.toString() ?? '');
+        final ch = _single(n, ind + 2) ?? 'const Icon(Icons.notifications)';
+        final k2 = ++_tmp;
+        return _call('Builder', [
+          'builder: (context) {\n'
+              '$pad1  final badgeText$k2 = $label;\n'
+              '$pad1  return ${_call('Align', [
+                'alignment: Alignment.centerLeft',
+                'widthFactor: 1',
+                'child: ${_call('Badge', [
+                  "isLabelVisible: badgeText$k2.isNotEmpty && badgeText$k2 != '0'",
+                  'label: Text(badgeText$k2)',
+                  if (color.isNotEmpty) 'backgroundColor: $color',
+                  'child: $ch',
+                ], ind + 2)}',
+              ], ind + 1)};\n'
+              '$pad1}',
+        ], ind);
+
+      case 'chart':
+        final src = this.p.varFor(s, p['source']?.toString() ?? '');
+        if (src == null || src.type != 'list') {
+          _warn('"${n.name}" grafik uchun ro\'yxat o\'zgaruvchisi tanlanmagan');
+          return 'const SizedBox.shrink()';
+        }
+        final vk = p['valueKey']?.toString().trim() ?? '';
+        final lk = p['labelKey']?.toString().trim() ?? '';
+        return _call('FsChart', [
+          'values: [for (final it in ${src.name}) fsNum(${vk.isEmpty ? 'it' : 'fsJsonGet(it, ${dartStr(vk)})'})]',
+          lk.isEmpty ? 'labels: const []' : 'labels: [for (final it in ${src.name}) fsStr(fsJsonGet(it, ${dartStr(lk)}))]',
+          'line: ${p['kind'] == 'line'}',
+          'height: ${_n(n, 'height') ?? '180'}',
+          if (color.isNotEmpty) 'color: $color',
+        ], ind);
+
+      case 'rating':
+        final max = (numProp(p, 'max') ?? 5).toInt().clamp(1, 10);
+        final onRate = p['editable'] == false
+            ? null
+            : _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        return _call('Align', [
+          'alignment: Alignment.centerLeft',
+          'widthFactor: 1',
+          'child: ${_call('FsRating', [
+            'value: ${n.name}',
+            'max: $max',
+            'size: ${_n(n, 'size') ?? '28'}',
+            if (color.isNotEmpty) 'color: $color',
+            if (onRate != null) 'onChanged: $onRate',
+          ], ind + 1)}',
+        ], ind);
+
+      case 'radio':
+        final opts = _ddLiteral(n);
+        final change = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        return _call('RadioGroup<String>', [
+          'groupValue: ${n.name}',
+          'onChanged: $change',
+          'child: Column(\n'
+              '$pad1  mainAxisSize: MainAxisSize.min,\n'
+              '$pad1  children: [\n'
+              '$pad1    for (final o in $opts) RadioListTile<String>(value: o, title: Text(o), contentPadding: EdgeInsets.zero, dense: true),\n'
+              '$pad1  ],\n'
+              '$pad1)',
+        ], ind);
+
       case 'chip':
         return _call('Align', [
           'alignment: Alignment.centerLeft',
@@ -1889,7 +2166,8 @@ class _ScreenGen {
         final args = <String>[
           'radius: ${_n(n, 'radius') ?? '28'}',
           if (color.isNotEmpty) 'backgroundColor: $color',
-          if (url.isNotEmpty) 'backgroundImage: const NetworkImage(${dartStr(url)})',
+          if (url.isNotEmpty)
+            _inItem || url.contains('{') ? 'backgroundImage: NetworkImage(${_template(url)})' : 'backgroundImage: const NetworkImage(${dartStr(url)})',
           if (url.isEmpty) 'child: Text(${_template(p['text']?.toString() ?? '')})',
         ];
         return _call('Align', [
@@ -1982,11 +2260,12 @@ class _ScreenGen {
         final lead = _iconLit(p['leading']);
         final trail = _iconLit(p['trailing']);
         final sub = p['subtitle']?.toString() ?? '';
+        final subExpr = _template(sub);
         final title = textOverride.contains(n.id) ? '_${n.name}Text ?? ${_template(p['text']?.toString() ?? '')}' : _template(p['text']?.toString() ?? '');
         return _call('ListTile', [
           if (lead.isNotEmpty) color.isEmpty ? 'leading: const Icon($lead)' : 'leading: Icon($lead, color: $color)',
           'title: Text($title)',
-          if (sub.isNotEmpty) 'subtitle: Text(${dartStr(sub)})',
+          if (sub.isNotEmpty) 'subtitle: Text($subExpr)',
           if (trail.isNotEmpty) 'trailing: const Icon($trail)',
           if (_hasEvent(n, 'tap')) 'onTap: ${_handler(n, 'tap')}',
         ], ind);

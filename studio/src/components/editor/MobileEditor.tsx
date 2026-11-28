@@ -18,6 +18,7 @@ import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
+import { HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 
 const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   ssr: false,
@@ -119,6 +120,7 @@ export default function MobileEditor() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [tool, setTool] = useState<null | "history" | "share" | "web">(null);
   const [building, setBuilding] = useState(false);
   const [agent, setAgent] = useState(false);
   // Mantiq: hodisalar ro'yxati yoki tanlangan hodisaning bloklar muharriri.
@@ -203,6 +205,9 @@ export default function MobileEditor() {
                   [
                     ["android", "APK yig'ish", () => setBuilding(true)],
                     ["settings", "Loyiha sozlamalari", () => setSettings(true)],
+                    ["history", "Versiyalar tarixi", () => setTool("history")],
+                    ["share", "Havola orqali ulashish", () => setTool("share")],
+                    ["language", "Web ilova eksport", () => setTool("web")],
                     [
                       sound ? "volume_up" : "volume_off",
                       sound ? "Ovoz va tebranish: yoqilgan" : "Ovoz: o'chirilgan",
@@ -401,6 +406,9 @@ export default function MobileEditor() {
         </div>
       )}
       {settings && <ProjectSettingsModal onClose={() => setSettings(false)} />}
+      {tool === "history" && <HistoryModal onClose={() => setTool(null)} />}
+      {tool === "share" && <ShareModal onClose={() => setTool(null)} />}
+      {tool === "web" && <WebExportModal onClose={() => setTool(null)} />}
       {building && <BuildModal onClose={() => setBuilding(false)} />}
     </div>
   );

@@ -5,8 +5,11 @@ import 'package:flutsketch/codegen/dart_generator.dart';
 import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/render/fs_app_theme_source.dart';
+import 'package:flutsketch/render/fs_extra_source.dart';
 import 'package:flutsketch/runtime/net.dart';
 import 'package:flutsketch/runtime/net_source.dart';
+import 'package:flutsketch/runtime/supabase.dart';
 import 'package:flutsketch/runtime/values.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -270,6 +273,95 @@ void main() {
     expect(await fsHttp('GET', 'yomon', ''), startsWith("Noto'g'ri"));
     expect(fsHttpStatus, 0);
     fsHttpClient = http.Client.new;
+  });
+
+  test('Do\'kon: ro\'yxat shabloni va global o\'zgaruvchilar kodi', () {
+    final p = sampleShopProject();
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.globals.map((g) => g.name), ['cartCount', 'selected']);
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('shop', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('FsGrid('));
+    expect(screen, contains("fsStr(fsJsonGet(item, 'name'))"));
+    expect(screen, contains("import '../fs_globals.dart';"));
+    expect(screen, contains('_productListItem = item;'));
+    expect(result.files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content, contains('num cartCount = 0;'));
+  });
+
+  test('Yangi widgetlar, animatsiya, shrift va o\'tish kodi', () {
+    final p = sampleExtrasProject();
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect([back.fontFamily, back.radius, back.transition], ['Poppins', 16, 'fade']);
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('extras2', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    for (final w in ['FsTabs(', 'FsPager(', 'ExpansionTile(', 'Badge(', 'FsChart(', 'FsRating(', 'RadioGroup<String>(', 'FsAnimIn(']) {
+      expect(screen, contains(w));
+    }
+    expect(screen, contains("fsRoute(const SecondScreen(), 'fade')"));
+    final mainDart = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(mainDart, contains("GoogleFonts.getTextTheme('Poppins', t)"));
+    expect(mainDart, contains('radius: 16'));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('google_fonts'));
+    String lf(String x) => x.replaceAll('\r\n', '\n');
+    expect(lf(File('lib/render/fs_extra.dart').readAsStringSync()), lf(fsExtraSource));
+    expect(lf(File('lib/render/fs_app_theme.dart').readAsStringSync()), lf(fsAppThemeSource));
+  });
+
+  test('Supabase: kirish, o\'qish, qo\'shish (soxta server) va kod', () async {
+    fsSbUrl = 'https://demo.supabase.co/';
+    fsSbKey = 'anon';
+    final seen = <String>[];
+    fsHttpClient = () => MockClient((req) async {
+      seen.add('${req.method} ${req.url.path}?${req.url.query}');
+      expect(req.headers['apikey'], 'anon');
+      if (req.url.path == '/auth/v1/token') {
+        return http.Response('{"access_token":"tok","user":{"email":"a@b.uz"}}', 200);
+      }
+      if (req.method == 'GET') {
+        expect(req.headers['Authorization'], 'Bearer tok');
+        return http.Response('[{"id":1,"text":"Salom"}]', 200);
+      }
+      if (req.method == 'DELETE') return http.Response('{"message":"ruxsat yo\'q"}', 403);
+      return http.Response('', 201);
+    });
+    expect(await fsSbSignIn('a@b.uz', '123456'), '');
+    expect(fsSbEmail, 'a@b.uz');
+    final rows = await fsSbSelect('notes', '');
+    expect(fsJsonGet(rows, '0.text'), 'Salom');
+    await fsSbInsert('notes', '{"text":"x"}');
+    expect(fsSbError, '');
+    await fsSbDelete('notes', 'id=eq.1');
+    expect(fsSbError, "ruxsat yo'q");
+    expect(seen.first, '/auth/v1/token?grant_type=password'.replaceFirst('/', 'POST /'));
+    await fsSbSignOut();
+    expect(fsSbToken, '');
+    fsHttpClient = http.Client.new;
+
+    final p = sampleCounterProject()
+      ..supabaseUrl = 'https://demo.supabase.co'
+      ..supabaseKey = 'anon-key';
+    final main = p.screens.first;
+    main.variables.addAll([VariableDef(name: 'err', type: 'text'), VariableDef(name: 'notes', type: 'list')]);
+    final plus = main.root.walk().firstWhere((n) => n.name == 'plusButton');
+    main.events['${plus.id}:pressed'] = [
+      blockSpecOf('sb_sign_in')!.create()..fields['var'] = 'err',
+      blockSpecOf('sb_select')!.create()..fields['var'] = 'notes',
+      blockSpecOf('sb_insert')!.create(),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('supabase', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('err = await fsSbSignIn('));
+    expect(screen, contains("import '../fs_supabase.dart';"));
+    final sb = result.files.firstWhere((f) => f.path == 'lib/fs_supabase.dart').content;
+    expect(sb, contains("String fsSbUrl = 'https://demo.supabase.co';"));
+    expect(sb, contains("import 'fs_net.dart' show fsHttpClient;"));
+    expect(result.files.any((f) => f.path == 'lib/fs_net.dart'), isTrue);
   });
 
   test('preview va eksport runtime bir xil funksiyalarga ega', () {

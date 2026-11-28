@@ -3,7 +3,7 @@
 // uchun to'liq (absolute) yo'l ishlatiladi. CanvasKit Google CDN dan
 // yuklanadi, lokal nusxasi (~37 MB) o'chiriladi.
 import { spawnSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,4 +30,16 @@ for (const must of ["index.html", "main.dart.js", "assets/FontManifest.json", "a
   }
 }
 rmSync(path.join(out, "canvaskit"), { recursive: true, force: true });
+
+// Web eksport uchun fayllar ro'yxati (studiya ularni zip ga yig'adi).
+const files = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) walk(full);
+    else files.push(path.relative(out, full).split(path.sep).join("/"));
+  }
+};
+walk(out);
+writeFileSync(path.join(out, "files.json"), JSON.stringify(files.filter((f) => f !== "files.json").sort()));
 console.log(`Preview tayyor: ${out}`);

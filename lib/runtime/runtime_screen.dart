@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../preview/preview_state.dart';
 import '../render/flutter_bits.dart' show parseHexColor;
+import '../render/fs_extra.dart' show fsRoute;
 import '../render/node_renderer.dart';
 import 'interpreter.dart';
 import 'values.dart';
@@ -17,6 +19,53 @@ import 'values.dart';
 /// "App theme" bloki bilan tanlangan tema (null — loyiha sozlamasi). Qayta ishga tushirilganda tozalanadi.
 final ValueNotifier<bool?> runtimeDark = ValueNotifier(null);
 int _themeRunKey = -1;
+
+/// Global o'zgaruvchilar qiymatlari (barcha ekranlar uchun bitta). Qayta ishga tushirilganda tozalanadi.
+final Map<String, Object?> runtimeGlobals = {};
+
+/// Ekran o'zgaruvchilari: mahalliy nomlar ekranda, globallar [runtimeGlobals] da saqlanadi.
+class FsVars extends MapBase<String, Object?> {
+  FsVars(this._project, this._screen);
+  final Project Function() _project;
+  final ScreenModel Function() _screen;
+  final Map<String, Object?> local = {};
+
+  VariableDef? _global(Object? k) {
+    if (k is! String || local.containsKey(k) || _screen().variable(k) != null) return null;
+    for (final g in _project().globals) {
+      if (g.name == k) return g;
+    }
+    return null;
+  }
+
+  @override
+  Object? operator [](Object? key) {
+    final g = _global(key);
+    if (g == null) return local[key];
+    return runtimeGlobals.putIfAbsent(g.name, () => initialValue(g.type, g.initial));
+  }
+
+  @override
+  void operator []=(String key, Object? value) {
+    if (_global(key) != null) {
+      runtimeGlobals[key] = value;
+    } else {
+      local[key] = value;
+    }
+  }
+
+  @override
+  bool containsKey(Object? key) => local.containsKey(key) || _global(key) != null;
+
+  @override
+  Iterable<String> get keys => {...local.keys, ..._project().globals.map((g) => g.name)};
+
+  @override
+  Object? remove(Object? key) => local.remove(key);
+
+  @override
+  void clear() => local.clear();
+}
 
 class RunPreviewApp extends StatelessWidget {
   const RunPreviewApp({super.key, required this.state});
@@ -28,6 +77,7 @@ class RunPreviewApp extends StatelessWidget {
     if (_themeRunKey != state.runKey) {
       _themeRunKey = state.runKey;
       runtimeDark.value = null;
+      runtimeGlobals.clear();
     }
     return ValueListenableBuilder<bool?>(
       valueListenable: runtimeDark,
@@ -52,7 +102,7 @@ class RuntimeScreen extends StatefulWidget {
 
 class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, RenderHost {
   @override
-  final Map<String, Object?> vars = {};
+  late final FsVars vars = FsVars(() => project, () => screen);
   @override
   final Map<String, String> textOverride = {};
   @override
@@ -151,7 +201,7 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   @override
   void navigate(String screenId) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RuntimeScreen(screenId: screenId)));
+    Navigator.of(context).push(fsRoute(RuntimeScreen(screenId: screenId), project.transition));
   }
 
   // ---------------- RenderHost
@@ -196,6 +246,9 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
     final v = vars[n.props['source']?.toString() ?? ''];
     return v is List ? v : const [];
   }
+
+  @override
+  void setListItem(WidgetNode list, int position, Object? item) => lastTap[list.id] = (position, item);
 
   @override
   void listTap(WidgetNode n, int position, Object? item) {

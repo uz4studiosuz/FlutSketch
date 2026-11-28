@@ -5,9 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../model/project.dart';
-import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue;
+import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue, numProp;
 import '../render/flutter_bits.dart' show parseHexColor;
 import 'net.dart';
+import 'supabase.dart';
 import 'runtime_screen.dart' show runtimeDark;
 import 'store.dart';
 import 'values.dart';
@@ -122,9 +123,18 @@ class Interpreter {
     return n;
   }
 
+  void _sbConfig() {
+    fsSbUrl = s.project.supabaseUrl;
+    fsSbKey = s.project.supabaseKey;
+  }
+
+  void _sbLog() {
+    if (fsSbError.isNotEmpty) s.log('Supabase: $fsSbError', error: true);
+  }
+
   /// O'zgaruvchiga uning turiga moslab yozish.
   void _assign(String name, Object? v) {
-    final def = s.screen.variable(name)!;
+    final def = s.project.varFor(s.screen, name)!;
     s.vars[name] = switch (def.type) {
       'number' => fsNum(v),
       'bool' => fsBool(v),
@@ -239,6 +249,10 @@ class Interpreter {
           s.values[n.id] = fsNum(v).toDouble();
         } else if (n.type == 'progress') {
           s.values[n.id] = fsNum(v).clamp(0, 100).toDouble();
+        } else if (n.type == 'pageview') {
+          s.values[n.id] = fsNum(v).toInt().clamp(1, n.children.isEmpty ? 1 : n.children.length);
+        } else if (n.type == 'rating') {
+          s.values[n.id] = fsNum(v).clamp(0, (numProp(n.props, 'max') ?? 5).clamp(1, 10));
         } else {
           final str = fsStr(v);
           s.values[n.id] = dropdownOptions(n).contains(str) ? str : null;
@@ -334,6 +348,41 @@ class Interpreter {
           s.log('HTTP $method $url: $res (preview brauzerda ishlaydi — server CORS ga ruxsat bermasa so\'rov bloklanadi)', error: true);
         }
         _assign(name, res);
+      case 'sb_sign_up':
+      case 'sb_sign_in':
+        _sbConfig();
+        final name = _var(b);
+        final email = fsStr(input(b, 'email', 'text'));
+        final pass = fsStr(input(b, 'password', 'text'));
+        final err = b.type == 'sb_sign_up' ? await fsSbSignUp(email, pass) : await fsSbSignIn(email, pass);
+        await _guard();
+        _assign(name, err);
+      case 'sb_sign_out':
+        _sbConfig();
+        await fsSbSignOut();
+        await _guard();
+      case 'sb_select':
+        _sbConfig();
+        final name = _var(b);
+        final rows = await fsSbSelect(fsStr(input(b, 'table', 'text')), fsStr(input(b, 'query', 'text')));
+        await _guard();
+        _sbLog();
+        _assign(name, rows);
+      case 'sb_insert':
+        _sbConfig();
+        await fsSbInsert(fsStr(input(b, 'table', 'text')), fsStr(input(b, 'json', 'text')));
+        await _guard();
+        _sbLog();
+      case 'sb_update':
+        _sbConfig();
+        await fsSbUpdate(fsStr(input(b, 'table', 'text')), fsStr(input(b, 'json', 'text')), fsStr(input(b, 'filter', 'text')));
+        await _guard();
+        _sbLog();
+      case 'sb_delete':
+        _sbConfig();
+        await fsSbDelete(fsStr(input(b, 'table', 'text')), fsStr(input(b, 'filter', 'text')));
+        await _guard();
+        _sbLog();
       case 'set_theme':
         final mode = b.fields['mode']?.toString() ?? 'toggle';
         final cur = runtimeDark.value ?? s.project.dark;
@@ -554,6 +603,12 @@ class Interpreter {
         return runtimeDark.value ?? s.project.dark;
       case 'http_status':
         return fsHttpStatus;
+      case 'sb_user':
+        return fsSbEmail;
+      case 'sb_logged_in':
+        return fsSbToken.isNotEmpty;
+      case 'sb_error':
+        return fsSbError;
       case 'http_ok':
         return fsHttpStatus >= 200 && fsHttpStatus < 300;
       case 'json_get':

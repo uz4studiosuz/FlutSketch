@@ -15,7 +15,7 @@ export const STYLE_KEYS = [
   "stMarT", "stMarR", "stMarB", "stMarL",
   "stBg", "stBg2", "stGrad",
   "stRadTL", "stRadTR", "stRadBR", "stRadBL",
-  "stBorderW", "stBorderC", "stShadow", "stOpacity",
+  "stBorderW", "stBorderC", "stShadow", "stOpacity", "stAnim", "stAnimMs", "stAnimDelay",
   "stWMode", "stW", "stHMode", "stH", "stAlign",
 ] as const;
 
@@ -492,6 +492,29 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
             />
           </div>
         </div>
+      </Section>
+      <Section title="Animatsiya">
+        <div>
+          <span className="field-label">Paydo bo&apos;lish</span>
+          <select
+            className="field"
+            value={(p.stAnim as string) ?? ""}
+            onChange={(e) => patch({ stAnim: e.target.value || null, ...(e.target.value ? {} : { stAnimMs: null, stAnimDelay: null }) })}
+          >
+            <option value="">Yo&apos;q</option>
+            <option value="fade">Asta paydo bo&apos;lish (fade)</option>
+            <option value="slideUp">Pastdan chiqish</option>
+            <option value="slideLeft">O&apos;ngdan kirish</option>
+            <option value="scale">Kattalashish</option>
+            <option value="bounce">Sakrab chiqish</option>
+          </select>
+        </div>
+        {Boolean(p.stAnim) && (
+          <div className="grid grid-cols-2 gap-2">
+            <NumField label="ms" value={num(p.stAnimMs) ?? 450} onChange={(v) => patch({ stAnimMs: v }, `${node.id}.stAnimMs`)} />
+            <NumField label="kechikish" value={num(p.stAnimDelay) ?? 0} onChange={(v) => patch({ stAnimDelay: v || null }, `${node.id}.stAnimDelay`)} />
+          </div>
+        )}
       </Section>
     </div>
   );
