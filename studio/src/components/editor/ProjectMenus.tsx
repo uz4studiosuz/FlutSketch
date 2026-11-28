@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import IconMaker from "./IconMaker";
 import PackagesPanel from "./PackagesPanel";
@@ -135,6 +135,9 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
 type SettingsTab = "general" | "theme" | "cloud" | "app" | "permissions" | "build" | "packages";
 
 /** Loyiha sozlamalari: umumiy, ikonka va versiya, Android ruxsatlari. */
+/** Last open tab of the settings page — kept when switching editor tabs. */
+let lastPageTab: SettingsTab | null = null;
+
 export function ProjectSettingsModal({
   onClose,
   initialTab = "general",
@@ -149,7 +152,10 @@ export function ProjectSettingsModal({
   onBuild?: () => void;
 }) {
   const p = useEditor((s) => s.project)!;
-  const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [tab, setTab] = useState<SettingsTab>((page && lastPageTab) || initialTab);
+  useEffect(() => {
+    if (page) lastPageTab = tab;
+  }, [page, tab]);
   const [name, setName] = useState(p.name);
   const [pkg, setPkg] = useState(p.packageId);
   const [color, setColor] = useState(p.primaryColor);
@@ -168,19 +174,14 @@ export function ProjectSettingsModal({
   const [savedMsg, setSavedMsg] = useState(false);
   const [makingIcon, setMakingIcon] = useState(false);
 
-  const save = () => {
-    if (!isValidPackageId(pkg.trim())) {
-      setTab("general");
-      return setErr(t("Package: e.g. com.example.myapp (lowercase)"));
-    }
-    if (sbUrl.trim() && !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(sbUrl.trim())) {
-      setTab("cloud");
-      return setErr(t("Supabase URL: https://xxxx.supabase.co"));
-    }
-    if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version.trim())) {
-      setTab("app");
-      return setErr(t("Version: e.g. 1.2.0"));
-    }
+  const save = (auto = false) => {
+    const fail = (where: SettingsTab, msg: string) => {
+      if (!auto) setTab(where);
+      setErr(msg);
+    };
+    if (!isValidPackageId(pkg.trim())) return fail("general", t("Package: e.g. com.example.myapp (lowercase)"));
+    if (sbUrl.trim() && !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(sbUrl.trim())) return fail("cloud", t("Supabase URL: https://xxxx.supabase.co"));
+    if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version.trim())) return fail("app", t("Version: e.g. 1.2.0"));
     useEditor.getState().mutate((x) => {
       x.name = name.trim() || x.name;
       x.packageId = pkg.trim();
@@ -203,6 +204,22 @@ export function ProjectSettingsModal({
       setTimeout(() => setSavedMsg(false), 1800);
     } else onClose();
   };
+
+  // Settings page: changes apply automatically (debounced) — no Save needed.
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  const first = useRef(true);
+  useEffect(() => {
+    if (!page) return;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const id = setTimeout(() => saveRef.current(true), 450);
+    return () => clearTimeout(id);
+  }, [page, name, pkg, color, dark, font, radius, transition, themeOpts, sbUrl, sbKey, version, build, perms, icon]);
 
   const pickIcon = async () => {
     const f = await pickFile("image/png,image/jpeg,image/webp");
@@ -415,7 +432,7 @@ export function ProjectSettingsModal({
               key={x.value}
               onClick={() => setTab(x.value)}
               className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition ${
-                tab === x.value ? "bg-accent-soft font-medium text-accent-ink" : "text-muted hover:bg-panel-3 hover:text-text"
+                tab === x.value ? "bg-panel-3 font-medium text-text" : "text-muted hover:bg-panel-3 hover:text-text"
               }`}
             >
               <Icon name={x.icon} size={18} fill={tab === x.value} />
@@ -429,7 +446,7 @@ export function ProjectSettingsModal({
               <button
                 key={x.value}
                 onClick={() => setTab(x.value)}
-                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium ${tab === x.value ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}
+                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium ${tab === x.value ? "bg-text text-bg" : "border border-line text-muted"}`}
               >
                 <Icon name={x.icon} size={15} />
                 {x.label}
@@ -440,9 +457,9 @@ export function ProjectSettingsModal({
             <h1 className="text-[22px] font-semibold tracking-tight">{tabs.find((x) => x.value === tab)?.label}</h1>
             {body}
           </div>
-          <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-line bg-panel/90 px-8 py-3 backdrop-blur">
-            {savedMsg && <span className="mr-auto flex items-center gap-1.5 text-[13px] text-ok"><Icon name="check_circle" size={17} fill /> {t("Saved")}</span>}
-            <Button variant="primary" icon="save" onClick={save}>{t("Save")}</Button>
+          <div className="sticky bottom-0 flex h-10 items-center gap-2 border-t border-line bg-bg/80 px-4 text-[12px] backdrop-blur md:px-8">
+            <span className={`h-1.5 w-1.5 rounded-full ${savedMsg ? "bg-ok" : "bg-faint"}`} />
+            <span className={savedMsg ? "text-text" : "text-faint"}>{savedMsg ? t("Saved") : t("Changes are saved automatically")}</span>
           </div>
         </div>
         {makingIcon && <IconMaker initialName={name} color={color} onClose={() => setMakingIcon(false)} onDone={(url) => setIcon(url)} />}
@@ -458,7 +475,7 @@ export function ProjectSettingsModal({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="primary" onClick={save}>{t("Save")}</Button>
+          <Button variant="primary" onClick={() => save()}>{t("Save")}</Button>
         </>
       }
     >

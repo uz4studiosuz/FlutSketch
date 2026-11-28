@@ -1,11 +1,13 @@
 // Blockly bloklarini Dart katalogidan avtomatik yaratish va loyiha modeli
 // (Block daraxti) bilan ikki tomonlama konvertatsiya.
 import * as Blockly from "blockly/core";
+import * as En from "blockly/msg/en";
+import * as Uz from "blockly/msg/uz";
 
 import { blockSpecOf, catalog, categoryOf, customSpec, customSpecs, specOf, type BlockPart, type BlockSpec } from "@/lib/catalog";
 import { allVars, newId, walk, type Block, type CustomBlockDef, type Project, type ScreenModel } from "@/lib/model";
 
-import { t } from "@/lib/i18n";
+import { lang, t } from "@/lib/i18n";
 /** Dropdownlar joriy ekran ma'lumotlarini shu yerdan oladi. */
 export const ctx: {
   project: Project | null;
@@ -85,6 +87,43 @@ class FsRenderer extends Blockly.zelos.Renderer {
     return new FsConstants();
   }
 }
+
+// Blockly UI strings (also needed by the Block Maker preview when the Logic editor is not mounted).
+Blockly.setLocale((lang === "uz" ? Uz : En) as unknown as Record<string, string>);
+
+export const blocklyTheme = (dark: boolean) =>
+  Blockly.Theme.defineTheme(dark ? "fsDark" : "fsLight", {
+    name: dark ? "fsDark" : "fsLight",
+    base: Blockly.Themes.Classic,
+    componentStyles: dark
+      ? {
+          workspaceBackgroundColour: "#0a0a0a",
+          toolboxBackgroundColour: "#0a0a0a",
+          toolboxForegroundColour: "#ededed",
+          flyoutBackgroundColour: "#111111",
+          flyoutForegroundColour: "#a1a1a1",
+          flyoutOpacity: 1,
+          scrollbarColour: "#3a3a3a",
+          scrollbarOpacity: 0.7,
+          insertionMarkerColour: "#ffffff",
+          insertionMarkerOpacity: 0.25,
+          cursorColour: "#3b82f6",
+        }
+      : {
+          workspaceBackgroundColour: "#ffffff",
+          toolboxBackgroundColour: "#ffffff",
+          toolboxForegroundColour: "#171717",
+          flyoutBackgroundColour: "#fafafa",
+          flyoutForegroundColour: "#666666",
+          flyoutOpacity: 1,
+          scrollbarColour: "#d4d4d4",
+          scrollbarOpacity: 0.7,
+          insertionMarkerColour: "#000000",
+          insertionMarkerOpacity: 0.2,
+          cursorColour: "#1f6feb",
+        },
+    fontStyle: { family: "var(--font-geist-sans), Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
+  });
 
 export const RENDERER = "fsCompact";
 let rendererRegistered = false;

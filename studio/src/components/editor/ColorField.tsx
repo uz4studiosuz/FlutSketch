@@ -91,7 +91,7 @@ export default function ColorField({
                 onChange(hex);
                 setOpen(false);
               }}
-              className="rounded-[10px] bg-accent px-3 text-[13px] font-medium text-white disabled:opacity-40"
+              className="rounded-md bg-accent px-3 text-[13px] font-medium text-white disabled:opacity-40"
             >
               OK
             </button>

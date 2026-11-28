@@ -32,7 +32,7 @@ export default function PrefsMenu({
         onClick={() => setOpen(!open)}
         title={t("Appearance & language")}
         style={{ width: size, height: size }}
-        className={`grid place-items-center rounded-[9px] transition ${open ? "bg-panel-3 text-text" : "text-muted hover:bg-panel-3 hover:text-text"}`}
+        className={`grid place-items-center rounded-md transition ${open ? "bg-panel-3 text-text" : "text-muted hover:bg-panel-3 hover:text-text"}`}
       >
         <Icon name={dark ? "dark_mode" : "light_mode"} size={19} />
       </button>

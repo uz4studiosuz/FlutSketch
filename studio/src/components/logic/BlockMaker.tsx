@@ -6,8 +6,9 @@ import * as Blockly from "blockly/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { customSpec } from "@/lib/catalog";
+import { isDark } from "@/lib/theme";
 
-import { RENDERER, blockWithShadows, defineCustomBlocks } from "./blocks";
+import { RENDERER, blockWithShadows, blocklyTheme, defineBlocks, defineCustomBlocks, registerRenderer } from "./blocks";
 import { walk, walkBlocks, type CustomBlockDef } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 
@@ -49,16 +50,24 @@ function BlockPreview({ def }: { def: CustomBlockDef }) {
     const el = host.current;
     if (!el) return;
     const d: CustomBlockDef = { ...def, type: "cb__preview", label: def.label.trim() || "block" };
-    defineCustomBlocks([d]);
-    const main = Blockly.getMainWorkspace() as Blockly.WorkspaceSvg | null;
-    const w = Blockly.inject(el, {
+    let w: Blockly.WorkspaceSvg;
+    try {
+      // The Logic editor may not be mounted (e.g. "My blocks" page) — register everything here too.
+      registerRenderer();
+      defineBlocks();
+      defineCustomBlocks([d]);
+      w = Blockly.inject(el, {
       readOnly: true,
       renderer: RENDERER,
-      theme: main?.getTheme(),
+      theme: blocklyTheme(isDark()),
       media: "/blockly-media/",
       move: { scrollbars: false, drag: false, wheel: false },
       zoom: { controls: false, wheel: false, startScale: 1 },
     });
+    } catch {
+      el.replaceChildren();
+      return;
+    }
     try {
       const b = Blockly.serialization.blocks.append(blockWithShadows(customSpec(d)) as unknown as Blockly.serialization.blocks.State, w) as Blockly.BlockSvg;
       const { width, height } = b.getHeightWidth();
@@ -221,7 +230,7 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <span className="field-label">{t("Shape")}</span>
-          <div className="flex rounded-[10px] bg-panel-3 p-[3px]">
+          <div className="flex rounded-md bg-panel-3 p-[3px]">
             {(
               [
                 ["statement", t("Statement")],
@@ -233,7 +242,7 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
               <button
                 key={v}
                 onClick={() => set({ shape: v })}
-                className={`flex-1 rounded-[8px] py-1.5 text-[12px] font-medium ${draft.shape === v ? "bg-panel text-text shadow-card" : "text-muted"}`}
+                className={`flex-1 rounded-md py-1.5 text-[12px] font-medium ${draft.shape === v ? "bg-panel text-text shadow-card" : "text-muted"}`}
               >
                 {l}
               </button>

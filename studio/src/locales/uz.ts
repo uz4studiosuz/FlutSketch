@@ -135,6 +135,7 @@ const uz: Record<string, string> = {
   "Centered titles, pill buttons, filled fields": "Markaziy sarlavha, kapsula tugmalar, to'ldirilgan maydonlar",
   "Change": "O'zgartirish",
   "Changes applied.": "O'zgarishlar qo'llandi.",
+  "Changes are saved automatically": "O'zgarishlar avtomatik saqlanadi",
   "Check again": "Qayta tekshirish",
   "Checking Flutter…": "Flutter tekshirilmoqda…",
   "Checking…": "Tekshirilmoqda…",

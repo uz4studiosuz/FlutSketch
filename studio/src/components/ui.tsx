@@ -39,15 +39,15 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: string }) {
   const styles: Record<Variant, string> = {
-    primary: "bg-accent text-white shadow-[0_1px_2px_rgb(90_64_238/0.35)] hover:bg-accent-ink",
-    secondary: "border border-line-strong bg-panel text-text shadow-card hover:bg-panel-2",
+    primary: "bg-text text-bg hover:opacity-85",
+    secondary: "border border-line-strong bg-panel text-text hover:bg-panel-3",
     ghost: "text-muted hover:bg-panel-3 hover:text-text",
     danger: "bg-danger text-white hover:brightness-95",
   };
   return (
     <button
       {...rest}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-medium transition disabled:pointer-events-none disabled:opacity-40 ${styles[variant]} ${className}`}
+      className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 text-[13px] font-medium transition disabled:pointer-events-none disabled:opacity-40 ${styles[variant]} ${className}`}
     >
       {icon && <Icon name={icon} size={18} />}
       {children}
@@ -69,8 +69,8 @@ export function IconButton({
       title={title}
       aria-label={title}
       style={{ width: size, height: size }}
-      className={`grid shrink-0 place-items-center rounded-[9px] transition disabled:pointer-events-none disabled:opacity-30 ${
-        active ? "bg-accent-soft text-accent" : "text-muted hover:bg-panel-3 hover:text-text"
+      className={`grid shrink-0 place-items-center rounded-md transition disabled:pointer-events-none disabled:opacity-30 ${
+        active ? "bg-panel-3 text-text" : "text-muted hover:bg-panel-3 hover:text-text"
       } ${className}`}
     >
       <Icon name={icon} size={19} />
@@ -133,9 +133,9 @@ export function Modal({
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#17171c]/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-[1px]" onMouseDown={onClose}>
       <div
-        className="max-h-[90vh] w-full overflow-auto rounded-2xl border border-line bg-panel shadow-pop"
+        className="max-h-[90vh] w-full overflow-auto rounded-xl border border-line bg-panel shadow-pop"
         style={{ maxWidth: width }}
         onMouseDown={(e) => e.stopPropagation()}
       >

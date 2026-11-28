@@ -1,8 +1,6 @@
 "use client";
 
 import * as Blockly from "blockly/core";
-import * as En from "blockly/msg/en";
-import * as Uz from "blockly/msg/uz";
 import { useEffect, useRef, useState } from "react";
 
 import { catalog, setCustomBlocks, specOf, symbolName } from "@/lib/catalog";
@@ -20,6 +18,7 @@ import BlocklyDialogs from "./BlocklyDialogs";
 import EventCodePanel from "./EventCodePanel";
 import {
   RENDERER,
+  blocklyTheme,
   buildFlyout,
   buildToolbox,
   defineCustomBlocks,
@@ -33,42 +32,8 @@ import {
 } from "./blocks";
 import { FsFlyout, FsMetrics, attachFlyoutPan, attachTouchLongPress, flyoutLayout, lastHoldAt, panFlyout, showFlyout } from "./touchBlocks";
 
-import { lang, t } from "@/lib/i18n";
-Blockly.setLocale((lang === "uz" ? Uz : En) as unknown as Record<string, string>);
+import { t } from "@/lib/i18n";
 
-const blocklyTheme = (dark: boolean) =>
-  Blockly.Theme.defineTheme(dark ? "fsDark" : "fsLight", {
-    name: dark ? "fsDark" : "fsLight",
-    base: Blockly.Themes.Classic,
-    componentStyles: dark
-      ? {
-          workspaceBackgroundColour: "#16161a",
-          toolboxBackgroundColour: "#16161a",
-          toolboxForegroundColour: "#ececf1",
-          flyoutBackgroundColour: "#1b1b20",
-          flyoutForegroundColour: "#9b9ba7",
-          flyoutOpacity: 1,
-          scrollbarColour: "#45454f",
-          scrollbarOpacity: 0.7,
-          insertionMarkerColour: "#ffffff",
-          insertionMarkerOpacity: 0.25,
-          cursorColour: "#3b82f6",
-        }
-      : {
-          workspaceBackgroundColour: "#ffffff",
-          toolboxBackgroundColour: "#ffffff",
-          toolboxForegroundColour: "#17171c",
-          flyoutBackgroundColour: "#f5f5f7",
-          flyoutForegroundColour: "#74747f",
-          flyoutOpacity: 1,
-          scrollbarColour: "#c9c9d2",
-          scrollbarOpacity: 0.7,
-          insertionMarkerColour: "#000000",
-          insertionMarkerOpacity: 0.2,
-          cursorColour: "#1f6feb",
-        },
-    fontStyle: { family: "Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
-  });
 let breakpointMenu = false;
 /** "Add breakpoint" in the block context menu (debugger). */
 function registerBreakpointMenu() {
@@ -202,25 +167,50 @@ export default function LogicEditor({
     return null;
   };
 
+  /** Where the dragged block was before the drag (to put it back after Duplicate / Save). */
+  const dragOrigin = useRef<{ id: string; parentId?: string; input?: string; xy?: Blockly.utils.Coordinate } | null>(null);
+
+  const restoreOrigin = (w: Blockly.WorkspaceSvg, block: Blockly.BlockSvg) => {
+    const o = dragOrigin.current;
+    if (!o || o.id !== block.id) return;
+    const parent = o.parentId ? w.getBlockById(o.parentId) : null;
+    const conn = parent ? (o.input ? parent.getInput(o.input)?.connection : parent.nextConnection) : null;
+    const own = block.outputConnection ?? block.previousConnection;
+    if (conn && own && !conn.targetBlock()) conn.connect(own);
+    else if (o.xy) block.moveTo(o.xy);
+  };
+
   const dropAction = (w: Blockly.WorkspaceSvg, id: string, zone: DropZone) => {
     const block = w.getBlockById(id);
     if (!block || block.type === "fs_event") return;
-    if (zone === "delete") {
-      block.dispose(true, true);
-      haptic("drop");
-    } else if (zone === "duplicate") {
-      const state = Blockly.serialization.blocks.save(block, { addNextBlocks: false, saveIds: false });
-      if (!state) return;
-      const copy = Blockly.serialization.blocks.append(state, w) as Blockly.BlockSvg;
-      const xy = block.getRelativeToSurfaceXY();
-      copy.moveTo(new Blockly.utils.Coordinate(xy.x + 24, xy.y + 24));
-      haptic("snap");
-    } else {
+    Blockly.Events.setGroup(true);
+    try {
+      if (zone === "delete") {
+        // The whole dragged stack goes.
+        block.dispose(false, true);
+        haptic("drop");
+        return;
+      }
+      // Whole dragged stack (the block and everything under it).
       const state = Blockly.serialization.blocks.save(block, { addNextBlocks: true, saveIds: false, addCoordinates: false });
+      restoreOrigin(w, block);
       if (!state) return;
-      useEditor.getState().mutate((p) => void (p.blockCollection ??= []).push({ id: Date.now().toString(36), state: state as unknown as Record<string, unknown> }));
-      useEditor.getState().log(t("Saved to your collection — find it under \"My blocks\""));
-      haptic("snap");
+      if (zone === "duplicate") {
+        const copy = Blockly.serialization.blocks.append(state, w) as Blockly.BlockSvg;
+        // Under the original's stack, then scrolled into view.
+        const root = block.getRootBlock();
+        const rb = root.getBoundingRectangle();
+        copy.moveTo(new Blockly.utils.Coordinate(block.getRelativeToSurfaceXY().x, rb.bottom + 32));
+        copy.select();
+        w.scrollBoundsIntoView(copy.getBoundingRectangle(), 24);
+        haptic("snap");
+      } else {
+        useEditor.getState().mutate((p) => void (p.blockCollection ??= []).push({ id: Date.now().toString(36), state: state as unknown as Record<string, unknown> }));
+        useEditor.getState().log(t("Saved to your collection — find it under \"My blocks\""));
+        haptic("snap");
+      }
+    } finally {
+      Blockly.Events.setGroup(false);
     }
   };
 
@@ -273,13 +263,23 @@ export default function LogicEditor({
         const de = e as Blockly.Events.BlockDrag;
         const start = !!de.isStart;
         if (start && Date.now() - lastHoldAt > 1500) haptic("pick");
+        if (start && de.blockId) dragOrigin.current = { id: de.blockId };
         // Dropped on one of the action zones (Duplicate / Delete / Save to collection)?
         if (!start && de.blockId) {
           const zone = zoneAt(lastPointer.current);
           if (zone) setTimeout(() => dropAction(w, de.blockId!, zone), 0);
         }
       }
-      if (e.type === Blockly.Events.BLOCK_MOVE && (e as Blockly.Events.BlockMove).reason?.includes("connect")) haptic("snap");
+      if (e.type === Blockly.Events.BLOCK_MOVE) {
+        const me = e as Blockly.Events.BlockMove;
+        if (me.reason?.includes("connect")) haptic("snap");
+        // First move of the dragged block = where it came from.
+        const o = dragOrigin.current;
+        if (o && o.id === me.blockId && !o.parentId && !o.xy) {
+          if (me.oldParentId) Object.assign(o, { parentId: me.oldParentId, input: me.oldInputName });
+          else if (me.oldCoordinate) o.xy = me.oldCoordinate;
+        }
+      }
       if (e.isUiEvent) return;
       // Hodisa kaliti o'zgarish paytida olinadi (keyin boshqa hodisaga o'tilsa ham to'g'ri saqlansin).
       const st = useEditor.getState();
@@ -299,6 +299,8 @@ export default function LogicEditor({
       w.dispose();
       ws.current = null;
     };
+    // The workspace is created once per layout; dropAction only reads refs and stores.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compact]);
 
   // Palitra: kategoriya almashganda ro'yxatni yangilash.
@@ -442,31 +444,39 @@ export default function LogicEditor({
           {/* Drag action bar: drop a block on a zone to duplicate, delete or save it. */}
           <div
             ref={zonesRef}
-            className={`pointer-events-none absolute inset-x-0 top-0 z-[95] flex justify-center gap-2 p-2 transition duration-200 ${dragHide ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"}`}
+            className={`pointer-events-none absolute inset-x-0 top-0 z-[95] flex justify-center p-2 transition duration-150 ${dragHide ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
           >
-            {(
-              [
-                ["duplicate", "content_copy", t("Duplicate"), "bg-sky-500"],
-                ["collection", "bookmark_add", t("Save to collection"), "bg-emerald-500"],
-                ["delete", "delete", t("Delete"), "bg-red-500"],
-              ] as const
-            ).map(([k, icon, label, color]) => (
-              <div
-                key={k}
-                data-zone={k}
-                className={`flex h-14 min-w-[96px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11.5px] font-semibold text-white shadow-pop transition sm:max-w-[160px] ${color} ${overZone === k ? "scale-105 ring-4 ring-white/70" : "opacity-85"}`}
-              >
-                <Icon name={icon} size={22} fill={overZone === k} />
-                {label}
-              </div>
-            ))}
+            <div className="flex w-full max-w-md gap-1 rounded-lg border border-line bg-panel/95 p-1 shadow-sm backdrop-blur">
+              {(
+                [
+                  ["duplicate", "content_copy", t("Duplicate")],
+                  ["collection", "bookmark_add", t("Save to collection")],
+                  ["delete", "delete", t("Delete")],
+                ] as const
+              ).map(([k, icon, label]) => (
+                <div
+                  key={k}
+                  data-zone={k}
+                  className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border text-[12px] font-medium transition-colors ${
+                    overZone === k
+                      ? k === "delete"
+                        ? "border-danger/50 bg-danger/10 text-danger"
+                        : "border-text/30 bg-panel-3 text-text"
+                      : "border-transparent text-muted"
+                  }`}
+                >
+                  <Icon name={icon} size={17} />
+                  <span className="truncate">{label}</span>
+                </div>
+              ))}
+            </div>
           </div>
           {!validEvent && (
             <div className="absolute inset-0 grid place-items-center bg-bg text-muted">{t("Choose an event on the left")}</div>
           )}
           {validEvent && !compact && view === "flow" && <ActionFlow onOpenBlocks={() => setView("blocks")} />}
           {validEvent && !compact && (
-            <div className="absolute left-1/2 top-3 z-[90] flex -translate-x-1/2 rounded-[10px] border border-line bg-panel p-0.5 text-[12px] font-medium shadow-card">
+            <div className="absolute left-1/2 top-3 z-[90] flex -translate-x-1/2 rounded-md border border-line bg-panel p-0.5 text-[12px] font-medium shadow-card">
               {(
                 [
                   ["blocks", "extension", t("Blocks")],
@@ -476,7 +486,7 @@ export default function LogicEditor({
                 <button
                   key={k}
                   onClick={() => setView(k)}
-                  className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${view === k ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+                  className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${view === k ? "bg-panel-3 text-text" : "text-muted hover:text-text"}`}
                 >
                   <Icon name={icon} size={15} />
                   {label}
@@ -487,7 +497,7 @@ export default function LogicEditor({
           {validEvent && !showCode && !compact && (
             <button
               onClick={() => toggleCode(true)}
-              className="absolute right-4 top-3 z-10 flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-3 text-[12px] font-medium shadow-card hover:bg-panel-2"
+              className="absolute right-4 top-3 z-10 flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 text-[12px] font-medium shadow-card hover:bg-panel-2"
             >
               <Icon name="code" size={17} className="text-accent" /> {t("View code")}
             </button>
@@ -632,7 +642,7 @@ function EventPicker({
       <IconButton icon="data_object" title={t("Add variable")} onClick={onAddVar} size={38} />
       <IconButton icon="code" title={t("View code")} onClick={onCode} size={38} />
       {onPreview && (
-        <button onClick={onPreview} aria-label="Preview" className="ml-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-text text-bg">
+        <button onClick={onPreview} aria-label="Preview" className="ml-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md bg-text text-bg">
           <Icon name="play_arrow" size={21} fill />
         </button>
       )}

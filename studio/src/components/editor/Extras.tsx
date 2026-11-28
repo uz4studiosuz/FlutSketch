@@ -73,7 +73,7 @@ export function PhoneTestModal({ onClose }: { onClose: () => void }) {
         >
           {copied ? t("Copied") : t("Copy link")}
         </Button>
-        <a href={url || undefined} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong px-3.5 text-[13px] font-medium hover:bg-panel-2">
+        <a href={url || undefined} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3.5 text-[13px] font-medium hover:bg-panel-2">
           <Icon name="open_in_new" size={17} /> {t("Open here")}
         </a>
       </div>

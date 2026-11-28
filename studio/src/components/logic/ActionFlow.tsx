@@ -454,7 +454,7 @@ function Inspector({
     const child = b.inputs[part.name];
     if (child)
       return (
-        <div className="flex items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel-2 px-2.5 py-2">
+        <div className="flex items-center gap-1.5 rounded-md border border-line-strong bg-panel-2 px-2.5 py-2">
           <Icon name="function" size={16} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{exprText(child, screen, project)}</span>
           <IconButton icon="edit_note" title={t("Edit in blocks")} onClick={onOpenBlocks} size={26} />

@@ -53,7 +53,7 @@ export function IconPicker({
             }}
           />
         </div>
-        <div className="flex rounded-[10px] bg-panel-3 p-0.5 text-[12px]">
+        <div className="flex rounded-md bg-panel-3 p-0.5 text-[12px]">
           {STYLES.map(([k, l]) => (
             <button
               key={k}

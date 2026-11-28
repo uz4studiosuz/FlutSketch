@@ -196,7 +196,7 @@ export default function IconMaker({
   };
 
   const seg = <T extends string>(value: T, items: [T, string, string?][], on: (v: T) => void) => (
-    <div className="flex rounded-[10px] bg-panel-3 p-0.5">
+    <div className="flex rounded-md bg-panel-3 p-0.5">
       {items.map(([k, l, ic]) => (
         <button
           key={k}

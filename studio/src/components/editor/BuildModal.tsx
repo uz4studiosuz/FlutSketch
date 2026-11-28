@@ -363,7 +363,7 @@ function CloudBuild() {
             {phase === "success" && jobId && (
               <a
                 href={`/api/build/${jobId}/download${config.needsKey ? `?key=${encodeURIComponent(key)}` : ""}`}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
               >
                 <Icon name="download" size={18} /> {t("Download APK")}
               </a>
@@ -678,7 +678,7 @@ function LocalBuild() {
                       <a
                         key={o}
                         href={`${base}/${jobId}/apk?name=${dartPackage(project)}&abi=${o}`}
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
                       >
                         <Icon name="download" size={18} /> {format === "aab" ? t("Download AAB") : format === "apk" ? t("Download APK") : t("Download ZIP")}
                         {o !== "app" && <span className="font-mono text-[11px] opacity-80">{o}{o === "arm64-v8a" ? ` · ${t("most phones")}` : ""}</span>}
@@ -713,7 +713,7 @@ function LocalBuild() {
                 <a
                   href="/flutsketch_agent.dart"
                   download="flutsketch_agent.dart"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-3.5 text-[13px] font-medium shadow-card hover:bg-panel-2"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3.5 text-[13px] font-medium shadow-card hover:bg-panel-2"
                 >
                   <Icon name="download" size={18} /> flutsketch_agent.dart
                 </a>

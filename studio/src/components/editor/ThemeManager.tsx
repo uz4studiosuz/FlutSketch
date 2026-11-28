@@ -69,7 +69,7 @@ function Section({ title, icon, children }: { title: string; icon: string; child
 
 function Seg<T extends string>({ value, items, onChange }: { value: T; items: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="flex rounded-[10px] bg-panel-3 p-0.5">
+    <div className="flex rounded-md bg-panel-3 p-0.5">
       {items.map(([k, l]) => (
         <button key={k} onClick={() => onChange(k)} className={`flex-1 rounded-lg py-1.5 text-[12px] font-medium ${value === k ? "bg-panel text-text shadow-card" : "text-muted"}`}>
           {l}

@@ -157,7 +157,7 @@ export default function Editor() {
           <div className="flex-1" />
           <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
           <PrefsMenu placement="right-end" />
-          <Link href="/projects" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-[9px] text-muted hover:bg-panel-3 hover:text-text">
+          <Link href="/projects" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text">
             <Icon name="logout" size={19} />
           </Link>
         </nav>
@@ -327,7 +327,7 @@ function ActivityButton({ icon, label, active, onClick }: { icon: string; label:
     <button
       title={label}
       onClick={onClick}
-      className={`relative grid h-10 w-10 place-items-center rounded-[10px] transition ${active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-panel-3 hover:text-text"}`}
+      className={`relative grid h-10 w-10 place-items-center rounded-md transition ${active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-panel-3 hover:text-text"}`}
     >
       {active && <span className="absolute -left-[6px] top-2 h-6 w-[3px] rounded-r-full bg-accent" />}
       <Icon name={icon} size={21} fill={active} />
@@ -401,7 +401,7 @@ function DeviceMenu({ onDevices }: { onDevices: () => void }) {
     <div className="relative flex items-center">
       <button
         onClick={() => setOpen(!open)}
-        className={`flex h-[34px] items-center gap-1.5 rounded-[9px] px-2 text-[12.5px] font-medium transition ${open ? "bg-panel-3" : "text-muted hover:bg-panel-3 hover:text-text"}`}
+        className={`flex h-[34px] items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition ${open ? "bg-panel-3" : "text-muted hover:bg-panel-3 hover:text-text"}`}
       >
         <Icon name={GROUP_ICON[d.group]} size={18} />
         <span className="hidden max-w-[110px] truncate 2xl:inline">{d.label}</span>

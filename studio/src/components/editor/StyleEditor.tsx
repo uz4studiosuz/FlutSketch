@@ -85,7 +85,7 @@ export function NumField({
   return (
     <label
       title={title}
-      className={`flex h-9 min-w-0 items-center gap-1 rounded-[10px] border border-line-strong bg-panel pl-1.5 pr-1 text-[13px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 ${className}`}
+      className={`flex h-9 min-w-0 items-center gap-1 rounded-md border border-line-strong bg-panel pl-1.5 pr-1 text-[13px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 ${className}`}
     >
       {(icon || label) && (
         <span
@@ -151,14 +151,14 @@ export function Segmented<T extends string>({
   items: { value: T; label?: string; icon?: string; title?: string }[];
 }) {
   return (
-    <div className="flex rounded-[10px] bg-panel-3 p-[3px]">
+    <div className="flex rounded-md bg-panel-3 p-[3px]">
       {items.map((it) => (
         <button
           key={it.value}
           type="button"
           title={it.title ?? it.label}
           onClick={() => onChange(it.value)}
-          className={`flex h-[30px] flex-1 items-center justify-center gap-1 rounded-[8px] px-1.5 text-[12px] font-medium transition ${
+          className={`flex h-[30px] flex-1 items-center justify-center gap-1 rounded-md px-1.5 text-[12px] font-medium transition ${
             value === it.value ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"
           }`}
         >
@@ -181,7 +181,7 @@ export function AlignGrid({
   allowNone?: boolean;
 }) {
   return (
-    <div className="grid w-[84px] shrink-0 grid-cols-3 gap-[3px] rounded-[10px] border border-line-strong bg-panel-2 p-[5px]">
+    <div className="grid w-[84px] shrink-0 grid-cols-3 gap-[3px] rounded-md border border-line-strong bg-panel-2 p-[5px]">
       {ALIGNMENTS.map((a) => (
         <button
           key={a}
@@ -451,7 +451,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                 <button
                   key={r}
                   onClick={() => setAll(CORNERS.map(([k]) => k), r)}
-                  className={`h-9 rounded-[10px] border px-2 text-[11px] font-medium ${
+                  className={`h-9 rounded-md border px-2 text-[11px] font-medium ${
                     uniform && radii[0] === r ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted hover:text-text"
                   }`}
                 >

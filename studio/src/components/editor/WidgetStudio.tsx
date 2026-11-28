@@ -674,7 +674,7 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
                     </select>
                   </div>
                   <Color label={t("Color")} value={String(selected.props.color ?? "")} onChange={(v) => setProp("color", v)} />
-                  <div className="flex rounded-[10px] bg-panel-3 p-0.5">
+                  <div className="flex rounded-md bg-panel-3 p-0.5">
                     {(
                       [
                         ["start", "format_align_left"],
@@ -732,7 +732,7 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
 
 function Num({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
-    <label className="flex items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-2">
+    <label className="flex items-center gap-1.5 rounded-md border border-line-strong bg-panel px-2">
       <span className="shrink-0 text-[11px] font-semibold text-muted">{label}</span>
       <input
         className="h-8 w-full min-w-0 bg-transparent text-right font-mono text-[12px] outline-none"

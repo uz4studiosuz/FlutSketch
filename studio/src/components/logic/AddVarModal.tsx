@@ -59,7 +59,7 @@ export default function AddVarModal({ onClose }: { onClose: () => void }) {
           <button
             key={t}
             onClick={() => setType(t)}
-            className={`rounded-md py-1.5 text-[13px] ${type === t ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+            className={`rounded-md py-1.5 text-[13px] ${type === t ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"}`}
           >
             {l}
           </button>

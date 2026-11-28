@@ -114,7 +114,7 @@ export default function CommandPalette({ open, onClose, extra }: { open: boolean
               data-i={k}
               onMouseEnter={() => setI(k)}
               onClick={() => run(c)}
-              className={`flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-[13px] ${k === i ? "bg-accent text-white" : ""}`}
+              className={`flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-[13px] ${k === i ? "bg-panel-3 text-text" : "text-muted"}`}
             >
               <Icon name={c.icon} size={17} className={k === i ? "" : "text-muted"} />
               <span className="min-w-0 flex-1 truncate">{c.label}</span>

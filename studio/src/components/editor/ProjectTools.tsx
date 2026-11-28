@@ -133,7 +133,7 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
         {t("Whoever opens the link gets a copy of the project in their own studio and can change it — your project stays untouched.")}
       </p>
       {short !== "" && (
-        <div className="flex rounded-[10px] bg-panel-3 p-0.5 text-[12.5px]">
+        <div className="flex rounded-md bg-panel-3 p-0.5 text-[12.5px]">
           {(
             [
               ["short", t("Short link")],

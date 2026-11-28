@@ -8,6 +8,8 @@ import { useEditor } from "@/lib/store";
 
 import { Button, Icon, IconButton } from "../ui";
 
+const NO_PACKAGES: Record<string, string> = {};
+
 const POPULAR: [string, string, string][] = [
   ["intl", "^0.20.2", "Dates, numbers, translations"],
   ["shared_preferences", "^2.5.0", "Key-value storage"],
@@ -21,7 +23,7 @@ const POPULAR: [string, string, string][] = [
 
 /** Extra pub.dev packages — added to pubspec.yaml; use them from Block Maker or edited code. */
 export default function PackagesPanel() {
-  const pkgs = useEditor((s) => s.project?.packages ?? {});
+  const pkgs = useEditor((s) => s.project?.packages) ?? NO_PACKAGES;
   const mutate = useEditor((s) => s.mutate);
   const [name, setName] = useState("");
   const [ver, setVer] = useState("any");

@@ -25,7 +25,7 @@ export default function PropsPanel() {
 function Header({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
   return (
     <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white shadow-[0_2px_6px_rgb(31_111_235/0.35)]">
+      <span className="grid h-10 w-10 place-items-center rounded-lg bg-accent-soft text-accent">
         <Icon name={icon} size={22} />
       </span>
       <div className="min-w-0">
@@ -539,12 +539,12 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       return spec.choices.length <= 4 ? (
         <div>
           <span className="field-label">{spec.label}</span>
-          <div className="flex rounded-[10px] bg-panel-3 p-[3px]">
+          <div className="flex rounded-md bg-panel-3 p-[3px]">
             {spec.choices.map((c, i) => (
               <button
                 key={c}
                 onClick={() => set(c)}
-                className={`flex-1 rounded-[8px] px-1 py-1.5 text-[12px] font-medium transition ${
+                className={`flex-1 rounded-md px-1 py-1.5 text-[12px] font-medium transition ${
                   (value ?? spec.choices[0]) === c ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"
                 }`}
               >

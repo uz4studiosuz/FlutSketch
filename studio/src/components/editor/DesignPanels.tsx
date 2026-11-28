@@ -119,7 +119,7 @@ function TouchTile({ type, icon, label, hooks, onHint }: {
       type="button"
       className="no-callout flex touch-manipulation flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text active:scale-[0.97] active:bg-panel-3"
     >
-      <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-panel text-accent shadow-card ring-1 ring-line">
+      <span className="grid h-10 w-10 place-items-center rounded-lg bg-panel text-accent shadow-card ring-1 ring-line">
         <Icon name={icon} size={22} />
       </span>
       {label}
@@ -186,7 +186,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
                     title={t("{name} — tap to add", { name: c.name })}
                     className="flex w-full flex-col items-center gap-2 rounded-xl bg-accent-soft px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-accent-ink transition hover:brightness-95"
                   >
-                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-panel text-accent shadow-card ring-1 ring-line">
+                    <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-accent shadow-card ring-1 ring-line">
                       <Icon name="widgets" size={20} />
                     </span>
                     <span className="w-full truncate">{c.name}</span>
@@ -241,7 +241,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
                   title={t("{name} — drag or tap", { name: w.label })}
                   className="group relative flex cursor-grab flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text transition hover:bg-panel-3 active:cursor-grabbing"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-panel text-accent shadow-card ring-1 ring-line">
+                  <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-accent shadow-card ring-1 ring-line">
                     <Icon name={symbolName(w.icon)} size={20} />
                   </span>
                   {shortLabel(w.label)}
