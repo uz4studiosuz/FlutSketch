@@ -474,9 +474,9 @@ export default function LogicEditor({
           {!validEvent && (
             <div className="absolute inset-0 grid place-items-center bg-bg text-muted">{t("Choose an event on the left")}</div>
           )}
-          {validEvent && !compact && view === "flow" && <ActionFlow onOpenBlocks={() => setView("blocks")} />}
-          {validEvent && !compact && (
-            <div className="absolute left-1/2 top-3 z-[90] flex -translate-x-1/2 rounded-md border border-line bg-panel p-0.5 text-[12px] font-medium shadow-card">
+          {validEvent && view === "flow" && <ActionFlow onOpenBlocks={() => setView("blocks")} />}
+          {validEvent && (
+            <div className="absolute left-1/2 top-2 z-[90] flex -translate-x-1/2 md:top-3 rounded-md border border-line bg-panel p-0.5 text-[12px] font-medium shadow-card">
               {(
                 [
                   ["blocks", "extension", t("Blocks")],

@@ -40,7 +40,9 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
   const stack = useMemo(() => screen.events[eventKey] ?? [], [screen.events, eventKey]);
   const [sel, setSel] = useState<Loc | null>(null);
   const [adding, setAdding] = useState<Loc | null>(null);
-  const [view, setView] = useState({ x: 0, y: 0, z: 1 });
+  // Phones: start zoomed out so both branches of an if fit on screen.
+  const startZ = typeof window !== "undefined" && window.innerWidth < 600 ? 0.7 : 1;
+  const [view, setView] = useState({ x: 0, y: 0, z: startZ });
   const [dragging, setDragging] = useState<Loc | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
 
@@ -189,17 +191,17 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
 
   return (
     <div className="absolute inset-0 z-[80] flex bg-bg">
-      <div ref={viewport} className="dots relative min-w-0 flex-1 cursor-grab overflow-hidden" onPointerDown={startPan}>
+      <div ref={viewport} className="dots relative min-w-0 flex-1 cursor-grab touch-none overflow-hidden" onPointerDown={startPan}>
         <div className="absolute bottom-4 left-4 z-10 flex items-center gap-0.5 rounded-xl border border-line bg-panel p-1 shadow-card">
           <IconButton icon="remove" title={t("Zoom out")} onClick={() => setView((v) => ({ ...v, z: Math.max(0.25, v.z - 0.1) }))} size={28} />
           <span className="w-11 text-center font-mono text-[11px] text-muted">{Math.round(view.z * 100)}%</span>
           <IconButton icon="add" title={t("Zoom in")} onClick={() => setView((v) => ({ ...v, z: Math.min(2, v.z + 0.1) }))} size={28} />
-          <IconButton icon="center_focus_strong" title={t("Reset view")} onClick={() => setView({ x: 0, y: 0, z: 1 })} size={28} />
+          <IconButton icon="center_focus_strong" title={t("Reset view")} onClick={() => setView({ x: 0, y: 0, z: startZ })} size={28} />
         </div>
-        <div className="pointer-events-none absolute bottom-4 right-4 z-10 rounded-lg bg-panel/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur">
+        <div className="pointer-events-none absolute bottom-4 right-4 z-10 hidden rounded-lg bg-panel/80 md:block px-2.5 py-1 text-[11px] text-muted backdrop-blur">
           {t("Drag the background to pan · Ctrl + wheel to zoom · drag a card to move it")}
         </div>
-        <div className="flex w-full origin-top flex-col items-center px-10 pb-24 pt-16" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+        <div className="flex w-full origin-top flex-col items-center px-4 pb-24 pt-16 md:px-10" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
           <div className="rounded-full bg-amber-500/15 px-3.5 py-1.5 text-[12.5px] font-semibold text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-300">
             <Icon name="bolt" size={15} fill className="-mt-0.5 mr-1 align-middle" />
             {t("Event")}
@@ -492,7 +494,7 @@ function Inspector({
   };
 
   return (
-    <aside className="flex w-[340px] shrink-0 flex-col border-l border-line bg-panel">
+    <aside className="flex shrink-0 flex-col bg-panel max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:h-[62%] max-md:rounded-t-xl max-md:border-t max-md:border-line max-md:shadow-pop md:w-[340px] md:border-l md:border-line">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
         <span className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
         <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{titleOf(spec)}</span>

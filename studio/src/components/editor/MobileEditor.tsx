@@ -274,6 +274,16 @@ export default function MobileEditor() {
               >
                 <Icon name="account_tree" size={18} className="text-muted" /> {t("Tree")}
               </button>
+              {/* Screen settings: AppBar, title, background, FAB … (the properties of the screen itself). */}
+              <button
+                onClick={() => {
+                  select(null);
+                  setSheet("props");
+                }}
+                className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-panel px-3 text-[13px] font-medium shadow-card"
+              >
+                <Icon name="tune" size={18} className="text-muted" /> {t("Screen")}
+              </button>
               <div className="flex-1" />
               <button
                 onClick={() => setRunning(true)}

@@ -662,14 +662,21 @@ class NodeRenderer {
 
       case 'avatar':
         final url = _text(n, p['url']?.toString() ?? '');
+        final radius = numProp(p, 'radius') ?? 28;
         return Align(
           alignment: Alignment.centerLeft,
           widthFactor: 1,
           child: CircleAvatar(
-            radius: numProp(p, 'radius') ?? 28,
+            radius: radius,
             backgroundColor: color,
             backgroundImage: url.isEmpty ? null : NetworkImage(url),
-            child: url.isEmpty ? Text(_text(n, p['text']?.toString() ?? '')) : null,
+            // Long text (e.g. a whole name) shrinks to fit inside the circle instead of spilling out.
+            child: url.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.all(radius * 0.3),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(_text(n, p['text']?.toString() ?? ''), maxLines: 1, softWrap: false)),
+                  )
+                : null,
           ),
         );
 

@@ -2221,7 +2221,9 @@ class _ScreenGen {
           if (color.isNotEmpty) 'backgroundColor: $color',
           if (url.isNotEmpty)
             _inItem || url.contains('{') ? 'backgroundImage: NetworkImage(${_template(url)})' : 'backgroundImage: const NetworkImage(${dartStr(url)})',
-          if (url.isEmpty) 'child: Text(${_template(p['text']?.toString() ?? '')})',
+          if (url.isEmpty)
+            'child: Padding(padding: EdgeInsets.all(${((numProp(p, 'radius') ?? 28) * 0.3).toStringAsFixed(1)}), '
+                'child: FittedBox(fit: BoxFit.scaleDown, child: Text(${_template(p['text']?.toString() ?? '')}, maxLines: 1, softWrap: false)))',
         ];
         return _call('Align', [
           'alignment: Alignment.centerLeft',
