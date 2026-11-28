@@ -316,3 +316,24 @@ body {
 html:has(.landing) {
   scroll-behavior: smooth;
 }
+
+/* No accidental text selection while dragging, double-clicking or long-pressing in the studio.
+   Text stays selectable where it is useful: inputs, code and anything marked .selectable. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"],
+pre,
+code,
+.code-view,
+.selectable,
+.blocklyHtmlInput {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

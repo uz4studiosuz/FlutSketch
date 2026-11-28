@@ -12,7 +12,7 @@ import * as tree from "@/lib/tree";
 
 import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton, Logo } from "../ui";
-import BuildModal from "./BuildModal";
+import BuildModal, { BuildPill } from "./BuildModal";
 import CommandPalette, { type Command } from "./CommandPalette";
 import ContextMenu from "./ContextMenu";
 import MobileEditor from "./MobileEditor";
@@ -23,6 +23,8 @@ import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { DevicesView, GROUP_LABEL, HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 import RunPanel from "./RunPanel";
 import ScreenMap from "./ScreenMap";
+import StoreShots from "./StoreShots";
+import TasksBoard from "./TasksBoard";
 import { FigmaImportModal, PhoneTestModal } from "./Extras";
 
 const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
@@ -33,7 +35,7 @@ const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 const TREE_KEY = "fs.ui.tree";
-type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma";
+type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store";
 
 /** Ask the AI agent from anywhere (e.g. "Fix with AI" in the console). */
 export const askAgent = (text: string) => window.dispatchEvent(new CustomEvent("fs:agent", { detail: text }));
@@ -47,7 +49,12 @@ export default function Editor() {
   const { setTab, setRunning, undo, redo, restart } = useEditor.getState();
   const [tool, setTool] = useState<Tool>(null);
   const [more, setMore] = useState(false);
-  const [building, setBuilding] = useState(false);
+  const [building, setBuildingState] = useState(false);
+  const [buildOpened, setBuildOpened] = useState(false);
+  const setBuilding = (v: boolean) => {
+    if (v) setBuildOpened(true);
+    setBuildingState(v);
+  };
   const [agent, setAgent] = useState(false);
   const [palette, setPalette] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
@@ -79,8 +86,13 @@ export default function Editor() {
       const text = (e as CustomEvent<string>).detail;
       import("@/lib/agent/store").then(({ useAgent }) => setTimeout(() => useAgent.getState().send(text), 300));
     };
+    const phone = () => setTool("phone");
     window.addEventListener("fs:agent", on);
-    return () => window.removeEventListener("fs:agent", on);
+    window.addEventListener("fs:phoneTest", phone);
+    return () => {
+      window.removeEventListener("fs:agent", on);
+      window.removeEventListener("fs:phoneTest", phone);
+    };
   }, []);
 
   useShortcuts(useCallback(() => setPalette((v) => !v), []));
@@ -102,12 +114,14 @@ export default function Editor() {
       { id: "tab:logic", label: t("Logic"), group: t("Go to"), icon: "extension", run: () => setTab("logic") },
       { id: "tab:code", label: t("Code"), group: t("Go to"), icon: "code", run: () => setTab("code") },
       { id: "tab:map", label: t("Screen map"), group: t("Go to"), icon: "account_tree", run: () => setTab("map") },
+      { id: "tab:tasks", label: t("Tasks"), group: t("Go to"), icon: "view_kanban", run: () => setTab("tasks") },
       { id: "tab:settings", label: t("App Settings"), group: t("Go to"), icon: "settings", run: () => setTab("settings") },
       { id: "run", label: t("Run"), group: t("Actions"), icon: "play_arrow", hint: "F5", run: () => (setTab("design"), setRunning(true)) },
       { id: "apk", label: t("Build APK"), group: t("Actions"), icon: "android", run: () => setBuilding(true) },
       { id: "agent", label: "SketchAgent", group: t("Actions"), icon: "auto_awesome", run: () => setAgent(true) },
       { id: "phone", label: t("Test on your phone (QR)"), group: t("Actions"), icon: "qr_code_2", run: () => setTool("phone") },
       { id: "figma", label: t("Import from Figma"), group: t("Actions"), icon: "deployed_code", run: () => setTool("figma") },
+      { id: "store", label: t("Store screenshots"), group: t("Actions"), icon: "photo_library", run: () => setTool("store") },
       { id: "history", label: t("Version history"), group: t("Actions"), icon: "history", run: () => setTool("history") },
       { id: "share", label: t("Share via link"), group: t("Actions"), icon: "share", run: () => setTool("share") },
       { id: "web", label: t("Export as web app"), group: t("Actions"), icon: "language", run: () => setTool("web") },
@@ -124,6 +138,7 @@ export default function Editor() {
     ["logic", "extension", t("Logic")],
     ["code", "code", t("Code")],
     ["map", "account_tree", t("Screen map")],
+    ["tasks", "view_kanban", t("Tasks")],
   ];
 
   return (
@@ -178,7 +193,7 @@ export default function Editor() {
                     <div className="fixed inset-0 z-30" onClick={() => setMore(false)} />
                     <div className="absolute right-0 top-10 z-40 w-64 rounded-xl border border-line bg-panel p-1 shadow-pop">
                       {commands
-                        .filter((c) => ["figma", "history", "share", "web", "devices"].includes(c.id))
+                        .filter((c) => ["figma", "store", "history", "share", "web", "devices"].includes(c.id))
                         .map((c) => (
                           <button
                             key={c.id}
@@ -274,9 +289,10 @@ export default function Editor() {
             )}
             {tab === "code" && <CodeView />}
             {tab === "map" && <ScreenMap />}
+            {tab === "tasks" && <TasksBoard />}
             {tab === "settings" && (
               <div className="min-w-0 flex-1">
-                <ProjectSettingsModal page onClose={() => setTab("design")} />
+                <ProjectSettingsModal page onClose={() => setTab("design")} onBuild={() => setBuilding(true)} />
               </div>
             )}
           </div>
@@ -291,13 +307,15 @@ export default function Editor() {
           <AgentPanel onClose={() => setAgent(false)} />
         </aside>
       )}
-      {building && <BuildModal onClose={() => setBuilding(false)} />}
+      {buildOpened && <BuildModal hidden={!building} onClose={() => setBuilding(false)} />}
+      {buildOpened && !building && <BuildPill onOpen={() => setBuilding(true)} />}
       {tool === "history" && <HistoryModal onClose={() => setTool(null)} />}
       {tool === "share" && <ShareModal onClose={() => setTool(null)} />}
       {tool === "web" && <WebExportModal onClose={() => setTool(null)} />}
       {tool === "devices" && <DevicesView onClose={() => setTool(null)} />}
       {tool === "phone" && <PhoneTestModal onClose={() => setTool(null)} />}
       {tool === "figma" && <FigmaImportModal onClose={() => setTool(null)} />}
+      {tool === "store" && <StoreShots onClose={() => setTool(null)} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} extra={commands} />
       <ContextMenu />
     </div>

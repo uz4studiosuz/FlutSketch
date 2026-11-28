@@ -60,14 +60,27 @@ export async function shareUrl(p: Project): Promise<string> {
   return `${window.location.origin}/share#p=${await encodeProject(p)}`;
 }
 
-/** Short link via the site's link store (only when the server has one configured). */
-export async function shortShareUrl(p: Project): Promise<string | null> {
+/** Stores the project in the site's link store; returns a short id (null if unavailable). */
+export async function shortId(p: Project): Promise<string | null> {
   try {
     const r = await fetch("/api/share", { method: "POST", headers: { "content-type": "text/plain" }, body: await encodeProject(p) });
     if (!r.ok) return null;
     const j = (await r.json()) as { id?: string };
-    return j.id ? `${window.location.origin}/s/${j.id}` : null;
+    return j.id ?? null;
   } catch {
     return null;
   }
+}
+
+/** Short "open a copy" link: /s/<id>. */
+export async function shortShareUrl(p: Project): Promise<string | null> {
+  const id = await shortId(p);
+  return id ? `${window.location.origin}/s/${id}` : null;
+}
+
+/** Loads an encoded project by short id. */
+export async function loadShort(id: string): Promise<Project> {
+  const r = await fetch(`/api/share/${encodeURIComponent(id)}`);
+  if (!r.ok) throw new Error("not found");
+  return decodeProject(((await r.json()) as { code: string }).code);
 }

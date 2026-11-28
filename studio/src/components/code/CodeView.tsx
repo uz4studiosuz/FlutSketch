@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { bridge, type GeneratedFile } from "@/lib/bridge";
+import type { GeneratedFile } from "@/lib/bridge";
+import { generateProject } from "@/lib/codegen";
 import { dartPackage } from "@/lib/model";
 import { downloadBlob } from "@/lib/storage";
 import { getHighlighter } from "@/lib/highlight";
@@ -18,7 +19,10 @@ const iconOf = (path: string) => (path.endsWith(".dart") ? "code" : path.endsWit
 /** `compact` — telefon: fayl tanlovi tepada, kod to'liq kenglikda. */
 export default function CodeView({ compact = false }: { compact?: boolean } = {}) {
   const project = useEditor((s) => s.project)!;
-  const [result, setResult] = useState<{ files: GeneratedFile[]; warnings: string[] } | null>(null);
+  const [result, setResult] = useState<{ files: GeneratedFile[]; warnings: string[]; overridden: string[] } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editPath, setEditPath] = useState<string | null>(null);
+  const mutate = useEditor((s) => s.mutate);
   const [selected, setSelected] = useState<string | null>(null);
   const [html, setHtml] = useState<string>("");
   const [copied, setCopied] = useState(false);
@@ -26,7 +30,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
   // Dart generatori (preview iframe ichida) orqali kod olish
   useEffect(() => {
     let alive = true;
-    bridge.generate().then((r) => alive && setResult(r));
+    generateProject(project).then((r) => alive && setResult(r));
     return () => {
       alive = false;
     };
@@ -127,6 +131,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
                 >
                   <Icon name={iconOf(f.path)} size={16} className="text-muted" />
                   {f.path.split("/").pop()}
+                  {result?.overridden.includes(f.path) && <span className="ml-auto h-2 w-2 rounded-full bg-amber-500" title={t("Edited by hand")} />}
                 </button>
               ))}
             </div>
@@ -154,8 +159,51 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
         <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-5 text-[12px] text-muted">
           <span className="font-mono text-[13px] text-text">{file?.path}</span>
           <span>{t("{n} lines", { n: file ? file.content.split("\n").length : 0 })}</span>
+          {file && result?.overridden.includes(file.path) && (
+            <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-600 dark:text-amber-300">
+              <Icon name="edit" size={13} /> {t("Edited by hand")}
+            </span>
+          )}
+          {file && (editing === null || editPath !== file.path) && (
+            <button
+              className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 font-medium hover:bg-panel-3 hover:text-text"
+              onClick={() => {
+                setEditing(file.content);
+                setEditPath(file.path);
+              }}
+              title={t("Edit this file by hand (it will no longer follow the visual editor)")}
+            >
+              <Icon name="edit" size={16} /> {t("Edit")}
+            </button>
+          )}
+          {file && editing === null && result?.overridden.includes(file.path) && (
+            <button
+              className="flex items-center gap-1 rounded-lg px-2 py-1 font-medium hover:bg-panel-3 hover:text-danger"
+              onClick={() => mutate((p) => void delete p.codeOverrides?.[file.path])}
+            >
+              <Icon name="restart_alt" size={16} /> {t("Back to generated")}
+            </button>
+          )}
+          {file && editing !== null && editPath === file.path && (
+            <>
+              <button className="ml-auto rounded-lg px-2 py-1 font-medium hover:bg-panel-3" onClick={() => setEditing(null)}>
+                {t("Cancel")}
+              </button>
+              <button
+                className="flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 font-medium text-white"
+                onClick={() => {
+                  const path = file.path;
+                  const text = editing;
+                  mutate((p) => void ((p.codeOverrides ??= {})[path] = text));
+                  setEditing(null);
+                }}
+              >
+                <Icon name="save" size={16} /> {t("Save")}
+              </button>
+            </>
+          )}
           <button
-            className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 font-medium hover:bg-panel-3 hover:text-text"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 font-medium hover:bg-panel-3 hover:text-text"
             onClick={() => {
               if (!file) return;
               navigator.clipboard.writeText(file.content);
@@ -167,7 +215,30 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
             {copied ? t("Copied") : t("Copy")}
           </button>
         </div>
-        <div className="code-view min-h-0 flex-1 overflow-auto px-2 py-4" dangerouslySetInnerHTML={{ __html: html }} />
+        {editing !== null && editPath === file?.path ? (
+          <>
+            <p className="border-b border-line bg-amber-500/10 px-5 py-2 text-[12px] text-amber-700 dark:text-amber-300">
+              {t("Hand-edited files are used in the ZIP, APK and AAB instead of the generated code. Visual changes to this screen won't reach this file until you go back to generated.")}
+            </p>
+            <textarea
+              className="min-h-0 flex-1 resize-none bg-panel p-5 font-mono text-[12.5px] leading-relaxed text-text outline-none"
+              spellCheck={false}
+              value={editing}
+              onChange={(e) => setEditing(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Tab") {
+                  e.preventDefault();
+                  const el = e.currentTarget;
+                  const a = el.selectionStart;
+                  setEditing(editing.slice(0, a) + "  " + editing.slice(el.selectionEnd));
+                  requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2));
+                }
+              }}
+            />
+          </>
+        ) : (
+          <div className="code-view min-h-0 flex-1 overflow-auto px-2 py-4" dangerouslySetInnerHTML={{ __html: html }} />
+        )}
       </main>
     </div>
   );

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -100,6 +101,23 @@ class PreviewState extends ChangeNotifier {
   void log(String text, {bool error = false}) =>
       bridge.send({'type': 'console', 'text': text, 'error': error});
 
+  /// Wraps the whole preview — used to render store screenshots.
+  static final captureKey = GlobalKey();
+
+  Future<void> _capture(Map<String, dynamic> m) async {
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary = captureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) throw 'not ready';
+      final ratio = (m['ratio'] as num?)?.toDouble() ?? 3;
+      final image = await boundary.toImage(pixelRatio: ratio);
+      final data = await image.toByteData(format: ImageByteFormat.png);
+      bridge.send({'type': 'captured', 'reqId': m['reqId'], 'png': base64Encode(data!.buffer.asUint8List())});
+    } catch (e) {
+      bridge.send({'type': 'captured', 'reqId': m['reqId'], 'error': '$e'});
+    }
+  }
+
   // ---------------------------------------------------------------- debugger
   /// Studio debugger: highlight running blocks, breakpoints, step mode.
   bool debugging = false;
@@ -188,6 +206,8 @@ class PreviewState extends ChangeNotifier {
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
         notifyListeners();
+      case 'capture':
+        _capture(m);
       case 'debug':
         debugging = m['enabled'] == true;
         stepMode = m['step'] == true;

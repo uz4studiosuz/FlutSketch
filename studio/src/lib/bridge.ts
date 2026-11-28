@@ -19,6 +19,7 @@ class PreviewBridge {
   private reqId = 0;
   private pending = new Map<number, (v: { files: GeneratedFile[]; warnings: string[] }) => void>();
   private pendingEvent = new Map<number, (v: { code: string; warnings: string[] }) => void>();
+  private pendingCapture = new Map<number, (png: string | null) => void>();
   private bound = false;
 
   attach(frame: HTMLIFrameElement | null) {
@@ -67,6 +68,18 @@ class PreviewBridge {
     });
   }
 
+  /** Renders the current preview to a PNG (base64, no data: prefix). */
+  capture(ratio = 3): Promise<string | null> {
+    const reqId = ++this.reqId;
+    return new Promise((resolve) => {
+      this.pendingCapture.set(reqId, resolve);
+      this.send({ type: "capture", reqId, ratio });
+      setTimeout(() => {
+        if (this.pendingCapture.delete(reqId)) resolve(null);
+      }, 15000);
+    });
+  }
+
   private onMessage = (e: MessageEvent) => {
     if (e.origin !== window.location.origin) return;
     if (!this.frame || e.source !== this.frame.contentWindow) return;
@@ -83,6 +96,11 @@ class PreviewBridge {
       const q = this.queue;
       this.queue = [];
       for (const x of q) this.send(x);
+    }
+    if (m.type === "captured") {
+      const resolve = this.pendingCapture.get(m.reqId as number);
+      this.pendingCapture.delete(m.reqId as number);
+      resolve?.(typeof m.png === "string" ? m.png : null);
     }
     if (m.type === "generated") {
       const resolve = this.pending.get(m.reqId as number);

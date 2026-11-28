@@ -324,7 +324,7 @@ class CustomBlockDef {
   List<String> get importLines => imports
       .split('\n')
       .map((e) => e.trim())
-      .where((e) => RegExp(r"^import '(dart:[a-z_]+|package:flutter/[a-z_/]+\.dart)'( as [a-z][a-zA-Z0-9_]*)?;$").hasMatch(e))
+      .where((e) => RegExp(r"^import '(dart:[a-z_]+|package:[a-z][a-z0-9_]*/[a-z0-9_/]+\.dart)'( as [a-z][a-zA-Z0-9_]*)?;$").hasMatch(e))
       .toList();
 
   factory CustomBlockDef.fromJson(Map<String, dynamic> j) => CustomBlockDef(
@@ -366,6 +366,8 @@ class Project {
     this.drawerTitle = '',
     List<VariableDef>? globals,
     this.transition = 'material',
+    Map<String, dynamic>? theme,
+    Map<String, String>? packages,
     this.fontFamily = '',
     this.radius = -1,
     this.supabaseUrl = '',
@@ -376,6 +378,8 @@ class Project {
        drawerItems = drawerItems ?? [],
        globals = globals ?? [],
        customBlocks = customBlocks ?? [],
+       theme = theme ?? {},
+       packages = packages ?? {},
        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
   static const formatVersion = 1;
@@ -410,6 +414,12 @@ class Project {
 
   /// Ekranlar orasidagi o'tish animatsiyasi: material | fade | slide | up | none.
   String transition;
+
+  /// Theme Manager options (secondary, surface, input, pillButtons, ...).
+  Map<String, dynamic> theme;
+
+  /// Extra pub.dev packages (name -> version), added in App Settings.
+  Map<String, String> packages;
 
   /// Google Fonts shrifti (bo'sh — standart).
   String fontFamily;
@@ -495,6 +505,8 @@ class Project {
     drawerTitle: j['drawerTitle'] as String? ?? '',
     globals: _list(j['globals']).map((e) => VariableDef.fromJson(_map(e))).toList(),
     transition: j['transition'] as String? ?? 'material',
+    theme: j['theme'] is Map ? Map<String, dynamic>.from(j['theme'] as Map) : null,
+    packages: j['packages'] is Map ? {for (final e in (j['packages'] as Map).entries) '${e.key}': '${e.value}'} : null,
     fontFamily: j['fontFamily'] as String? ?? '',
     radius: (j['radius'] as num?)?.toInt() ?? -1,
     supabaseUrl: j['supabaseUrl'] as String? ?? '',
@@ -521,6 +533,8 @@ class Project {
     'drawerTitle': drawerTitle,
     'globals': globals.map((e) => e.toJson()).toList(),
     'transition': transition,
+    if (theme.isNotEmpty) 'theme': theme,
+    if (packages.isNotEmpty) 'packages': packages,
     'fontFamily': fontFamily,
     'radius': radius,
     'supabaseUrl': supabaseUrl,

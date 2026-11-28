@@ -233,6 +233,8 @@ function categoryContents(key: string) {
   return [
     ...(key === "var" || key === "list" ? [{ kind: "button", text: t("+ Create variable"), callbackKey: "ADD_VAR" }] : []),
     ...(key === "custom" ? [{ kind: "button", text: t("+ Create block (Block Maker)"), callbackKey: "MAKE_BLOCK" }] : []),
+    // Saved stacks from "Save to collection" (drag a block onto the zone).
+    ...(key === "custom" ? (ctx.project?.blockCollection ?? []).map((c) => ({ kind: "block", ...c.state })) : []),
     ...[...catalog.blocks, ...(key === "custom" ? customSpecs() : [])]
       .filter((b) => b.category === key)
       .map((b) => {
@@ -245,6 +247,17 @@ function categoryContents(key: string) {
         return { kind: "block", type: b.type, inputs };
       }),
   ];
+}
+
+/** Serialized state of a block with its default input shadows (Block Maker preview). */
+export function blockWithShadows(spec: BlockSpec): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {};
+  for (const p of spec.parts) {
+    if (p.kind !== "input") continue;
+    const sh = shadowFor(p);
+    if (sh) inputs[p.name] = { shadow: sh };
+  }
+  return { type: spec.type, inputs };
 }
 
 export function buildToolbox(): Blockly.utils.toolbox.ToolboxDefinition {

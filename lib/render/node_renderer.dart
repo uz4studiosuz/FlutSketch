@@ -59,12 +59,28 @@ abstract class RenderHost {
 
 
 
-ThemeData projectTheme(Project p, {bool? dark}) => fsAppTheme(
-  seed: parseHexColor(p.primaryColor) ?? Colors.indigo,
-  dark: dark ?? p.dark,
-  radius: p.radius,
-  font: kFonts.contains(p.fontFamily) ? (t) => GoogleFonts.getTextTheme(p.fontFamily, t) : null,
-);
+ThemeData projectTheme(Project p, {bool? dark}) {
+  final t = p.theme;
+  double n(String k, double d) => (t[k] is num) ? (t[k] as num).toDouble() : d;
+  return fsAppTheme(
+    seed: parseHexColor(p.primaryColor) ?? Colors.indigo,
+    dark: dark ?? p.dark,
+    radius: p.radius,
+    font: kFonts.contains(p.fontFamily) ? (t) => GoogleFonts.getTextTheme(p.fontFamily, t) : null,
+    secondary: parseHexColor(t['secondary']),
+    tertiary: parseHexColor(t['tertiary']),
+    surface: parseHexColor(t['surface']),
+    error: parseHexColor(t['error']),
+    textScale: n('textScale', 1),
+    input: t['input'] is String ? t['input'] as String : 'outlined',
+    pillButtons: t['pillButtons'] == true,
+    cardElevation: n('cardElevation', -1),
+    centerTitle: t['centerTitle'] == true,
+    coloredAppBar: t['coloredAppBar'] == true,
+    appBarElevation: n('appBarElevation', -1),
+    density: t['density'] is String ? t['density'] as String : 'standard',
+  );
+}
 
 MainAxisAlignment mainAxisOf(dynamic v) => switch (v) {
   'center' => MainAxisAlignment.center,

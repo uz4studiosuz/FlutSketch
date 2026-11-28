@@ -2,8 +2,9 @@
 
 import { androidOptions } from "@/lib/android";
 import { useEffect, useRef, useState } from "react";
+import { create } from "zustand";
 
-import { bridge } from "@/lib/bridge";
+import { generateProject, packagesOf } from "@/lib/codegen";
 import { dartPackage } from "@/lib/model";
 import { downloadBlob, pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
@@ -14,6 +15,41 @@ import { Button, Icon, Modal, Tabs } from "../ui";
 import { rich, t } from "@/lib/i18n";
 type Mode = "cloud" | "github" | "local";
 type Phase = "idle" | "sending" | "queued" | "running" | "success" | "failed";
+
+/** Build progress shared with the floating pill (visible while the dialog is closed). */
+export const useBuildStatus = create<{ phase: string; step: string; started: number | null; set: (p: Partial<{ phase: string; step: string; started: number | null }>) => void }>(
+  (set) => ({ phase: "idle", step: "", started: null, set: (p) => set(p) }),
+);
+
+/** Small floating indicator of a running / finished build. Tap to reopen the dialog. */
+export function BuildPill({ onOpen, mobile = false }: { onOpen: () => void; mobile?: boolean }) {
+  const { phase, step, started } = useBuildStatus();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (phase === "idle" || phase === "success" || phase === "failed") return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+  if (phase === "idle") return null;
+  const running = phase !== "success" && phase !== "failed";
+  const sec = started ? Math.max(0, Math.floor((now - started) / 1000)) : 0;
+  return (
+    <button
+      onClick={onOpen}
+      className={`fixed z-[70] flex max-w-[320px] items-center gap-2.5 rounded-full border border-line bg-panel py-2 pl-2.5 pr-4 text-left shadow-pop transition hover:bg-panel-2 ${
+        mobile ? "bottom-[calc(72px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2" : "bottom-9 right-5"
+      }`}
+    >
+      <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${phase === "success" ? "bg-ok text-white" : phase === "failed" ? "bg-danger text-white" : "bg-accent-soft"}`}>
+        {running ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" /> : <Icon name={phase === "success" ? "check" : "close"} size={16} />}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[12.5px] font-medium">{phase === "success" ? t("Build ready — tap to download") : phase === "failed" ? t("The build failed.") : step || t("Building…")}</span>
+        {running && <span className="block font-mono text-[11px] text-muted">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, "0")}</span>}
+      </span>
+    </button>
+  );
+}
 
 const KEY_STORAGE = "fs.buildKey";
 const JOB_STORAGE = "fs.buildJob";
@@ -34,12 +70,14 @@ function readJson<T>(k: string): T | null {
   }
 }
 
-export default function BuildModal({ onClose }: { onClose: () => void }) {
+export default function BuildModal({ onClose, hidden = false }: { onClose: () => void; hidden?: boolean }) {
   // Lokal studiyada (localhost) — kompyuterdagi Flutter; saytda — bulut.
   const [mode, setMode] = useState<Mode>(() =>
     typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) ? "local" : "cloud",
   );
+  // Kept mounted while hidden so the build keeps polling; the pill shows progress.
   return (
+    <div className={hidden ? "hidden" : ""}>
     <Modal title={t("Build APK")} onClose={onClose} width={520}>
       <div className="-mx-5 -mt-4">
         <Tabs
@@ -54,8 +92,11 @@ export default function BuildModal({ onClose }: { onClose: () => void }) {
       </div>
       {mode === "cloud" && <CloudBuild />}
       {mode === "github" && <GithubBuild />}
-      {mode === "local" && <LocalBuild />}
+      <div className={mode === "local" ? "" : "hidden"}>
+        <LocalBuild />
+      </div>
     </Modal>
+    </div>
   );
 }
 
@@ -96,7 +137,7 @@ function useZipDownload() {
   const download = async () => {
     setBusy(true);
     try {
-      const { files } = await bridge.generate();
+      const { files } = await generateProject(project);
       downloadBlob(`${dartPackage(project)}.zip`, await buildProjectZip(project, files));
     } finally {
       setBusy(false);
@@ -120,6 +161,11 @@ function CloudBuild() {
   const [error, setError] = useState<string | null>(null);
   const [runUrl, setRunUrl] = useState<string | null>(null);
   const [started, setStarted] = useState<number | null>(savedJob?.at ?? null);
+  useEffect(() => {
+    if (phase === "idle") return;
+    const labels: Record<string, string> = { sending: t("Generating and uploading code"), queued: t("Queued"), running: t("Building the Flutter APK (~4–8 minutes)") };
+    useBuildStatus.getState().set({ phase, step: labels[phase] ?? "", started });
+  }, [phase, started]);
   const [now, setNow] = useState(() => Date.now());
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
 
@@ -162,7 +208,7 @@ function CloudBuild() {
       try {
         localStorage.setItem(KEY_STORAGE, key);
       } catch {}
-      const { files } = await bridge.generate();
+      const { files } = await generateProject(project);
       const r = await fetch("/api/build", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-build-key": key },
@@ -171,6 +217,7 @@ function CloudBuild() {
           appName: project.name,
           files: files.filter((f) => f.path.startsWith("lib/")),
           android: await androidOptions(project),
+          packages: packagesOf(project),
         }),
       });
       const j = await r.json();
@@ -361,6 +408,7 @@ function GithubBuild() {
 }
 
 type Sign = "debug" | "upload" | "custom";
+type Format = "apk" | "aab" | "web" | "windows" | "macos" | "linux";
 type LocalPhase = "idle" | "running" | "success" | "failed";
 
 /** Kompyuterdagi FlutterSketch agent (flutsketch_agent.dart). */
@@ -381,7 +429,7 @@ function LocalBuild() {
   // Yig'ish manzili: lokal studiyaning o'z API si yoki kompyuterdagi FlutterSketch agent.
   const [base, setBase] = useState("/api/local-build");
   const [checking, setChecking] = useState(0);
-  const [format, setFormat] = useState<"apk" | "aab">("apk");
+  const [format, setFormat] = useState<Format>("apk");
   const [sign, setSign] = useState<Sign>("debug");
   const [split, setSplit] = useState(false);
   const [ks, setKs] = useState<{ name: string; data: string; storePassword: string; keyPassword: string; alias: string }>({
@@ -392,6 +440,12 @@ function LocalBuild() {
     alias: "upload",
   });
   const [outputs, setOutputs] = useState<string[]>([]);
+  const startedRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (phase === "running" && startedRef.current === null) startedRef.current = Date.now();
+    if (phase === "idle") startedRef.current = null;
+    useBuildStatus.getState().set({ phase, step, started: startedRef.current });
+  }, [phase, step]);
 
   useEffect(() => {
     let alive = true;
@@ -467,7 +521,7 @@ function LocalBuild() {
     setStep(t("Generating code"));
     setPhase("running");
     try {
-      const { files } = await bridge.generate();
+      const { files } = await generateProject(project);
       const r = await fetch(base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -476,6 +530,7 @@ function LocalBuild() {
           appName: project.name,
           files: files.filter((f) => f.path.startsWith("lib/")),
           android: await androidOptions(project),
+          packages: packagesOf(project),
           release: {
             format,
             sign: signAs,
@@ -521,12 +576,17 @@ function LocalBuild() {
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">
                   <span className="field-label">{t("Output")}</span>
-                  <select className="field" value={format} onChange={(e) => setFormat(e.target.value as "apk" | "aab")}>
+                  <select className="field" value={format} onChange={(e) => setFormat(e.target.value as Format)}>
                     <option value="apk">{t("APK — install on a phone")}</option>
                     <option value="aab">{t("AAB — Google Play")}</option>
+                    <option value="web">{t("Web (PWA) — ZIP")}</option>
+                    <option value="windows">{t("Windows app — ZIP")}</option>
+                    <option value="macos">{t("macOS app — ZIP")}</option>
+                    <option value="linux">{t("Linux app — ZIP")}</option>
                   </select>
                 </label>
-                <label className="block">
+                {(format === "apk" || format === "aab") && (
+<label className="block">
                   <span className="field-label">{t("Signing")}</span>
                   <select className="field" value={sign} onChange={(e) => setSign(e.target.value as Sign)}>
                     <option value="debug">{t("Debug key (testing)")}</option>
@@ -534,6 +594,7 @@ function LocalBuild() {
                     <option value="custom">{t("My keystore (.jks)")}</option>
                   </select>
                 </label>
+)}
               </div>
               {format === "apk" && (
                 <label className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5">
@@ -544,7 +605,7 @@ function LocalBuild() {
                   </span>
                 </label>
               )}
-              {sign === "custom" && (
+              {sign === "custom" && (format === "apk" || format === "aab") && (
                 <div className="space-y-2 rounded-xl border border-line p-3">
                   <Button
                     icon="key"
@@ -568,17 +629,17 @@ function LocalBuild() {
                   <p className="text-[11.5px] text-muted">{t("The keystore is sent only to your own computer (the local agent) for this build and is not stored.")}</p>
                 </div>
               )}
-              {(format === "aab" || sign === "upload") && sign !== "custom" && (
+              {(format === "aab" || (sign === "upload" && format === "apk")) && sign !== "custom" && (
                 <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-800">
                   {t("Google Play needs an upload key. It is created once per app in ~/.fluttersketch/keys on your computer — back that folder up: every update must be signed with the same key.")}
                 </p>
               )}
               <Button variant="primary" icon="build" onClick={() => {
-                  const signAs = format === "aab" && sign === "debug" ? "upload" : sign;
+                  const signAs = format === "aab" && sign === "debug" ? "upload" : format === "apk" || format === "aab" ? sign : "debug";
                   setSign(signAs);
                   start(signAs);
                 }} className="!h-10 w-full justify-center">
-                {format === "aab" ? t("Build AAB for Google Play") : t("Build APK on this computer")}
+                {format === "aab" ? t("Build AAB for Google Play") : format === "apk" ? t("Build APK on this computer") : t("Build {name}", { name: format })}
               </Button>
             </>
           )}
@@ -619,7 +680,7 @@ function LocalBuild() {
                         href={`${base}/${jobId}/apk?name=${dartPackage(project)}&abi=${o}`}
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
                       >
-                        <Icon name="download" size={18} /> {format === "aab" ? t("Download AAB") : t("Download APK")}
+                        <Icon name="download" size={18} /> {format === "aab" ? t("Download AAB") : format === "apk" ? t("Download APK") : t("Download ZIP")}
                         {o !== "app" && <span className="font-mono text-[11px] opacity-80">{o}{o === "arm64-v8a" ? ` · ${t("most phones")}` : ""}</span>}
                       </a>
                     ))}

@@ -102,9 +102,33 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
       const a = req.android;
       await writeFile(
         path.join(dir, "pubspec.yaml"),
-        pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req)),
+        pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req), req.packages ?? {}),
         "utf8",
       );
+
+      const fmt = req.release?.format ?? "apk";
+      if (fmt === "web" || fmt === "windows" || fmt === "macos" || fmt === "linux") {
+        const host = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
+        if (fmt !== "web" && fmt !== host) throw new Error(`A ${fmt} app can only be built on ${fmt} (this computer is ${host}).`);
+        job.step = `Creating the ${fmt} project`;
+        if ((await run("flutter", ["create", "--org", org, "--project-name", name, "--platforms", fmt, "."], dir, log)) !== 0) throw new Error("flutter create failed");
+        job.step = `Building for ${fmt}`;
+        if ((await run("flutter", ["build", fmt, "--release"], dir, log)) !== 0) throw new Error(`flutter build ${fmt} failed`);
+        const out = {
+          web: path.join(dir, "build", "web"),
+          windows: path.join(dir, "build", "windows", "x64", "runner", "Release"),
+          macos: path.join(dir, "build", "macos", "Build", "Products", "Release"),
+          linux: path.join(dir, "build", "linux", "x64", "release", "bundle"),
+        }[fmt];
+        job.step = "Packing ZIP";
+        const zipPath = path.join(dir, `${name}-${fmt}.zip`);
+        await zipFolder(out, zipPath);
+        job.outputs.app = zipPath;
+        job.apk = zipPath;
+        job.step = "Done";
+        job.state = "success";
+        return;
+      }
 
       job.step = "Creating the Android project";
       if ((await run("flutter", ["create", "--org", org, "--project-name", name, "--platforms", "android", "."], dir, log)) !== 0) {
@@ -167,4 +191,21 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
   })();
 
   return id;
+}
+
+/** Zips a build output folder (web / desktop builds). */
+async function zipFolder(folder: string, zipPath: string) {
+  const { default: JSZip } = await import("jszip");
+  const { readdir, readFile: rf, stat } = await import("node:fs/promises");
+  const zip = new JSZip();
+  const walk = async (d: string, rel: string) => {
+    for (const name of await readdir(/* turbopackIgnore: true */ d)) {
+      const full = path.join(d, name);
+      const r = rel ? `${rel}/${name}` : name;
+      if ((await stat(/* turbopackIgnore: true */ full)).isDirectory()) await walk(full, r);
+      else zip.file(r, await rf(/* turbopackIgnore: true */ full));
+    }
+  };
+  await walk(folder, "");
+  await writeFile(zipPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
 }

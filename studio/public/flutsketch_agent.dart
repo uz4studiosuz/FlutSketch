@@ -19,7 +19,7 @@ import 'dart:io';
 import 'dart:math';
 
 const port = 7457;
-const version = '1.3.0';
+const version = '1.5.0';
 
 final allowedOrigins = <String>{
   'https://flutsketch.vercel.app',
@@ -160,10 +160,10 @@ Future<void> _handle(HttpRequest req) async {
     final abi = req.uri.queryParameters['abi'];
     final path = (abi != null ? job.outputs[abi] : null) ?? job.apk!;
     final file = File(path);
-    final ext = path.endsWith('.aab') ? 'aab' : 'apk';
+    final ext = path.endsWith('.aab') ? 'aab' : path.endsWith('.zip') ? 'zip' : 'apk';
     final suffix = abi != null && abi != 'app' ? '-$abi' : '';
     res.headers
-      ..contentType = ext == 'aab' ? ContentType.binary : ContentType('application', 'vnd.android.package-archive')
+      ..contentType = ext == 'apk' ? ContentType('application', 'vnd.android.package-archive') : ContentType.binary
       ..set('Content-Disposition', 'attachment; filename="${name.isEmpty ? 'app' : name}$suffix-release.$ext"')
       ..contentLength = await file.length();
     await res.addStream(file.openRead());
@@ -252,7 +252,20 @@ class _Android {
   }
 }
 
-String _pubspec(String name, String appName, bool store, bool launcher, [String version = '1.0.0+1', bool http = false, bool fonts = false]) {
+/// Extra pub.dev packages sent by the studio (strictly validated).
+String _extraPackages(Object? raw) {
+  if (raw is! Map) return '';
+  final name = RegExp(r'^[a-z][a-z0-9_]{0,63}$');
+  final ver = RegExp(r'^(any|[\^~]?\d+\.\d+\.\d+([+-][\w.]+)?)$');
+  final out = StringBuffer();
+  for (final e in raw.entries.take(30)) {
+    final v = '${e.value}'.trim();
+    if (name.hasMatch('${e.key}') && ver.hasMatch(v)) out.write('  ${e.key}: $v\n');
+  }
+  return out.toString();
+}
+
+String _pubspec(String name, String appName, bool store, bool launcher, [String version = '1.0.0+1', bool http = false, bool fonts = false, String extra = '']) {
   final desc = appName.replaceAll(RegExp(r'''["\\\n]'''), '').trim();
   return '''
 name: $name
@@ -266,7 +279,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${store ? '  shared_preferences: ^2.5.0\n' : ''}${launcher ? '  url_launcher: ^6.3.0\n' : ''}${http ? '  http: ^1.2.0\n' : ''}${fonts ? '  google_fonts: ^6.2.1\n' : ''}
+${store ? '  shared_preferences: ^2.5.0\n' : ''}${launcher ? '  url_launcher: ^6.3.0\n' : ''}${http ? '  http: ^1.2.0\n' : ''}${fonts ? '  google_fonts: ^6.2.1\n' : ''}$extra
 flutter:
   uses-material-design: true
 ''';
@@ -291,12 +304,19 @@ Future<void> _build(Job job, Map<String, dynamic> body) async {
     final usesFonts = files.any((f) => (f['content'] as String).contains('package:google_fonts/'));
     final android = _Android(body['android'], body['appName'] as String);
     await File('${job.dir}/pubspec.yaml').writeAsString(
-      _pubspec(name, body['appName'] as String, store, launcher, '${android.version}+${android.build}', usesHttp, usesFonts),
+      _pubspec(name, body['appName'] as String, store, launcher, '${android.version}+${android.build}', usesHttp, usesFonts, _extraPackages(body['packages'])),
     );
 
-    job.step = 'Android loyihasi yaratilmoqda';
+    final relEarly = body['release'] is Map ? body['release'] as Map : const {};
+    final platform = '${relEarly['format'] ?? 'apk'}';
+    if (const ['web', 'windows', 'macos', 'linux'].contains(platform)) {
+      await _buildOther(job, org, name, platform);
+      return;
+    }
+
+    job.step = 'Creating the Android project';
     if (await _run(['create', '--org', org, '--project-name', name, '--platforms', 'android', '.'], job) != 0) {
-      throw 'flutter create muvaffaqiyatsiz';
+      throw 'flutter create failed';
     }
 
     await android.apply(job.dir);
@@ -510,4 +530,32 @@ Future<Map<String, String>> _customKeystore(Object? raw, Job job) async {
   await file.writeAsBytes(base64Decode(b64));
   job.add('Using your keystore (alias ${raw['alias']})');
   return {'file': file.path, 'password': raw['storePassword'] as String, 'keyPassword': raw['keyPassword'] as String, 'alias': raw['alias'] as String};
+}
+
+/// Web and desktop builds: the output folder is zipped for download.
+Future<void> _buildOther(Job job, String org, String name, String platform) async {
+  final host = Platform.isWindows ? 'windows' : Platform.isMacOS ? 'macos' : 'linux';
+  if (platform != 'web' && platform != host) throw 'A $platform app can only be built on $platform (this computer is $host).';
+  job.step = 'Creating the $platform project';
+  if (await _run(['create', '--org', org, '--project-name', name, '--platforms', platform, '.'], job) != 0) throw 'flutter create failed';
+  job.step = 'Building for $platform';
+  if (await _run(['build', platform, '--release'], job) != 0) throw 'flutter build $platform failed';
+  final out = switch (platform) {
+    'web' => '${job.dir}/build/web',
+    'windows' => '${job.dir}/build/windows/x64/runner/Release',
+    'macos' => '${job.dir}/build/macos/Build/Products/Release',
+    _ => '${job.dir}/build/linux/x64/release/bundle',
+  };
+  if (!Directory(out).existsSync()) throw 'Output folder not found: $out';
+  job.step = 'Packing ZIP';
+  final zip = '${job.dir}/$name-$platform.zip';
+  final r = Platform.isWindows
+      ? await Process.run('powershell', ['-NoProfile', '-Command', "Compress-Archive -Path '$out\\*' -DestinationPath '$zip' -Force"])
+      : await Process.run('zip', ['-r', '-q', zip, '.'], workingDirectory: out);
+  if (r.exitCode != 0 || !File(zip).existsSync()) throw 'Could not create the ZIP: ${r.stderr}';
+  job.outputs['app'] = zip;
+  job.apk = zip;
+  job.step = 'Done';
+  job.state = 'success';
+  stdout.writeln('Ready: $zip');
 }

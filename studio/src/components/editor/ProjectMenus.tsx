@@ -3,15 +3,15 @@
 import { useState } from "react";
 
 import IconMaker from "./IconMaker";
+import PackagesPanel from "./PackagesPanel";
+import ThemeManager from "./ThemeManager";
 
 import { PERMISSION_KEYS, PERMISSIONS, buildOf, iconFromFile, iconFromLetter, permissionsOf, versionOf } from "@/lib/android";
-import { catalog } from "@/lib/catalog";
-import { createScreen, isValidPackageId, validateIdentifier, walkBlocks } from "@/lib/model";
+import { createScreen, isValidPackageId, validateIdentifier, walkBlocks, type ThemeOptions } from "@/lib/model";
 import { pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
 import { Button, Icon, IconButton, Modal, Tabs } from "../ui";
-import ColorField from "./ColorField";
 
 import { t } from "@/lib/i18n";
 /** `compact` — telefon sarlavhasi uchun ixchamroq tugma. */
@@ -132,18 +132,21 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-type SettingsTab = "general" | "theme" | "cloud" | "app" | "permissions";
+type SettingsTab = "general" | "theme" | "cloud" | "app" | "permissions" | "build" | "packages";
 
 /** Loyiha sozlamalari: umumiy, ikonka va versiya, Android ruxsatlari. */
 export function ProjectSettingsModal({
   onClose,
   initialTab = "general",
   page = false,
+  onBuild,
 }: {
   onClose: () => void;
   initialTab?: SettingsTab;
   /** Full page (App Settings in the activity bar) instead of a dialog. */
   page?: boolean;
+  /** Opens the build dialog (Build tab). */
+  onBuild?: () => void;
 }) {
   const p = useEditor((s) => s.project)!;
   const [tab, setTab] = useState<SettingsTab>(initialTab);
@@ -154,6 +157,7 @@ export function ProjectSettingsModal({
   const [font, setFont] = useState(p.fontFamily ?? "");
   const [radius, setRadius] = useState(p.radius ?? -1);
   const [transition, setTransition] = useState(p.transition ?? "material");
+  const [themeOpts, setThemeOpts] = useState<ThemeOptions>(p.theme ?? {});
   const [sbUrl, setSbUrl] = useState(p.supabaseUrl ?? "");
   const [sbKey, setSbKey] = useState(p.supabaseKey ?? "");
   const [version, setVersion] = useState(versionOf(p));
@@ -185,6 +189,7 @@ export function ProjectSettingsModal({
       x.fontFamily = font;
       x.radius = radius;
       x.transition = transition;
+      x.theme = Object.fromEntries(Object.entries(themeOpts).filter(([, v]) => v !== undefined && v !== "")) as ThemeOptions;
       x.supabaseUrl = sbUrl.trim();
       x.supabaseKey = sbKey.trim();
       x.version = version.trim();
@@ -212,10 +217,12 @@ export function ProjectSettingsModal({
 
   const tabs: { value: SettingsTab; label: string; icon: string }[] = [
     { value: "general", label: t("General"), icon: "tune" },
-    { value: "theme", label: t("Theme"), icon: "palette" },
+    { value: "theme", label: t("Theme Manager"), icon: "palette" },
     { value: "app", label: t("Icon & version"), icon: "apps" },
     { value: "permissions", label: t("Permissions ({n})", { n: perms.length }), icon: "verified_user" },
     { value: "cloud", label: "Supabase", icon: "cloud" },
+    { value: "packages", label: t("Packages"), icon: "deployed_code" },
+    ...(page ? [{ value: "build" as SettingsTab, label: t("Build & release"), icon: "rocket_launch" }] : []),
   ];
 
   const body = (
@@ -255,56 +262,47 @@ export function ProjectSettingsModal({
       )}
 
       {tab === "theme" && (
-        <>
-          <ColorField label={t("Primary color")} value={color} onChange={setColor} />
-          <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} /> {t("Dark theme")}
-          </label>
-          <label className="block">
-            <span className="field-label">{t("Font (Google Fonts)")}</span>
-            <select className="field" value={font} onChange={(e) => setFont(e.target.value)} style={{ fontFamily: font || undefined }}>
-              <option value="">{t("Default (Roboto)")}</option>
-              {(catalog.fonts ?? []).map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div>
-            <span className="field-label">{t("Corner radius (buttons, cards, fields):")} {radius < 0 ? "standart" : `${radius}px`}</span>
-            <input
-              type="range"
-              min={-1}
-              max={32}
-              value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
-              className="w-full accent-[var(--accent)]"
-            />
-            <div className="mt-2 flex gap-2">
-              {[0, 8, 16, 24].map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRadius(r)}
-                  className={`h-9 flex-1 border text-[12px] ${radius === r ? "border-accent bg-accent-soft text-accent-ink" : "border-line"}`}
-                  style={{ borderRadius: r }}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
+        <ThemeManager
+          s={{ color, dark, font, radius, transition, opts: themeOpts }}
+          set={(x) => {
+            if (x.color !== undefined) setColor(x.color);
+            if (x.dark !== undefined) setDark(x.dark);
+            if (x.font !== undefined) setFont(x.font);
+            if (x.radius !== undefined) setRadius(x.radius);
+            if (x.transition !== undefined) setTransition(x.transition);
+            if (x.opts !== undefined) setThemeOpts(x.opts);
+          }}
+        />
+      )}
+
+      {tab === "packages" && <PackagesPanel />}
+
+      {tab === "build" && (
+        <div className="space-y-3">
+          <p className="text-[13px] leading-relaxed text-muted">
+            {t("Build an APK to install on a phone, or an AAB for Google Play — on your computer (with the local agent), in the cloud or with GitHub Actions.")}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              ["android", t("Build APK / AAB"), t("Signing, split per ABI, Play Store")],
+              ["qr_code_2", t("Test on your phone (QR)"), t("Open the app in the phone browser")],
+            ].map(([icon, title, desc], i) => (
+              <button
+                key={icon}
+                onClick={() => (i === 0 ? onBuild?.() : window.dispatchEvent(new CustomEvent("fs:phoneTest")))}
+                className="flex items-center gap-3 rounded-xl border border-line p-3.5 text-left transition hover:border-accent hover:bg-accent-soft"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white">
+                  <Icon name={icon} size={22} />
+                </span>
+                <span>
+                  <span className="block text-[14px] font-semibold">{title}</span>
+                  <span className="block text-[12px] text-muted">{desc}</span>
+                </span>
+              </button>
+            ))}
           </div>
-          <label className="block">
-            <span className="field-label">{t("Screen transition")}</span>
-            <select className="field" value={transition} onChange={(e) => setTransition(e.target.value)}>
-              <option value="material">{t("Default (Material)")}</option>
-              <option value="fade">{t("Fade")}</option>
-              <option value="slide">{t("Slide from right")}</option>
-              <option value="up">{t("Slide up")}</option>
-              <option value="none">{t("None")}</option>
-            </select>
-          </label>
-        </>
+        </div>
       )}
 
       {tab === "app" && (
@@ -407,7 +405,7 @@ export function ProjectSettingsModal({
   if (page) {
     return (
       <div className="flex h-full min-h-0 bg-bg">
-        <nav className="flex w-64 shrink-0 flex-col gap-0.5 border-r border-line bg-panel p-3">
+        <nav className="hidden w-64 shrink-0 flex-col gap-0.5 border-r border-line bg-panel p-3 md:flex">
           <div className="px-2 pb-3 pt-1">
             <div className="text-[15px] font-semibold">{t("App Settings")}</div>
             <div className="truncate text-[12px] text-muted">{p.name}</div>
@@ -426,7 +424,19 @@ export function ProjectSettingsModal({
           ))}
         </nav>
         <div className="relative min-w-0 flex-1 overflow-auto">
-          <div className="mx-auto max-w-2xl space-y-4 px-8 pb-28 pt-8">
+          <div className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-line bg-panel px-3 py-2 md:hidden">
+            {tabs.map((x) => (
+              <button
+                key={x.value}
+                onClick={() => setTab(x.value)}
+                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium ${tab === x.value ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}
+              >
+                <Icon name={x.icon} size={15} />
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <div className={`mx-auto space-y-4 px-4 pb-28 pt-5 md:px-8 md:pt-8 ${tab === "theme" ? "max-w-5xl" : "max-w-2xl"}`}>
             <h1 className="text-[22px] font-semibold tracking-tight">{tabs.find((x) => x.value === tab)?.label}</h1>
             {body}
           </div>

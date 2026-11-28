@@ -12,7 +12,8 @@ import { useEditor, useScreen, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
 import { Icon, IconButton } from "../ui";
-import BuildModal from "./BuildModal";
+import BuildModal, { BuildPill } from "./BuildModal";
+import { PhoneTestModal } from "./Extras";
 import ConsolePanel from "./ConsolePanel";
 import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
@@ -126,8 +127,18 @@ export default function MobileEditor() {
   const [menu, setMenu] = useState(false);
   const dark = useDark();
   const [settings, setSettings] = useState(false);
-  const [tool, setTool] = useState<null | "history" | "share" | "web">(null);
-  const [building, setBuilding] = useState(false);
+  const [tool, setTool] = useState<null | "history" | "share" | "web" | "phone">(null);
+  useEffect(() => {
+    const phone = () => setTool("phone");
+    window.addEventListener("fs:phoneTest", phone);
+    return () => window.removeEventListener("fs:phoneTest", phone);
+  }, []);
+  const [building, setBuildingState] = useState(false);
+  const [buildOpened, setBuildOpened] = useState(false);
+  const setBuilding = (v: boolean) => {
+    if (v) setBuildOpened(true);
+    setBuildingState(v);
+  };
   const [agent, setAgent] = useState(false);
   // Mantiq: hodisalar ro'yxati yoki tanlangan hodisaning bloklar muharriri.
   const [logicOpen, setLogicOpen] = useState(false);
@@ -137,6 +148,8 @@ export default function MobileEditor() {
     // openEvent (widget "Mantiq" tugmasi, hodisalar ro'yxati) — muharrirni ochadi.
     setSeenSeq(eventOpenSeq);
     setLogicOpen(true);
+    // An event picked in the properties sheet opens the logic editor — close the sheet.
+    setSheet(null);
   }
   const [dragging, setDragging] = useState(false);
   const [sound, setSound] = useState(isSoundOn);
@@ -286,6 +299,11 @@ export default function MobileEditor() {
         )}
 
         {tab === "code" && <CodeView compact />}
+        {tab === "settings" && (
+          <div className="absolute inset-0 overflow-hidden">
+            <ProjectSettingsModal page onClose={() => setTab("design")} onBuild={() => setBuilding(true)} />
+          </div>
+        )}
 
         {/* Widget qo'shish */}
         {tab === "design" && !running && !selected && (
@@ -363,13 +381,16 @@ export default function MobileEditor() {
           </button>
         ))}
         <button
-          onClick={() => setBuilding(true)}
-          className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted"
+          onClick={() => {
+            setSheet(null);
+            setTab("settings");
+          }}
+          className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${tab === "settings" ? "text-accent" : "text-muted"}`}
         >
-          <span className="grid h-7 w-14 place-items-center rounded-full">
-            <Icon name="android" size={21} />
+          <span className={`grid h-7 w-14 place-items-center rounded-full ${tab === "settings" ? "bg-accent-soft" : ""}`}>
+            <Icon name="settings" size={21} fill={tab === "settings"} />
           </span>
-          APK
+          {t("Settings")}
         </button>
       </nav>
 
@@ -421,7 +442,9 @@ export default function MobileEditor() {
       {tool === "history" && <HistoryModal onClose={() => setTool(null)} />}
       {tool === "share" && <ShareModal onClose={() => setTool(null)} />}
       {tool === "web" && <WebExportModal onClose={() => setTool(null)} />}
-      {building && <BuildModal onClose={() => setBuilding(false)} />}
+      {tool === "phone" && <PhoneTestModal onClose={() => setTool(null)} />}
+      {buildOpened && <BuildModal hidden={!building} onClose={() => setBuilding(false)} />}
+      {buildOpened && !building && <BuildPill onOpen={() => setBuilding(true)} mobile />}
     </div>
   );
 }

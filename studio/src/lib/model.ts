@@ -71,6 +71,28 @@ export interface ComponentDef {
   node: WidgetNode;
 }
 
+export interface ProjectTask {
+  id: string;
+  title: string;
+  status: "todo" | "doing" | "done";
+  screen?: string;
+}
+
+export interface ThemeOptions {
+  secondary?: string;
+  tertiary?: string;
+  surface?: string;
+  error?: string;
+  textScale?: number;
+  input?: "outlined" | "filled" | "underline";
+  pillButtons?: boolean;
+  cardElevation?: number;
+  centerTitle?: boolean;
+  coloredAppBar?: boolean;
+  appBarElevation?: number;
+  density?: "compact" | "standard" | "comfortable";
+}
+
 /** Pastki navigatsiya elementi (loyiha darajasida). */
 export interface NavItem {
   label: string;
@@ -106,6 +128,16 @@ export interface Project {
   globals?: VariableDef[];
   /** Ekranlar orasidagi o'tish: material | fade | slide | up | none. */
   transition?: string;
+  /** Theme Manager options (see lib/render/fs_app_theme.dart). */
+  theme?: ThemeOptions;
+  /** Saved block stacks ("Save to collection") — shown under My blocks. */
+  blockCollection?: { id: string; state: Record<string, unknown> }[];
+  /** Planning board (studio only). */
+  tasks?: ProjectTask[];
+  /** Hand-edited generated files: path -> content (used instead of the generated file). */
+  codeOverrides?: Record<string, string>;
+  /** Extra pub.dev packages: name -> version constraint (e.g. "^1.2.0"). */
+  packages?: Record<string, string>;
   /** Google Fonts shrifti (bo'sh — standart). */
   fontFamily?: string;
   /** Tugma, karta, maydon burchagi (-1 — standart). */

@@ -55,6 +55,22 @@ void main() {
       ('responsive', sampleResponsiveProject()),
       ('login', sampleLoginProject()),
       ('weather', sampleWeatherProject()),
+      (
+        'themed',
+        sampleLoginProject()
+          ..theme.addAll({
+            'secondary': '#FFD60A',
+            'surface': '#F4F8FB',
+            'textScale': 1.1,
+            'input': 'filled',
+            'pillButtons': true,
+            'cardElevation': 0,
+            'centerTitle': true,
+            'coloredAppBar': true,
+            'appBarElevation': 0,
+            'density': 'compact',
+          }),
+      ),
     ]) {
       final result = DartGenerator(p).generate();
       expect(result.warnings, isEmpty, reason: name);

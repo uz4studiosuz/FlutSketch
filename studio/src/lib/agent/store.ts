@@ -4,7 +4,7 @@
 // Panel yopilsa ham ish davom etadi.
 import { create } from "zustand";
 
-import { loadConfig, type Msg } from "./providers";
+import { loadConfig, type Msg, type RunStats } from "./providers";
 import { runAgent, type Step } from "./run";
 
 import { t } from "@/lib/i18n";
@@ -16,6 +16,8 @@ interface AgentState {
   error: string | null;
   /** Oxirgi ish loyihani o'zgartirdimi (undo taklifi uchun). */
   changed: boolean;
+  /** Live tokens / time of the running task. */
+  live: RunStats | null;
   open(projectId: string): void;
   send(text: string, images?: string[]): Promise<void>;
   stop(): void;
@@ -47,6 +49,7 @@ function closeDangling(msgs: Msg[]): Msg[] {
 }
 
 export const useAgent = create<AgentState>((set, get) => ({
+  live: null,
   projectId: null,
   msgs: [],
   steps: {},
@@ -67,7 +70,7 @@ export const useAgent = create<AgentState>((set, get) => ({
     const msg = text.trim() || (images?.length ? t("Build the screen shown in this image") : "");
     if (!msg || get().busy) return;
     controller = new AbortController();
-    set({ busy: true, error: null, changed: false });
+    set({ busy: true, error: null, changed: false, live: null });
     let startMsgs = closeDangling(get().msgs);
     // Oldingi so'rov javobsiz (xato) qolgan bo'lsa — uni tashlaymiz (ketma-ket ikki "user" bo'lmasin).
     if (startMsgs.at(-1)?.role === "user") startMsgs = startMsgs.slice(0, -1);
@@ -85,6 +88,7 @@ export const useAgent = create<AgentState>((set, get) => ({
           latest = m;
           set({ msgs: m });
         },
+        onStats: (s) => set({ live: s }),
         onStep: (s) => set((st) => ({ steps: { ...st.steps, [s.callId]: s }, changed: st.changed || (s.ok && !s.summary.startsWith("Loyiha o'qildi")) })),
       });
     } catch (e) {

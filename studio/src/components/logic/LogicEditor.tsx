@@ -31,7 +31,7 @@ import {
   stackToWorkspaceState,
   workspaceToStack,
 } from "./blocks";
-import { FsFlyout, FsMetrics, attachTouchLongPress, flyoutLayout, lastHoldAt, showFlyout } from "./touchBlocks";
+import { FsFlyout, FsMetrics, attachFlyoutPan, attachTouchLongPress, flyoutLayout, lastHoldAt, panFlyout, showFlyout } from "./touchBlocks";
 
 import { lang, t } from "@/lib/i18n";
 Blockly.setLocale((lang === "uz" ? Uz : En) as unknown as Record<string, string>);
@@ -85,6 +85,8 @@ function registerBreakpointMenu() {
     weight: 300,
   });
 }
+
+type DropZone = "duplicate" | "delete" | "collection";
 
 const stateKey = (screenId: string, eventKey: string) => `${screenId}|${eventKey}`;
 
@@ -170,6 +172,57 @@ export default function LogicEditor({
   const [panelH, setPanelH] = useState(260);
   // Blok sudralayotganda palitra yashiriladi (Sketchware kabi).
   const [dragHide, setDragHide] = useState(false);
+  const lastPointer = useRef<{ x: number; y: number }>({ x: -1, y: -1 });
+  const zonesRef = useRef<HTMLDivElement>(null);
+  const [overZone, setOverZone] = useState<DropZone | null>(null);
+
+  // Track the pointer while a block is dragged (for the action zones).
+  useEffect(() => {
+    if (!dragHide) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the hover when the drag ends
+      setOverZone(null);
+      return;
+    }
+    const move = (e: PointerEvent) => {
+      lastPointer.current = { x: e.clientX, y: e.clientY };
+      setOverZone(zoneAt(lastPointer.current));
+    };
+    window.addEventListener("pointermove", move, true);
+    return () => window.removeEventListener("pointermove", move, true);
+  }, [dragHide]);
+
+  /** Which action zone is under the point (null — none). */
+  const zoneAt = (pt: { x: number; y: number }): DropZone | null => {
+    const root = zonesRef.current;
+    if (!root) return null;
+    for (const el of Array.from(root.querySelectorAll<HTMLElement>("[data-zone]"))) {
+      const r = el.getBoundingClientRect();
+      if (pt.x >= r.left && pt.x <= r.right && pt.y >= r.top && pt.y <= r.bottom) return el.dataset.zone as DropZone;
+    }
+    return null;
+  };
+
+  const dropAction = (w: Blockly.WorkspaceSvg, id: string, zone: DropZone) => {
+    const block = w.getBlockById(id);
+    if (!block || block.type === "fs_event") return;
+    if (zone === "delete") {
+      block.dispose(true, true);
+      haptic("drop");
+    } else if (zone === "duplicate") {
+      const state = Blockly.serialization.blocks.save(block, { addNextBlocks: false, saveIds: false });
+      if (!state) return;
+      const copy = Blockly.serialization.blocks.append(state, w) as Blockly.BlockSvg;
+      const xy = block.getRelativeToSurfaceXY();
+      copy.moveTo(new Blockly.utils.Coordinate(xy.x + 24, xy.y + 24));
+      haptic("snap");
+    } else {
+      const state = Blockly.serialization.blocks.save(block, { addNextBlocks: true, saveIds: false, addCoordinates: false });
+      if (!state) return;
+      useEditor.getState().mutate((p) => void (p.blockCollection ??= []).push({ id: Date.now().toString(36), state: state as unknown as Record<string, unknown> }));
+      useEditor.getState().log(t("Saved to your collection — find it under \"My blocks\""));
+      haptic("snap");
+    }
+  };
 
   const key = stateKey(screen.id, eventKey);
   const validEvent =
@@ -202,11 +255,13 @@ export default function LogicEditor({
       ...(compact ? { toolboxPosition: "end", plugins: { flyoutsVerticalToolbox: FsFlyout, metricsManager: FsMetrics } } : {}),
       renderer: RENDERER,
       theme: blocklyTheme(isDark()),
-      trashcan: true,
+      // Trash can / zoom buttons replaced by the drag action bar (and pinch / Ctrl+wheel zoom).
+      trashcan: false,
+      media: "/blockly-media/",
       maxTrashcanContents: 0,
       sounds: false,
       move: { scrollbars: true, drag: true, wheel: true },
-      zoom: { controls: true, wheel: false, startScale: compact ? 0.85 : 1, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },
+      zoom: { controls: false, wheel: !compact, startScale: compact ? 0.85 : 1, maxScale: 2, minScale: 0.4, scaleSpeed: 1.15, pinch: true },
       grid: { spacing: 20, length: 2, colour: "#e3e3e9", snap: true },
     });
     w.registerButtonCallback("ADD_VAR", () => setAddVar(true));
@@ -215,8 +270,14 @@ export default function LogicEditor({
       if (loading.current) return;
       // Sezgi: blok olinganda — tiq, boshqa blokka ulanganda — chiq.
       if (e.type === Blockly.Events.BLOCK_DRAG) {
-        const start = !!(e as Blockly.Events.BlockDrag).isStart;
+        const de = e as Blockly.Events.BlockDrag;
+        const start = !!de.isStart;
         if (start && Date.now() - lastHoldAt > 1500) haptic("pick");
+        // Dropped on one of the action zones (Duplicate / Delete / Save to collection)?
+        if (!start && de.blockId) {
+          const zone = zoneAt(lastPointer.current);
+          if (zone) setTimeout(() => dropAction(w, de.blockId!, zone), 0);
+        }
       }
       if (e.type === Blockly.Events.BLOCK_MOVE && (e as Blockly.Events.BlockMove).reason?.includes("connect")) haptic("snap");
       if (e.isUiEvent) return;
@@ -230,8 +291,10 @@ export default function LogicEditor({
     ws.current = w;
     // Telefonda bloklar faqat uzoq bosib sudraladi.
     const detach = compact ? attachTouchLongPress(host.current!, () => haptic("pick")) : () => {};
+    const detachPan = compact ? attachFlyoutPan(host.current!, () => ws.current) : () => {};
     return () => {
       detach();
+      detachPan();
       clearTimeout(saveTimer.current);
       w.dispose();
       ws.current = null;
@@ -355,7 +418,7 @@ export default function LogicEditor({
     const w = ws.current;
     if (!w) return;
     w.updateToolbox(compact ? buildFlyout(catRef.current) : buildToolbox());
-  }, [project.customBlocks, compact]);
+  }, [project.customBlocks, project.blockCollection, compact]);
 
   // Panel o'lchami o'zgarganda
   useEffect(() => {
@@ -376,6 +439,28 @@ export default function LogicEditor({
         {/* isolate: Blockly ichki z-index lari (toolbox 70) modal va panellar ustiga chiqmasin */}
         <div className="relative isolate min-h-0 flex-1">
           <div ref={host} className="absolute inset-0" />
+          {/* Drag action bar: drop a block on a zone to duplicate, delete or save it. */}
+          <div
+            ref={zonesRef}
+            className={`pointer-events-none absolute inset-x-0 top-0 z-[95] flex justify-center gap-2 p-2 transition duration-200 ${dragHide ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"}`}
+          >
+            {(
+              [
+                ["duplicate", "content_copy", t("Duplicate"), "bg-sky-500"],
+                ["collection", "bookmark_add", t("Save to collection"), "bg-emerald-500"],
+                ["delete", "delete", t("Delete"), "bg-red-500"],
+              ] as const
+            ).map(([k, icon, label, color]) => (
+              <div
+                key={k}
+                data-zone={k}
+                className={`flex h-14 min-w-[96px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11.5px] font-semibold text-white shadow-pop transition sm:max-w-[160px] ${color} ${overZone === k ? "scale-105 ring-4 ring-white/70" : "opacity-85"}`}
+              >
+                <Icon name={icon} size={22} fill={overZone === k} />
+                {label}
+              </div>
+            ))}
+          </div>
           {!validEvent && (
             <div className="absolute inset-0 grid place-items-center bg-bg text-muted">{t("Choose an event on the left")}</div>
           )}
@@ -418,6 +503,7 @@ export default function LogicEditor({
                 setCat(k);
               }}
               onToggle={() => setPaletteOpen(!paletteOpen)}
+              onPan={(dx) => panFlyout(ws.current, dx)}
             />
           )}
         </div>
@@ -453,6 +539,7 @@ function BlockPalette({
   cat,
   onCat,
   onToggle,
+  onPan,
 }: {
   open: boolean;
   hidden: boolean;
@@ -460,6 +547,7 @@ function BlockPalette({
   cat: string;
   onCat: (k: string) => void;
   onToggle: () => void;
+  onPan: (dx: number) => void;
 }) {
   const shown = open && !hidden;
   return (
@@ -477,6 +565,18 @@ function BlockPalette({
       {shown && (
         <>
           <div className="pointer-events-none absolute inset-x-0 z-10 border-t border-line-strong" style={{ bottom: height }} />
+          {/* Sideways scroll for long blocks */}
+          <div className="absolute z-[60] flex gap-1" style={{ bottom: 8, right: CAT_W + 8 }}>
+            {([[120, "chevron_left"], [-120, "chevron_right"]] as const).map(([dx, icon]) => (
+              <button
+                key={icon}
+                onClick={() => onPan(dx)}
+                className="grid h-8 w-8 place-items-center rounded-full border border-line bg-panel/90 text-muted shadow-card backdrop-blur active:scale-95"
+              >
+                <Icon name={icon} size={20} />
+              </button>
+            ))}
+          </div>
           <div
             className="absolute bottom-0 right-0 z-10 overflow-y-auto overscroll-contain border-l border-line bg-panel py-1"
             style={{ width: CAT_W, height }}

@@ -2,9 +2,12 @@
 
 // Block Maker: foydalanuvchi o'z blokini yaratadi (yozuv + parametrlar + Dart shabloni)
 // va kod muharriri ("Dart code" bloklari uchun).
-import { useMemo, useRef, useState } from "react";
+import * as Blockly from "blockly/core";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { customSpec } from "@/lib/catalog";
+
+import { RENDERER, blockWithShadows, defineCustomBlocks } from "./blocks";
 import { walk, walkBlocks, type CustomBlockDef } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 
@@ -38,39 +41,36 @@ const TEMPLATES: (Omit<CustomBlockDef, "type"> & { title: string; icon: string }
   { title: "Increase variable", icon: "add_circle", label: "add %n to %v", shape: "statement", output: "any", color: "#EE7D16", imports: "", code: "setState(() => %2 += %1);" },
 ];
 
-/** Blokning HTML ko'rinishi (Block Maker oldindan ko'rish). */
+/** Live preview: the block is rendered by Blockly exactly as it will look in the palette. */
 function BlockPreview({ def }: { def: CustomBlockDef }) {
-  const spec = customSpec(def);
-  const shapeCls =
-    def.shape === "statement" || def.shape === "cblock" ? "rounded-[3px]" : def.shape === "boolean" ? "rounded-[3px] [clip-path:polygon(10px_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,10px_100%,0_50%)] px-4" : "rounded-full px-3";
-  return (
-    <div className="dots grid min-h-20 place-items-center rounded-xl border border-line p-4">
-      <div className={`flex min-h-8 flex-wrap items-center gap-1.5 px-2 py-1 text-[12px] font-semibold text-white shadow-card ${shapeCls}`} style={{ background: def.color }}>
-        {spec.parts.length === 0 && <span className="opacity-70">{t("block label")}</span>}
-        {spec.parts.map((p, i) =>
-          p.kind === "label" ? (
-            <span key={i}>{p.text}</span>
-          ) : p.kind === "stack" ? (
-            <span key={i} className="mt-1 flex w-full items-center gap-1.5 text-[11px] opacity-90">
-              {p.text && <span>{p.text}</span>}
-              <span className="ml-3 h-7 flex-1 rounded-[3px] border-2 border-dashed border-white/50 bg-black/10" />
-            </span>
-          ) : p.kind === "field" ? (
-            <span key={i} className="rounded-[3px] bg-black/20 px-1.5 py-0.5 text-[11px]">
-              {KIND_LABEL[p.fieldKind]} ▾
-            </span>
-          ) : (
-            <span
-              key={i}
-              className={`min-w-7 bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#555] ${p.valueKind === "num" ? "rounded-full" : p.valueKind === "bool" ? "rounded-sm" : "rounded-[3px]"}`}
-            >
-              {KIND_LABEL[p.valueKind]}
-            </span>
-          ),
-        )}
-      </div>
-    </div>
-  );
+  const host = useRef<HTMLDivElement>(null);
+  const key = JSON.stringify([def.label, def.shape, def.output, def.color, def.code.includes("%else")]);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const d: CustomBlockDef = { ...def, type: "cb__preview", label: def.label.trim() || "block" };
+    defineCustomBlocks([d]);
+    const main = Blockly.getMainWorkspace() as Blockly.WorkspaceSvg | null;
+    const w = Blockly.inject(el, {
+      readOnly: true,
+      renderer: RENDERER,
+      theme: main?.getTheme(),
+      media: "/blockly-media/",
+      move: { scrollbars: false, drag: false, wheel: false },
+      zoom: { controls: false, wheel: false, startScale: 1 },
+    });
+    try {
+      const b = Blockly.serialization.blocks.append(blockWithShadows(customSpec(d)) as unknown as Blockly.serialization.blocks.State, w) as Blockly.BlockSvg;
+      const { width, height } = b.getHeightWidth();
+      const r = el.getBoundingClientRect();
+      b.moveTo(new Blockly.utils.Coordinate(Math.max(8, (r.width - width) / 2), Math.max(8, (r.height - height) / 2)));
+    } catch {
+      // invalid label while typing
+    }
+    return () => w.dispose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return <div ref={host} className="h-32 overflow-hidden rounded-xl border border-line" />;
 }
 
 export function BlockMakerModal({ onClose }: { onClose: () => void }) {

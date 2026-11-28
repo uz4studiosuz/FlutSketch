@@ -115,7 +115,7 @@ export interface ToolCall {
 
 export type Msg =
   | { role: "user"; text: string; images?: string[] }
-  | { role: "assistant"; text: string; calls: ToolCall[]; raw?: unknown }
+  | { role: "assistant"; text: string; calls: ToolCall[]; raw?: unknown; stats?: RunStats }
   | { role: "tool"; results: { id: string; name: string; result: string }[] };
 
 export interface ToolDef {
@@ -125,9 +125,19 @@ export interface ToolDef {
   parameters: { type: "object"; properties: Record<string, unknown>; required?: string[] };
 }
 
+/** Tokens and time a task used (shown under the agent's answer). */
+export interface RunStats {
+  input: number;
+  output: number;
+  requests: number;
+  ms: number;
+}
+
 export interface ModelReply {
   text: string;
   calls: ToolCall[];
+  /** Tokens reported by the provider for this request. */
+  usage?: { input: number; output: number };
   /** Provayderning xom javobi (Gemini: thoughtSignature bilan qismlar). */
   raw?: unknown;
 }
@@ -321,5 +331,14 @@ async function callModelOnce(cfg: AgentConfig, system: string, msgs: Msg[], tool
   }
   const j = await res.json().catch(() => null);
   if (!res.ok) throw new Error(errorText(res.status, j));
-  return isAnthropic ? fromAnthropic(j) : isGemini ? fromGemini(j) : fromOpenAI(j);
+  const reply = isAnthropic ? fromAnthropic(j) : isGemini ? fromGemini(j) : fromOpenAI(j);
+  const u = (j ?? {}) as {
+    usage?: { input_tokens?: number; output_tokens?: number; prompt_tokens?: number; completion_tokens?: number };
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+  };
+  reply.usage = {
+    input: u.usage?.input_tokens ?? u.usage?.prompt_tokens ?? u.usageMetadata?.promptTokenCount ?? 0,
+    output: u.usage?.output_tokens ?? u.usage?.completion_tokens ?? u.usageMetadata?.candidatesTokenCount ?? 0,
+  };
+  return reply;
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { findNode } from "@/lib/model";
 import { PROVIDERS, loadConfig, providerInfo, saveConfig, type AgentConfig, type Msg } from "@/lib/agent/providers";
 import { useAgent } from "@/lib/agent/store";
+import type { RunStats } from "@/lib/agent/providers";
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 
@@ -115,6 +116,7 @@ function Chat({
   onSend: (t: string, images?: string[]) => void;
   onStop: () => void;
 }) {
+  const live = useAgent((s) => s.live);
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -172,7 +174,7 @@ function Chat({
             {visible.map((m, i) =>
               m.role === "user" ? (
                 <div key={i} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-br-md bg-text px-3.5 py-2 text-[13.5px] leading-relaxed text-bg">
+                  <div className="selectable max-w-[85%] rounded-2xl rounded-br-md bg-text px-3.5 py-2 text-[13.5px] leading-relaxed text-bg">
                     {m.images?.length ? (
                       <div className="mb-1.5 flex gap-1.5">
                         {m.images.map((src, k) => (
@@ -187,10 +189,11 @@ function Chat({
               ) : m.role === "assistant" ? (
                 <div key={i} className="space-y-2">
                   {m.text.trim() && (
-                    <div className="max-w-[95%] text-[13.5px] leading-relaxed text-text">
+                    <div className="selectable max-w-[95%] text-[13.5px] leading-relaxed text-text">
                       <RichText text={m.text.trim()} />
                     </div>
                   )}
+                  {m.stats && <StatsLine s={m.stats} />}
                   {m.calls.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {m.calls.map((c) => {
@@ -216,6 +219,7 @@ function Chat({
             {busy && (
               <div className="flex items-center gap-2 text-[13px] text-muted">
                 <Spinner /> <span className="animate-pulse">{t("Working…")}</span>
+                {live && <StatsLine s={live} />}
               </div>
             )}
             {!busy && changed && (
@@ -423,5 +427,20 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
         </Button>
       </div>
     </div>
+  );
+}
+
+/** "⏱ 12.4 s · 8,320 tokens" — time and tokens a task used. */
+function StatsLine({ s }: { s: RunStats }) {
+  const total = s.input + s.output;
+  return (
+    <span
+      className="inline-flex items-center gap-2 rounded-full bg-panel-2 px-2.5 py-0.5 font-mono text-[11px] text-muted"
+      title={t("Input {i} · output {o} tokens · {n} requests", { i: s.input.toLocaleString(), o: s.output.toLocaleString(), n: s.requests })}
+    >
+      <span>⏱ {(s.ms / 1000).toFixed(1)} s</span>
+      {total > 0 && <span>· {total.toLocaleString()} {t("tokens")}</span>}
+      <span>· {t("{n} requests", { n: s.requests })}</span>
+    </span>
   );
 }

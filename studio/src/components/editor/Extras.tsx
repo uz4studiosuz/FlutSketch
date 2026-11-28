@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { fileKeyOf, importFrames, listFrames, type FrameInfo } from "@/lib/figma";
 import { t } from "@/lib/i18n";
-import { encodeProject } from "@/lib/share";
+import { encodeProject, shortId } from "@/lib/share";
 import { useEditor } from "@/lib/store";
 
 import { Button, Icon, Modal } from "../ui";
@@ -21,14 +21,16 @@ export function PhoneTestModal({ onClose }: { onClose: () => void }) {
     let alive = true;
     (async () => {
       // Icons and Blockly layout are not needed to run the app.
-      const code = await encodeProject({ ...project, icon: undefined, blockly: undefined });
-      const u = `${window.location.origin}/run#p=${code}`;
+      const slim = { ...project, icon: undefined, blockly: undefined };
+      // Short link when the site has a link store — always fits in a QR code.
+      const id = await shortId(slim);
+      const u = id ? `${window.location.origin}/r/${id}` : `${window.location.origin}/run#p=${await encodeProject(slim)}`;
       if (!alive) return;
       setUrl(u);
       if (u.length <= 2900) {
         const QR = await import("qrcode");
         const dark = document.documentElement.classList.contains("dark");
-        const img = await QR.toDataURL(u, { errorCorrectionLevel: "L", margin: 1, width: 320, color: { dark: dark ? "#f2f2f5" : "#111111", light: "#00000000" } });
+        const img = await QR.toDataURL(u, { errorCorrectionLevel: u.length < 200 ? "M" : "L", margin: 1, width: 320, color: { dark: dark ? "#f2f2f5" : "#111111", light: "#00000000" } });
         if (alive) setQr(img);
       }
     })();

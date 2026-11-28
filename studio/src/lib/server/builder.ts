@@ -80,8 +80,10 @@ export interface BuildRequest {
   files: { path: string; content: string }[];
   android: AndroidOptions;
   /** Local builds: APK or Play Store bundle, debug or upload-key signing. */
+  /** Extra pub.dev packages (validated). */
+  packages?: Record<string, string>;
   release?: {
-    format: "apk" | "aab";
+    format: "apk" | "aab" | "web" | "windows" | "macos" | "linux";
     sign: "debug" | "upload" | "custom";
     /** APK only: one smaller APK per CPU architecture. */
     split?: boolean;
@@ -142,13 +144,18 @@ export function validateRequest(body: unknown): BuildRequest {
       ? { data: ks.data, storePassword: String(ks.storePassword), keyPassword: String(ks.keyPassword), alias: String(ks.alias) }
       : undefined;
   if (r?.sign === "custom" && !keystore) throw new BuildError("Keystore file or passwords are invalid", 400);
+  const rawPkgs = (b as { packages?: unknown }).packages;
+  const packages: Record<string, string> = {};
+  if (rawPkgs && typeof rawPkgs === "object")
+    for (const [n, v] of Object.entries(rawPkgs as Record<string, unknown>).slice(0, 30))
+      if (/^[a-z][a-z0-9_]{0,63}$/.test(n) && typeof v === "string" && /^(any|[\^~]?\d+\.\d+\.\d+([+-][\w.]+)?|[<>=]{1,2}\s*\d+\.\d+\.\d+(\s+[<>=]{1,2}\s*\d+\.\d+\.\d+)?)$/.test(v.trim())) packages[n] = v.trim();
   const release = {
-    format: r?.format === "aab" ? ("aab" as const) : ("apk" as const),
+    format: (["aab", "web", "windows", "macos", "linux"].includes(String(r?.format)) ? r?.format : "apk") as "apk" | "aab" | "web" | "windows" | "macos" | "linux",
     sign: r?.sign === "upload" ? ("upload" as const) : keystore ? ("custom" as const) : ("debug" as const),
     split: r?.split === true && r?.format !== "aab",
     keystore,
   };
-  return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName), release };
+  return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName), release, packages };
 }
 
 export function dartName(packageId: string): string {
@@ -158,7 +165,10 @@ export function dartName(packageId: string): string {
 
 /** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
 /** `withStore` — loyihada SharedPreferences bloklari bor (lib/fs_store.dart). Boshqa paket qo'shib bo'lmaydi. */
-export function pubspec(name: string, appName: string, withStore = false, withLauncher = false, version = "1.0.0+1", withHttp = false, withFonts = false): string {
+export function pubspec(name: string, appName: string, withStore = false, withLauncher = false, version = "1.0.0+1", withHttp = false, withFonts = false, packages: Record<string, string> = {}): string {
+  const extra = Object.entries(packages)
+    .map(([n, v]) => `  ${n}: ${v}\n`)
+    .join("");
   const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutterSketch app";
   const ver = /^\d+\.\d+\.\d+\+\d+$/.test(version) ? version : "1.0.0+1";
   return `name: ${name}
@@ -172,7 +182,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${withStore ? "  shared_preferences: ^2.5.0\n" : ""}${withLauncher ? "  url_launcher: ^6.3.0\n" : ""}${withHttp ? "  http: ^1.2.0\n" : ""}${withFonts ? "  google_fonts: ^6.2.1\n" : ""}
+${withStore ? "  shared_preferences: ^2.5.0\n" : ""}${withLauncher ? "  url_launcher: ^6.3.0\n" : ""}${withHttp ? "  http: ^1.2.0\n" : ""}${withFonts ? "  google_fonts: ^6.2.1\n" : ""}${extra}
 flutter:
   uses-material-design: true
 `;
@@ -190,7 +200,7 @@ export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise
   const a = req.android;
   const entries = [
     ...req.files.map((f) => ({ path: `app/${f.path}`, content: f.content })),
-    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req)) },
+    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req), req.packages ?? {}) },
     { path: "app/fsbuild.json", content: JSON.stringify({ org, name, label: a.label, permissions: a.permissions }) },
     { path: "app/fs_android.py", content: FS_ANDROID_PY },
   ];

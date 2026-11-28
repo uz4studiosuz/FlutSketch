@@ -341,7 +341,28 @@ ${usesTheme ? '''    return ValueListenableBuilder<bool>(
         '${pad}dark: $dark,\n'
         '${project.radius >= 0 ? '${pad}radius: ${project.radius},\n' : ''}'
         '${usesFont ? '${pad}font: (t) => GoogleFonts.getTextTheme(${dartStr(project.fontFamily)}, t),\n' : ''}'
+        '${_themeExtras(pad)}'
         '${'  ' * ind})';
+  }
+
+  /// Theme Manager options that differ from the defaults.
+  String _themeExtras(String pad) {
+    final t = project.theme;
+    final out = StringBuffer();
+    for (final k in const ['secondary', 'tertiary', 'surface', 'error']) {
+      final c = _colorLit(t[k]);
+      if (c.isNotEmpty) out.write('$pad$k: const $c,\n');
+    }
+    num? n(String k) => t[k] is num ? t[k] as num : null;
+    if (n('textScale') != null && n('textScale') != 1) out.write('${pad}textScale: ${numLit(n('textScale')!)},\n');
+    if (const ['filled', 'underline'].contains(t['input'])) out.write("${pad}input: '${t['input']}',\n");
+    if (t['pillButtons'] == true) out.write('${pad}pillButtons: true,\n');
+    if ((n('cardElevation') ?? -1) >= 0) out.write('${pad}cardElevation: ${numLit(n('cardElevation')!)},\n');
+    if (t['centerTitle'] == true) out.write('${pad}centerTitle: true,\n');
+    if (t['coloredAppBar'] == true) out.write('${pad}coloredAppBar: true,\n');
+    if ((n('appBarElevation') ?? -1) >= 0) out.write('${pad}appBarElevation: ${numLit(n('appBarElevation')!)},\n');
+    if (const ['compact', 'comfortable'].contains(t['density'])) out.write("${pad}density: '${t['density']}',\n");
+    return out.toString();
   }
 
   String _readme() {
@@ -461,7 +482,15 @@ class _ScreenGen {
         if (b.type == 'set_title') usesTitle = true;
         if (b.type == 'set_bg_color') usesBg = true;
         final custom = p.customBlock(b.type);
-        if (custom != null) customImports.addAll(custom.importLines);
+        // `package:` imports only for flutter and the project's added pub.dev packages.
+        if (custom != null) {
+          customImports.addAll(
+            custom.importLines.where((l) {
+              final m = RegExp(r"package:([a-z0-9_]+)/").firstMatch(l);
+              return m == null || m[1] == 'flutter' || p.packages.containsKey(m[1]);
+            }),
+          );
+        }
         if (b.type == 'set_value' && n != null && n.type == 'progress') progressState.add(n.id);
         if (b.type == 'list_tapped' && n != null) {
           tapRefs.putIfAbsent(n.id, () => {}).add(b.fields['what'] == 'position' ? 'position' : 'item');

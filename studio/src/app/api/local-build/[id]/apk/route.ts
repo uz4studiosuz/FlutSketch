@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 import { connection } from "next/server";
 
@@ -19,11 +20,12 @@ export async function GET(req: Request, ctx: RouteContext<"/api/local-build/[id]
     const file = job.outputs[abi] ?? job.apk;
     const data = await readFile(file);
     const aab = file.endsWith(".aab");
+    const zipped = file.endsWith(".zip");
     const suffix = abi && abi !== "app" && job.outputs[abi] ? `-${abi}` : "";
     return new Response(new Uint8Array(data), {
       headers: {
-        "Content-Type": aab ? "application/octet-stream" : "application/vnd.android.package-archive",
-        "Content-Disposition": `attachment; filename="${name}${suffix}-release.${aab ? "aab" : "apk"}"`,
+        "Content-Type": aab || zipped ? "application/octet-stream" : "application/vnd.android.package-archive",
+        "Content-Disposition": zipped ? `attachment; filename="${path.basename(file)}"` : `attachment; filename="${name}${suffix}-release.${aab ? "aab" : "apk"}"`,
         "Content-Length": String(data.length),
       },
     });

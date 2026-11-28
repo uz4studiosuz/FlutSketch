@@ -30,25 +30,29 @@ class PreviewRoot extends StatelessWidget {
   Widget build(BuildContext context) {
     return PreviewScope(
       state: state,
-      child: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) {
-          final project = state.project;
-          if (project == null || state.screen == null) {
-            return const Directionality(
-              textDirection: TextDirection.ltr,
-              child: ColoredBox(color: Color(0xFFF7F7FA)),
+      // RepaintBoundary: "capture" messages render the screen to PNG (store screenshots).
+      child: RepaintBoundary(
+        key: PreviewState.captureKey,
+        child: ListenableBuilder(
+          listenable: state,
+          builder: (context, _) {
+            final project = state.project;
+            if (project == null || state.screen == null) {
+              return const Directionality(
+                textDirection: TextDirection.ltr,
+                child: ColoredBox(color: Color(0xFFF7F7FA)),
+              );
+            }
+            if (state.mode == 'run') return RunPreviewApp(state: state);
+            return MaterialApp(
+              key: const ValueKey('design'),
+              debugShowCheckedModeBanner: false,
+              theme: projectTheme(project),
+              builder: applyDeviceInsets,
+              home: const DesignView(),
             );
-          }
-          if (state.mode == 'run') return RunPreviewApp(state: state);
-          return MaterialApp(
-            key: const ValueKey('design'),
-            debugShowCheckedModeBanner: false,
-            theme: projectTheme(project),
-            builder: applyDeviceInsets,
-            home: const DesignView(),
-          );
-        },
+          },
+        ),
       ),
     );
   }

@@ -204,3 +204,58 @@ export function attachTouchLongPress(host: HTMLElement, onHold: () => void): () 
     host.removeEventListener("pointerdown", onDown, true);
   };
 }
+
+/**
+ * Phone palette: long blocks are wider than the flyout — swipe sideways on the
+ * palette background (or use the arrow buttons) to see the rest.
+ */
+export function panFlyout(ws: Blockly.WorkspaceSvg | null, dx: number) {
+  const flyout = ws?.getFlyout();
+  const fw = flyout?.getWorkspace();
+  if (!fw) return;
+  const box = fw.getBlocksBoundingBox();
+  const content = (box.right - Math.min(0, box.left)) * fw.scale + 24;
+  const visible = flyoutLayout.width;
+  const minX = Math.min(0, visible - content);
+  const next = Math.max(minX, Math.min(0, (fw.scrollX ?? 0) + dx));
+  const delta = next - (fw.scrollX ?? 0);
+  if (!delta) return;
+  fw.scrollX = next;
+  const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(fw.getCanvas().getAttribute("transform") ?? "");
+  const x = m ? Number(m[1]) : 0;
+  const y = m ? Number(m[2]) : 0;
+  fw.translate(x + delta, y);
+}
+
+export function attachFlyoutPan(host: HTMLElement, getWs: () => Blockly.WorkspaceSvg | null): () => void {
+  let start: { x: number; y: number; id: number } | null = null;
+  let panning = false;
+  const down = (e: PointerEvent) => {
+    const t = e.target as Element;
+    if (!t.closest(".blocklyFlyout") || t.closest(".blocklyDraggable")) return;
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    panning = false;
+  };
+  const move = (e: PointerEvent) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!panning && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) panning = true;
+    if (panning) {
+      panFlyout(getWs(), dx);
+      start = { ...start, x: e.clientX, y: e.clientY };
+    }
+  };
+  const up = () => {
+    start = null;
+    panning = false;
+  };
+  host.addEventListener("pointerdown", down, true);
+  window.addEventListener("pointermove", move, true);
+  window.addEventListener("pointerup", up, true);
+  return () => {
+    host.removeEventListener("pointerdown", down, true);
+    window.removeEventListener("pointermove", move, true);
+    window.removeEventListener("pointerup", up, true);
+  };
+}

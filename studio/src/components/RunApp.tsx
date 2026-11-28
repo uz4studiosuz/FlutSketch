@@ -4,19 +4,23 @@ import { useEffect, useRef, useState } from "react";
 
 import { t } from "@/lib/i18n";
 import type { Project } from "@/lib/model";
-import { decodeProject } from "@/lib/share";
+import { decodeProject, loadShort } from "@/lib/share";
 
 /**
  * Phone test (QR): runs a project from the link full-screen, like an installed app.
  * The project is inside the URL hash — it never reaches a server.
  */
-export default function RunApp() {
+export default function RunApp({ shortId }: { shortId?: string } = {}) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    if (shortId) {
+      loadShort(shortId).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
+      return;
+    }
     const code = new URLSearchParams(window.location.hash.slice(1)).get("p");
     if (!code) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the link is read on the client
@@ -24,7 +28,7 @@ export default function RunApp() {
       return;
     }
     decodeProject(code).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
-  }, []);
+  }, [shortId]);
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
