@@ -15,9 +15,8 @@ preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
 
 </div>
 
-> **English:** FlutSketch is an open-source visual builder for Flutter apps — drag & drop UI,
-> Sketchware-style logic blocks (Blockly), an instant live preview rendered by real Flutter
-> widgets, clean Dart code export and one-click APK builds. UI language: Uzbek.
+> **English:** see [README.md](README.md). Studiya interfeysi ingliz va o'zbek tillarida —
+> tilni chap pastdagi (yoki bosh sahifadagi) oy/quyosh tugmasidan almashtiring.
 
 ---
 
@@ -104,7 +103,7 @@ Muharrirdagi **APK yig'ish** tugmasi uch usulni taklif qiladi:
 
 | Usul | Qachon |
 |---|---|
-| **Kompyuterda** | Studiya lokal ishga tushirilgan (`npm run dev`) va kompyuterda Flutter + Android SDK bor — bir tugma, jarayon logi, tayyor `.apk` |
+| **Kompyuterda** | Kompyuterda Flutter + Android SDK bor. Saytda `flutsketch_agent.dart` ni yuklab, `dart run flutsketch_agent.dart` qiling — faqat FlutSketch'dan so'rov qabul qiladigan kichik agent. Lokal studiyada (`npm run dev`) agent kerak emas |
 | **Bulutda** | GitHub Actions yig'adi, natija to'g'ridan-to'g'ri `.apk` — telefonda bosilsa o'rnatiladi. Sozlash: [`builder/README.md`](builder/README.md) |
 | **GitHub Actions** | Eksport qilingan ZIP ichida tayyor `.github/workflows/build-apk.yml` — o'z reponingizga push qiling |
 
@@ -133,12 +132,14 @@ cd studio && npm run typecheck && npm run lint
 
 ## Yo'l xaritasi
 
-- [x] Ro'yxat (ListView) va ma'lumotlarni bog'lash
-- [x] SharedPreferences (ma'lumotni saqlash)
-- [ ] Ko'proq widgetlar: TabBar, BottomNavigation, Drawer, Slider
-- [ ] HTTP so'rovlar va Firebase bloklari
-- [ ] Foydalanuvchi akkauntlari va loyihalarni bulutda saqlash
-- [ ] AI yordamchi: so'z bilan ekran va mantiq yaratish
+- [x] Ro'yxat shabloni, global o'zgaruvchilar, komponentlar
+- [x] HTTP/JSON va Supabase bloklari
+- [x] AI agent (matn va skrinshot)
+- [x] Web eksport, havola orqali ulashish, versiyalar tarixi
+- [x] Dark mode, ingliz va o'zbek interfeysi
+- [ ] Erkin kanvas (Figma kabi custom widgetlar)
+- [ ] Bulutdagi akkauntlar va birgalikda ishlash
+- [ ] Firebase, xarita, kamera va bildirishnoma bloklari
 
 ## Hissa qo'shish
 

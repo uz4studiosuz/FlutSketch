@@ -9,6 +9,7 @@ import * as tree from "@/lib/tree";
 
 import { Icon } from "../ui";
 
+import { t } from "@/lib/i18n";
 type Item =
   | { kind: "item"; icon: string; label: string; hint?: string; danger?: boolean; disabled?: boolean; run: () => void }
   | { kind: "sep" };
@@ -63,54 +64,54 @@ export default function ContextMenu() {
   };
 
   const items: Item[] = isRoot
-    ? [{ kind: "item", icon: "bolt", label: "Ekran ochilganda (mantiq)", run: () => st.openEvent("screen:init") }]
+    ? [{ kind: "item", icon: "bolt", label: t("On screen open (logic)"), run: () => st.openEvent("screen:init") }]
     : [
         ...spec.events.map(
-          (e): Item => ({ kind: "item", icon: "bolt", label: `${e.label} (mantiq)`, run: () => st.openEvent(`${node.id}:${e.key}`) }),
+          (e): Item => ({ kind: "item", icon: "bolt", label: t("{name} (logic)", { name: e.label }), run: () => st.openEvent(`${node.id}:${e.key}`) }),
         ),
         ...(spec.events.length ? [{ kind: "sep" } as Item] : []),
         {
           kind: "item",
           icon: horizontal ? "arrow_back" : "arrow_upward",
-          label: horizontal ? "Chapga surish" : "Yuqoriga surish",
+          label: horizontal ? t("Move left") : t("Move up"),
           disabled: index <= 0,
           run: act((s) => tree.moveNode(s, node.id, -1)),
         },
         {
           kind: "item",
           icon: horizontal ? "arrow_forward" : "arrow_downward",
-          label: horizontal ? "O'ngga surish" : "Pastga surish",
+          label: horizontal ? t("Move right") : t("Move down"),
           disabled: !parent || index >= parent.children.length - 1,
           run: act((s) => tree.moveNode(s, node.id, 1)),
         },
-        { kind: "item", icon: "content_copy", label: "Nusxa olish", hint: "Ctrl+D", run: act((s) => tree.duplicateNode(s, node.id)) },
+        { kind: "item", icon: "content_copy", label: t("Copy"), hint: "Ctrl+D", run: act((s) => tree.duplicateNode(s, node.id)) },
         ...(isRoot
           ? []
           : [
               {
                 kind: "item",
                 icon: "widgets",
-                label: "Komponent sifatida saqlash",
+                label: t("Save as component"),
                 run: () => {
                   st.mutate((p) => {
                     (p.components ??= []).push({ id: newId(), name: node.name, node: structuredClone(node) });
                   });
                   st.closeMenu();
-                  st.log(`"${node.name}" komponentlarga saqlandi — palitradagi "Komponentlarim" bo'limidan istalgan ekranga qo'shing`);
+                  st.log(t("\"{name}\" saved to components — add it to any screen from \"My components\" in the palette", { name: node.name }));
                 },
               } as Item,
             ]),
         { kind: "sep" },
-        { kind: "item", icon: "crop_square", label: "Konteyner bilan o'rash", run: act((s) => tree.wrapNode(s, node.id, "container")) },
-        { kind: "item", icon: "view_column", label: "Qator bilan o'rash", run: act((s) => tree.wrapNode(s, node.id, "row")) },
-        { kind: "item", icon: "view_agenda", label: "Ustun bilan o'rash", run: act((s) => tree.wrapNode(s, node.id, "column")) },
+        { kind: "item", icon: "crop_square", label: t("Wrap with Container"), run: act((s) => tree.wrapNode(s, node.id, "container")) },
+        { kind: "item", icon: "view_column", label: t("Wrap with Row"), run: act((s) => tree.wrapNode(s, node.id, "row")) },
+        { kind: "item", icon: "view_agenda", label: t("Wrap with Column"), run: act((s) => tree.wrapNode(s, node.id, "column")) },
         { kind: "sep" },
         ...(spec.props.some((p) => p.key === "visible")
           ? [
               {
                 kind: "item",
                 icon: node.props.visible === false ? "visibility" : "visibility_off",
-                label: node.props.visible === false ? "Ko'rsatish" : "Yashirish",
+                label: node.props.visible === false ? t("Show") : t("Hide"),
                 run: () =>
                   st.mutate((_, s) => {
                     const n = findNode(s, node.id)!;
@@ -120,9 +121,9 @@ export default function ContextMenu() {
               } as Item,
             ]
           : []),
-        { kind: "item", icon: "north_west", label: "Ota-onani tanlash", disabled: !parent, run: () => st.select(parent?.id ?? null) },
+        { kind: "item", icon: "north_west", label: t("Select parent"), disabled: !parent, run: () => st.select(parent?.id ?? null) },
         { kind: "sep" },
-        { kind: "item", icon: "delete", label: "O'chirish", hint: "Del", danger: true, run: act((s) => tree.deleteNode(s, node.id)) },
+        { kind: "item", icon: "delete", label: t("Delete"), hint: "Del", danger: true, run: act((s) => tree.deleteNode(s, node.id)) },
       ];
 
   return (
@@ -135,7 +136,7 @@ export default function ContextMenu() {
       >
         <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-1">
           <Icon name={symbolName(spec.icon)} size={16} className="text-accent" />
-          <span className="truncate text-[12px] font-semibold">{isRoot ? "Ekran" : node.name}</span>
+          <span className="truncate text-[12px] font-semibold">{isRoot ? t("Screen") : node.name}</span>
           <span className="ml-auto truncate text-[11px] text-faint">{spec.label.replace(/\s*\(.*\)$/, "")}</span>
         </div>
         <div className="mb-1 h-px bg-line" />

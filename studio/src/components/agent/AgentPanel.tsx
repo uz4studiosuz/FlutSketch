@@ -11,11 +11,12 @@ import { useEditor, useScreen } from "@/lib/store";
 
 import { Button, Icon, IconButton } from "../ui";
 
+import { t } from "@/lib/i18n";
 const SUGGESTIONS = [
-  "Kun tartibi ilovasini qur: vazifa qo'shish, ro'yxat, bajarilganini o'chirish va saqlash",
-  "Chiroyli kirish (login) ekrani yarat: email, parol va kirish tugmasi",
-  "Hisoblagich: katta raqam, + va − tugmalari, nolga qaytarish",
-  "Tanlangan widget rangini ko'k va burchaklarini yumaloq qil",
+  t("Build a to-do app: add tasks, a list, remove completed ones and save them"),
+  t("Create a beautiful login screen: email, password and a sign-in button"),
+  t("Counter: a big number, + and − buttons, reset to zero"),
+  t("Make the selected widget blue with rounded corners"),
 ];
 
 export function AgentAvatar({ size = 32 }: { size?: number }) {
@@ -70,15 +71,15 @@ export default function AgentPanel({ onClose, mobile = false }: { onClose: () =>
     <div className="flex h-full flex-col bg-panel">
       <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-3 pt-[env(safe-area-inset-top)]">
         <AgentAvatar />
-        <button className="min-w-0 flex-1 text-left" onClick={() => setSettings(!settings)} title="Model sozlamalari">
+        <button className="min-w-0 flex-1 text-left" onClick={() => setSettings(!settings)} title={t("Model settings")}>
           <div className="text-[14px] font-semibold tracking-tight">SketchAgent</div>
           <div className="truncate text-[11px] text-muted">
             {info.label} · {cfg.model}
           </div>
         </button>
-        {!settings && msgs.length > 0 && <IconButton icon="edit_square" title="Yangi suhbat" onClick={reset} disabled={busy} />}
-        <IconButton icon="tune" title="Sozlamalar" onClick={() => setSettings(!settings)} active={settings} />
-        <IconButton icon={mobile ? "close" : "right_panel_close"} title="Yopish" onClick={onClose} />
+        {!settings && msgs.length > 0 && <IconButton icon="edit_square" title={t("New chat")} onClick={reset} disabled={busy} />}
+        <IconButton icon="tune" title={t("Settings")} onClick={() => setSettings(!settings)} active={settings} />
+        <IconButton icon={mobile ? "close" : "right_panel_close"} title={t("Close")} onClick={onClose} />
       </header>
 
       {settings ? (
@@ -149,10 +150,9 @@ function Chat({
         {visible.length === 0 ? (
           <div className="flex min-h-full flex-col justify-center px-2 pb-6">
             <AgentAvatar size={44} />
-            <h3 className="mt-4 text-[20px] font-semibold leading-tight tracking-tight">Nima quramiz?</h3>
+            <h3 className="mt-4 text-[20px] font-semibold leading-tight tracking-tight">{t("What shall we build?")}</h3>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-              Ilovani so&apos;z bilan tasvirlang — ekranlar, widgetlar va bloklarni men yig&apos;aman. Har bir ish bitta &quot;bekor qilish&quot; bilan
-              qaytadi.
+              {t("Describe your app in words — I'll assemble the screens, widgets and blocks. Every change can be reverted with a single \"undo\".")}
             </p>
             <div className="mt-5 space-y-2">
               {SUGGESTIONS.map((s) => (
@@ -172,7 +172,7 @@ function Chat({
             {visible.map((m, i) =>
               m.role === "user" ? (
                 <div key={i} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-br-md bg-text px-3.5 py-2 text-[13.5px] leading-relaxed text-white">
+                  <div className="max-w-[85%] rounded-2xl rounded-br-md bg-text px-3.5 py-2 text-[13.5px] leading-relaxed text-bg">
                     {m.images?.length ? (
                       <div className="mb-1.5 flex gap-1.5">
                         {m.images.map((src, k) => (
@@ -215,14 +215,14 @@ function Chat({
             )}
             {busy && (
               <div className="flex items-center gap-2 text-[13px] text-muted">
-                <Spinner /> <span className="animate-pulse">Ishlayapman…</span>
+                <Spinner /> <span className="animate-pulse">{t("Working…")}</span>
               </div>
             )}
             {!busy && changed && (
               <div className="flex items-center gap-2 text-[12px] text-muted">
-                <Icon name="check_circle" size={16} className="text-ok" fill /> O&apos;zgarishlar qo&apos;llandi.
+                <Icon name="check_circle" size={16} className="text-ok" fill /> {t("Changes applied.")}
                 <button onClick={undo} className="font-medium text-text underline-offset-2 hover:underline">
-                  Bekor qilish
+                  {t("Undo")}
                 </button>
               </div>
             )}
@@ -241,7 +241,7 @@ function Chat({
       <div className="shrink-0 border-t border-line p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         {selected && (
           <div className="mb-2 flex items-center gap-1.5 text-[11.5px] text-muted">
-            <Icon name="ads_click" size={14} /> Tanlangan: <span className="font-medium text-text">{selected.name}</span>
+            <Icon name="ads_click" size={14} /> {t("Selected:")} <span className="font-medium text-text">{selected.name}</span>
           </div>
         )}
         {images.length > 0 && (
@@ -252,8 +252,8 @@ function Chat({
                 <img src={src} alt="" className="h-14 w-14 rounded-lg border border-line object-cover" />
                 <button
                   onClick={() => setImages((x) => x.filter((_, j) => j !== k))}
-                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-white"
-                  title="Olib tashlash"
+                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-bg"
+                  title={t("Remove")}
                 >
                   <Icon name="close" size={12} />
                 </button>
@@ -264,7 +264,7 @@ function Chat({
         <div className="flex items-end gap-2 rounded-2xl border border-line-strong bg-panel px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
           <button
             onClick={() => fileRef.current?.click()}
-            title="Rasm yoki skrinshot (dizayn bo'yicha ekran qurish)"
+            title={t("Image or screenshot (build a screen from a design)")}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-3 hover:text-text"
           >
             <Icon name="add_photo_alternate" size={20} />
@@ -292,7 +292,7 @@ function Chat({
             ref={area}
             rows={1}
             value={text}
-            placeholder="Masalan: tugma bosilganda hisobni 1 ga oshir"
+            placeholder={t("E.g. increase the count by 1 when the button is tapped")}
             className="max-h-40 min-h-[24px] flex-1 resize-none bg-transparent py-1 text-[14px] leading-relaxed outline-none placeholder:text-faint"
             onChange={(e) => {
               setText(e.target.value);
@@ -307,14 +307,14 @@ function Chat({
             }}
           />
           {busy ? (
-            <button onClick={onStop} title="To'xtatish" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-text text-white">
+            <button onClick={onStop} title={t("Stop")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-text text-bg">
               <span className="h-2.5 w-2.5 rounded-[2px] bg-white" />
             </button>
           ) : (
             <button
               onClick={() => submit()}
               disabled={!text.trim() && images.length === 0}
-              title="Yuborish"
+              title={t("Send")}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-white transition disabled:bg-panel-3 disabled:text-faint"
             >
               <Icon name="arrow_upward" size={18} />
@@ -349,7 +349,7 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
       <div>
-        <span className="field-label">Model provayderi</span>
+        <span className="field-label">{t("Model provider")}</span>
         <div className="grid grid-cols-2 gap-1.5">
           {PROVIDERS.map((p) => (
             <button
@@ -365,7 +365,7 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
         </div>
       </div>
 
-      <Row label="Model" hint={info.models.length ? `Masalan: ${info.models.join(", ")}` : "Lokal modelda tool calling qo'llanishi kerak"}>
+      <Row label="Model" hint={info.models.length ? t("E.g. {list}", { list: info.models.join(", ") }) : t("The local model must support tool calling")}>
         <input className="field font-mono" list="fs-agent-models" value={c.model} onChange={(e) => setC({ ...c, model: e.target.value.trim() })} />
         <datalist id="fs-agent-models">
           {info.models.map((m) => (
@@ -375,17 +375,17 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
       </Row>
 
       {custom && (
-        <Row label="API manzili (OpenAI-mos)" hint="Ollama: http://localhost:11434/v1 — brauzerdan to'g'ridan-to'g'ri ulanadi">
+        <Row label={t("API URL (OpenAI-compatible)")} hint={t("Ollama: http://localhost:11434/v1 — connected directly from the browser")}>
           <input className="field font-mono" value={c.baseUrl} onChange={(e) => setC({ ...c, baseUrl: e.target.value.trim() })} />
         </Row>
       )}
 
       <Row
-        label="API kaliti"
+        label={t("API key")}
         hint={
           info.keyUrl ? (
             <a href={info.keyUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-accent hover:underline">
-              Kalit olish <Icon name="arrow_outward" size={13} />
+              {t("Get a key")} <Icon name="arrow_outward" size={13} />
             </a>
           ) : undefined
         }
@@ -400,27 +400,26 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
             value={c.key}
             onChange={(e) => setC({ ...c, key: e.target.value.trim() })}
           />
-          <IconButton icon={show ? "visibility_off" : "visibility"} title="Ko'rsatish" onClick={() => setShow(!show)} size={36} className="border border-line-strong" />
+          <IconButton icon={show ? "visibility_off" : "visibility"} title={t("Show")} onClick={() => setShow(!show)} size={36} className="border border-line-strong" />
         </div>
       </Row>
 
       <div className="flex gap-2 rounded-xl bg-panel-2 p-3 text-[12px] leading-relaxed text-muted">
         <Icon name="lock" size={16} className="mt-px shrink-0" />
         <span>
-          Kalit faqat shu brauzerda saqlanadi. So&apos;rovlar provayderga FlutSketch serveri orqali uzatiladi (CORS sababli) — kalit serverda saqlanmaydi va
-          yozilmaydi. Xarajat provayderdagi hisobingizdan yechiladi.
+          {t("The key is stored only in this browser. Requests are relayed to the provider through the FlutSketch server (because of CORS) — the key is never stored or logged on the server. Usage is billed to your provider account.")}
         </span>
       </div>
 
       <div className="flex gap-2 pt-1">
         {c.key && (
           <Button variant="ghost" icon="delete" onClick={() => setC({ ...c, key: "" })}>
-            Kalitni o&apos;chirish
+            {t("Remove key")}
           </Button>
         )}
         <div className="flex-1" />
         <Button variant="primary" icon="check" onClick={() => onSave({ ...c, model: c.model || info.model })} disabled={!custom && !c.key}>
-          Saqlash
+          {t("Save")}
         </Button>
       </div>
     </div>

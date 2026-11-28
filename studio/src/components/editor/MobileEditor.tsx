@@ -20,9 +20,14 @@ import PropsPanel from "./PropsPanel";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 
+import { LANGS, lang, setLang, t } from "@/lib/i18n";
+import { setThemePref, themePref, useDark, type ThemePref } from "@/lib/theme";
+
+const themeName: Record<ThemePref, string> = { light: "Light", dark: "Dark", system: "System" };
+const themeNext: Record<ThemePref, ThemePref> = { system: "light", light: "dark", dark: "system" };
 const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">Bloklar yuklanmoqda…</div>,
+  loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">{t("Loading blocks…")}</div>,
 });
 const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
@@ -65,7 +70,7 @@ function BottomSheet({
         </div>
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
           <span className="flex-1 text-[15px] font-semibold">{title}</span>
-          <IconButton icon="close" title="Yopish" onClick={onClose} />
+          <IconButton icon="close" title={t("Close")} onClick={onClose} />
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-auto pb-[env(safe-area-inset-bottom)]">{children}</div>
       </div>
@@ -81,14 +86,14 @@ function RunControls({ onStop, onRestart }: { onStop: () => void; onRestart: () 
   return (
     <>
       <div className="fixed right-2 top-[calc(env(safe-area-inset-top)+3px)] z-[62] flex gap-1">
-        <button className={pill} onClick={onRestart} aria-label="Qayta ishga tushirish">
+        <button className={pill} onClick={onRestart} aria-label={t("Restart")}>
           <Icon name="restart_alt" size={17} />
         </button>
-        <button className={`${pill} relative`} onClick={() => setLog(!log)} aria-label="Konsol">
+        <button className={`${pill} relative`} onClick={() => setLog(!log)} aria-label={t("Console")}>
           <Icon name="terminal" size={16} />
           {count > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400" />}
         </button>
-        <button className={pill} onClick={onStop} aria-label="Sinashni tugatish">
+        <button className={pill} onClick={onStop} aria-label={t("Stop running")}>
           <Icon name="close" size={18} />
         </button>
       </div>
@@ -119,6 +124,7 @@ export default function MobileEditor() {
   const router = useRouter();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
+  const dark = useDark();
   const [settings, setSettings] = useState(false);
   const [tool, setTool] = useState<null | "history" | "share" | "web">(null);
   const [building, setBuilding] = useState(false);
@@ -165,16 +171,16 @@ export default function MobileEditor() {
   }, [sheet]);
 
   const tabs: [Tab, string, string][] = [
-    ["design", "design_services", "Dizayn"],
-    ["logic", "extension", "Mantiq"],
-    ["code", "code", "Kod"],
+    ["design", "design_services", t("Design")],
+    ["logic", "extension", t("Logic")],
+    ["code", "code", t("Code")],
   ];
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-bg">
       {/* Sarlavha */}
       <header className="relative z-30 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 pt-[env(safe-area-inset-top)]">
-        <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl text-text" aria-label="Loyihalar">
+        <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl text-text" aria-label={t("Projects")}>
           <Icon name="arrow_back" />
         </Link>
         <div className="min-w-0 flex-1">
@@ -193,31 +199,37 @@ export default function MobileEditor() {
         >
           <Icon name="auto_awesome" size={20} fill />
         </button>
-        <IconButton icon="undo" title="Bekor qilish" onClick={undo} disabled={!canUndo} size={38} />
-        <IconButton icon="redo" title="Qaytarish" onClick={redo} disabled={!canRedo} size={38} />
+        <IconButton icon="undo" title={t("Undo")} onClick={undo} disabled={!canUndo} size={38} />
+        <IconButton icon="redo" title={t("Redo")} onClick={redo} disabled={!canRedo} size={38} />
         <div className="relative">
-          <IconButton icon="more_vert" title="Menyu" onClick={() => setMenu(!menu)} size={38} active={menu} />
+          <IconButton icon="more_vert" title={t("Menu")} onClick={() => setMenu(!menu)} size={38} active={menu} />
           {menu && (
             <>
               <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
               <div className="absolute right-0 top-11 z-40 w-56 rounded-xl border border-line bg-panel p-1 shadow-pop">
                 {(
                   [
-                    ["android", "APK yig'ish", () => setBuilding(true)],
-                    ["settings", "Loyiha sozlamalari", () => setSettings(true)],
-                    ["history", "Versiyalar tarixi", () => setTool("history")],
-                    ["share", "Havola orqali ulashish", () => setTool("share")],
-                    ["language", "Web ilova eksport", () => setTool("web")],
+                    ["android", t("Build APK"), () => setBuilding(true)],
+                    ["settings", t("Project settings"), () => setSettings(true)],
+                    ["history", t("Version history"), () => setTool("history")],
+                    ["share", t("Share via link"), () => setTool("share")],
+                    ["language", t("Web export"), () => setTool("web")],
                     [
                       sound ? "volume_up" : "volume_off",
-                      sound ? "Ovoz va tebranish: yoqilgan" : "Ovoz: o'chirilgan",
+                      sound ? t("Sound & haptics: on") : t("Sound: off"),
                       () => {
                         setSoundOn(!sound);
                         setSound(!sound);
                         if (!sound) haptic("tap");
                       },
                     ],
-                    ["home", "Loyihalarga qaytish", () => router.push("/")],
+                    [
+                      dark ? "dark_mode" : "light_mode",
+                      t("Theme: {name}", { name: t(themeName[themePref()]) }),
+                      () => setThemePref(themeNext[themePref()]),
+                    ],
+                    ["translate", `${t("Language")}: ${LANGS.find((l) => l.code === lang)?.name}`, () => setLang(lang === "en" ? "uz" : "en")],
+                    ["home", t("Back to projects"), () => router.push("/")],
                   ] as [string, string, () => void][]
                 ).map(([icon, label, fn]) => (
                   <button
@@ -247,14 +259,14 @@ export default function MobileEditor() {
                 onClick={() => setSheet("tree")}
                 className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-panel px-3 text-[13px] font-medium shadow-card"
               >
-                <Icon name="account_tree" size={18} className="text-muted" /> Daraxt
+                <Icon name="account_tree" size={18} className="text-muted" /> {t("Tree")}
               </button>
               <div className="flex-1" />
               <button
                 onClick={() => setRunning(true)}
-                className="flex h-9 items-center gap-1.5 rounded-full bg-text px-3.5 text-[13px] font-medium text-white shadow-card"
+                className="flex h-9 items-center gap-1.5 rounded-full bg-text px-3.5 text-[13px] font-medium text-bg shadow-card"
               >
-                <Icon name="play_arrow" size={18} fill /> Sinash
+                <Icon name="play_arrow" size={18} fill /> {t("Run")}
               </button>
             </div>
             {/* Sinash rejimida xuddi shu slot butun ekranni egallaydi (iframe qayta yuklanmaydi). */}
@@ -279,7 +291,7 @@ export default function MobileEditor() {
         {tab === "design" && !running && !selected && (
           <button
             onClick={() => setSheet("palette")}
-            aria-label="Widget qo'shish"
+            aria-label={t("Add widget")}
             className="absolute bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-2xl bg-accent text-white shadow-[0_8px_24px_rgb(110_86_248/0.45)] active:scale-95"
           >
             <Icon name="add" size={28} />
@@ -297,21 +309,21 @@ export default function MobileEditor() {
                 <div className="truncate text-[14px] font-semibold">{selected.name}</div>
                 <div className="truncate text-[11px] text-muted">{spec.label}</div>
               </div>
-              <IconButton icon="close" title="Tanlovni bekor qilish" onClick={() => select(null)} size={34} />
+              <IconButton icon="close" title={t("Clear selection")} onClick={() => select(null)} size={34} />
             </div>
             <div className="grid grid-cols-6 gap-1">
               {(
                 [
-                  ["tune", "Sozlash", () => setSheet("props")],
+                  ["tune", t("Configure"), () => setSheet("props")],
                   [
                     "bolt",
-                    "Mantiq",
+                    t("Logic"),
                     () => openEvent(spec.events.length ? `${selected.id}:${spec.events[0].key}` : "screen:init"),
                   ],
-                  [horizontal ? "arrow_back" : "arrow_upward", horizontal ? "Chapga" : "Tepaga", () => act((s) => tree.moveNode(s, selected.id, -1))],
-                  [horizontal ? "arrow_forward" : "arrow_downward", horizontal ? "O'ngga" : "Pastga", () => act((s) => tree.moveNode(s, selected.id, 1))],
-                  ["content_copy", "Nusxa", () => act((s) => tree.duplicateNode(s, selected.id))],
-                  ["delete", "O'chirish", () => act((s) => tree.deleteNode(s, selected.id))],
+                  [horizontal ? "arrow_back" : "arrow_upward", horizontal ? t("Left") : t("Up"), () => act((s) => tree.moveNode(s, selected.id, -1))],
+                  [horizontal ? "arrow_forward" : "arrow_downward", horizontal ? t("Right") : t("Down"), () => act((s) => tree.moveNode(s, selected.id, 1))],
+                  ["content_copy", t("Copy"), () => act((s) => tree.duplicateNode(s, selected.id))],
+                  ["delete", t("Delete"), () => act((s) => tree.deleteNode(s, selected.id))],
                 ] as [string, string, () => void][]
               ).map(([icon, label, fn]) => (
                 <button
@@ -362,9 +374,9 @@ export default function MobileEditor() {
       </nav>
 
       {sheet === "palette" && (
-        <BottomSheet title="Widget qo'shish" onClose={() => setSheet(null)} tall hidden={dragging}>
+        <BottomSheet title={t("Add widget")} onClose={() => setSheet(null)} tall hidden={dragging}>
           <p className="flex items-center gap-1.5 px-4 pt-3 text-[12px] text-muted">
-            <Icon name="touch_app" size={16} /> Bosib turing va kanvasdagi joyga sudrang.
+            <Icon name="touch_app" size={16} /> {t("Press and hold, then drag to a spot on the canvas.")}
           </p>
           <Palette
             touch={{
@@ -378,20 +390,20 @@ export default function MobileEditor() {
         </BottomSheet>
       )}
       {sheet === "tree" && (
-        <BottomSheet title="Widget daraxti" onClose={() => setSheet(null)} tall>
+        <BottomSheet title={t("Widget tree")} onClose={() => setSheet(null)} tall>
           <TreePanel open onToggle={() => setSheet(null)} />
         </BottomSheet>
       )}
       {sheet === "props" && (
-        <BottomSheet title="Xususiyatlar" onClose={() => setSheet(null)} tall>
+        <BottomSheet title={t("Properties")} onClose={() => setSheet(null)} tall>
           <PropsPanel />
         </BottomSheet>
       )}
       {sheet === "preview" && (
-        <BottomSheet title="Jonli preview" onClose={() => setSheet(null)} tall>
+        <BottomSheet title={t("Live preview")} onClose={() => setSheet(null)} tall>
           <div className="flex items-center justify-end px-3 pt-2">
             <button onClick={restart} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] text-muted">
-              <Icon name="restart_alt" size={18} /> Qayta
+              <Icon name="restart_alt" size={18} /> {t("Retry")}
             </button>
           </div>
           <PreviewSlot className="dots min-h-[60dvh] flex-1" elevated />

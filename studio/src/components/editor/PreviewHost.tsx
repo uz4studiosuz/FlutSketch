@@ -9,6 +9,7 @@ import { useEditor, type Device } from "@/lib/store";
 
 import { Icon } from "../ui";
 
+import { t } from "@/lib/i18n";
 /**
  * Qurilma geometriyasi (pt). iPhone 15 Pro: ekran 393×852, ramka SVG si
  * 1294×2656 px (@3x) — ekran chap 57px, tepa 50px dan boshlanadi.
@@ -274,7 +275,7 @@ export default function PreviewHost() {
               <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
                 <span className="flex items-center gap-2">
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                  Flutter preview yuklanmoqda…
+                  {t("Loading Flutter preview…")}
                 </span>
               </div>
             )}

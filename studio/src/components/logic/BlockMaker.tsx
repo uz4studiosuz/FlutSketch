@@ -10,6 +10,7 @@ import { useEditor, useScreen } from "@/lib/store";
 
 import { Button, Icon, Modal } from "../ui";
 
+import { t } from "@/lib/i18n";
 const COLORS = ["#E0457B", "#4A6CD4", "#EE7D16", "#CC5B22", "#E1A92A", "#5CB712", "#8A55D7", "#0EA5A4", "#607D8B"];
 
 const EMPTY: CustomBlockDef = {
@@ -22,7 +23,7 @@ const EMPTY: CustomBlockDef = {
   imports: "",
 };
 
-const KIND_LABEL: Record<string, string> = { text: "matn", num: "son", bool: "ha/yo'q" };
+const KIND_LABEL: Record<string, string> = { text: "matn", num: "son", bool: t("yes/no") };
 
 /** Blokning HTML ko'rinishi (Block Maker oldindan ko'rish). */
 function BlockPreview({ def }: { def: CustomBlockDef }) {
@@ -32,7 +33,7 @@ function BlockPreview({ def }: { def: CustomBlockDef }) {
   return (
     <div className="dots grid min-h-20 place-items-center rounded-xl border border-line p-4">
       <div className={`flex min-h-8 flex-wrap items-center gap-1.5 px-2 py-1 text-[12px] font-semibold text-white shadow-card ${shapeCls}`} style={{ background: def.color }}>
-        {spec.parts.length === 0 && <span className="opacity-70">blok yozuvi</span>}
+        {spec.parts.length === 0 && <span className="opacity-70">{t("block label")}</span>}
         {spec.parts.map((p, i) =>
           p.kind === "label" ? (
             <span key={i}>{p.text}</span>
@@ -80,11 +81,11 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
   };
 
   const save = () => {
-    if (!draft.label.trim()) return setErr("Blok yozuvini kiriting");
-    if (!draft.code.trim()) return setErr("Dart kodini kiriting");
+    if (!draft.label.trim()) return setErr(t("Enter the block label"));
+    if (!draft.code.trim()) return setErr(t("Enter the Dart code"));
     const max = params.length;
     const used = [...draft.code.matchAll(/%(\d+)/g)].map((m) => Number(m[1]));
-    if (used.some((i) => i < 1 || i > max)) return setErr(`Kodda faqat %1 … %${max || 1} ishlatilishi mumkin`);
+    if (used.some((i) => i < 1 || i > max)) return setErr(t("The code may only use %1 … %{n}", { n: max || 1 }));
     const def = { ...draft, label: draft.label.trim(), type: draft.type || `cb_${Date.now().toString(36)}` };
     mutate((p) => {
       const list = (p.customBlocks ??= []);
@@ -110,14 +111,14 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
         <>
           {draft.type && (
             <Button variant="ghost" icon="delete" className="mr-auto !text-danger" onClick={() => setConfirmDel(true)}>
-              O&apos;chirish
+              {t("Delete")}
             </Button>
           )}
           <Button variant="ghost" onClick={onClose}>
-            Yopish
+            {t("Close")}
           </Button>
           <Button variant="primary" icon="check" onClick={save}>
-            {draft.type ? "Saqlash" : "Yaratish"}
+            {draft.type ? t("Save") : t("Create")}
           </Button>
         </>
       }
@@ -128,7 +129,7 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
           onClick={() => setDraft({ ...EMPTY })}
           className={`flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[12px] font-medium ${!draft.type ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted"}`}
         >
-          <Icon name="add" size={16} /> Yangi
+          <Icon name="add" size={16} /> {t("New")}
         </button>
         {defs.map((d) => (
           <button
@@ -148,15 +149,15 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
       <BlockPreview def={draft} />
 
       <label className="block">
-        <span className="field-label">Blok yozuvi</span>
+        <span className="field-label">{t("Block label")}</span>
         <input ref={labelRef} className="field" value={draft.label} onChange={(e) => set({ label: e.target.value })} placeholder="masalan: toast %s marta %n" />
         <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
-          Parametr qo&apos;shish:
+          {t("Add parameter:")}
           {(
             [
-              ["s", "%s matn"],
-              ["n", "%n son"],
-              ["b", "%b ha/yo'q"],
+              ["s", t("%s text")],
+              ["n", t("%n number")],
+              ["b", t("%b yes/no")],
             ] as const
           ).map(([k, l]) => (
             <button key={k} type="button" onClick={() => insertParam(k)} className="rounded-md border border-line-strong px-1.5 py-0.5 font-mono text-[11px] text-text hover:bg-panel-3">
@@ -168,13 +169,13 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <span className="field-label">Shakl</span>
+          <span className="field-label">{t("Shape")}</span>
           <div className="flex rounded-[10px] bg-panel-3 p-[3px]">
             {(
               [
-                ["statement", "Buyruq"],
-                ["reporter", "Qiymat"],
-                ["boolean", "Shart"],
+                ["statement", t("Statement")],
+                ["reporter", t("Value")],
+                ["boolean", t("Condition")],
               ] as const
             ).map(([v, l]) => (
               <button
@@ -189,54 +190,54 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
         </div>
         {draft.shape === "reporter" ? (
           <label className="block">
-            <span className="field-label">Natija turi</span>
+            <span className="field-label">{t("Result type")}</span>
             <select className="field" value={draft.output} onChange={(e) => set({ output: e.target.value })}>
-              <option value="any">Istalgan</option>
-              <option value="text">Matn (String)</option>
-              <option value="num">Son (num)</option>
+              <option value="any">{t("Any")}</option>
+              <option value="text">{t("Text (String)")}</option>
+              <option value="num">{t("Number (num)")}</option>
             </select>
           </label>
         ) : (
           <div>
-            <span className="field-label">Rang</span>
+            <span className="field-label">{t("Color")}</span>
             <ColorRow value={draft.color} onChange={(c) => set({ color: c })} />
           </div>
         )}
       </div>
       {draft.shape === "reporter" && (
         <div>
-          <span className="field-label">Rang</span>
+          <span className="field-label">{t("Color")}</span>
           <ColorRow value={draft.color} onChange={(c) => set({ color: c })} />
         </div>
       )}
 
       <label className="block">
         <span className="field-label">
-          Dart kodi {params.length > 0 && <span className="font-normal text-muted">— {params.map((p, i) => `%${i + 1} = ${KIND_LABEL[p.valueKind]}`).join(", ")}</span>}
+          {t("Dart code")} {params.length > 0 && <span className="font-normal text-muted">— {params.map((p, i) => `%${i + 1} = ${KIND_LABEL[p.valueKind]}`).join(", ")}</span>}
         </span>
         <CodeArea value={draft.code} onChange={(code) => set({ code })} rows={5} />
         <span className="mt-1 block text-[12px] text-muted">
-          {draft.shape === "statement" ? "Bir yoki bir necha Dart buyrug'i." : "Bitta Dart ifodasi (qiymat qaytaradi)."} Ekran o&apos;zgaruvchilari va widget nomlari, `context` va `setState` ishlatilishi mumkin.
+          {draft.shape === "statement" ? t("One or more Dart statements.") : t("A single Dart expression (returns a value).")} {t("Screen variables, widget names, `context` and `setState` can be used.")}
         </span>
       </label>
 
       <label className="block">
-        <span className="field-label">Importlar (ixtiyoriy)</span>
+        <span className="field-label">{t("Imports (optional)")}</span>
         <CodeArea value={draft.imports} onChange={(imports) => set({ imports })} rows={2} placeholder="import 'dart:math' as math;" />
-        <span className="mt-1 block text-[12px] text-muted">Faqat `dart:` va `package:flutter/` kutubxonalari. pub.dev paketlari keyingi bosqichda.</span>
+        <span className="mt-1 block text-[12px] text-muted">{t("Only `dart:` and `package:flutter/` libraries. pub.dev packages are coming later.")}</span>
       </label>
 
       {err && <p className="text-[13px] text-danger">{err}</p>}
       {confirmDel && (
         <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-[13px]">
           <span className="flex-1">
-            Blok o&apos;chirilsinmi?{usage > 0 && ` U ${usage} joyda ishlatilgan — o'sha bloklar ishlamay qoladi.`}
+            {t("Delete this block?")}{usage > 0 && " " + t("It is used in {n} places — those blocks will stop working.", { n: usage })}
           </span>
           <Button variant="ghost" onClick={() => setConfirmDel(false)}>
-            Yo&apos;q
+            {t("None")}
           </Button>
           <Button variant="danger" onClick={remove}>
-            Ha
+            {t("Yes")}
           </Button>
         </div>
       )}
@@ -323,13 +324,13 @@ export function CodeEditModal({ value, onSave, onClose }: { value: string; onSav
   };
   return (
     <Modal
-      title="Dart kod"
+      title={t("Dart code")}
       onClose={onClose}
       width={600}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Bekor
+            {t("Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -339,14 +340,14 @@ export function CodeEditModal({ value, onSave, onClose }: { value: string; onSav
               onClose();
             }}
           >
-            Saqlash
+            {t("Save")}
           </Button>
         </>
       }
     >
       <CodeArea areaRef={ref} value={code} onChange={setCode} rows={9} autoFocus placeholder={"debugPrint('Salom');"} />
       <div>
-        <span className="field-label">Nomlar (bosib qo&apos;shing)</span>
+        <span className="field-label">{t("Names (tap to insert)")}</span>
         <div className="flex flex-wrap gap-1.5">
           {names.map((n) => (
             <button key={n} onClick={() => insert(n)} className="rounded-md border border-line-strong px-1.5 py-0.5 font-mono text-[11.5px] hover:bg-panel-3">
@@ -357,7 +358,7 @@ export function CodeEditModal({ value, onSave, onClose }: { value: string; onSav
       </div>
       <p className="flex items-start gap-1.5 text-[12px] text-muted">
         <Icon name="info" size={16} className="shrink-0" />
-        Bu kod jonli preview&apos;da bajarilmaydi — APK va eksport qilingan loyihada ishlaydi. Xato kod APK yig&apos;ishda xato beradi.
+        {t("This code doesn't run in the live preview — it runs in the APK and the exported project. Invalid code makes the APK build fail.")}
       </p>
     </Modal>
   );

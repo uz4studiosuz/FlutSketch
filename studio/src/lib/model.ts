@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 // Loyiha modeli. JSON shakli Dart tomonidagi `lib/model/project.dart` bilan bir xil.
 
 export interface WidgetNode {
@@ -219,10 +220,10 @@ const RESERVED = new Set(
 
 /** Kodda identifikator sifatida yaroqlimi. Xato matni yoki null. */
 export function validateIdentifier(s: string): string | null {
-  if (!s) return "Nom bo'sh bo'lmasin";
-  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(s)) return "Faqat lotin harflari, raqam va _ (harf bilan boshlansin)";
-  if (s.startsWith("fs")) return '"fs" bilan boshlanuvchi nomlar band';
-  if (RESERVED.has(s)) return `"${s}" — band so'z`;
+  if (!s) return t("Name can't be empty");
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(s)) return t("Only Latin letters, digits and _ (must start with a letter)");
+  if (s.startsWith("fs")) return t("Names starting with \"fs\" are reserved");
+  if (RESERVED.has(s)) return t("\"{name}\" is a reserved word", { name: s });
   return null;
 }
 

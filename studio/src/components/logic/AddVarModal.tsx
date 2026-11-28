@@ -8,6 +8,7 @@ import { usedNames } from "@/lib/tree";
 
 import { Button, Modal } from "../ui";
 
+import { t } from "@/lib/i18n";
 /** Yangi ekran o'zgaruvchisi (son, matn, ha/yo'q, ro'yxat). */
 export default function AddVarModal({ onClose }: { onClose: () => void }) {
   const screen = useScreen();
@@ -17,11 +18,11 @@ export default function AddVarModal({ onClose }: { onClose: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [global, setGlobal] = useState(false);
   const project = useEditor((s) => s.project);
-  const hints: Record<string, string> = { number: "0", text: "Salom", bool: "true yoki false", list: "olma, nok, 3" };
+  const hints: Record<string, string> = { number: "0", text: "Salom", bool: t("true or false"), list: t("apple, pear, 3") };
   const submit = () => {
     const n = name.trim();
     const taken = global ? (project?.screens ?? []).some((s) => usedNames(s, project).has(n)) : usedNames(screen, project).has(n);
-    const e = validateIdentifier(n) ?? (taken ? "Bu nom band" : null);
+    const e = validateIdentifier(n) ?? (taken ? t("This name is taken") : null);
     if (e) return setErr(e);
     useEditor.getState().mutate((p, s) => {
       const v = { name: n, type, initial: initial.trim() };
@@ -32,27 +33,27 @@ export default function AddVarModal({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Yangi o'zgaruvchi"
+      title={t("New variable")}
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Bekor</Button>
-          <Button variant="primary" onClick={submit}>Qo&apos;shish</Button>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="primary" onClick={submit}>{t("Add")}</Button>
         </>
       }
     >
       <label className="block">
-        <span className="field-label">Nomi</span>
+        <span className="field-label">{t("Name")}</span>
         <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
       </label>
       <div className="grid grid-cols-4 gap-1 rounded-lg bg-panel-2 p-1">
         {(
           [
-            ["number", "Son"],
-            ["text", "Matn"],
-            ["bool", "Ha/Yo'q"],
-            ["list", "Ro'yxat"],
+            ["number", t("Number")],
+            ["text", t("Text")],
+            ["bool", t("Yes/No")],
+            ["list", t("List")],
           ] as const
         ).map(([t, l]) => (
           <button
@@ -68,11 +69,11 @@ export default function AddVarModal({ onClose }: { onClose: () => void }) {
         <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={global} onChange={(e) => setGlobal(e.target.checked)} />
         <span className="text-[13px] leading-snug">
           <span className="font-medium">Global</span>
-          <span className="block text-[12px] text-muted">Barcha ekranlarda bir xil — ekranlar orasida ma&apos;lumot uzatish uchun (savat, tanlangan mahsulot, foydalanuvchi)</span>
+          <span className="block text-[12px] text-muted">{t("Shared by all screens — for passing data between screens (cart, selected product, user)")}</span>
         </span>
       </label>
       <label className="block">
-        <span className="field-label">Boshlang&apos;ich qiymat</span>
+        <span className="field-label">{t("Initial value")}</span>
         <input className="field" value={initial} placeholder={hints[type]} onChange={(e) => setInitial(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
       </label>
     </Modal>

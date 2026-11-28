@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { loadConfig, type Msg } from "./providers";
 import { runAgent, type Step } from "./run";
 
+import { t } from "@/lib/i18n";
 interface AgentState {
   projectId: string | null;
   msgs: Msg[];
@@ -28,7 +29,7 @@ function persist(id: string | null, msgs: Msg[], steps: Record<string, Step>) {
   if (!id) return;
   try {
     // Rasmlar brauzer xotirasini to'ldirmasin — saqlashda olib tashlanadi.
-    const slim = msgs.slice(-60).map((m) => (m.role === "user" && m.images?.length ? { ...m, images: undefined, text: `${m.text}\n[rasm]` } : m));
+    const slim = msgs.slice(-60).map((m) => (m.role === "user" && m.images?.length ? { ...m, images: undefined, text: `${m.text}\n[image]` } : m));
     localStorage.setItem(key(id), JSON.stringify({ msgs: slim, steps }));
   } catch {}
 }
@@ -63,21 +64,21 @@ export const useAgent = create<AgentState>((set, get) => ({
   },
 
   send: async (text, images) => {
-    const t = text.trim() || (images?.length ? "Shu rasmdagi ekranni qur" : "");
-    if (!t || get().busy) return;
+    const msg = text.trim() || (images?.length ? t("Build the screen shown in this image") : "");
+    if (!msg || get().busy) return;
     controller = new AbortController();
     set({ busy: true, error: null, changed: false });
     let startMsgs = closeDangling(get().msgs);
     // Oldingi so'rov javobsiz (xato) qolgan bo'lsa — uni tashlaymiz (ketma-ket ikki "user" bo'lmasin).
     if (startMsgs.at(-1)?.role === "user") startMsgs = startMsgs.slice(0, -1);
     // Eski rasmlar qayta yuborilmaydi (so'rov hajmi) — faqat belgi qoladi.
-    startMsgs = startMsgs.map((m) => (m.role === "user" && m.images?.length ? { role: "user", text: `${m.text}\n[rasm: ${m.images.length} ta]` } : m));
+    startMsgs = startMsgs.map((m) => (m.role === "user" && m.images?.length ? { role: "user", text: `${m.text}\n[images: ${m.images.length}]` } : m));
     let latest = startMsgs;
     try {
       latest = await runAgent({
         cfg: loadConfig(),
         history: startMsgs,
-        text: t,
+        text: msg,
         images,
         signal: controller.signal,
         onMessages: (m) => {

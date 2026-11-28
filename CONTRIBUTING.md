@@ -1,39 +1,48 @@
-# Hissa qo'shish
+# Contributing
 
-FlutSketch'ga yordam berganingiz uchun rahmat! Quyidagi qoidalar ishni tez va sifatli qiladi.
+Thanks for helping FlutSketch! These rules keep things fast and consistent.
 
-## Muhit
+## Setup
 
 ```bash
 cd studio && npm install && npm run dev
 ```
 
-Dart qismini (`lib/`) o'zgartirsangiz:
+If you change the Dart engine (`lib/`):
 
 ```bash
 flutter test
 cd studio && npm run catalog && npm run preview:build
 ```
 
-## Qoidalar
+## Rules
 
-- **Bitta semantika.** Widget yoki blok qo'shsangiz — renderer, interpretator va kod generatori
-  bir xil ishlashi kerak. Yangi blok uchun `test/` ga test qo'shing.
-- **Generatsiya qilingan kod toza.** Eksport qilingan loyiha `flutter analyze` dan ogohlantirishsiz o'tsin.
-- **Dizayn.** 60/30/10 rang qoidasi: `globals.css` dagi tokenlardan foydalaning, yangi rang qo'shmang.
-- **Matnlar.** Interfeys o'zbek tilida (lotin). Kod va izohlar ham o'zbekcha bo'lishi mumkin.
-- **Xavfsizlik.** Server route'lari foydalanuvchi kiritgan yo'l yoki buyruqni tekshiruvsiz ishlatmasin
-  (`studio/src/lib/server/` dagi namunaga qarang).
+- **One semantics.** A new widget or block must behave the same in the renderer, the
+  interpreter and the code generator. Add a test under `test/` for new blocks.
+- **Clean generated code.** Exported projects must pass `flutter analyze` without warnings.
+- **Design.** Use the color tokens in `studio/src/app/globals.css` (they cover light and dark
+  mode) instead of hard-coded colors.
+- **Text.** UI strings are written in English inside `t("…")` and translated in
+  `studio/src/locales/` — see [the translation guide](studio/src/locales/README.md).
+  New widget/block labels also need an English entry in `locales/catalog.en.ts`.
+- **Security.** Server routes must never use user-supplied paths or commands unchecked
+  (see `studio/src/lib/server/`).
 
-## PR oldidan
+## Before opening a PR
 
 ```bash
 flutter analyze && flutter test
-cd studio && npm run typecheck && npm run lint && npm run build
+cd studio && npm run typecheck && npm run lint && npm run i18n:check && npm run build
 ```
 
-Dart o'zgargan bo'lsa, `studio/public/preview` va `studio/src/generated/catalog.json` ni ham commit qiling.
+If Dart changed, commit `studio/public/preview` and `studio/src/generated/catalog.json` too.
 
-## Xatolar haqida xabar
+## Translations
 
-Issue ochganda: qadamlar, kutilgan va haqiqiy natija, brauzer va (bo'lsa) loyiha JSON eksportini qo'shing.
+New languages are very welcome: copy `studio/src/locales/uz.ts`, translate the values and
+register the language — the guide above has the three steps.
+
+## Reporting bugs
+
+Include the steps, expected vs. actual result, your browser and (if possible) the project's
+JSON export.

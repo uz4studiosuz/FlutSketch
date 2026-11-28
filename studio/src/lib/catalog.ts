@@ -3,6 +3,8 @@ import raw from "@/generated/catalog.json";
 
 import type { CustomBlockDef, Project } from "./model";
 
+import { t, tc } from "@/lib/i18n";
+
 export type PropType = "text" | "multiline" | "number" | "color" | "boolean" | "choice" | "icon" | "variable";
 
 export interface PropSpec {
@@ -65,7 +67,28 @@ interface Catalog {
   samples: { key: string; title: string; description: string; icon: string; project: Project }[];
 }
 
-export const catalog = raw as unknown as Catalog;
+/** Labels are authored in Uzbek (Dart); translate once at load for the UI language. */
+function localize(c: Catalog): Catalog {
+  return {
+    ...c,
+    widgets: c.widgets.map((w) => ({
+      ...w,
+      label: tc(w.label),
+      category: tc(w.category),
+      props: w.props.map((p) => ({ ...p, label: tc(p.label), choiceLabels: p.choiceLabels.map(tc) })),
+      events: w.events.map((e) => ({ ...e, label: tc(e.label) })),
+    })),
+    blockCategories: c.blockCategories.map((b) => ({ ...b, label: tc(b.label) })),
+    blocks: c.blocks.map((b) => ({
+      ...b,
+      help: tc(b.help),
+      parts: b.parts.map((p) => ({ ...p, text: p.kind === "label" ? tc(p.text) : p.text, optionLabels: p.optionLabels.map(tc) })),
+    })),
+    samples: c.samples.map((s) => ({ ...s, title: tc(s.title), description: tc(s.description) })),
+  };
+}
+
+export const catalog = localize(raw as unknown as Catalog);
 
 const byType = new Map(catalog.widgets.map((w) => [w.type, w]));
 export const specOf = (type: string): WidgetSpec => byType.get(type) ?? catalog.widgets[0];
@@ -96,7 +119,7 @@ export function customSpec(d: CustomBlockDef): BlockSpec {
     category: "custom",
     shape: d.shape === "statement" ? "statement" : d.shape,
     output: d.shape === "boolean" ? "bool" : d.output || "any",
-    help: "Block Maker — preview'da bajarilmaydi, APK/eksportda ishlaydi",
+    help: t("Block Maker — doesn't run in the preview, runs in the APK/export"),
     parts,
   };
 }

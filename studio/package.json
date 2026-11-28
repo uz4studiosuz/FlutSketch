@@ -1,34 +1,35 @@
 {
-    "name":  "studio",
-    "version":  "0.1.0",
-    "private":  true,
-    "scripts":  {
-                    "dev":  "next dev",
-                    "build":  "next build",
-                    "start":  "next start",
-                    "lint":  "eslint",
-                    "catalog":  "cd .. \u0026\u0026 dart run tool/export_catalog.dart studio/src/generated/catalog.json",
-                    "preview:build":  "node scripts/build-preview.mjs",
-                    "typecheck":  "tsc --noEmit"
-                },
-    "dependencies":  {
-                         "blockly":  "^13.5.0",
-                         "jszip":  "^3.10.2",
-                         "next":  "16.4.6",
-                         "react":  "19.3.0",
-                         "react-dom":  "19.3.0",
-                         "server-only":  "^0.0.1",
-                         "shiki":  "^4.6.0",
-                         "zustand":  "^5.1.0"
-                     },
-    "devDependencies":  {
-                            "@tailwindcss/turbopack":  "4.3.3",
-                            "@types/node":  "^20",
-                            "@types/react":  "^19",
-                            "@types/react-dom":  "^19",
-                            "eslint":  "^9",
-                            "eslint-config-next":  "16.4.6",
-                            "tailwindcss":  "4.3.3",
-                            "typescript":  "^5"
-                        }
+  "name": "studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "catalog": "cd .. && dart run tool/export_catalog.dart studio/src/generated/catalog.json",
+    "preview:build": "node scripts/build-preview.mjs",
+    "typecheck": "tsc --noEmit",
+    "i18n:check": "node scripts/i18n-check.mjs"
+  },
+  "dependencies": {
+    "blockly": "^13.5.0",
+    "jszip": "^3.10.2",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "shiki": "^4.6.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
 }

@@ -13,7 +13,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const cfg = builderConfig();
-    if (!cfg) throw new BuildError("Bulutli yig'ish sozlanmagan", 503);
+    if (!cfg) throw new BuildError("Cloud build is not configured", 503);
     checkAccess(cfg, req);
     const body = validateRequest(await req.json().catch(() => null));
     const id = await startBuild(cfg, body);

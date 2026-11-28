@@ -11,8 +11,9 @@ import { buildWebZip } from "@/lib/webExport";
 
 import { Button, Icon, IconButton, Modal } from "../ui";
 
+import { locale, t } from "@/lib/i18n";
 const fmt = (t: number) =>
-  new Date(t).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  new Date(t).toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Versiyalar tarixi: qo'lda va avtomatik saqlangan holatlar, tiklash. */
 export function HistoryModal({ onClose }: { onClose: () => void }) {
@@ -23,47 +24,46 @@ export function HistoryModal({ onClose }: { onClose: () => void }) {
   const refresh = () => setList(listSnapshots(project.id));
 
   const save = () => {
-    const ok = saveSnapshot(project, label.trim() || "Qo'lda saqlangan");
+    const ok = saveSnapshot(project, label.trim() || "Saved manually");
     setLabel("");
-    setMsg(ok ? "Versiya saqlandi" : "Brauzer xotirasi to'lgan — eski versiyalarni o'chiring");
+    setMsg(ok ? t("Version saved") : t("Browser storage is full — delete old versions"));
     refresh();
   };
 
   const restore = (s: Snapshot) => {
     try {
       const p = JSON.parse(s.data) as Project;
-      saveSnapshot(project, "Tiklashdan oldin");
+      saveSnapshot(project, "Before restore");
       const st = useEditor.getState();
       st.load({ ...p, id: project.id, blockly: undefined });
       // Saqlash uchun bo'sh o'zgarish (mutate saqlashni rejalashtiradi).
       st.mutate(() => {});
       onClose();
     } catch {
-      setMsg("Versiyani o'qib bo'lmadi");
+      setMsg(t("Could not read this version"));
     }
   };
 
   return (
-    <Modal title="Versiyalar tarixi" onClose={onClose} width={480}>
+    <Modal title={t("Version history")} onClose={onClose} width={480}>
       <p className="text-[12.5px] leading-relaxed text-muted">
-        Har 10 daqiqada avtomatik saqlanadi (o&apos;zgarish bo&apos;lsa). Muhim bosqichdan oldin qo&apos;lda nomlab saqlang. Tarix shu brauzerda
-        turadi.
+        {t("Saved automatically every 10 minutes (when something changed). Save a named version before big changes. History is kept in this browser.")}
       </p>
       <div className="flex gap-2">
         <input
           className="field"
-          placeholder="Versiya nomi (masalan: Login tayyor)"
+          placeholder={t("Version name (e.g. Login done)")}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && save()}
         />
         <Button variant="primary" icon="bookmark_add" onClick={save}>
-          Saqlash
+          {t("Save")}
         </Button>
       </div>
       {msg && <p className="text-[12px] text-accent-ink">{msg}</p>}
       <div className="max-h-[50vh] divide-y divide-line overflow-auto rounded-xl border border-line">
-        {list.length === 0 && <p className="p-4 text-center text-[13px] text-muted">Hali versiya yo&apos;q</p>}
+        {list.length === 0 && <p className="p-4 text-center text-[13px] text-muted">{t("No versions yet")}</p>}
         {[...list].reverse().map((s) => {
           const screens = (() => {
             try {
@@ -74,17 +74,17 @@ export function HistoryModal({ onClose }: { onClose: () => void }) {
           })();
           return (
             <div key={s.at} className="flex items-center gap-3 px-3 py-2.5">
-              <Icon name={s.label === "Avtomatik" ? "schedule" : "bookmark"} size={18} className="text-muted" />
+              <Icon name={s.label === "Automatic" || s.label === "Avtomatik" ? "schedule" : "bookmark"} size={18} className="text-muted" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-medium">{s.label}</span>
+                <span className="block truncate text-[13.5px] font-medium">{t(s.label)}</span>
                 <span className="block text-[12px] text-muted">
-                  {fmt(s.at)} · {screens} ekran · {Math.ceil(s.data.length / 1024)} KB
+                  {fmt(s.at)} · {screens} {t("screens ·")} {Math.ceil(s.data.length / 1024)} KB
                 </span>
               </span>
-              <Button onClick={() => restore(s)}>Tiklash</Button>
+              <Button onClick={() => restore(s)}>{t("Restore")}</Button>
               <IconButton
                 icon="delete"
-                title="O'chirish"
+                title={t("Delete")}
                 onClick={() => {
                   deleteSnapshot(project.id, s.at);
                   refresh();
@@ -118,24 +118,23 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
   const big = url.length > 60000;
 
   return (
-    <Modal title="Loyihani ulashish" onClose={onClose} width={500}>
+    <Modal title={t("Share project")} onClose={onClose} width={500}>
       <p className="text-[12.5px] leading-relaxed text-muted">
-        Havolani olgan odam loyihaning <b>nusxasini</b> o&apos;z studiyasida ochadi va o&apos;zgartira oladi (sizning loyihangiz o&apos;zgarmaydi).
-        Loyiha havolaning ichida — hech qanday serverga yuklanmaydi.
+        {t("Whoever opens the link gets a")} <b>nusxasini</b> {t("of the project in their own studio and can change it (your project stays untouched). The project lives inside the link — nothing is uploaded to a server.")}
       </p>
       {err && <p className="text-[12px] text-danger">{err}</p>}
-      <textarea readOnly className="field h-24 font-mono text-[11px]" value={url || "Tayyorlanmoqda…"} onFocus={(e) => e.target.select()} />
+      <textarea readOnly className="field h-24 font-mono text-[11px]" value={url || t("Preparing…")} onFocus={(e) => e.target.select()} />
       <p className="text-[12px] text-muted">
-        Hajmi: {Math.ceil(url.length / 1024)} KB
-        {big && " — juda uzun: ba'zi messenjerlar kesib yuborishi mumkin. Unda .json eksportini fayl qilib yuboring."}
+        {t("Size:")} {Math.ceil(url.length / 1024)} KB
+        {big && t(" — very long: some messengers may cut it. Send the .json export as a file instead.")}
       </p>
       <div className="flex gap-2">
         <Button variant="primary" icon={copied ? "check" : "content_copy"} onClick={copy} disabled={!url}>
-          {copied ? "Nusxalandi" : "Havolani nusxalash"}
+          {copied ? t("Copied") : t("Copy link")}
         </Button>
         {typeof navigator !== "undefined" && "share" in navigator && (
           <Button icon="share" disabled={!url} onClick={() => navigator.share({ title: project.name, url }).catch(() => {})}>
-            Ulashish
+            {t("Share")}
           </Button>
         )}
       </div>
@@ -165,29 +164,28 @@ export function WebExportModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Web ilova sifatida eksport" onClose={onClose} width={480}>
+    <Modal title={t("Export as web app")} onClose={onClose} width={480}>
       <p className="text-[12.5px] leading-relaxed text-muted">
-        Ilovangiz sayt bo&apos;lib ishlaydi: zip ni oching va papkani <b>Netlify Drop</b>, <b>GitHub Pages</b>, Vercel yoki Firebase Hosting ga
-        yuklang — telefon va kompyuter brauzerida ochiladi. Bloklar, API, Supabase va saqlash ishlaydi.
+        {t("Your app runs as a website: unzip it and upload the folder to")} <b>Netlify Drop</b>, <b>GitHub Pages</b>{t(", Vercel or Firebase Hosting — it opens in phone and desktop browsers. Blocks, APIs, Supabase and storage all work.")}
       </p>
       <ul className="list-disc space-y-1 pl-5 text-[12.5px] text-muted">
-        <li>index.html ni to&apos;g&apos;ridan-to&apos;g&apos;ri (file://) ochib bo&apos;lmaydi — hosting yoki lokal server kerak.</li>
-        <li>Internet (API) so&apos;rovlari brauzer CORS qoidalariga bo&apos;ysunadi.</li>
+        <li>{t("index.html can't be opened directly (file://) — you need hosting or a local server.")}</li>
+        <li>{t("Network (API) requests are subject to browser CORS rules.")}</li>
       </ul>
       {err && <p className="text-[12px] text-danger">{err}</p>}
-      {done && <p className="text-[12.5px] text-ok">Zip yuklab olindi.</p>}
+      {done && <p className="text-[12.5px] text-ok">{t("ZIP downloaded.")}</p>}
       <Button variant="primary" icon="language" onClick={run} disabled={progress !== null}>
-        {progress ? `Yig'ilmoqda… ${progress[0]}/${progress[1]}` : "Zip yuklab olish"}
+        {progress ? t("Packing… {a}/{b}", { a: progress[0], b: progress[1] }) : t("Download ZIP")}
       </Button>
     </Modal>
   );
 }
 
 const DEVICE_SET = [
-  { key: "small", label: "Kichik telefon", w: 360, h: 640, top: 24, bottom: 0 },
-  { key: "phone", label: "Telefon", w: 393, h: 852, top: 47, bottom: 34 },
-  { key: "large", label: "Katta telefon", w: 430, h: 932, top: 47, bottom: 34 },
-  { key: "tablet", label: "Planshet", w: 820, h: 1180, top: 24, bottom: 20 },
+  { key: "small", label: t("Small phone"), w: 360, h: 640, top: 24, bottom: 0 },
+  { key: "phone", label: t("Phone"), w: 393, h: 852, top: 47, bottom: 34 },
+  { key: "large", label: t("Large phone"), w: 430, h: 932, top: 47, bottom: 34 },
+  { key: "tablet", label: t("Tablet"), w: 820, h: 1180, top: 24, bottom: 20 },
 ] as const;
 
 /** Bitta qurilma: alohida preview iframe, o'zi sinxronlanadi. */
@@ -263,12 +261,12 @@ export function DevicesView({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[80] flex flex-col bg-[#18181c]">
       <div className="flex h-14 shrink-0 items-center gap-3 px-4 text-white">
         <Icon name="devices" size={20} />
-        <span className="text-[14px] font-semibold">Qurilmalarda ko&apos;rish</span>
+        <span className="text-[14px] font-semibold">{t("Device preview")}</span>
         <div className="ml-2 flex rounded-lg bg-white/10 p-0.5 text-[12.5px]">
           {(
             [
-              ["design", "Dizayn"],
-              ["run", "Sinash"],
+              ["design", t("Design")],
+              ["run", t("Run")],
             ] as const
           ).map(([k, l]) => (
             <button key={k} onClick={() => setMode(k)} className={`rounded-md px-3 py-1 ${mode === k ? "bg-white text-black" : "text-white/80"}`}>
@@ -277,7 +275,7 @@ export function DevicesView({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="flex-1" />
-        <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/10" title="Yopish">
+        <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/10" title={t("Close")}>
           <Icon name="close" size={20} />
         </button>
       </div>

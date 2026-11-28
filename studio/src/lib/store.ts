@@ -72,7 +72,7 @@ export const useEditor = create<EditorState>((set, get) => {
       if (p) {
         set({ saved: saveProject(p) });
         // Har 10 daqiqada avtomatik versiya (Versiyalar tarixi).
-        saveSnapshot(p, "Avtomatik", true);
+        saveSnapshot(p, "Automatic", true);
       }
     }, 500);
   };

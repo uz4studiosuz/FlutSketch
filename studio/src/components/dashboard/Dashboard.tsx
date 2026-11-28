@@ -8,8 +8,10 @@ import { catalog } from "@/lib/catalog";
 import { clone, createProject, isValidPackageId, newId, walk, walkBlocks, type Project } from "@/lib/model";
 import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from "@/lib/storage";
 
+import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton, Modal } from "../ui";
 
+import { lang, locale, t } from "@/lib/i18n";
 export default function Dashboard() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -40,7 +42,7 @@ export default function Dashboard() {
     if (!f) return;
     try {
       const p = JSON.parse(await f.text()) as Project;
-      if (p.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error("Bu FlutSketch loyiha fayli emas");
+      if (p.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutSketch project file"));
       p.id = newId();
       open(p);
     } catch (e) {
@@ -57,15 +59,16 @@ export default function Dashboard() {
     <div className="min-h-full bg-bg">
       <header className="sticky top-0 z-30 border-b border-line bg-panel/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-4 sm:px-6">
-          <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-text text-white">
+          <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-text text-bg">
             <Icon name="widgets" size={18} fill />
           </span>
           <span className="text-[15px] font-semibold tracking-tight">FlutSketch</span>
           <div className="flex-1" />
-          <IconButton icon="upload_file" title="Import (.json)" onClick={importJson} size={36} />
+          <PrefsMenu />
+          <IconButton icon="upload_file" title={t("Import (.json)")} onClick={importJson} size={36} />
           <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="max-sm:!px-3">
-            <span className="max-sm:hidden">Yangi loyiha</span>
-            <span className="sm:hidden">Yangi</span>
+            <span className="max-sm:hidden">{t("New project")}</span>
+            <span className="sm:hidden">{t("New")}</span>
           </Button>
         </div>
       </header>
@@ -79,27 +82,29 @@ export default function Dashboard() {
                 has ? "text-[28px] sm:text-[34px]" : "text-[34px] sm:text-[48px]"
               }`}
             >
-              Flutter ilovalarni
+              {t("Build Flutter apps")}
               <br />
-              <span className="text-muted">bloklar bilan</span> yarating.
+              <span className="text-muted">{t("with blocks")}</span>
+              {/* Uzbek puts the verb last: "Flutter ilovalarni / bloklar bilan yarating." */}
+              {lang === "uz" && " yarating."}
             </h1>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
-              Sudrab dizayn qiling, mantiqni bloklar bilan yozing, haqiqiy Flutter&apos;da darhol sinang — so&apos;ng toza Dart kodi yoki APK.
+              {t("Design by drag & drop, write logic with blocks, test instantly in real Flutter — then get clean Dart code or an APK.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="!h-11 !rounded-xl !px-5">
-                Yangi loyiha
+                {t("New project")}
               </Button>
               <Button icon="auto_awesome" onClick={() => openSample("design")} className="!h-11 !rounded-xl !px-5">
-                Namunani ko&apos;rish
+                {t("Open a sample")}
               </Button>
             </div>
             {error && <p className="mt-3 text-[13px] text-danger">{error}</p>}
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted">
               {[
-                ["design_services", "Vizual dizayn"],
-                ["extension", "Bloklar"],
-                ["bolt", "Jonli preview"],
+                ["design_services", t("Visual design")],
+                ["extension", t("Blocks")],
+                ["bolt", t("Live preview")],
                 ["android", "APK"],
               ].map(([i, t]) => (
                 <span key={t} className="flex items-center gap-1.5">
@@ -115,13 +120,13 @@ export default function Dashboard() {
         {has && (
           <section className="mb-12">
             <div className="mb-4 flex items-center gap-3">
-              <h2 className="text-[17px] font-semibold tracking-tight">Loyihalarim</h2>
+              <h2 className="text-[17px] font-semibold tracking-tight">{t("My projects")}</h2>
               <span className="rounded-full bg-panel-3 px-2 py-0.5 text-[12px] font-medium text-muted">{projects!.length}</span>
               <div className="flex-1" />
               {projects!.length > 3 && (
                 <label className="relative w-full max-w-[220px]">
                   <Icon name="search" size={17} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
-                  <input className="field !h-9 !pl-8" placeholder="Qidirish" value={query} onChange={(e) => setQuery(e.target.value)} />
+                  <input className="field !h-9 !pl-8" placeholder={t("Search")} value={query} onChange={(e) => setQuery(e.target.value)} />
                 </label>
               )}
             </div>
@@ -133,7 +138,7 @@ export default function Dashboard() {
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-panel-3">
                   <Icon name="add" size={22} />
                 </span>
-                Yangi loyiha
+                {t("New project")}
               </button>
               {shown.map((p) => (
                 <ProjectCard
@@ -142,7 +147,7 @@ export default function Dashboard() {
                   onDuplicate={() => {
                     const c = clone(p);
                     c.id = newId();
-                    c.name = `${p.name} (nusxa)`;
+                    c.name = t("{name} (copy)", { name: p.name });
                     saveProject(c);
                     refresh();
                   }}
@@ -153,15 +158,15 @@ export default function Dashboard() {
                 />
               ))}
             </div>
-            {shown.length === 0 && <p className="mt-6 text-center text-[13px] text-muted">Hech narsa topilmadi.</p>}
+            {shown.length === 0 && <p className="mt-6 text-center text-[13px] text-muted">{t("Nothing found.")}</p>}
           </section>
         )}
 
         {/* Namunalar */}
         <section>
           <div className="mb-4 flex items-end justify-between">
-            <h2 className="text-[17px] font-semibold tracking-tight">Namunalar</h2>
-            <span className="text-[12px] text-muted">Bir bosishda oching va o&apos;zgartiring</span>
+            <h2 className="text-[17px] font-semibold tracking-tight">{t("Samples")}</h2>
+            <span className="text-[12px] text-muted">{t("Open in one click and make it yours")}</span>
           </div>
           <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
             {catalog.samples.map((x, i) => (
@@ -189,9 +194,9 @@ export default function Dashboard() {
 
         {projects !== null && !has && (
           <p className="mt-10 text-center text-[13px] text-muted">
-            Loyihalaringiz shu brauzerda saqlanadi.{" "}
+            {t("Your projects are stored in this browser.")}{" "}
             <button onClick={importJson} className="font-medium text-text underline-offset-2 hover:underline">
-              Fayldan import
+              {t("Import from file")}
             </button>
           </p>
         )}
@@ -199,7 +204,7 @@ export default function Dashboard() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-5 text-[12px] text-muted sm:px-6">
-          <span>FlutSketch — ochiq kodli vizual Flutter muharriri</span>
+          <span>{t("FlutSketch — open-source visual Flutter builder")}</span>
           <a href="https://github.com/uz4studiosuz/FlutSketch" target="_blank" rel="noreferrer" className="hover:text-text">
             GitHub
           </a>
@@ -209,12 +214,12 @@ export default function Dashboard() {
       {creating && <NewProjectModal onClose={() => setCreating(false)} onCreate={open} />}
       {toDelete && (
         <Modal
-          title="Loyihani o'chirish?"
+          title={t("Delete project?")}
           onClose={() => setToDelete(null)}
           footer={
             <>
               <Button variant="ghost" onClick={() => setToDelete(null)}>
-                Bekor
+                {t("Cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -225,13 +230,13 @@ export default function Dashboard() {
                   refresh();
                 }}
               >
-                O&apos;chirish
+                {t("Delete")}
               </Button>
             </>
           }
         >
           <p className="text-[14px] text-muted">
-            &quot;{toDelete.name}&quot; butunlay o&apos;chiriladi. Bu amalni qaytarib bo&apos;lmaydi.
+            &quot;{toDelete.name}{t("\" will be deleted permanently. This cannot be undone.")}
           </p>
         </Modal>
       )}
@@ -273,16 +278,16 @@ function HeroArt() {
   );
 }
 
-function ago(t: number): string {
-  const m = Math.floor((Date.now() - t) / 60000);
-  if (m < 1) return "hozirgina";
-  if (m < 60) return `${m} daqiqa oldin`;
+function ago(at: number): string {
+  const m = Math.floor((Date.now() - at) / 60000);
+  if (m < 1) return t("just now");
+  if (m < 60) return t("{n} min ago", { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h} soat oldin`;
+  if (h < 24) return t("{n} h ago", { n: h });
   const d = Math.floor(h / 24);
-  if (d === 1) return "kecha";
-  if (d < 7) return `${d} kun oldin`;
-  return new Date(t).toLocaleDateString("uz-UZ");
+  if (d === 1) return t("yesterday");
+  if (d < 7) return t("{n} days ago", { n: d });
+  return new Date(at).toLocaleDateString(locale);
 }
 
 function ProjectCard({
@@ -320,13 +325,13 @@ function ProjectCard({
           <span className="block truncate text-[14px] font-semibold">{p.name}</span>
           <span className="block truncate font-mono text-[11.5px] text-muted">{p.packageId}</span>
           <span className="mt-2 flex items-center gap-3 text-[12px] text-muted">
-            <span className="flex items-center gap-1" title="Ekranlar">
+            <span className="flex items-center gap-1" title={t("Screens")}>
               <Icon name="smartphone" size={14} /> {p.screens.length}
             </span>
-            <span className="flex items-center gap-1" title="Widgetlar">
+            <span className="flex items-center gap-1" title={t("Widgets")}>
               <Icon name="widgets" size={14} /> {widgets}
             </span>
-            <span className="flex items-center gap-1" title="Bloklar">
+            <span className="flex items-center gap-1" title={t("Blocks")}>
               <Icon name="extension" size={14} /> {blocks}
             </span>
             <span className="ml-auto truncate">{ago(p.updatedAt)}</span>
@@ -334,16 +339,16 @@ function ProjectCard({
         </span>
       </Link>
       <div className="absolute right-2 top-2">
-        <IconButton icon="more_horiz" title="Amallar" onClick={() => setMenu(!menu)} size={30} active={menu} />
+        <IconButton icon="more_horiz" title={t("Actions")} onClick={() => setMenu(!menu)} size={30} active={menu} />
         {menu && (
           <>
             <div className="fixed inset-0 z-20" onClick={() => setMenu(false)} />
             <div className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-line bg-panel p-1 shadow-pop">
               {(
                 [
-                  ["content_copy", "Nusxa olish", onDuplicate],
-                  ["download", "Eksport (.json)", onExport],
-                  ["delete", "O'chirish", onDelete],
+                  ["content_copy", t("Copy"), onDuplicate],
+                  ["download", t("Export (.json)"), onExport],
+                  ["delete", t("Delete"), onDelete],
                 ] as [string, string, () => void][]
               ).map(([icon, label, fn]) => (
                 <button
@@ -369,24 +374,24 @@ function ProjectCard({
 }
 
 function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
-  const [name, setName] = useState("Mening ilovam");
+  const [name, setName] = useState(t("My app"));
   const [pkg, setPkg] = useState("uz.example.myapp");
   const [err, setErr] = useState<string | null>(null);
   const submit = () => {
-    if (!isValidPackageId(pkg.trim())) return setErr("Masalan: uz.example.myapp (kichik harflar, nuqta bilan)");
-    onCreate(createProject(name.trim() || "Ilova", pkg.trim()));
+    if (!isValidPackageId(pkg.trim())) return setErr(t("E.g. com.example.myapp (lowercase, dot-separated)"));
+    onCreate(createProject(name.trim() || t("App"), pkg.trim()));
   };
   return (
     <Modal
-      title="Yangi loyiha"
+      title={t("New project")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Bekor
+            {t("Cancel")}
           </Button>
           <Button variant="primary" onClick={submit}>
-            Yaratish
+            {t("Create")}
           </Button>
         </>
       }
@@ -399,11 +404,11 @@ function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate:
         className="space-y-4"
       >
         <label className="block">
-          <span className="field-label">Ilova nomi</span>
+          <span className="field-label">{t("App name")}</span>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </label>
         <label className="block">
-          <span className="field-label">Paket nomi</span>
+          <span className="field-label">{t("Package name")}</span>
           <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
           {err && <span className="mt-1.5 block text-[12px] text-danger">{err}</span>}
         </label>

@@ -5,6 +5,7 @@ import * as Blockly from "blockly/core";
 import { blockSpecOf, catalog, categoryOf, customSpec, customSpecs, specOf, type BlockPart, type BlockSpec } from "@/lib/catalog";
 import { allVars, newId, walk, type Block, type CustomBlockDef, type Project, type ScreenModel } from "@/lib/model";
 
+import { t } from "@/lib/i18n";
 /** Dropdownlar joriy ekran ma'lumotlarini shu yerdan oladi. */
 export const ctx: {
   project: Project | null;
@@ -26,7 +27,7 @@ class FieldCode extends Blockly.FieldTextInput {
 
   protected override getText_(): string | null {
     const v = String(this.getValue() ?? "");
-    if (!v.trim()) return "✎ kod yozing";
+    if (!v.trim()) return t("✎ write code");
     const first = v.split("\n")[0];
     return first.length > 30 || v.includes("\n") ? `${first.slice(0, 30)} …` : first;
   }
@@ -117,7 +118,7 @@ function dropdownOptions(part: BlockPart, current: string | null): Option[] {
   }
   // Mavjud qiymat ro'yxatdan chiqib ketgan bo'lsa ham saqlanadi (xato o'rniga "?").
   if (current && !opts.some((o) => o[1] === current)) opts.push(["?", current]);
-  if (opts.length === 0) opts.push([part.fieldKind === "var" ? "o'zgaruvchi yo'q" : part.fieldKind === "widget" ? "widget yo'q" : "—", ""]);
+  if (opts.length === 0) opts.push([part.fieldKind === "var" ? t("no variables") : part.fieldKind === "widget" ? t("no widgets") : "—", ""]);
   return opts;
 }
 
@@ -163,7 +164,7 @@ export function defineBlocks() {
       this.setColour("#C88330");
       this.setDeletable(false);
       this.hat = "cap";
-      this.setTooltip("Hodisa sodir bo'lganda ostidagi bloklar ishlaydi");
+      this.setTooltip(t("The blocks below run when the event happens"));
     },
   };
 
@@ -230,8 +231,8 @@ function shadowFor(part: BlockPart, value?: unknown) {
 
 function categoryContents(key: string) {
   return [
-    ...(key === "var" || key === "list" ? [{ kind: "button", text: "+ O'zgaruvchi yaratish", callbackKey: "ADD_VAR" }] : []),
-    ...(key === "custom" ? [{ kind: "button", text: "+ Blok yaratish (Block Maker)", callbackKey: "MAKE_BLOCK" }] : []),
+    ...(key === "var" || key === "list" ? [{ kind: "button", text: t("+ Create variable"), callbackKey: "ADD_VAR" }] : []),
+    ...(key === "custom" ? [{ kind: "button", text: t("+ Create block (Block Maker)"), callbackKey: "MAKE_BLOCK" }] : []),
     ...[...catalog.blocks, ...(key === "custom" ? customSpecs() : [])]
       .filter((b) => b.category === key)
       .map((b) => {
@@ -371,8 +372,8 @@ export function eventLabel(s: ScreenModel, key: string): string {
 
 /** Ro'yxatdagi (UI) o'zbekcha nom. */
 export function eventTitle(s: ScreenModel, key: string): string {
-  if (key === "screen:init") return "Ekran ochilganda";
-  if (key === "screen:fab") return "FAB bosilganda";
+  if (key === "screen:init") return t("On screen open");
+  if (key === "screen:fab") return t("On FAB tap");
   const [id, ev] = key.split(":");
   const n = [...walk(s.root)].find((x) => x.id === id);
   if (!n) return key;

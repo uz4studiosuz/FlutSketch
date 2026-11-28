@@ -21,7 +21,7 @@ export function localBuildEnabled(req: Request): boolean {
 }
 
 export function assertLocal(req: Request) {
-  if (!localBuildEnabled(req)) throw new BuildError("Lokal yig'ish faqat studiya kompyuterda ishga tushirilganda mavjud", 403);
+  if (!localBuildEnabled(req)) throw new BuildError("Local builds are only available when the studio runs on your computer", 403);
 }
 
 interface Job {
@@ -74,14 +74,14 @@ export function getJob(id: string): Job | undefined {
 }
 
 export async function startLocalBuild(req: BuildRequest): Promise<string> {
-  if (!(await flutterVersion())) throw new BuildError("Kompyuterda Flutter topilmadi (PATH da `flutter` yo'q)", 503);
-  for (const j of jobs.values()) if (j.state === "running") throw new BuildError("Boshqa yig'ish hali tugamagan", 409);
+  if (!(await flutterVersion())) throw new BuildError("Flutter was not found on this computer (`flutter` is not on PATH)", 503);
+  for (const j of jobs.values()) if (j.state === "running") throw new BuildError("Another build is still running", 409);
 
   const id = `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const name = dartName(req.packageId);
   const org = req.packageId.slice(0, req.packageId.lastIndexOf("."));
   const dir = path.join(os.tmpdir(), "flutsketch-builds", id);
-  const job: Job = { state: "running", step: "Fayllar yozilmoqda", log: [], dir, apk: null, startedAt: Date.now() };
+  const job: Job = { state: "running", step: "Writing files", log: [], dir, apk: null, startedAt: Date.now() };
   jobs.set(id, job);
 
   const log = (l: string) => {
@@ -103,9 +103,9 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
         "utf8",
       );
 
-      job.step = "Android loyihasi yaratilmoqda";
+      job.step = "Creating the Android project";
       if ((await run("flutter", ["create", "--org", org, "--project-name", name, "--platforms", "android", "."], dir, log)) !== 0) {
-        throw new Error("flutter create muvaffaqiyatsiz");
+        throw new Error("flutter create failed");
       }
 
       // Ruxsatlar, ilova nomi va ikonka.
@@ -114,7 +114,7 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
       for (const [d, b64] of Object.entries(a.icons)) {
         await writeFile(path.join(dir, "android", "app", "src", "main", "res", `mipmap-${d}`, "ic_launcher.png"), Buffer.from(b64, "base64"));
       }
-      log(`Android: v${a.version}+${a.buildNumber}, ruxsatlar: ${a.permissions.join(", ") || "yo'q"}${Object.keys(a.icons).length ? ", ikonka" : ""}`);
+      log(`Android: v${a.version}+${a.buildNumber}, permissions: ${a.permissions.join(", ") || "none"}${Object.keys(a.icons).length ? ", icon" : ""}`);
 
       // Flutter shabloni Gradle ga 8 GB beradi — xotira kam kompyuterlarda daemon o'chib qoladi.
       const props = path.join(dir, "android", "gradle.properties");
@@ -123,20 +123,20 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
         const heap = freeGb >= 10 ? "6G" : freeGb >= 6 ? "4G" : "2G";
         const text = await readFile(props, "utf8");
         await writeFile(props, text.replace(/-Xmx\d+[gGmM]/, `-Xmx${heap}`).replace(/-XX:MaxMetaspaceSize=\d+[gGmM]/, "-XX:MaxMetaspaceSize=1G"));
-        log(`Gradle xotirasi: -Xmx${heap} (bo'sh xotira ${freeGb.toFixed(1)} GB)`);
+        log(`Gradle memory: -Xmx${heap} (free memory ${freeGb.toFixed(1)} GB)`);
       }
 
-      job.step = "APK yig'ilmoqda (birinchi marta 3–6 daqiqa)";
-      if ((await run("flutter", ["build", "apk", "--release"], dir, log)) !== 0) throw new Error("flutter build apk muvaffaqiyatsiz");
+      job.step = "Building the APK (3–6 minutes the first time)";
+      if ((await run("flutter", ["build", "apk", "--release"], dir, log)) !== 0) throw new Error("flutter build apk failed");
 
       const apk = path.join(dir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
-      if (!existsSync(apk)) throw new Error("APK fayli topilmadi");
+      if (!existsSync(apk)) throw new Error("APK file not found");
       job.apk = apk;
-      job.step = "Tayyor";
+      job.step = "Done";
       job.state = "success";
     } catch (e) {
       log(String(e instanceof Error ? e.message : e));
-      job.step = "Xato";
+      job.step = "Error";
       job.state = "failed";
     }
   })();

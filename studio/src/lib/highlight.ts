@@ -8,12 +8,12 @@ let highlighter: Promise<HighlighterGeneric<any, any>> | null = null;
 
 export function getHighlighter() {
   highlighter ??= import("shiki").then((m) =>
-    m.createHighlighter({ themes: ["github-light-default"], langs: ["dart", "yaml", "markdown"] }),
+    m.createHighlighter({ themes: ["github-light-default", "github-dark-default"], langs: ["dart", "yaml", "markdown"] }),
   );
   return highlighter;
 }
 
 export async function highlight(code: string, lang: "dart" | "yaml" | "markdown" = "dart") {
   const h = await getHighlighter();
-  return h.codeToHtml(code, { lang, theme: "github-light-default" });
+  return h.codeToHtml(code, { lang, themes: { light: "github-light-default", dark: "github-dark-default" }, defaultColor: "light" });
 }

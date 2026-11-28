@@ -12,6 +12,7 @@ import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
+import { t } from "@/lib/i18n";
 export default function PropsPanel() {
   const screen = useScreen();
   const selectedId = useEditor((s) => s.selectedId);
@@ -86,33 +87,33 @@ function ScreenProps() {
   const rootSpec = specOf("column");
   return (
     <div className="flex h-full flex-col">
-      <Header icon="smartphone" title={screen.title || screen.name} subtitle={`Ekran · ${screen.name}`} />
+      <Header icon="smartphone" title={screen.title || screen.name} subtitle={t("Screen · {name}", { name: screen.name })} />
       <div className="min-h-0 flex-1 overflow-auto border-t border-line">
-        <Group title="Ekran">
-          <Field label="Sarlavha">
+        <Group title={t("Screen")}>
+          <Field label={t("Title")}>
             <TextInput value={screen.title} onChange={(v) => mutate((_, s) => void (s.title = v), "screen.title")} />
           </Field>
           <ToggleRow label="AppBar" value={screen.showAppBar} onChange={(v) => mutate((_, s) => void (s.showAppBar = v))} />
           <ToggleRow
-            label="Aylantirish (scroll)"
-            hint="O'chirilsa, ustunda Expanded ishlaydi"
+            label={t("Scrollable")}
+            hint={t("When off, Expanded works inside the column")}
             value={screen.scrollable}
             onChange={(v) => mutate((_, s) => void (s.scrollable = v))}
           />
-          <ColorField label="Fon rangi" value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
+          <ColorField label={t("Background color")} value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
         </Group>
         <BackgroundEditor />
-        <Group title="Joylashuv">
+        <Group title={t("Layout")}>
           {rootSpec.props
             .filter((p) => p.key !== "visible")
             .map((p) => (
               <PropEditor key={p.key} node={screen.root} spec={p} />
             ))}
         </Group>
-        <Group title="Suzuvchi tugma (FAB)">
-          <Field label="Ikonka">
+        <Group title={t("Floating action button (FAB)")}>
+          <Field label={t("Icon")}>
             <select className="field" value={screen.fabIcon ?? ""} onChange={(e) => mutate((_, s) => void (s.fabIcon = e.target.value))}>
-              <option value="">— yo&apos;q —</option>
+              <option value="">{t("— none —")}</option>
               {catalog.icons.map((ic) => (
                 <option key={ic} value={ic}>
                   {ic}
@@ -121,17 +122,17 @@ function ScreenProps() {
             </select>
           </Field>
           {screen.fabIcon && (
-            <Field label="Yozuv (ixtiyoriy)">
+            <Field label={t("Label (optional)")}>
               <TextInput value={screen.fabLabel ?? ""} onChange={(v) => mutate((_, s) => void (s.fabLabel = v), "screen.fabLabel")} />
             </Field>
           )}
         </Group>
         <NavListEditor kind="nav" />
         <NavListEditor kind="drawer" />
-        <Group title="Hodisalar">
-          <EventButton label="Ekran ochilganda" count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
+        <Group title={t("Events")}>
+          <EventButton label={t("On screen open")} count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
           {screen.fabIcon && (
-            <EventButton label="FAB bosilganda" count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
+            <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
           )}
         </Group>
       </div>
@@ -146,14 +147,14 @@ function BackgroundEditor() {
   const img = screen.bgImage ?? "";
   const isData = img.startsWith("data:");
   return (
-    <Group title="Fon rasmi va status bar">
-      <Field label="Fon rasmi (URL)">
+    <Group title={t("Background image & status bar")}>
+      <Field label={t("Background image (URL)")}>
         <div className="flex gap-1.5">
           <TextInput
-            value={isData ? "(yuklangan rasm)" : img}
+            value={isData ? t("(uploaded image)") : img}
             onChange={(v) => mutate((_, s) => void (s.bgImage = v.trim()), "screen.bgImage")}
           />
-          <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-line text-muted hover:text-text" title="Rasm yuklash">
+          <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-line text-muted hover:text-text" title={t("Upload image")}>
             <Icon name="upload" size={18} />
             <input
               type="file"
@@ -168,11 +169,11 @@ function BackgroundEditor() {
               }}
             />
           </label>
-          {img && <IconButton icon="close" title="Olib tashlash" onClick={() => mutate((_, s) => void (s.bgImage = ""))} size={36} />}
+          {img && <IconButton icon="close" title={t("Remove")} onClick={() => mutate((_, s) => void (s.bgImage = ""))} size={36} />}
         </div>
       </Field>
       {img && (
-        <Field label={`Qoraytirish: ${screen.bgDim ?? 0}%`}>
+        <Field label={t("Dim: {n}%", { n: screen.bgDim ?? 0 })}>
           <input
             type="range"
             min={0}
@@ -186,21 +187,21 @@ function BackgroundEditor() {
       )}
       {screen.showAppBar && (
         <ToggleRow
-          label="Shaffof AppBar"
-          hint="Fon status bar va AppBar ostidan boshlanadi"
+          label={t("Transparent AppBar")}
+          hint={t("The background starts under the status bar and AppBar")}
           value={screen.edgeToEdge ?? false}
           onChange={(v) => mutate((_, s) => void (s.edgeToEdge = v))}
         />
       )}
-      <Field label="Status bar ikonkalari">
+      <Field label={t("Status bar icons")}>
         <select
           className="field"
           value={screen.statusBar ?? "auto"}
           onChange={(e) => mutate((_, s) => void (s.statusBar = e.target.value as "auto" | "light" | "dark"))}
         >
-          <option value="auto">Avto (fonga qarab)</option>
-          <option value="light">Oq (qorong&apos;i fon uchun)</option>
-          <option value="dark">Qora (yorug&apos; fon uchun)</option>
+          <option value="auto">{t("Auto (based on background)")}</option>
+          <option value="light">{t("Light (for dark backgrounds)")}</option>
+          <option value="dark">{t("Dark (for light backgrounds)")}</option>
         </select>
       </Field>
     </Group>
@@ -219,14 +220,14 @@ function NavListEditor({ kind }: { kind: "nav" | "drawer" }) {
       fn(p[key]!);
     }, `project.${kind}`);
   return (
-    <Group title={kind === "nav" ? "Pastki navigatsiya" : "Yon menyu (Drawer)"}>
+    <Group title={kind === "nav" ? t("Bottom navigation") : t("Side menu (Drawer)")}>
       <p className="text-[12px] leading-relaxed text-muted">
         {kind === "nav"
-          ? "Kamida 2 ta element bo'lsa, ro'yxatdagi ekranlarning pastida ko'rinadi. Bosilganda tegishli ekranga o'tadi."
-          : "Ro'yxatdagi ekranlarda AppBar chap tomonida ☰ tugmasi paydo bo'ladi va yon menyu ochiladi."}
+          ? t("With at least 2 items it appears at the bottom of the listed screens. Tapping an item opens its screen.")
+          : t("Listed screens get a ☰ button on the left of the AppBar that opens the side menu.")}
       </p>
       {kind === "drawer" && items.length > 0 && (
-        <Field label="Menyu sarlavhasi">
+        <Field label={t("Menu title")}>
           <TextInput
             value={project.drawerTitle ?? ""}
             onChange={(v) => mutate((p) => void (p.drawerTitle = v), "project.drawerTitle")}
@@ -239,10 +240,10 @@ function NavListEditor({ kind }: { kind: "nav" | "drawer" }) {
             <input
               className="field"
               value={it.label}
-              placeholder="Nomi"
+              placeholder={t("Name")}
               onChange={(e) => update((l) => void (l[i].label = e.target.value))}
             />
-            <IconButton icon="delete" title="O'chirish" onClick={() => update((l) => void l.splice(i, 1))} size={36} />
+            <IconButton icon="delete" title={t("Delete")} onClick={() => update((l) => void l.splice(i, 1))} size={36} />
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <select className="field" value={it.icon} onChange={(e) => update((l) => void (l[i].icon = e.target.value))}>
@@ -270,7 +271,7 @@ function NavListEditor({ kind }: { kind: "nav" | "drawer" }) {
         }}
         className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong py-2 text-[13px] font-medium text-muted hover:text-text"
       >
-        <Icon name="add" size={17} /> Element qo&apos;shish
+        <Icon name="add" size={17} /> {t("Add item")}
       </button>
     </Group>
   );
@@ -302,41 +303,41 @@ function NodeProps({ node }: { node: WidgetNode }) {
       <div className="mx-4 mb-3 flex items-center gap-0.5 rounded-xl border border-line bg-panel-2 p-1">
         <IconButton
           icon={horizontal ? "arrow_back" : "arrow_upward"}
-          title={horizontal ? "Chapga" : "Yuqoriga"}
+          title={horizontal ? t("Left") : t("Up")}
           onClick={() => act((s) => tree.moveNode(s, node.id, -1))}
         />
         <IconButton
           icon={horizontal ? "arrow_forward" : "arrow_downward"}
-          title={horizontal ? "O'ngga" : "Pastga"}
+          title={horizontal ? t("Right") : t("Down")}
           onClick={() => act((s) => tree.moveNode(s, node.id, 1))}
         />
         <span className="mx-1 h-5 w-px bg-line" />
-        <IconButton icon="content_copy" title="Nusxa (Ctrl+D)" onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
+        <IconButton icon="content_copy" title={t("Duplicate (Ctrl+D)")} onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
         <IconButton
           icon="widgets"
-          title="Komponent sifatida saqlash (palitrada qayta ishlatish)"
+          title={t("Save as component (reuse from the palette)")}
           onClick={() => {
             mutate((p) => void (p.components ??= []).push({ id: newId(), name: node.name, node: structuredClone(node) }));
-            useEditor.getState().log(`"${node.name}" komponentlarga saqlandi — palitradagi "Komponentlarim" bo'limida`);
+            useEditor.getState().log(t("\"{name}\" saved to components — add it to any screen from \"My components\" in the palette", { name: node.name }));
           }}
         />
         <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
-        <IconButton icon="arrow_upward_alt" title="Ota-onani tanlash" onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
+        <IconButton icon="arrow_upward_alt" title={t("Select parent")} onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
         <div className="flex-1" />
-        <IconButton icon="delete" title="O'chirish (Delete)" className="hover:!bg-red-50 hover:!text-danger" onClick={() => act((s) => tree.deleteNode(s, node.id))} />
+        <IconButton icon="delete" title={t("Delete (Delete)")} className="hover:!bg-red-50 hover:!text-danger" onClick={() => act((s) => tree.deleteNode(s, node.id))} />
       </div>
 
       <Tabs
         value={tab}
         onChange={setTab}
         items={[
-          { value: "props", label: "Xususiyatlar" },
-          ...(spec.type === "expanded" || spec.type === "spacer" ? [] : [{ value: "style" as const, label: "Uslub" }]),
+          { value: "props", label: t("Properties") },
+          ...(spec.type === "expanded" || spec.type === "spacer" ? [] : [{ value: "style" as const, label: t("Style") }]),
           {
             value: "events",
             label: (
               <span className="flex items-center gap-1.5">
-                Hodisalar
+                {t("Events")}
                 {eventsCount > 0 && <span className="rounded-full bg-accent-soft px-1.5 text-[11px] text-accent">{eventsCount}</span>}
               </span>
             ),
@@ -351,17 +352,17 @@ function NodeProps({ node }: { node: WidgetNode }) {
           <>
             {node.type === "listview" && (
               <div className="mx-4 mt-3 rounded-xl bg-accent-soft p-3 text-[12px] leading-relaxed text-accent-ink">
-                <b>Shablon:</b> ichiga Karta yoki Ustun tashlang — u har bir element uchun takrorlanadi. Matnda{" "}
-                <code>{"{item}"}</code>, JSON maydoni <code>{"{item.name}"}</code>, tartib raqami <code>{"{index}"}</code>.
+                <b>{t("Template:")}</b> {t("drop a Card or Column inside — it repeats for every item. In text use")}{" "}
+                <code>{"{item}"}</code>{t(", a JSON field")} <code>{"{item.name}"}</code>{t(", the position")} <code>{"{index}"}</code>.
               </div>
             )}
-            <Group title="Identifikator">
-              <Field label="Nom (kodda)">
+            <Group title={t("Identifier")}>
+              <Field label={t("Name (in code)")}>
                 <TextInput
                   value={node.name}
                   onCommit={(v) => {
                     const err =
-                      v === node.name ? null : (validateIdentifier(v) ?? (tree.usedNames(screen).has(v) ? "Bu nom band" : null));
+                      v === node.name ? null : (validateIdentifier(v) ?? (tree.usedNames(screen).has(v) ? t("This name is taken") : null));
                     setNameErr(err);
                     if (!err && v !== node.name) mutate((_, s) => void (findNode(s, node.id)!.name = v));
                   }}
@@ -369,7 +370,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 {nameErr && <span className="mt-1.5 block text-[12px] text-danger">{nameErr}</span>}
               </Field>
             </Group>
-            <Group title="Xususiyatlar">
+            <Group title={t("Properties")}>
               {spec.props
                 .filter((p) => p.group !== "text")
                 .map((p) => (
@@ -377,7 +378,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 ))}
             </Group>
             {spec.props.some((p) => p.group === "text") && (
-              <Group title="Matn uslubi">
+              <Group title={t("Text style")}>
                 {spec.props
                   .filter((p) => p.group === "text")
                   .map((p) => (
@@ -387,8 +388,8 @@ function NodeProps({ node }: { node: WidgetNode }) {
             )}
           </>
         ) : (
-          <Group title="Hodisalar">
-            {spec.events.length === 0 && <p className="text-[13px] text-muted">Bu widgetda hodisa yo&apos;q.</p>}
+          <Group title={t("Events")}>
+            {spec.events.length === 0 && <p className="text-[13px] text-muted">{t("This widget has no events.")}</p>}
             {spec.events.map((e) => {
               const key = `${node.id}:${e.key}`;
               return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
@@ -404,20 +405,20 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <IconButton icon="select_all" title="O'rab olish" onClick={() => setOpen(!open)} active={open} />
+      <IconButton icon="select_all" title={t("Wrap")} onClick={() => setOpen(!open)} active={open} />
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
           <div className="absolute left-0 top-10 z-30 w-52 overflow-hidden rounded-xl border border-line bg-panel p-1 shadow-pop">
             {(
               [
-                ["container", "Konteyner bilan o'rash"],
-                ["card", "Karta bilan o'rash"],
-                ["row", "Qator bilan o'rash"],
-                ["column", "Ustun bilan o'rash"],
-                ["stack", "Stack bilan o'rash"],
-                ["align", "Align bilan o'rash"],
-                ["expanded", "Expanded bilan o'rash"],
+                ["container", t("Wrap with Container")],
+                ["card", t("Wrap with Card")],
+                ["row", t("Wrap with Row")],
+                ["column", t("Wrap with Column")],
+                ["stack", t("Wrap with Stack")],
+                ["align", t("Wrap with Align")],
+                ["expanded", t("Wrap with Expanded")],
               ] as const
             ).map(([t, l]) => (
               <button
@@ -450,7 +451,7 @@ function ListVariableField({ label, value, onChange }: { label: string; value: s
     while (used.has(`items${i}`)) i++;
     const name = `items${i}`;
     useEditor.getState().mutate((_, s) => {
-      s.variables.push({ name, type: "list", initial: "Birinchi, Ikkinchi, Uchinchi" });
+      s.variables.push({ name, type: "list", initial: t("First, Second, Third") });
     });
     onChange(name);
   };
@@ -459,17 +460,17 @@ function ListVariableField({ label, value, onChange }: { label: string; value: s
       <span className="field-label">{label}</span>
       <div className="flex gap-1.5">
         <select className="field" value={lists.some((v) => v.name === value) ? value : ""} onChange={(e) => onChange(e.target.value)}>
-          <option value="">— tanlang —</option>
+          <option value="">{t("— choose —")}</option>
           {lists.map((v) => (
             <option key={v.name} value={v.name}>
               {v.name}
             </option>
           ))}
         </select>
-        <IconButton icon="add" title="Yangi ro'yxat o'zgaruvchisi" onClick={create} size={34} className="border border-line-strong" />
+        <IconButton icon="add" title={t("New list variable")} onClick={create} size={34} className="border border-line-strong" />
       </div>
       {lists.length === 0 && (
-        <span className="mt-1.5 block text-[12px] text-muted">Ekranda ro&apos;yxat o&apos;zgaruvchisi yo&apos;q — + bilan yarating.</span>
+        <span className="mt-1.5 block text-[12px] text-muted">{t("This screen has no list variable — create one with +.")}</span>
       )}
     </div>
   );
@@ -508,7 +509,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
           <span className="field-label">{spec.label}</span>
           <NumField
             icon="swap_horiz"
-            title="Sudrab o'zgartiring"
+            title={t("Drag to change")}
             min={-10000}
             step={spec.key === "lineHeight" || spec.key === "aspect" ? 0.1 : 1}
             value={typeof value === "number" ? value : value === undefined || value === null || value === "" ? null : Number(value)}
@@ -576,7 +577,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
           <div className="grid max-h-[208px] grid-cols-8 gap-1 overflow-auto rounded-xl border border-line bg-panel-2 p-1.5">
             {spec.def === "" && (
               <button
-                title="Yo'q"
+                title={t("None")}
                 onClick={() => set("")}
                 className={`grid aspect-square place-items-center rounded-lg ${!value ? "bg-accent text-white" : "text-muted hover:bg-panel hover:text-text"}`}
               >

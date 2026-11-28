@@ -11,6 +11,7 @@ import { useEditor } from "@/lib/store";
 import { Button, Icon, IconButton, Modal, Tabs } from "../ui";
 import ColorField from "./ColorField";
 
+import { t } from "@/lib/i18n";
 /** `compact` — telefon sarlavhasi uchun ixchamroq tugma. */
 export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
   const project = useEditor((s) => s.project)!;
@@ -21,7 +22,7 @@ export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
   const current = project.screens.find((s) => s.id === screenId) ?? project.screens[0];
 
   const remove = (id: string) => {
-    if (!confirm("Ekran va uning mantiqi o'chirilsinmi?")) return;
+    if (!confirm(t("Delete the screen and its logic?"))) return;
     mutate((p) => {
       p.screens = p.screens.filter((s) => s.id !== id);
       for (const s of p.screens)
@@ -62,7 +63,7 @@ export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
                 </button>
                 {i > 0 && (
                   <button
-                    title="O'chirish"
+                    title={t("Delete")}
                     className={`mr-2 text-muted hover:text-danger group-hover:block ${compact ? "block" : "hidden"}`}
                     onClick={() => remove(s.id)}
                   >
@@ -78,7 +79,7 @@ export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
                 setCreating(true);
               }}
             >
-              <Icon name="add" size={16} /> Yangi ekran
+              <Icon name="add" size={16} /> {t("New screen")}
             </button>
           </div>
         </>
@@ -91,14 +92,14 @@ export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
 function NewScreenModal({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
   const [name, setName] = useState("second");
-  const [title, setTitle] = useState("Ikkinchi ekran");
+  const [title, setTitle] = useState(t("Second screen"));
   const [err, setErr] = useState<string | null>(null);
   const submit = () => {
     const n = name.trim();
     const e =
       validateIdentifier(n) ??
-      (n !== n.toLowerCase() ? "Kichik harflar bilan yozing" : null) ??
-      (project.screens.some((s) => s.name === n) ? "Bu nom band" : null);
+      (n !== n.toLowerCase() ? t("Use lowercase letters") : null) ??
+      (project.screens.some((s) => s.name === n) ? t("This name is taken") : null);
     if (e) return setErr(e);
     const s = createScreen(n, title.trim());
     useEditor.getState().mutate((p) => void p.screens.push(s));
@@ -107,22 +108,22 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Yangi ekran"
+      title={t("New screen")}
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Bekor</Button>
-          <Button variant="primary" onClick={submit}>Yaratish</Button>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="primary" onClick={submit}>{t("Create")}</Button>
         </>
       }
     >
       <label className="block">
-        <span className="field-label">Kod nomi (masalan: profile)</span>
+        <span className="field-label">{t("Code name (e.g. profile)")}</span>
         <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
       </label>
       <label className="block">
-        <span className="field-label">Sarlavha</span>
+        <span className="field-label">{t("Title")}</span>
         <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
       </label>
     </Modal>
@@ -153,15 +154,15 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
   const save = () => {
     if (!isValidPackageId(pkg.trim())) {
       setTab("general");
-      return setErr("Paket: masalan uz.example.myapp (kichik harflar)");
+      return setErr(t("Package: e.g. com.example.myapp (lowercase)"));
     }
     if (sbUrl.trim() && !/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(sbUrl.trim())) {
       setTab("cloud");
-      return setErr("Supabase URL: https://xxxx.supabase.co");
+      return setErr(t("Supabase URL: https://xxxx.supabase.co"));
     }
     if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version.trim())) {
       setTab("app");
-      return setErr("Versiya: masalan 1.2.0");
+      return setErr(t("Version: e.g. 1.2.0"));
     }
     useEditor.getState().mutate((x) => {
       x.name = name.trim() || x.name;
@@ -194,13 +195,13 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
 
   return (
     <Modal
-      title="Loyiha sozlamalari"
+      title={t("Project settings")}
       onClose={onClose}
       width={520}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Bekor</Button>
-          <Button variant="primary" onClick={save}>Saqlash</Button>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="primary" onClick={save}>{t("Save")}</Button>
         </>
       }
     >
@@ -209,11 +210,11 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
           value={tab}
           onChange={setTab}
           items={[
-            { value: "general", label: "Umumiy" },
-            { value: "theme", label: "Tema" },
+            { value: "general", label: t("General") },
+            { value: "theme", label: t("Theme") },
             { value: "cloud", label: "Supabase" },
-            { value: "app", label: "Ikonka va versiya" },
-            { value: "permissions", label: `Ruxsatlar (${perms.length})` },
+            { value: "app", label: t("Icon & version") },
+            { value: "permissions", label: t("Permissions ({n})", { n: perms.length }) },
           ]}
         />
       </div>
@@ -221,13 +222,13 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
       {tab === "general" && (
         <>
           <label className="block">
-            <span className="field-label">Ilova nomi (telefonda ko&apos;rinadi)</span>
+            <span className="field-label">{t("App name (shown on the phone)")}</span>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="block">
-            <span className="field-label">Paket (uz.kompaniya.ilova)</span>
+            <span className="field-label">{t("Package (com.company.app)")}</span>
             <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
-            <span className="mt-1 block text-[12px] text-muted">Google Play da ilovaning yagona identifikatori — chiqarilgandan keyin o&apos;zgartirmang.</span>
+            <span className="mt-1 block text-[12px] text-muted">{t("The app's unique ID on Google Play — don't change it after publishing.")}</span>
           </label>
         </>
       )}
@@ -235,34 +236,33 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
       {tab === "cloud" && (
         <>
           <p className="text-[12.5px] leading-relaxed text-muted">
-            Login va bulutdagi jadvallar uchun. supabase.com da bepul loyiha oching, so&apos;ng Project Settings → API dan{" "}
-            <b>Project URL</b> va <b>anon public</b> kalitni shu yerga qo&apos;ying. Mantiqdagi &quot;Supabase&quot; bloklari ishlaydi.
+            {t("For sign-in and cloud tables. Create a free project at supabase.com, then copy the")}{" "}
+            <b>Project URL</b> {t("and")} <b>anon public</b> {t("key from Project Settings → API here. The \"Supabase\" logic blocks will then work.")}
           </p>
           <label className="block">
             <span className="field-label">Project URL</span>
             <input className="field font-mono" placeholder="https://xxxx.supabase.co" value={sbUrl} onChange={(e) => setSbUrl(e.target.value)} />
           </label>
           <label className="block">
-            <span className="field-label">anon public kalit</span>
+            <span className="field-label">{t("anon public key")}</span>
             <textarea className="field min-h-[72px] font-mono text-[12px]" value={sbKey} onChange={(e) => setSbKey(e.target.value)} />
           </label>
           <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-800">
-            Faqat <b>anon</b> kalitni qo&apos;ying — u ilova ichiga yoziladi. <b>service_role</b> kalitni hech qachon qo&apos;ymang. Jadvallar
-            uchun Row Level Security (RLS) yoqing va kerakli ruxsatlarni (policy) bering.
+            {t("Only add the")} <b>anon</b> {t("key — it is embedded in the app.")} <b>service_role</b> {t("key. Enable Row Level Security (RLS) on your tables and add the policies you need.")}
           </p>
         </>
       )}
 
       {tab === "theme" && (
         <>
-          <ColorField label="Asosiy rang" value={color} onChange={setColor} />
+          <ColorField label={t("Primary color")} value={color} onChange={setColor} />
           <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} /> Qorong&apos;i tema
+            <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} /> {t("Dark theme")}
           </label>
           <label className="block">
-            <span className="field-label">Shrift (Google Fonts)</span>
+            <span className="field-label">{t("Font (Google Fonts)")}</span>
             <select className="field" value={font} onChange={(e) => setFont(e.target.value)} style={{ fontFamily: font || undefined }}>
-              <option value="">Standart (Roboto)</option>
+              <option value="">{t("Default (Roboto)")}</option>
               {(catalog.fonts ?? []).map((f) => (
                 <option key={f} value={f}>
                   {f}
@@ -271,7 +271,7 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
             </select>
           </label>
           <div>
-            <span className="field-label">Burchaklar (tugma, karta, maydon): {radius < 0 ? "standart" : `${radius}px`}</span>
+            <span className="field-label">{t("Corner radius (buttons, cards, fields):")} {radius < 0 ? "standart" : `${radius}px`}</span>
             <input
               type="range"
               min={-1}
@@ -294,13 +294,13 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
             </div>
           </div>
           <label className="block">
-            <span className="field-label">Ekranlar orasidagi o&apos;tish</span>
+            <span className="field-label">{t("Screen transition")}</span>
             <select className="field" value={transition} onChange={(e) => setTransition(e.target.value)}>
-              <option value="material">Standart (Material)</option>
-              <option value="fade">Asta almashish (fade)</option>
-              <option value="slide">O&apos;ngdan surilish</option>
-              <option value="up">Pastdan chiqish</option>
-              <option value="none">Animatsiyasiz</option>
+              <option value="material">{t("Default (Material)")}</option>
+              <option value="fade">{t("Fade")}</option>
+              <option value="slide">{t("Slide from right")}</option>
+              <option value="up">{t("Slide up")}</option>
+              <option value="none">{t("None")}</option>
             </select>
           </label>
         </>
@@ -312,30 +312,30 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
             <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-[22px] border border-line bg-panel-2 shadow-card">
               {icon ? (
                 // eslint-disable-next-line @next/next/no-img-element -- data URL, optimizatsiya kerak emas
-                <img src={icon} alt="Ilova ikonkasi" className="h-full w-full object-cover" />
+                <img src={icon} alt={t("App icon")} className="h-full w-full object-cover" />
               ) : (
                 <Icon name="flutter_dash" size={40} className="text-muted" />
               )}
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="text-[13px] font-medium">Ilova ikonkasi</div>
+              <div className="text-[13px] font-medium">{t("App icon")}</div>
               <div className="flex flex-wrap gap-1.5">
-                <Button icon="upload" onClick={pickIcon}>Rasm yuklash</Button>
+                <Button icon="upload" onClick={pickIcon}>{t("Upload image")}</Button>
                 <Button variant="ghost" icon="text_fields" onClick={() => setIcon(iconFromLetter(name, color || "#3F51B5"))}>
-                  Harfdan
+                  {t("From letter")}
                 </Button>
-                {icon && <IconButton icon="delete" title="Olib tashlash" onClick={() => setIcon("")} size={36} />}
+                {icon && <IconButton icon="delete" title={t("Remove")} onClick={() => setIcon("")} size={36} />}
               </div>
-              <p className="text-[12px] text-muted">Kvadrat PNG/JPG, 512×512 tavsiya. Barcha o&apos;lchamlar (mdpi…xxxhdpi) avtomatik.</p>
+              <p className="text-[12px] text-muted">{t("Square PNG/JPG, 512×512 recommended. All sizes (mdpi…xxxhdpi) are generated automatically.")}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="field-label">Versiya (versionName)</span>
+              <span className="field-label">{t("Version (versionName)")}</span>
               <input className="field font-mono" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="1.0.0" />
             </label>
             <label className="block">
-              <span className="field-label">Yig&apos;ish raqami (versionCode)</span>
+              <span className="field-label">{t("Build number (versionCode)")}</span>
               <div className="flex gap-1.5">
                 <input
                   className="field font-mono"
@@ -358,12 +358,12 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
                 }}
                 className="rounded-full border border-line-strong px-2.5 py-1 text-[12px] font-medium text-muted hover:text-text"
               >
-                {k === "patch" ? "Tuzatish" : k === "minor" ? "Yangi imkoniyat" : "Katta yangilanish"} +1
+                {k === "patch" ? t("Patch") : k === "minor" ? t("Feature") : t("Major")} +1
               </button>
             ))}
           </div>
           <p className="text-[12px] text-muted">
-            Google Play har bir yangi yuklashda yig&apos;ish raqami oldingisidan katta bo&apos;lishini talab qiladi. pubspec: <code className="font-mono">{version}+{build}</code>
+            {t("Google Play requires every upload to have a higher build number than the previous one. pubspec:")} <code className="font-mono">{version}+{build}</code>
           </p>
         </>
       )}
@@ -371,7 +371,7 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
       {tab === "permissions" && (
         <>
           <p className="text-[12px] text-muted">
-            AndroidManifest.xml ga qo&apos;shiladi. Kamera, joylashuv kabi &quot;xavfli&quot; ruxsatlarni ilova ishlayotganda ham so&apos;rash kerak bo&apos;ladi.
+            {t("Added to AndroidManifest.xml. \"Dangerous\" permissions such as camera or location must also be requested at runtime.")}
           </p>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {PERMISSIONS.map((x) => {

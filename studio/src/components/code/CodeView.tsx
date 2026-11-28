@@ -11,6 +11,7 @@ import { buildProjectZip } from "@/lib/zip";
 
 import { Button, Icon, IconButton } from "../ui";
 
+import { t } from "@/lib/i18n";
 const langOf = (path: string) => (path.endsWith(".dart") ? "dart" : path.endsWith(".md") ? "markdown" : "yaml");
 const iconOf = (path: string) => (path.endsWith(".dart") ? "code" : path.endsWith(".md") ? "description" : "settings");
 
@@ -44,7 +45,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
     if (!file) return;
     let alive = true;
     getHighlighter().then((h) => {
-      if (alive) setHtml(h.codeToHtml(file.content, { lang: langOf(file.path), theme: "github-light-default" }));
+      if (alive) setHtml(h.codeToHtml(file.content, { lang: langOf(file.path), themes: { light: "github-light-default", dark: "github-dark-default" }, defaultColor: "light" }));
     });
     return () => {
       alive = false;
@@ -82,7 +83,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
           </select>
           <IconButton
             icon={copied ? "check" : "content_copy"}
-            title="Nusxa olish"
+            title={t("Copy")}
             size={40}
             className="border border-line-strong"
             onClick={() => {
@@ -92,9 +93,9 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
               setTimeout(() => setCopied(false), 1500);
             }}
           />
-          <IconButton icon="folder_zip" title="ZIP yuklab olish" size={40} className="border border-line-strong" onClick={downloadZip} />
+          <IconButton icon="folder_zip" title={t("Download ZIP")} size={40} className="border border-line-strong" onClick={downloadZip} />
         </div>
-        {!result && <p className="p-4 text-[13px] text-muted">Kod generatsiya qilinmoqda…</p>}
+        {!result && <p className="p-4 text-[13px] text-muted">{t("Generating code…")}</p>}
         <div className="code-view min-h-0 flex-1 overflow-auto px-1 py-3 text-[12px]" dangerouslySetInnerHTML={{ __html: html }} />
       </div>
     );
@@ -107,7 +108,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
           <Icon name="folder_open" size={18} className="text-muted" /> {dartPackage(project)}
         </div>
         <div className="min-h-0 flex-1 overflow-auto px-2 py-2">
-          {!result && <p className="px-3 text-[13px] text-muted">Kod generatsiya qilinmoqda…</p>}
+          {!result && <p className="px-3 text-[13px] text-muted">{t("Generating code…")}</p>}
           {groups.map(([dir, files]) => (
             <div key={dir} className="mb-1">
               {dir && (
@@ -133,7 +134,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
         </div>
         {result && result.warnings.length > 0 && (
           <div className="m-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800">
-            <div className="mb-1 font-semibold">Ogohlantirishlar ({result.warnings.length})</div>
+            <div className="mb-1 font-semibold">{t("Warnings (")}{result.warnings.length})</div>
             {result.warnings.slice(0, 6).map((w) => (
               <div key={w}>• {w}</div>
             ))}
@@ -141,10 +142,10 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
         )}
         <div className="border-t border-line p-3">
           <Button variant="primary" icon="folder_zip" className="w-full justify-center" onClick={downloadZip} disabled={!result}>
-            Flutter loyiha (ZIP)
+            {t("Flutter project (ZIP)")}
           </Button>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            Ochgach: <code className="rounded bg-panel-3 px-1 text-text">flutter create .</code> → <code className="rounded bg-panel-3 px-1 text-text">flutter run</code>
+            {t("After unzipping:")} <code className="rounded bg-panel-3 px-1 text-text">flutter create .</code> → <code className="rounded bg-panel-3 px-1 text-text">flutter run</code>
           </p>
         </div>
       </aside>
@@ -163,7 +164,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
             }}
           >
             <Icon name={copied ? "check" : "content_copy"} size={16} />
-            {copied ? "Nusxalandi" : "Nusxa olish"}
+            {copied ? t("Copied") : t("Copy")}
           </button>
         </div>
         <div className="code-view min-h-0 flex-1 overflow-auto px-2 py-4" dangerouslySetInnerHTML={{ __html: html }} />

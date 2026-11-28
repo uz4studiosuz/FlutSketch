@@ -14,8 +14,8 @@ export function orgOf(p: Project): string {
 
 /** Eksport qilingan loyihaga qo'shiladi: GitHub ga push qilinsa APK avtomatik yig'iladi. */
 export function apkWorkflow(p: Project): string {
-  return `# FlutSketch: GitHub ga push qilinganda APK yig'adi.
-# Natija: Actions -> oxirgi ishga tushirish -> Artifacts -> "apk".
+  return `# FlutSketch: builds an APK on every push to GitHub.
+# Output: Actions -> latest run -> Artifacts -> "apk".
 name: Build APK
 
 on:

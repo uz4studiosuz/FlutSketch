@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 // Rasmni brauzerda kichraytirib JPEG data URL ga aylantirish.
 export function imageToDataUrl(file: Blob, max = 1280, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -14,7 +15,7 @@ export function imageToDataUrl(file: Blob, max = 1280, quality = 0.82): Promise<
       URL.revokeObjectURL(img.src);
       resolve(c.toDataURL("image/jpeg", quality));
     };
-    img.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
+    img.onerror = () => reject(new Error(t("Could not read the image")));
     img.src = URL.createObjectURL(file);
   });
 }

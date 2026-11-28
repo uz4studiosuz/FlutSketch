@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
+import { t } from "@/lib/i18n";
 export function Icon({
   name,
   className = "",
@@ -139,7 +140,7 @@ export function Modal({
       >
         <div className="flex items-center px-5 pt-5 text-[16px] font-semibold tracking-tight">
           <span className="flex-1">{title}</span>
-          <IconButton icon="close" title="Yopish" onClick={onClose} size={28} />
+          <IconButton icon="close" title={t("Close")} onClick={onClose} size={28} />
         </div>
         <div className="space-y-4 px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3.5">{footer}</div>}
@@ -205,7 +206,7 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
       role="switch"
       aria-checked={value}
       onClick={() => onChange(!value)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition ${value ? "bg-accent" : "bg-[#dcdce3]"}`}
+      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition ${value ? "bg-accent" : "bg-line-strong"}`}
     >
       <span
         className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-sm transition-all ${value ? "left-[19px]" : "left-[3px]"}`}

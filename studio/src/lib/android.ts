@@ -2,6 +2,7 @@
 // server (builder.ts), GitHub workflow va kompyuterdagi agent bilan bir xil.
 import type { Project } from "./model";
 
+import { t } from "@/lib/i18n";
 export interface PermissionInfo {
   key: string;
   label: string;
@@ -10,26 +11,26 @@ export interface PermissionInfo {
 }
 
 export const PERMISSIONS: PermissionInfo[] = [
-  { key: "INTERNET", label: "Internet", hint: "Rasmlar, havolalar, tarmoq so'rovlari", icon: "language" },
-  { key: "ACCESS_NETWORK_STATE", label: "Tarmoq holati", hint: "Internet bor-yo'qligini bilish", icon: "network_check" },
-  { key: "CAMERA", label: "Kamera", hint: "Rasm va video olish", icon: "photo_camera" },
-  { key: "RECORD_AUDIO", label: "Mikrofon", hint: "Ovoz yozish", icon: "mic" },
-  { key: "ACCESS_FINE_LOCATION", label: "Aniq joylashuv (GPS)", hint: "Xarita, yetkazib berish", icon: "my_location" },
-  { key: "ACCESS_COARSE_LOCATION", label: "Taxminiy joylashuv", hint: "Shahar darajasida", icon: "location_on" },
-  { key: "POST_NOTIFICATIONS", label: "Bildirishnomalar", hint: "Android 13+ da kerak", icon: "notifications" },
-  { key: "VIBRATE", label: "Tebranish", hint: "Vibratsiya", icon: "vibration" },
-  { key: "READ_MEDIA_IMAGES", label: "Galereya (rasmlar)", hint: "Android 13+", icon: "photo_library" },
-  { key: "READ_MEDIA_VIDEO", label: "Galereya (videolar)", hint: "Android 13+", icon: "video_library" },
-  { key: "READ_EXTERNAL_STORAGE", label: "Xotirani o'qish", hint: "Android 12 va eski", icon: "folder_open" },
-  { key: "WRITE_EXTERNAL_STORAGE", label: "Xotiraga yozish", hint: "Android 9 va eski", icon: "save" },
-  { key: "CALL_PHONE", label: "Qo'ng'iroq qilish", hint: "To'g'ridan-to'g'ri qo'ng'iroq", icon: "call" },
-  { key: "READ_CONTACTS", label: "Kontaktlar", hint: "Telefon kitobini o'qish", icon: "contacts" },
-  { key: "SEND_SMS", label: "SMS yuborish", hint: "Google Play da cheklangan", icon: "sms" },
-  { key: "BLUETOOTH_CONNECT", label: "Bluetooth", hint: "Qurilmalarga ulanish", icon: "bluetooth" },
-  { key: "USE_BIOMETRIC", label: "Barmoq izi / Face", hint: "Biometrik kirish", icon: "fingerprint" },
-  { key: "WAKE_LOCK", label: "Ekranni yoqiq tutish", hint: "Uyquga ketmaslik", icon: "light_mode" },
-  { key: "RECEIVE_BOOT_COMPLETED", label: "Yoqilganda ishga tushish", hint: "Telefon qayta yoqilganda", icon: "restart_alt" },
-  { key: "FOREGROUND_SERVICE", label: "Fon xizmati", hint: "Uzoq ishlovchi vazifalar", icon: "pending" },
+  { key: "INTERNET", label: "Internet", hint: t("Images, links, network requests"), icon: "language" },
+  { key: "ACCESS_NETWORK_STATE", label: t("Network state"), hint: t("Know whether the internet is available"), icon: "network_check" },
+  { key: "CAMERA", label: t("Camera"), hint: t("Take photos and videos"), icon: "photo_camera" },
+  { key: "RECORD_AUDIO", label: t("Microphone"), hint: t("Record audio"), icon: "mic" },
+  { key: "ACCESS_FINE_LOCATION", label: t("Precise location (GPS)"), hint: t("Maps, delivery"), icon: "my_location" },
+  { key: "ACCESS_COARSE_LOCATION", label: t("Approximate location"), hint: t("City-level"), icon: "location_on" },
+  { key: "POST_NOTIFICATIONS", label: t("Notifications"), hint: t("Required on Android 13+"), icon: "notifications" },
+  { key: "VIBRATE", label: t("Vibrate"), hint: t("Vibration"), icon: "vibration" },
+  { key: "READ_MEDIA_IMAGES", label: t("Gallery (images)"), hint: "Android 13+", icon: "photo_library" },
+  { key: "READ_MEDIA_VIDEO", label: t("Gallery (videos)"), hint: "Android 13+", icon: "video_library" },
+  { key: "READ_EXTERNAL_STORAGE", label: t("Read storage"), hint: t("Android 12 and older"), icon: "folder_open" },
+  { key: "WRITE_EXTERNAL_STORAGE", label: t("Write storage"), hint: t("Android 9 and older"), icon: "save" },
+  { key: "CALL_PHONE", label: t("Phone calls"), hint: t("Call directly"), icon: "call" },
+  { key: "READ_CONTACTS", label: t("Contacts"), hint: t("Read the address book"), icon: "contacts" },
+  { key: "SEND_SMS", label: t("Send SMS"), hint: t("Restricted on Google Play"), icon: "sms" },
+  { key: "BLUETOOTH_CONNECT", label: "Bluetooth", hint: t("Connect to devices"), icon: "bluetooth" },
+  { key: "USE_BIOMETRIC", label: t("Fingerprint / Face"), hint: t("Biometric login"), icon: "fingerprint" },
+  { key: "WAKE_LOCK", label: t("Keep the screen on"), hint: t("Prevent sleep"), icon: "light_mode" },
+  { key: "RECEIVE_BOOT_COMPLETED", label: t("Start on boot"), hint: t("When the phone restarts"), icon: "restart_alt" },
+  { key: "FOREGROUND_SERVICE", label: t("Foreground service"), hint: t("Long-running tasks"), icon: "pending" },
 ];
 
 export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
@@ -45,14 +46,14 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
+    img.onerror = () => reject(new Error(t("Could not read the image")));
     img.src = src;
   });
 }
 
 /** Rasm faylidan 512×512 PNG (markazdan kvadrat qilib qirqiladi). */
 export async function iconFromFile(file: File): Promise<string> {
-  if (file.size > 8 * 1024 * 1024) throw new Error("Rasm juda katta (8 MB dan oshmasin)");
+  if (file.size > 8 * 1024 * 1024) throw new Error(t("Image is too large (max 8 MB)"));
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url);

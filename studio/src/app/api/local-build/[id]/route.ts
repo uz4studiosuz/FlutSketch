@@ -9,7 +9,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/local-build/[id]
     assertLocal(req);
     const { id } = await ctx.params;
     const job = LOCAL_ID_RE.test(id) ? getJob(id) : undefined;
-    if (!job) throw new BuildError("Yig'ish topilmadi", 404);
+    if (!job) throw new BuildError("Build not found", 404);
     return Response.json({
       state: job.state,
       step: job.step,

@@ -21,7 +21,7 @@ export function patchManifest(xml: string, permissions: string[], label?: string
 }
 
 /** Ishchi papkada (`fsbuild.json`, `fsicon/`, `android/`) bajariladigan skript. */
-export const FS_ANDROID_PY = String.raw`# FlutSketch: flutter create dan keyin Android sozlamalarini qo'llaydi.
+export const FS_ANDROID_PY = String.raw`# FlutSketch: applies Android settings after flutter create.
 import json, os, re, shutil
 
 cfg = json.load(open("fsbuild.json", encoding="utf-8"))
@@ -40,5 +40,5 @@ for d in ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]:
     src = "fsicon/%s.png" % d
     if os.path.exists(src):
         shutil.copyfile(src, "android/app/src/main/res/mipmap-%s/ic_launcher.png" % d)
-print("Android sozlamalari:", ", ".join(perms) or "ruxsat yo'q", "| ikonka:", os.path.isdir("fsicon"))
+print("Android settings:", ", ".join(perms) or "no permissions", "| icon:", os.path.isdir("fsicon"))
 `;

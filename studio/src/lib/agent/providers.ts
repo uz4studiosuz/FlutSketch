@@ -5,6 +5,7 @@
 
 import { splitDataUrl } from "../image";
 
+import { t } from "@/lib/i18n";
 export type ProviderId = "openai" | "anthropic" | "gemini" | "deepseek" | "openrouter" | "groq" | "custom";
 
 export interface ProviderInfo {
@@ -52,7 +53,7 @@ export const PROVIDERS: ProviderInfo[] = [
   },
   {
     id: "openrouter",
-    label: "OpenRouter (istalgan model)",
+    label: t("OpenRouter (any model)"),
     model: "openai/gpt-4o-mini",
     models: ["openai/gpt-4o-mini", "anthropic/claude-sonnet-5-5", "google/gemini-2.5-flash", "deepseek/deepseek-chat"],
     keyUrl: "https://openrouter.ai/keys",
@@ -68,7 +69,7 @@ export const PROVIDERS: ProviderInfo[] = [
   },
   {
     id: "custom",
-    label: "Boshqa (OpenAI-mos, Ollama…)",
+    label: t("Other (OpenAI-compatible, Ollama…)"),
     model: "qwen2.5:7b",
     models: [],
     keyUrl: "",
@@ -265,10 +266,10 @@ function fromGemini(j: { candidates?: { content?: { parts?: { text?: string; fun
 function errorText(status: number, j: unknown): string {
   const e = (j as { error?: { message?: string } | string; message?: string } | null) ?? null;
   const msg = typeof e?.error === "string" ? e.error : (e?.error?.message ?? e?.message ?? "");
-  if (status === 401 || status === 403) return `API kaliti noto'g'ri yoki ruxsat yo'q (${status}). ${msg}`;
-  if (status === 429) return `So'rovlar limiti yoki balans tugagan (429). ${msg}`;
-  if (status === 404) return `Model topilmadi (404). Model nomini tekshiring. ${msg}`;
-  return `Xato ${status}: ${msg || "noma'lum"}`;
+  if (status === 401 || status === 403) return t("Invalid API key or no access ({status}).", { status }) + ` ${msg}`;
+  if (status === 429) return t("Rate limit reached or out of credit (429).") + ` ${msg}`;
+  if (status === 404) return t("Model not found (404). Check the model name.") + ` ${msg}`;
+  return `${t("Error")} ${status}: ${msg || t("unknown")}`;
 }
 
 /** Tarmoq uzilishi va vaqtinchalik xatolarda (429, 5xx) 2 marta qayta urinadi. */
@@ -277,9 +278,9 @@ export async function callModel(cfg: AgentConfig, system: string, msgs: Msg[], t
     try {
       return await callModelOnce(cfg, system, msgs, tools, signal);
     } catch (e) {
-      const transient = e instanceof TypeError || (e instanceof Error && /^(Xato 5\d\d|So'rovlar limiti|Model javob bermadi|Provayderga ulanib)/.test(e.message));
+      const transient = e instanceof TypeError || (e instanceof Error && /^(Error 5\d\d|Xato 5\d\d|Rate limit|So'rovlar limiti|The model did not respond|Model javob bermadi|Could not connect|Provayderga ulanib)/.test(e.message));
       if (signal?.aborted || !transient || attempt >= 2) {
-        if (e instanceof TypeError) throw new Error("Tarmoq uzildi. Internetni tekshirib, \"davom et\" deb yozing — agent qolgan joyidan davom etadi.");
+        if (e instanceof TypeError) throw new Error(t("Network error. Check your connection and type \"continue\" — the agent will pick up where it left off."));
         throw e;
       }
       await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
@@ -292,7 +293,7 @@ export const supportsImages = (p: ProviderId) => p === "anthropic" || p === "ope
 
 async function callModelOnce(cfg: AgentConfig, system: string, msgs: Msg[], tools: ToolDef[], signal?: AbortSignal): Promise<ModelReply> {
   if (!supportsImages(cfg.provider) && msgs.some((m) => m.role === "user" && m.images?.length)) {
-    throw new Error(`${providerInfo(cfg.provider).label} rasmni qabul qilmaydi — rasm uchun Claude, ChatGPT yoki Gemini ni tanlang (sozlamalar ⚙).`);
+    throw new Error(t("{name} does not accept images — choose Claude, ChatGPT or Gemini for images (settings ⚙).", { name: providerInfo(cfg.provider).label }));
   }
   const isAnthropic = cfg.provider === "anthropic";
   const isGemini = cfg.provider === "gemini";
@@ -302,7 +303,7 @@ async function callModelOnce(cfg: AgentConfig, system: string, msgs: Msg[], tool
   if (cfg.provider === "custom") {
     // Lokal model (Ollama, LM Studio …) — server unga yeta olmaydi, brauzerdan to'g'ridan-to'g'ri.
     const base = cfg.baseUrl.replace(/\/+$/, "");
-    if (!/^https?:\/\//.test(base)) throw new Error("Manzil http:// yoki https:// bilan boshlansin");
+    if (!/^https?:\/\//.test(base)) throw new Error(t("The URL must start with http:// or https://"));
     res = await fetch(`${base}/chat/completions`, {
       method: "POST",
       signal,
@@ -310,7 +311,7 @@ async function callModelOnce(cfg: AgentConfig, system: string, msgs: Msg[], tool
       body: JSON.stringify(body),
     });
   } else {
-    if (!cfg.key.trim()) throw new Error("Avval sozlamalarda API kalitini kiriting");
+    if (!cfg.key.trim()) throw new Error(t("Enter an API key in the settings first"));
     res = await fetch("/api/agent", {
       method: "POST",
       signal,

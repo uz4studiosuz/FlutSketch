@@ -10,6 +10,7 @@ import { useEditor } from "@/lib/store";
 import { Icon, SectionTitle } from "../ui";
 import ColorField from "./ColorField";
 
+import { t } from "@/lib/i18n";
 export const STYLE_KEYS = [
   "stPadT", "stPadR", "stPadB", "stPadL",
   "stMarT", "stMarR", "stMarB", "stMarL",
@@ -227,12 +228,12 @@ function BoxModel({ node, patch }: { node: WidgetNode; patch: (p: Patch, c?: str
     />
   );
   return (
-    <div className="relative rounded-xl border border-dashed border-[#f0b46a] bg-[#fff7ec] px-1.5 pb-1 pt-4">
+    <div className="relative rounded-xl border border-dashed border-[#f0b46a] bg-[#fff7ec] dark:border-[#f0b46a]/40 dark:bg-[#f0b46a]/10 px-1.5 pb-1 pt-4">
       <span className="absolute left-2 top-1 text-[10px] font-semibold uppercase tracking-wide text-[#c27a1f]">margin</span>
       <div className="flex justify-center">{side("stMarT", "")}</div>
       <div className="flex items-center gap-1">
         {side("stMarL", "")}
-        <div className="relative flex-1 rounded-lg border border-[#8fd3a8] bg-[#ecfaf1] px-1 pb-1 pt-4">
+        <div className="relative flex-1 rounded-lg border border-[#8fd3a8] bg-[#ecfaf1] dark:border-[#8fd3a8]/40 dark:bg-[#8fd3a8]/10 px-1 pb-1 pt-4">
           <span className="absolute left-2 top-1 text-[10px] font-semibold uppercase tracking-wide text-[#2f9b5b]">padding</span>
           <div className="flex justify-center">{side("stPadT", "")}</div>
           <div className="flex items-center gap-1">
@@ -252,10 +253,10 @@ function BoxModel({ node, patch }: { node: WidgetNode; patch: (p: Patch, c?: str
 }
 
 const CORNERS: [string, string, string][] = [
-  ["stRadTL", "Yuqori-chap", "rotate-0"],
-  ["stRadTR", "Yuqori-o'ng", "rotate-90"],
-  ["stRadBR", "Past-o'ng", "rotate-180"],
-  ["stRadBL", "Past-chap", "-rotate-90"],
+  ["stRadTL", t("Top-left"), "rotate-0"],
+  ["stRadTR", t("Top-right"), "rotate-90"],
+  ["stRadBR", t("Bottom-right"), "rotate-180"],
+  ["stRadBL", t("Bottom-left"), "-rotate-90"],
 ];
 
 export default function StyleEditor({ node }: { node: WidgetNode }) {
@@ -280,14 +281,14 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
   return (
     <div>
       <Section
-        title="O'lcham va joylashuv"
+        title={t("Size & layout")}
         right={
           hasStyle && (
             <button
               className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-muted hover:bg-panel-3 hover:text-danger"
               onClick={() => patch(Object.fromEntries(STYLE_KEYS.map((k) => [k, null])), `${node.id}.reset`)}
             >
-              <Icon name="format_color_reset" size={14} /> Tozalash
+              <Icon name="format_color_reset" size={14} /> {t("Clear")}
             </button>
           )
         }
@@ -301,9 +302,9 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                   value={wMode as "auto" | "fixed" | "fill"}
                   onChange={(v) => patch({ stWMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stW: null } : { stW: num(p.stW) ?? 120 }) })}
                   items={[
-                    { value: "auto", label: "Avto", title: "Mazmunga qarab" },
-                    { value: "fixed", label: "Aniq", title: "Belgilangan kenglik" },
-                    { value: "fill", label: "To'liq", title: "Butun kenglikni to'ldirish" },
+                    { value: "auto", label: t("Auto"), title: t("Fit content") },
+                    { value: "fixed", label: t("Fixed"), title: t("Fixed width") },
+                    { value: "fill", label: t("Full"), title: t("Fill the full width") },
                   ]}
                 />
               </div>
@@ -318,9 +319,9 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                   value={hMode as "auto" | "fixed" | "fill"}
                   onChange={(v) => patch({ stHMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stH: null } : { stH: num(p.stH) ?? 48 }) })}
                   items={[
-                    { value: "auto", label: "Avto", title: "Mazmunga qarab" },
-                    { value: "fixed", label: "Aniq", title: "Belgilangan balandlik" },
-                    { value: "fill", label: "To'liq", title: "Qolgan balandlikni to'ldirish (scroll o'chiq ekranda)" },
+                    { value: "auto", label: t("Auto"), title: t("Fit content") },
+                    { value: "fixed", label: t("Fixed"), title: t("Fixed height") },
+                    { value: "fill", label: t("Full"), title: t("Fill the remaining height (on non-scrolling screens)") },
                   ]}
                 />
               </div>
@@ -331,19 +332,19 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
           </div>
           <div className="flex flex-col items-center gap-1">
             <AlignGrid value={(p.stAlign as string) ?? null} onChange={(v) => patch({ stAlign: v })} />
-            <span className="text-[10px] text-muted">Ichki joylashuv</span>
+            <span className="text-[10px] text-muted">{t("Inner alignment")}</span>
           </div>
         </div>
       </Section>
 
       <Section
-        title="Chekkalar"
+        title={t("Spacing")}
         right={
           <button
             className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal ${allPad ? "bg-accent-soft text-accent" : "text-muted hover:bg-panel-3"}`}
             onClick={() => setAllPad(!allPad)}
           >
-            <Icon name="link" size={14} /> Hammasi
+            <Icon name="link" size={14} /> {t("All")}
           </button>
         }
       >
@@ -351,16 +352,16 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
           <div className="grid grid-cols-2 gap-2">
             <NumField
               icon="padding"
-              title="Padding (hamma tomon)"
+              title={t("Padding (all sides)")}
               value={pads.every((x) => x === pads[0]) ? pads[0] || null : null}
-              placeholder={pads.every((x) => x === pads[0]) ? "0" : "Aralash"}
+              placeholder={pads.every((x) => x === pads[0]) ? "0" : t("Mixed")}
               onChange={(v) => setAll(["stPadT", "stPadR", "stPadB", "stPadL"], v)}
             />
             <NumField
               icon="margin"
-              title="Margin (hamma tomon)"
+              title={t("Margin (all sides)")}
               value={mars.every((x) => x === mars[0]) ? mars[0] || null : null}
-              placeholder={mars.every((x) => x === mars[0]) ? "0" : "Aralash"}
+              placeholder={mars.every((x) => x === mars[0]) ? "0" : t("Mixed")}
               onChange={(v) => setAll(["stMarT", "stMarR", "stMarB", "stMarL"], v)}
             />
           </div>
@@ -369,18 +370,18 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
         )}
       </Section>
 
-      <Section title="To'ldirish">
-        <ColorField label="Fon rangi" value={String(p.stBg ?? "")} onChange={(v) => patch({ stBg: v, ...(v ? {} : { stBg2: null, stGrad: null }) })} />
+      <Section title={t("Fill")}>
+        <ColorField label={t("Background color")} value={String(p.stBg ?? "")} onChange={(v) => patch({ stBg: v, ...(v ? {} : { stBg2: null, stGrad: null }) })} />
         {p.stBg ? (
           p.stBg2 ? (
             <>
-              <ColorField label="Gradient — ikkinchi rang" value={String(p.stBg2)} onChange={(v) => patch({ stBg2: v })} />
+              <ColorField label={t("Gradient — second color")} value={String(p.stBg2)} onChange={(v) => patch({ stBg2: v })} />
               <Segmented
                 value={((p.stGrad as string) ?? "vertical") as "vertical" | "horizontal" | "diagonal"}
                 onChange={(v) => patch({ stGrad: v === "vertical" ? null : v })}
                 items={[
-                  { value: "vertical", icon: "south", title: "Yuqoridan pastga" },
-                  { value: "horizontal", icon: "east", title: "Chapdan o'ngga" },
+                  { value: "vertical", icon: "south", title: t("Top to bottom") },
+                  { value: "horizontal", icon: "east", title: t("Left to right") },
                   { value: "diagonal", icon: "south_east", title: "Diagonal" },
                 ]}
               />
@@ -390,17 +391,17 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               className="flex items-center gap-1.5 text-[12px] font-medium text-accent"
               onClick={() => patch({ stBg2: "#A78BFA" })}
             >
-              <Icon name="gradient" size={16} /> Gradient qo&apos;shish
+              <Icon name="gradient" size={16} /> {t("Add gradient")}
             </button>
           )
         ) : null}
       </Section>
 
       <Section
-        title="Burchaklar"
+        title={t("Corners")}
         right={
           <button
-            title="Har bir burchak alohida"
+            title={t("Each corner separately")}
             className={`grid h-6 w-6 place-items-center rounded-md ${splitCorners ? "bg-accent-soft text-accent" : "text-muted hover:bg-panel-3"}`}
             onClick={() => setSplitCorners(!splitCorners)}
           >
@@ -428,7 +429,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               icon="rounded_corner"
               className="flex-1"
               value={uniform ? radii[0] || null : null}
-              placeholder={uniform ? "0" : "Aralash"}
+              placeholder={uniform ? "0" : t("Mixed")}
               onChange={(v) => setAll(CORNERS.map(([k]) => k), v)}
             />
             <div className="flex gap-1">
@@ -448,21 +449,21 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
         )}
       </Section>
 
-      <Section title="Chegara">
+      <Section title={t("Border")}>
         <div className="grid grid-cols-[96px_1fr] items-end gap-2">
-          <NumField icon="line_weight" title="Qalinlik" value={num(p.stBorderW)} placeholder="0" max={40} onChange={(v) => patch({ stBorderW: v === 0 ? null : v }, `${node.id}.stBorderW`)} />
-          <ColorField label="Rang" value={String(p.stBorderC ?? "")} onChange={(v) => patch({ stBorderC: v })} />
+          <NumField icon="line_weight" title={t("Width")} value={num(p.stBorderW)} placeholder="0" max={40} onChange={(v) => patch({ stBorderW: v === 0 ? null : v }, `${node.id}.stBorderW`)} />
+          <ColorField label={t("Color")} value={String(p.stBorderC ?? "")} onChange={(v) => patch({ stBorderC: v })} />
         </div>
       </Section>
 
-      <Section title="Effektlar">
+      <Section title={t("Effects")}>
         <div>
-          <span className="field-label">Soya</span>
+          <span className="field-label">{t("Shadow")}</span>
           <Segmented
             value={((p.stShadow as string) ?? "none") as "none" | "sm" | "md" | "lg"}
             onChange={(v) => patch({ stShadow: v === "none" ? null : v })}
             items={[
-              { value: "none", label: "Yo'q" },
+              { value: "none", label: t("None") },
               { value: "sm", label: "S" },
               { value: "md", label: "M" },
               { value: "lg", label: "L" },
@@ -470,7 +471,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
           />
         </div>
         <div>
-          <span className="field-label">Shaffoflik</span>
+          <span className="field-label">{t("Opacity")}</span>
           <div className="flex items-center gap-3">
             <input
               type="range"
@@ -493,20 +494,20 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
           </div>
         </div>
       </Section>
-      <Section title="Animatsiya">
+      <Section title={t("Animation")}>
         <div>
-          <span className="field-label">Paydo bo&apos;lish</span>
+          <span className="field-label">{t("Entrance")}</span>
           <select
             className="field"
             value={(p.stAnim as string) ?? ""}
             onChange={(e) => patch({ stAnim: e.target.value || null, ...(e.target.value ? {} : { stAnimMs: null, stAnimDelay: null }) })}
           >
-            <option value="">Yo&apos;q</option>
-            <option value="fade">Asta paydo bo&apos;lish (fade)</option>
-            <option value="slideUp">Pastdan chiqish</option>
-            <option value="slideLeft">O&apos;ngdan kirish</option>
-            <option value="scale">Kattalashish</option>
-            <option value="bounce">Sakrab chiqish</option>
+            <option value="">{t("None")}</option>
+            <option value="fade">{t("Fade in")}</option>
+            <option value="slideUp">{t("Slide up")}</option>
+            <option value="slideLeft">{t("Slide in from right")}</option>
+            <option value="scale">{t("Zoom in")}</option>
+            <option value="bounce">{t("Bounce in")}</option>
           </select>
         </div>
         {Boolean(p.stAnim) && (

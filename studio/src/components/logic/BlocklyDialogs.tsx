@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "../ui";
 
+import { t } from "@/lib/i18n";
 type Req =
   | { kind: "prompt"; message: string; value: string; done: (v: string | null) => void }
   | { kind: "confirm"; message: string; done: (v: boolean) => void }
@@ -80,7 +81,7 @@ export default function BlocklyDialogs() {
         }}
       >
         <div className="mb-3 text-[14px] font-semibold">
-          {req.message.replace(/:\s*$/, "") || "Qiymatni o'zgartirish"}
+          {req.message.replace(/:\s*$/, "") || t("Edit value")}
         </div>
         {req.kind === "prompt" && (
           <input
@@ -95,11 +96,11 @@ export default function BlocklyDialogs() {
         <div className="mt-4 flex justify-end gap-2">
           {req.kind !== "alert" && (
             <Button type="button" variant="ghost" onClick={() => close(false)} className="!h-10">
-              Bekor
+              {t("Cancel")}
             </Button>
           )}
           <Button type="submit" variant="primary" className="!h-10 !px-5">
-            {req.kind === "confirm" ? "Ha" : "OK"}
+            {req.kind === "confirm" ? t("Yes") : "OK"}
           </Button>
         </div>
       </form>

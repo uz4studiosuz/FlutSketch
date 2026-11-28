@@ -37,21 +37,21 @@ function target(provider: string, model: string, key: string): Target | null {
 
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (raw.length > MAX_BODY) return Response.json({ error: "So'rov juda katta" }, { status: 413 });
+  if (raw.length > MAX_BODY) return Response.json({ error: "Request is too large" }, { status: 413 });
   let j: { provider?: unknown; model?: unknown; key?: unknown; body?: unknown };
   try {
     j = JSON.parse(raw);
   } catch {
-    return Response.json({ error: "Noto'g'ri so'rov" }, { status: 400 });
+    return Response.json({ error: "Invalid request" }, { status: 400 });
   }
   const { provider, model, key, body } = j;
   if (typeof provider !== "string" || typeof model !== "string" || typeof key !== "string" || !body || typeof body !== "object") {
-    return Response.json({ error: "Noto'g'ri so'rov" }, { status: 400 });
+    return Response.json({ error: "Invalid request" }, { status: 400 });
   }
-  if (!MODEL_RE.test(model)) return Response.json({ error: "Model nomi noto'g'ri" }, { status: 400 });
-  if (!key || key.length > 400 || /[\r\n]/.test(key)) return Response.json({ error: "API kaliti noto'g'ri" }, { status: 400 });
+  if (!MODEL_RE.test(model)) return Response.json({ error: "Invalid model name" }, { status: 400 });
+  if (!key || key.length > 400 || /[\r\n]/.test(key)) return Response.json({ error: "Invalid API key" }, { status: 400 });
   const t = target(provider, model, key);
-  if (!t) return Response.json({ error: "Noma'lum provayder" }, { status: 400 });
+  if (!t) return Response.json({ error: "Unknown provider" }, { status: 400 });
 
   try {
     const res = await fetch(t.url, {
@@ -65,6 +65,6 @@ export async function POST(req: Request) {
     return new Response(text, { status: res.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch (e) {
     const timeout = e instanceof Error && e.name === "TimeoutError";
-    return Response.json({ error: timeout ? "Model javob bermadi (vaqt tugadi)" : "Provayderga ulanib bo'lmadi" }, { status: 502 });
+    return Response.json({ error: timeout ? "The model did not respond (timed out)" : "Could not connect to the provider" }, { status: 502 });
   }
 }

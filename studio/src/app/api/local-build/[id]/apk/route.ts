@@ -12,7 +12,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/local-build/[id]
     assertLocal(req);
     const { id } = await ctx.params;
     const job = LOCAL_ID_RE.test(id) ? getJob(id) : undefined;
-    if (!job?.apk) throw new BuildError("APK tayyor emas", 404);
+    if (!job?.apk) throw new BuildError("APK is not ready", 404);
     const name = new URL(req.url).searchParams.get("name")?.replace(/[^a-z0-9_]/gi, "") || "app";
     const data = await readFile(job.apk);
     return new Response(new Uint8Array(data), {

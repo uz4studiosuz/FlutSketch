@@ -19,7 +19,7 @@ import 'dart:io';
 import 'dart:math';
 
 const port = 7457;
-const version = '1.0.0';
+const version = '1.1.0';
 
 final allowedOrigins = <String>{
   'https://flutsketch.vercel.app',
@@ -51,22 +51,37 @@ class Job {
 
 final jobs = <String, Job>{};
 String? flutterVersion;
+bool flutterChecked = false;
+
+/// `flutter` buyrug'i: PATH dagi yoki shu Dart SDK yonidagi (flutter/bin/cache/dart-sdk).
+String flutterCmd = 'flutter';
 
 Future<void> main(List<String> args) async {
   for (var i = 0; i < args.length - 1; i++) {
     if (args[i] == '--origin') allowedOrigins.add(args[i + 1].replaceAll(RegExp(r'/$'), ''));
   }
   stdout.writeln('FlutSketch agent $version');
-  flutterVersion = await _flutterVersion();
-  if (flutterVersion == null) {
-    stderr.writeln('Flutter topilmadi: PATH da `flutter` buyrug\'i bo\'lishi kerak.');
+  // Port darhol ochiladi — sayt agentni darhol ko'radi. Flutter fonda tekshiriladi:
+  // birinchi ishga tushishda `flutter --version` bir necha daqiqa olishi mumkin.
+  final HttpServer server;
+  try {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+  } on SocketException {
+    stderr.writeln('Port $port band — agent boshqa oynada allaqachon ishlayapti. O\'sha oynani yoping yoki undan foydalaning.');
     exit(1);
   }
-  stdout.writeln('Flutter: $flutterVersion');
-
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
-  stdout.writeln('Tayyor: http://localhost:$port  (ruxsat etilgan saytlar: ${allowedOrigins.join(', ')})');
-  stdout.writeln('To\'xtatish: Ctrl+C');
+  stdout.writeln('Port ochildi: http://localhost:$port');
+  stdout.writeln('Flutter tekshirilmoqda (birinchi marta biroz vaqt olishi mumkin)...');
+  _flutterVersion().then((v) {
+    flutterVersion = v;
+    flutterChecked = true;
+    if (v == null) {
+      stderr.writeln('Flutter topilmadi: `flutter` buyrug\'i PATH da bo\'lishi kerak.');
+      return;
+    }
+    stdout.writeln(v);
+    stdout.writeln('Tayyor! Saytda "APK yig\'ish -> Kompyuterda" ni oching. To\'xtatish: Ctrl+C');
+  });
   await for (final req in server) {
     _handle(req).catchError((Object e) {
       try {
@@ -98,11 +113,12 @@ Future<void> _handle(HttpRequest req) async {
 
   // GET /  -> holat
   if (req.method == 'GET' && parts.isEmpty) {
-    return _json(req, 200, {'enabled': true, 'flutter': flutterVersion, 'agent': version});
+    return _json(req, 200, {'enabled': true, 'flutter': flutterVersion, 'checking': !flutterChecked, 'agent': version});
   }
 
   // POST /  -> yig'ishni boshlash (faqat ruxsat etilgan saytdan, JSON bilan)
   if (req.method == 'POST' && parts.isEmpty) {
+    if (flutterVersion == null) return _json(req, 503, {'error': 'Flutter hali tayyor emas'});
     if (origin == null || req.headers.contentType?.mimeType != 'application/json') {
       return _json(req, 403, {'error': 'Ruxsat yo\'q'});
     }
@@ -312,7 +328,7 @@ Future<int> _run(List<String> args, Job job) async {
     return -1;
   }
   job.add('> flutter ${args.join(' ')}');
-  final p = await Process.start('flutter', args, workingDirectory: job.dir, runInShell: Platform.isWindows);
+  final p = await Process.start(flutterCmd, args, workingDirectory: job.dir, runInShell: Platform.isWindows);
   void feed(Stream<List<int>> s) =>
       s.transform(utf8.decoder).transform(const LineSplitter()).where((l) => l.trim().isNotEmpty).listen(job.add);
   feed(p.stdout);
@@ -321,10 +337,26 @@ Future<int> _run(List<String> args, Job job) async {
 }
 
 Future<String?> _flutterVersion() async {
+  // `dart run` Flutter ichidagi Dart bilan ishga tushgan bo'lsa — o'sha Flutter.
+  final exe = File(Platform.resolvedExecutable);
+  final sdkBin = exe.parent; // .../flutter/bin/cache/dart-sdk/bin
+  final flutterBin = sdkBin.parent.parent.parent;
+  final local = File('${flutterBin.path}${Platform.pathSeparator}${Platform.isWindows ? 'flutter.bat' : 'flutter'}');
+  for (final cmd in ['flutter', if (local.existsSync()) local.path]) {
+    final v = await _tryVersion(cmd);
+    if (v != null) {
+      flutterCmd = cmd;
+      return v;
+    }
+  }
+  return null;
+}
+
+Future<String?> _tryVersion(String cmd) async {
   try {
     final r = await Process.run(
-      'flutter',
-      ['--version'],
+      cmd,
+      ['--version', '--suppress-analytics'],
       runInShell: Platform.isWindows,
       stdoutEncoding: utf8,
       stderrEncoding: utf8,

@@ -12,16 +12,17 @@ import { Icon, IconButton } from "../ui";
 import AddVarModal from "./AddVarModal";
 import { BlockMakerModal } from "./BlockMaker";
 
+import { t } from "@/lib/i18n";
 type Section = "screen" | "widgets" | "vars" | "blocks";
 
 const SECTIONS: [Section, string, string][] = [
-  ["screen", "smartphone", "Ekran"],
-  ["widgets", "widgets", "Widgetlar"],
-  ["vars", "data_object", "O'zgaruvchi"],
-  ["blocks", "construction", "Bloklarim"],
+  ["screen", "smartphone", t("Screen")],
+  ["widgets", "widgets", t("Widgets")],
+  ["vars", "data_object", t("Variable")],
+  ["blocks", "construction", t("My blocks")],
 ];
 
-const TYPE_LABEL: Record<string, string> = { number: "Son", text: "Matn", bool: "Ha/Yo'q", list: "Ro'yxat" };
+const TYPE_LABEL: Record<string, string> = { number: t("Number"), text: t("Text"), bool: t("Yes/No"), list: t("List") };
 
 function blockCount(list: unknown[] | undefined): number {
   return (list ?? []).reduce<number>((a, b) => a + [...walkBlocks(b as never)].length, 0);
@@ -65,7 +66,7 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
   const removeVar = (name: string, global: boolean) => mutate((p, s) => removeVariable(p, s, name, global));
 
   const fab =
-    section === "vars" ? { icon: "add", label: "O'zgaruvchi", onClick: () => setAddVar(true) } : section === "blocks" ? { icon: "add", label: "Blok yaratish", onClick: () => setMaker(true) } : null;
+    section === "vars" ? { icon: "add", label: t("Variable"), onClick: () => setAddVar(true) } : section === "blocks" ? { icon: "add", label: t("Create block"), onClick: () => setMaker(true) } : null;
 
   return (
     <div className="relative flex h-full min-h-0">
@@ -93,12 +94,12 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
       <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-bg px-3 pb-24 pt-3">
         {section === "screen" && (
           <>
-            <SectionHead title="Ekran hodisalari" sub={`${screen.name} · ${screen.title}`} />
+            <SectionHead title={t("Screen events")} sub={`${screen.name} · ${screen.title}`} />
             <div className="overflow-hidden rounded-2xl border border-line bg-panel">
-              <EventRow icon="rocket_launch" title="Ekran ochilganda" sub="initState — boshlang'ich amallar" count={blockCount(screen.events[SCREEN_INIT])} onClick={() => onOpen(SCREEN_INIT)} />
+              <EventRow icon="rocket_launch" title={t("On screen open")} sub={t("initState — startup actions")} count={blockCount(screen.events[SCREEN_INIT])} onClick={() => onOpen(SCREEN_INIT)} />
               {screen.fabIcon && (
                 <div className="border-t border-line">
-                  <EventRow icon="add_circle" title="FAB bosilganda" sub="Suzuvchi tugma" count={blockCount(screen.events[SCREEN_FAB])} onClick={() => onOpen(SCREEN_FAB)} />
+                  <EventRow icon="add_circle" title={t("On FAB tap")} sub={t("Floating button")} count={blockCount(screen.events[SCREEN_FAB])} onClick={() => onOpen(SCREEN_FAB)} />
                 </div>
               )}
             </div>
@@ -107,15 +108,15 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
 
         {section === "widgets" && (
           <>
-            <SectionHead title="Widget hodisalari" sub={`${widgets.length} ta widgetda hodisa bor`} />
+            <SectionHead title={t("Widget events")} sub={t("{n} widgets with events", { n: widgets.length })} />
             {widgets.length > 5 && (
               <label className="relative mb-3 block">
                 <Icon name="search" size={17} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
-                <input className="field !h-10 !pl-8" placeholder="Widget qidirish" value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input className="field !h-10 !pl-8" placeholder={t("Search widgets")} value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
             )}
             {widgets.length === 0 ? (
-              <Empty icon="touch_app" text="Hodisasi bor widget yo'q. Dizayn bo'limida tugma, matn yoki boshqa widget qo'shing." />
+              <Empty icon="touch_app" text={t("No widgets with events. Add a button, text or another widget in Design.")} />
             ) : (
               <div className="space-y-2.5">
                 {shown.map((n) => {
@@ -143,9 +144,9 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
 
         {section === "vars" && (
           <>
-            <SectionHead title="O'zgaruvchilar" sub="Ekran va global (barcha ekranlar); matnda {nom} bilan ko'rsatiladi" />
+            <SectionHead title={t("Variables")} sub={t("Screen and global (all screens); show in text with {name}")} />
             {allVars(project, screen).length === 0 ? (
-              <Empty icon="data_object" text="Hali o'zgaruvchi yo'q. Pastdagi + tugmasi bilan qo'shing." />
+              <Empty icon="data_object" text={t("No variables yet. Add one with the + button below.")} />
             ) : (
               <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                 {allVars(project, screen).map((v) => (
@@ -158,7 +159,7 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
                       </span>
                       <span className="block truncate text-[12px] text-muted">= {v.initial || "—"}</span>
                     </span>
-                    <IconButton icon="delete" title="O'chirish" onClick={() => removeVar(v.name, !!v.global)} size={34} className="hover:!text-danger" />
+                    <IconButton icon="delete" title={t("Delete")} onClick={() => removeVar(v.name, !!v.global)} size={34} className="hover:!text-danger" />
                   </div>
                 ))}
               </div>
@@ -168,9 +169,9 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
 
         {section === "blocks" && (
           <>
-            <SectionHead title="Mening bloklarim" sub="Block Maker bilan o'z bloklaringiz (Dart shabloni)" />
+            <SectionHead title={t("My blocks")} sub={t("Your own blocks made with Block Maker (Dart template)")} />
             {customs.length === 0 ? (
-              <Empty icon="construction" text="Hali blok yaratilmagan. + tugmasi bilan Block Maker ni oching." />
+              <Empty icon="construction" text={t("No blocks yet. Open Block Maker with the + button.")} />
             ) : (
               <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                 {customs.map((d) => (
@@ -179,7 +180,7 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-medium">{d.label}</span>
                       <span className="block truncate text-[12px] text-muted">
-                        {d.shape === "statement" ? "Buyruq" : d.shape === "boolean" ? "Shart" : "Qiymat"}
+                        {d.shape === "statement" ? t("Statement") : d.shape === "boolean" ? t("Condition") : t("Value")}
                       </span>
                     </span>
                     <Icon name="chevron_right" size={20} className="text-faint" />

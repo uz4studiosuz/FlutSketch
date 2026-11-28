@@ -99,7 +99,7 @@ function validateAndroid(v: unknown, appName: string): AndroidOptions {
     for (const d of ICON_DENSITIES) {
       const b = (a.icons as Record<string, unknown>)[d];
       if (typeof b !== "string" || b.length > MAX_ICON_B64 || !b.startsWith(PNG_B64) || !/^[A-Za-z0-9+/=]+$/.test(b)) {
-        throw new BuildError("Ikonka noto'g'ri (PNG bo'lishi kerak)");
+        throw new BuildError("Invalid icon (must be a PNG)");
       }
       icons[d] = b;
     }
@@ -114,17 +114,17 @@ export const usesFonts = (req: BuildRequest) => req.files.some((f) => f.content.
 
 export function validateRequest(body: unknown): BuildRequest {
   const b = body as Partial<BuildRequest> | null;
-  if (!b || typeof b !== "object") throw new BuildError("Noto'g'ri so'rov");
-  if (typeof b.packageId !== "string" || !PKG_RE.test(b.packageId)) throw new BuildError("Paket nomi noto'g'ri");
-  if (typeof b.appName !== "string" || b.appName.length > 60) throw new BuildError("Ilova nomi noto'g'ri");
-  if (!Array.isArray(b.files) || b.files.length === 0 || b.files.length > MAX_FILES) throw new BuildError("Fayllar ro'yxati noto'g'ri");
+  if (!b || typeof b !== "object") throw new BuildError("Invalid request");
+  if (typeof b.packageId !== "string" || !PKG_RE.test(b.packageId)) throw new BuildError("Invalid package name");
+  if (typeof b.appName !== "string" || b.appName.length > 60) throw new BuildError("Invalid app name");
+  if (!Array.isArray(b.files) || b.files.length === 0 || b.files.length > MAX_FILES) throw new BuildError("Invalid file list");
   let total = 0;
   for (const f of b.files) {
-    if (!f || typeof f.path !== "string" || typeof f.content !== "string") throw new BuildError("Fayl noto'g'ri");
+    if (!f || typeof f.path !== "string" || typeof f.content !== "string") throw new BuildError("Invalid file");
     if (!PATH_RE.test(f.path)) throw new BuildError(`Ruxsat etilmagan fayl: ${f.path.slice(0, 80)}`);
     total += f.content.length;
   }
-  if (total > MAX_BYTES) throw new BuildError("Loyiha juda katta");
+  if (total > MAX_BYTES) throw new BuildError("Project is too large");
   if (!b.files.some((f) => f.path === "lib/main.dart")) throw new BuildError("lib/main.dart topilmadi");
   return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName) };
 }
@@ -253,24 +253,24 @@ export async function buildStatus(cfg: BuilderConfig, id: string): Promise<Build
 export async function artifactUrl(cfg: BuilderConfig, id: string): Promise<string> {
   const rel = await findRelease(cfg, id);
   const asset = rel?.assets.find((a) => a.name.endsWith(".apk"));
-  if (!asset) throw new BuildError("APK topilmadi yoki muddati o'tgan", 404);
+  if (!asset) throw new BuildError("APK not found or expired", 404);
   const res = await fetch(`${API}/repos/${cfg.repo}/releases/assets/${asset.id}`, {
     headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/octet-stream" },
     redirect: "manual",
     cache: "no-store",
   });
   const loc = res.headers.get("location");
-  if (!loc) throw new BuildError("Yuklab olish havolasi olinmadi", 502);
+  if (!loc) throw new BuildError("Could not get a download link", 502);
   return loc;
 }
 export function checkAccess(cfg: BuilderConfig, req: Request) {
   if (cfg.accessKey && req.headers.get("x-build-key") !== cfg.accessKey) {
-    throw new BuildError("Kirish kaliti noto'g'ri", 401);
+    throw new BuildError("Invalid access key", 401);
   }
 }
 
 export function errorResponse(e: unknown): Response {
   if (e instanceof BuildError) return Response.json({ error: e.message }, { status: e.status });
   console.error(e);
-  return Response.json({ error: "Server xatosi" }, { status: 500 });
+  return Response.json({ error: "Server error" }, { status: 500 });
 }

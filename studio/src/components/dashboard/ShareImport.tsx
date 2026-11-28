@@ -9,6 +9,7 @@ import { saveProject } from "@/lib/storage";
 
 import { Button, Icon } from "../ui";
 
+import { t } from "@/lib/i18n";
 /** Ulashilgan havola: loyiha nusxasini o'z studiyangizga qo'shish. */
 export default function ShareImport() {
   const router = useRouter();
@@ -19,16 +20,16 @@ export default function ShareImport() {
     const code = new URLSearchParams(window.location.hash.slice(1)).get("p");
     if (!code) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- havola faqat klientda o'qiladi
-      setErr("Havolada loyiha yo'q");
+      setErr(t("The link contains no project"));
       return;
     }
-    decodeProject(code).then(setProject, () => setErr("Havola buzilgan yoki to'liq nusxalanmagan"));
+    decodeProject(code).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
   }, []);
 
   const add = () => {
     if (!project) return;
-    const copy: Project = { ...project, id: newId(), name: `${project.name} (nusxa)`, updatedAt: Date.now() };
-    if (!saveProject(copy)) return setErr("Brauzer xotirasi to'lgan — saqlab bo'lmadi");
+    const copy: Project = { ...project, id: newId(), name: t("{name} (copy)", { name: project.name }), updatedAt: Date.now() };
+    if (!saveProject(copy)) return setErr(t("Browser storage is full — could not save"));
     router.push(`/editor/${copy.id}`);
   };
 
@@ -42,25 +43,25 @@ export default function ShareImport() {
             <Icon name="share" size={22} />
           </span>
           <div>
-            <h1 className="text-[17px] font-semibold">Ulashilgan loyiha</h1>
+            <h1 className="text-[17px] font-semibold">{t("Shared project")}</h1>
             <p className="text-[12.5px] text-muted">FlutSketch</p>
           </div>
         </div>
         {err && <p className="mb-3 text-[13px] text-danger">{err}</p>}
-        {!project && !err && <p className="text-[13px] text-muted">Ochilmoqda…</p>}
+        {!project && !err && <p className="text-[13px] text-muted">{t("Opening…")}</p>}
         {project && (
           <>
             <div className="mb-4 rounded-xl bg-panel-2 p-4">
               <p className="text-[16px] font-semibold">{project.name}</p>
               <p className="mt-1 text-[12.5px] text-muted">
-                {project.screens.length} ekran · {widgets} widget · {project.packageId}
+                {project.screens.length} {t("screens ·")} {widgets} {t("widgets ·")} {project.packageId}
               </p>
             </div>
             <p className="mb-4 text-[12.5px] leading-relaxed text-muted">
-              Loyihaning nusxasi shu brauzerdagi loyihalaringizga qo&apos;shiladi — erkin o&apos;zgartirishingiz mumkin.
+              {t("A copy of the project is added to your projects in this browser — feel free to change it.")}
             </p>
             <Button variant="primary" icon="add" onClick={add}>
-              Loyihalarimga qo&apos;shish
+              {t("Add to my projects")}
             </Button>
           </>
         )}

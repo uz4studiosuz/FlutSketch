@@ -116,7 +116,7 @@ Qoidalar:
 13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —
    tuzilma (tepadan pastga bo'limlar), ranglar (#hex taxmini), matnlar (rasmdagi so'zlar bilan), burchaklar, soyalar, ikonkalar.
    Avval umumiy tuzilmani (column/row/card) quring, keyin uslub (st*) va mantiq. Rasmda bir nechta ekran bo'lsa — har biri uchun add_screen.
-14. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
+14. Oxirida foydalanuvchiga qisqa (2-4 gap) nima qilinganini ayting — FOYDALANUVCHI YOZGAN TILDA (inglizcha yozsa inglizcha, o'zbekcha yozsa o'zbekcha). Markdown jadval ishlatmang. Widget matnlarini ham foydalanuvchi tilida yozing.`;
 
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
   const custom = customSpecs();

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Icon } from "../ui";
 
+import { t } from "@/lib/i18n";
 const SWATCHES = [
   "#FFFFFF", "#000000", "#9E9E9E", "#F44336", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5",
   "#2196F3", "#03A9F4", "#00BCD4", "#009688", "#4CAF50", "#8BC34A", "#CDDC39", "#FFEB3B",
@@ -43,13 +44,13 @@ export default function ColorField({
         >
           {!value && <Icon name="format_color_reset" size={14} className="text-muted" />}
         </span>
-        {value || "Tema rangi"}
+        {value || t("Theme color")}
       </button>
       {open && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-line bg-panel p-3 shadow-pop">
           <div className="grid grid-cols-8 gap-1.5">
             <button
-              title="Tema rangi"
+              title={t("Theme color")}
               onClick={() => {
                 onChange("");
                 setOpen(false);

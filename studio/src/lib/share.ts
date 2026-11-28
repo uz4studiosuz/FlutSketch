@@ -2,6 +2,7 @@
 // (server ga hech narsa yuborilmaydi — havolani olgan odam o'zi ochadi).
 import type { Project } from "./model";
 
+import { t } from "@/lib/i18n";
 function toB64Url(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -33,7 +34,7 @@ export async function encodeProject(p: Project): Promise<string> {
 export async function decodeProject(code: string): Promise<Project> {
   const bytes = await pipe(fromB64Url(code.trim()), new DecompressionStream("gzip"));
   const p = JSON.parse(new TextDecoder().decode(bytes)) as Project;
-  if (p?.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error("Bu FlutSketch loyihasi emas");
+  if (p?.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutSketch project"));
   return p;
 }
 

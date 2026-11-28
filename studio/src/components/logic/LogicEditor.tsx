@@ -1,6 +1,7 @@
 "use client";
 
 import * as Blockly from "blockly/core";
+import * as En from "blockly/msg/en";
 import * as Uz from "blockly/msg/uz";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,6 +9,7 @@ import { catalog, setCustomBlocks, specOf, symbolName } from "@/lib/catalog";
 import { SCREEN_FAB, SCREEN_INIT, allVars, removeVariable, walk } from "@/lib/model";
 import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
+import { isDark, useDark } from "@/lib/theme";
 
 import { Icon, IconButton } from "../ui";
 import { BlockMakerModal, CodeEditModal } from "./BlockMaker";
@@ -29,26 +31,42 @@ import {
 } from "./blocks";
 import { FsFlyout, FsMetrics, attachTouchLongPress, flyoutLayout, lastHoldAt, showFlyout } from "./touchBlocks";
 
-Blockly.setLocale(Uz as unknown as Record<string, string>);
+import { lang, t } from "@/lib/i18n";
+Blockly.setLocale((lang === "uz" ? Uz : En) as unknown as Record<string, string>);
 
-const theme = Blockly.Theme.defineTheme("fsLight", {
-  name: "fsLight",
-  base: Blockly.Themes.Classic,
-  componentStyles: {
-    workspaceBackgroundColour: "#ffffff",
-    toolboxBackgroundColour: "#ffffff",
-    toolboxForegroundColour: "#17171c",
-    flyoutBackgroundColour: "#f5f5f7",
-    flyoutForegroundColour: "#74747f",
-    flyoutOpacity: 1,
-    scrollbarColour: "#c9c9d2",
-    scrollbarOpacity: 0.7,
-    insertionMarkerColour: "#000000",
-    insertionMarkerOpacity: 0.2,
-    cursorColour: "#6e56f8",
-  },
-  fontStyle: { family: "Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
-});
+const blocklyTheme = (dark: boolean) =>
+  Blockly.Theme.defineTheme(dark ? "fsDark" : "fsLight", {
+    name: dark ? "fsDark" : "fsLight",
+    base: Blockly.Themes.Classic,
+    componentStyles: dark
+      ? {
+          workspaceBackgroundColour: "#16161a",
+          toolboxBackgroundColour: "#16161a",
+          toolboxForegroundColour: "#ececf1",
+          flyoutBackgroundColour: "#1b1b20",
+          flyoutForegroundColour: "#9b9ba7",
+          flyoutOpacity: 1,
+          scrollbarColour: "#45454f",
+          scrollbarOpacity: 0.7,
+          insertionMarkerColour: "#ffffff",
+          insertionMarkerOpacity: 0.25,
+          cursorColour: "#8a76ff",
+        }
+      : {
+          workspaceBackgroundColour: "#ffffff",
+          toolboxBackgroundColour: "#ffffff",
+          toolboxForegroundColour: "#17171c",
+          flyoutBackgroundColour: "#f5f5f7",
+          flyoutForegroundColour: "#74747f",
+          flyoutOpacity: 1,
+          scrollbarColour: "#c9c9d2",
+          scrollbarOpacity: 0.7,
+          insertionMarkerColour: "#000000",
+          insertionMarkerOpacity: 0.2,
+          cursorColour: "#6e56f8",
+        },
+    fontStyle: { family: "Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
+  });
 const stateKey = (screenId: string, eventKey: string) => `${screenId}|${eventKey}`;
 
 /** `compact` — telefon: chap panel o'rniga tepada hodisa tanlovi. */
@@ -84,6 +102,10 @@ export default function LogicEditor({
   };
   const host = useRef<HTMLDivElement>(null);
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
+  const dark = useDark();
+  useEffect(() => {
+    ws.current?.setTheme(blocklyTheme(dark));
+  }, [dark]);
   const loading = useRef(false);
   const lastWritten = useRef<string>("");
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -128,7 +150,7 @@ export default function LogicEditor({
       toolbox: compact ? buildFlyout(catRef.current) : buildToolbox(),
       ...(compact ? { toolboxPosition: "end", plugins: { flyoutsVerticalToolbox: FsFlyout, metricsManager: FsMetrics } } : {}),
       renderer: RENDERER,
-      theme,
+      theme: blocklyTheme(isDark()),
       trashcan: true,
       maxTrashcanContents: 0,
       sounds: false,
@@ -304,14 +326,14 @@ export default function LogicEditor({
         <div className="relative isolate min-h-0 flex-1">
           <div ref={host} className="absolute inset-0" />
           {!validEvent && (
-            <div className="absolute inset-0 grid place-items-center bg-bg text-muted">Chapdan hodisani tanlang</div>
+            <div className="absolute inset-0 grid place-items-center bg-bg text-muted">{t("Choose an event on the left")}</div>
           )}
           {validEvent && !showCode && !compact && (
             <button
               onClick={() => toggleCode(true)}
               className="absolute right-4 top-3 z-10 flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-panel px-3 text-[12px] font-medium shadow-card hover:bg-panel-2"
             >
-              <Icon name="code" size={17} className="text-accent" /> Kodni ko&apos;rish
+              <Icon name="code" size={17} className="text-accent" /> {t("View code")}
             </button>
           )}
           {compact && validEvent && (
@@ -374,7 +396,7 @@ function BlockPalette({
       {!hidden && (
         <button
           onClick={onToggle}
-          aria-label={open ? "Palitrani yopish" : "Bloklar palitrasi"}
+          aria-label={open ? t("Close palette") : t("Block palette")}
           className="absolute right-4 z-10 grid h-12 w-12 place-items-center rounded-full bg-[#1e88e5] text-white shadow-[0_6px_18px_rgb(30_136_229/0.45)] transition-[bottom] duration-200 active:scale-95"
           style={{ bottom: (open ? height : 0) + 16 }}
         >
@@ -428,7 +450,7 @@ function EventPicker({
   const count = screen.events[eventKey]?.length ?? 0;
   return (
     <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-line bg-panel pl-1 pr-2">
-      {onBack && <IconButton icon="arrow_back" title="Hodisalar" onClick={onBack} size={40} />}
+      {onBack && <IconButton icon="arrow_back" title={t("Events")} onClick={onBack} size={40} />}
       <Icon name="bolt" size={18} className="ml-1 shrink-0 text-amber-500" fill />
       <div className="min-w-0 flex-1 pl-1">
         <div className="truncate text-[14px] font-semibold leading-tight">{eventTitle(screen, eventKey)}</div>
@@ -436,10 +458,10 @@ function EventPicker({
           {screen.name} · {count} blok
         </div>
       </div>
-      <IconButton icon="data_object" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={38} />
-      <IconButton icon="code" title="Kodni ko'rish" onClick={onCode} size={38} />
+      <IconButton icon="data_object" title={t("Add variable")} onClick={onAddVar} size={38} />
+      <IconButton icon="code" title={t("View code")} onClick={onCode} size={38} />
       {onPreview && (
-        <button onClick={onPreview} aria-label="Preview" className="ml-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-text text-white">
+        <button onClick={onPreview} aria-label="Preview" className="ml-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-text text-bg">
           <Icon name="play_arrow" size={21} fill />
         </button>
       )}
@@ -464,7 +486,7 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4 text-[13px] font-semibold">
-        <Icon name="bolt" size={18} className="text-muted" /> Hodisalar
+        <Icon name="bolt" size={18} className="text-muted" /> {t("Events")}
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-2">
         {items.map(([k, label, icon]) => {
@@ -486,10 +508,10 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
       </div>
       <div className="max-h-[42%] overflow-auto border-t border-line p-2">
         <div className="flex h-8 items-center gap-2 px-2 text-[13px] font-semibold">
-          <span className="flex-1">O&apos;zgaruvchilar</span>
-          <IconButton icon="add" title="O'zgaruvchi qo'shish" onClick={onAddVar} size={28} />
+          <span className="flex-1">{t("Variables")}</span>
+          <IconButton icon="add" title={t("Add variable")} onClick={onAddVar} size={28} />
         </div>
-        {vars.length === 0 && <p className="px-2 pb-2 text-[12px] text-muted">Hali yo&apos;q</p>}
+        {vars.length === 0 && <p className="px-2 pb-2 text-[12px] text-muted">{t("None yet")}</p>}
         {vars.map((v) => (
           <div key={v.name} className="group flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-panel-3">
             <span className="rounded bg-[#EE7D16] px-1.5 py-px text-[10px] font-semibold text-white">{typeLabel[v.type]}</span>
@@ -498,7 +520,7 @@ function EventsPanel({ onAddVar }: { onAddVar: () => void }) {
               {v.name} <span className="font-normal text-muted">= {v.initial || "—"}</span>
             </span>
             <button
-              title="O'chirish"
+              title={t("Delete")}
               className="hidden text-muted hover:text-danger group-hover:block"
               onClick={() => mutate((p, s) => removeVariable(p, s, v.name, !!v.global))}
             >

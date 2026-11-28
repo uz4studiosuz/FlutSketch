@@ -7,9 +7,10 @@ import { use, useEffect, useState } from "react";
 import { loadProject } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
+import { t } from "@/lib/i18n";
 const Editor = dynamic(() => import("./Editor"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-muted">Muharrir yuklanmoqda…</div>,
+  loading: () => <div className="grid h-full place-items-center text-muted">{t("Loading editor…")}</div>,
 });
 
 export default function EditorEntry({ params }: { params: Promise<{ id: string }> }) {
@@ -28,9 +29,9 @@ export default function EditorEntry({ params }: { params: Promise<{ id: string }
     return (
       <div className="grid h-full place-items-center text-center">
         <div>
-          <p className="text-muted">Loyiha topilmadi.</p>
+          <p className="text-muted">{t("Project not found.")}</p>
           <Link href="/" className="mt-3 inline-block text-accent hover:underline">
-            Loyihalarga qaytish
+            {t("Back to projects")}
           </Link>
         </div>
       </div>

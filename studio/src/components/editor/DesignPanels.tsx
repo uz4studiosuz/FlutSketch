@@ -13,6 +13,7 @@ import * as tree from "@/lib/tree";
 import { Icon, IconButton, SectionTitle } from "../ui";
 import { toPreviewPoint } from "./PreviewHost";
 
+import { t } from "@/lib/i18n";
 /** Daraxt ichida ko'chirilayotgan tugun (dragover paytida data o'qib bo'lmaydi). */
 let movingId: string | null = null;
 
@@ -167,7 +168,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
           <Icon name="search" size={18} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
           <input
             className="field !pl-8"
-            placeholder="Widget qidirish"
+            placeholder={t("Search widgets")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -176,13 +177,13 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
       <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
         {shownComponents.length > 0 && (
           <div className="mb-4">
-            <SectionTitle>Komponentlarim</SectionTitle>
+            <SectionTitle>{t("My components")}</SectionTitle>
             <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
               {shownComponents.map((c) => (
                 <div key={c.id} className="group relative">
                   <button
                     onClick={() => addComponent(c.id)}
-                    title={`${c.name} — bosib qo'shing`}
+                    title={t("{name} — tap to add", { name: c.name })}
                     className="flex w-full flex-col items-center gap-2 rounded-xl bg-accent-soft px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-accent-ink transition hover:brightness-95"
                   >
                     <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-panel text-accent shadow-card ring-1 ring-line">
@@ -191,7 +192,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
                     <span className="w-full truncate">{c.name}</span>
                   </button>
                   <button
-                    title="Komponentni o'chirish"
+                    title={t("Delete component")}
                     onClick={() =>
                       useEditor.getState().mutate((p) => {
                         p.components = (p.components ?? []).filter((x) => x.id !== c.id);
@@ -237,14 +238,14 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
                   }}
                   onDragEnd={endAllDrags}
                   onClick={() => add(w.type)}
-                  title={`${w.label} — sudrang yoki bosing`}
+                  title={t("{name} — drag or tap", { name: w.label })}
                   className="group relative flex cursor-grab flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text transition hover:bg-panel-3 active:cursor-grabbing"
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-panel text-accent shadow-card ring-1 ring-line">
                     <Icon name={symbolName(w.icon)} size={20} />
                   </span>
                   {shortLabel(w.label)}
-                  <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-white opacity-0 transition group-hover:opacity-100">
+                  <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-bg opacity-0 transition group-hover:opacity-100">
                     <Icon name="add" size={14} />
                   </span>
                 </button>
@@ -260,8 +261,8 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
             hint ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
           }`}
         >
-          <span className="flex items-center gap-2 rounded-full bg-text px-4 py-2.5 text-[13px] font-medium text-white shadow-pop">
-            <Icon name="touch_app" size={18} /> Bosib turing va kanvasga sudrang
+          <span className="flex items-center gap-2 rounded-full bg-text px-4 py-2.5 text-[13px] font-medium text-bg shadow-pop">
+            <Icon name="touch_app" size={18} /> {t("Press and hold, then drag onto the canvas")}
           </span>
         </div>
       )}
@@ -322,12 +323,12 @@ export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => v
     <div className={`flex flex-col border-t border-line ${open ? "min-h-0 flex-1" : ""}`}>
       <button onClick={onToggle} className="flex h-11 shrink-0 items-center gap-2 px-4 hover:bg-panel-2">
         <Icon name={open ? "expand_more" : "chevron_right"} size={18} className="text-muted" />
-        <span className="flex-1 text-left text-[13px] font-semibold">Daraxt</span>
+        <span className="flex-1 text-left text-[13px] font-semibold">{t("Tree")}</span>
         <span className="rounded-md bg-panel-3 px-1.5 text-[11px] font-medium text-muted">{count}</span>
         {open && (
           <span
             role="button"
-            title="Hammasini yig'ish"
+            title={t("Collapse all")}
             onClick={(e) => {
               e.stopPropagation();
               setCollapsed(new Set([...walk(screen.root)].filter((n) => n.children.length > 0 && n.id !== screen.root.id).map((n) => n.id)));
@@ -473,13 +474,13 @@ function TreeRow({
       )}
       <Icon name={symbolName(spec.icon)} size={17} className={selected ? "text-accent" : "text-muted"} />
       <span className={`flex-1 truncate ${hidden ? "text-faint line-through" : ""} ${selected ? "font-medium" : ""}`}>
-        {isRoot ? "Ekran" : node.name}
+        {isRoot ? t("Screen") : node.name}
       </span>
       {hasLogic && <Icon name="bolt" size={15} fill className="text-amber-500" />}
       {!isRoot && (
         <span
           role="button"
-          title="O'chirish"
+          title={t("Delete")}
           onClick={(e) => {
             e.stopPropagation();
             const st = useEditor.getState();
@@ -509,5 +510,5 @@ function TreeRow({
 }
 
 export function TreeToggleButton({ open, onClick }: { open: boolean; onClick: () => void }) {
-  return <IconButton icon="account_tree" title={open ? "Daraxtni yashirish" : "Daraxtni ko'rsatish"} active={open} onClick={onClick} />;
+  return <IconButton icon="account_tree" title={open ? t("Hide tree") : t("Show tree")} active={open} onClick={onClick} />;
 }

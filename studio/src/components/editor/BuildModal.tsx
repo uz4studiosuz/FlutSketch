@@ -11,6 +11,7 @@ import { buildProjectZip, orgOf } from "@/lib/zip";
 
 import { Button, Icon, Modal, Tabs } from "../ui";
 
+import { rich, t } from "@/lib/i18n";
 type Mode = "cloud" | "github" | "local";
 type Phase = "idle" | "sending" | "queued" | "running" | "success" | "failed";
 
@@ -39,14 +40,14 @@ export default function BuildModal({ onClose }: { onClose: () => void }) {
     typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) ? "local" : "cloud",
   );
   return (
-    <Modal title="APK yig'ish" onClose={onClose} width={520}>
+    <Modal title={t("Build APK")} onClose={onClose} width={520}>
       <div className="-mx-5 -mt-4">
         <Tabs
           value={mode}
           onChange={setMode}
           items={[
-            { value: "local", label: "Kompyuterda" },
-            { value: "cloud", label: "Bulutda" },
+            { value: "local", label: t("On computer") },
+            { value: "cloud", label: t("In the cloud") },
             { value: "github", label: "GitHub Actions" },
           ]}
         />
@@ -81,7 +82,7 @@ function Code({ children }: { children: string }) {
           setTimeout(() => setCopied(false), 1200);
         }}
         className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-md text-muted opacity-0 hover:bg-panel-3 group-hover:opacity-100"
-        title="Nusxa"
+        title={t("Copy")}
       >
         <Icon name={copied ? "check" : "content_copy"} size={14} />
       </button>
@@ -173,7 +174,7 @@ function CloudBuild() {
         }),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "Xato");
+      if (!r.ok) throw new Error(j.error ?? t("Error"));
       const at = Date.now();
       setJobId(j.id);
       setStarted(at);
@@ -196,38 +197,38 @@ function CloudBuild() {
     } catch {}
   };
 
-  if (!config) return <p className="text-[13px] text-muted">Tekshirilmoqda…</p>;
+  if (!config) return <p className="text-[13px] text-muted">{t("Checking…")}</p>;
   if (!config.enabled) {
     return (
       <div className="space-y-4 text-[13px] leading-relaxed">
         <div className="rounded-xl border border-line bg-panel-2 p-3.5">
           <div className="flex items-center gap-2 font-semibold">
-            <Icon name="cloud_off" size={18} className="text-muted" /> Bulutli yig&apos;ish hali sozlanmagan
+            <Icon name="cloud_off" size={18} className="text-muted" /> {t("Cloud build is not set up yet")}
           </div>
           <p className="mt-1 text-muted">
-            Sayt egasi bir marta sozlaydi (~5 daqiqa). Shundan keyin istalgan telefondan bitta tugma bilan APK yig&apos;iladi.
+            {t("The site owner sets it up once (~5 minutes). After that an APK can be built from any phone with one tap.")}
           </p>
         </div>
         <ol className="space-y-3">
           <Step n={1}>
             <b>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.</b>
             <span className="block text-muted">
-              Repository access: faqat FlutSketch reposi. Permissions: <b className="text-text">Contents — Read and write</b>,{" "}
-              <b className="text-text">Actions — Read</b>. Tokenni nusxalab oling.
+              {t("Repository access: only the FlutSketch repo. Permissions:")} <b className="text-text">Contents — Read and write</b>,{" "}
+              <b className="text-text">Actions — Read</b>{t(". Copy the token.")}
             </span>
           </Step>
           <Step n={2}>
-            <b>Vercel → loyiha → Settings → Environment Variables</b> ga qo&apos;shing:
+            <b>{t("Vercel → project → Settings → Environment Variables")}</b> {t("— add:")}
             <Code>GITHUB_TOKEN = (token)</Code>
             <Code>BUILDER_REPO = uz4studiosuz/FlutSketch</Code>
             <Code>BUILDER_BRANCH = main</Code>
             <span className="mt-1 block text-[12px] text-muted">
-              BUILDER_BRANCH — <code>.github/workflows/flutsketch-apk.yml</code> fayli bor branch. Ixtiyoriy:{" "}
-              <code>BUILD_ACCESS_KEY</code> — begonalar yig&apos;ish boshlay olmasligi uchun parol.
+              {t("BUILDER_BRANCH — the branch that has the")} <code>.github/workflows/flutsketch-apk.yml</code> {t("file. Optional:")}{" "}
+              <code>BUILD_ACCESS_KEY</code> {t("— a password so strangers cannot start builds.")}
             </span>
           </Step>
           <Step n={3}>
-            <b>Vercel → Deployments → Redeploy.</b> Tayyor — shu oynada &quot;Yig&apos;ishni boshlash&quot; tugmasi chiqadi.
+            <b>Vercel → Deployments → Redeploy.</b> {t("Done — a \"Start build\" button appears in this window.")}
           </Step>
         </ol>
       </div>
@@ -237,10 +238,10 @@ function CloudBuild() {
   const elapsed = started ? Math.max(0, Math.floor((now - started) / 1000)) : 0;
   const mmss = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   const steps: [Phase[], string][] = [
-    [["sending"], "Kod generatsiya qilinmoqda va yuborilmoqda"],
-    [["queued"], "Navbatda"],
-    [["running"], "Flutter APK yig'ilmoqda (~4–8 daqiqa)"],
-    [["success"], "Tayyor"],
+    [["sending"], t("Generating and uploading code")],
+    [["queued"], t("Queued")],
+    [["running"], t("Building the Flutter APK (~4–8 minutes)")],
+    [["success"], t("Done")],
   ];
   const order: Phase[] = ["sending", "queued", "running", "success"];
   const idx = order.indexOf(phase);
@@ -250,17 +251,16 @@ function CloudBuild() {
       {phase === "idle" ? (
         <>
           <p className="text-[13px] leading-relaxed text-muted">
-            Loyiha Flutter kodiga aylantiriladi va GitHub Actions serverida <b className="text-text">release APK</b> yig&apos;iladi.
-            Kompyuteringizga hech narsa o&apos;rnatish shart emas.
+            {t("Your project is turned into Flutter code and a")} <b className="text-text">{t("release APK")}</b> {t("is built on GitHub Actions. Nothing to install on your computer.")}
           </p>
           {config.needsKey && (
             <label className="block">
-              <span className="field-label">Kirish kaliti</span>
+              <span className="field-label">{t("Access key")}</span>
               <input className="field" type="password" value={key} onChange={(e) => setKey(e.target.value)} />
             </label>
           )}
           <Button variant="primary" icon="rocket_launch" onClick={start} className="w-full justify-center !h-10">
-            Yig&apos;ishni boshlash
+            {t("Start build")}
           </Button>
         </>
       ) : (
@@ -297,17 +297,16 @@ function CloudBuild() {
 
           {phase === "success" && (
             <p className="rounded-xl border border-line bg-panel-2 p-3 text-[12px] leading-relaxed text-muted">
-              <b className="text-text">Telefonda:</b> yuklangan faylni oching — o&apos;rnatish oynasi chiqadi. Birinchi marta
-              Android &quot;noma&apos;lum manbalardan o&apos;rnatish&quot;ga ruxsat so&apos;raydi (brauzer uchun yoqing).
+              <b className="text-text">{t("On your phone:")}</b> {t("open the downloaded file — the installer appears. The first time, Android asks to allow \"install unknown apps\" (enable it for your browser).")}
             </p>
           )}
 
           {phase === "failed" && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
-              Yig&apos;ish muvaffaqiyatsiz tugadi.{" "}
+              {t("The build failed.")}{" "}
               {runUrl && (
                 <a href={runUrl} target="_blank" rel="noreferrer" className="font-medium underline">
-                  Loglarni ko&apos;rish
+                  {t("View logs")}
                 </a>
               )}
             </div>
@@ -319,17 +318,17 @@ function CloudBuild() {
                 href={`/api/build/${jobId}/download${config.needsKey ? `?key=${encodeURIComponent(key)}` : ""}`}
                 className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
               >
-                <Icon name="download" size={18} /> APK yuklab olish
+                <Icon name="download" size={18} /> {t("Download APK")}
               </a>
             )}
             {(phase === "success" || phase === "failed") && (
               <Button onClick={reset} icon="refresh" className="!h-10">
-                Qayta
+                {t("Retry")}
               </Button>
             )}
           </div>
           {phase !== "success" && phase !== "failed" && (
-            <p className="text-[12px] text-muted">Oynani yopsangiz ham yig&apos;ish davom etadi — qaytib ochsangiz holat tiklanadi.</p>
+            <p className="text-[12px] text-muted">{t("The build continues even if you close this window — reopen it to see the status.")}</p>
           )}
         </>
       )}
@@ -342,19 +341,19 @@ function GithubBuild() {
   const { busy, download } = useZipDownload();
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-muted">Bepul va o&apos;z GitHub hisobingizda — APK har push qilganingizda avtomatik yig&apos;iladi.</p>
+      <p className="text-[13px] text-muted">{t("Free, on your own GitHub account — the APK is built automatically on every push.")}</p>
       <ol className="space-y-3">
         <Step n={1}>
-          Loyihani yuklab oling — ichida tayyor <code className="rounded bg-panel-3 px-1">.github/workflows/build-apk.yml</code> bor.
+          {t("Download the project — it already contains")} <code className="rounded bg-panel-3 px-1">.github/workflows/build-apk.yml</code> bor.
           <div className="mt-2">
             <Button icon="folder_zip" onClick={download} disabled={busy}>
-              {busy ? "Tayyorlanmoqda…" : "ZIP yuklab olish"}
+              {busy ? t("Preparing…") : t("Download ZIP")}
             </Button>
           </div>
         </Step>
-        <Step n={2}>GitHub&apos;da yangi repo yarating va ZIP ichidagi fayllarni yuklang (yoki git push).</Step>
+        <Step n={2}>{t("Create a new GitHub repo and upload the files from the ZIP (or git push).")}</Step>
         <Step n={3}>
-          <b>Actions</b> bo&apos;limida &quot;Build APK&quot; tugagach, <b>Artifacts → apk</b> dan yuklab oling.
+          <b>Actions</b> {t("tab, once \"Build APK\" finishes, open")} <b>Artifacts → apk</b> {t("to get the APK.")}
         </Step>
       </ol>
     </div>
@@ -369,7 +368,8 @@ const AGENT_URL = "http://localhost:7457";
 function LocalBuild() {
   const project = useEditor((s) => s.project)!;
   const { busy, download } = useZipDownload();
-  const [info, setInfo] = useState<{ enabled: boolean; flutter: string | null } | null>(null);
+  const [info, setInfo] = useState<{ enabled: boolean; flutter: string | null; checking?: boolean } | null>(null);
+  const [lna, setLna] = useState<string | null>(null);
   const [phase, setPhase] = useState<LocalPhase>("idle");
   const [jobId, setJobId] = useState<string | null>(null);
   const [step, setStep] = useState("");
@@ -387,7 +387,7 @@ function LocalBuild() {
       const probe = async (url: string) => {
         try {
           const r = await fetch(url, { signal: AbortSignal.timeout(2500) });
-          const j = (await r.json()) as { enabled: boolean; flutter: string | null };
+          const j = (await r.json()) as { enabled: boolean; flutter: string | null; checking?: boolean };
           return r.ok && j.enabled ? j : null;
         } catch {
           return null;
@@ -406,11 +406,26 @@ function LocalBuild() {
         return setInfo(agent);
       }
       setInfo({ enabled: false, flutter: null });
+      // Chrome: "mahalliy tarmoq" ruxsati rad etilgan bo'lsa — foydalanuvchiga aytamiz.
+      try {
+        const st = await navigator.permissions.query({ name: "local-network-access" as PermissionName });
+        if (alive) setLna(st.state);
+      } catch {
+        // brauzer bu ruxsatni bilmaydi
+      }
     })();
     return () => {
       alive = false;
     };
   }, [checking]);
+
+  // Agent topilmaguncha (yoki Flutter tekshirilayotganda) har 3 soniyada qayta tekshiramiz.
+  const waiting = info !== null && (!info.enabled || !info.flutter);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setChecking((n) => n + 1), 3000);
+    return () => clearTimeout(t);
+  }, [waiting, info]);
 
   useEffect(() => {
     if (!jobId || phase !== "running") return;
@@ -433,7 +448,7 @@ function LocalBuild() {
   const start = async () => {
     setError(null);
     setLog([]);
-    setStep("Kod generatsiya qilinmoqda");
+    setStep(t("Generating code"));
     setPhase("running");
     try {
       const { files } = await bridge.generate();
@@ -448,7 +463,7 @@ function LocalBuild() {
         }),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "Xato");
+      if (!r.ok) throw new Error(j.error ?? t("Error"));
       setJobId(j.id);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
@@ -462,7 +477,16 @@ function LocalBuild() {
   return (
     <div className="space-y-4">
       {info === null ? (
-        <p className="text-[13px] text-muted">Flutter tekshirilmoqda…</p>
+        <p className="text-[13px] text-muted">{t("Checking Flutter…")}</p>
+      ) : info.enabled && !info.flutter && info.checking ? (
+        <div className="flex items-center gap-2.5 rounded-xl border border-line bg-panel-2 px-3 py-3 text-[13px]">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+          <span>{t("Agent connected — checking Flutter (1–2 minutes the first time)…")}</span>
+        </div>
+      ) : info.enabled && !info.flutter ? (
+        <p className="rounded-xl border border-danger/30 bg-danger/5 px-3 py-3 text-[13px] text-danger">
+          {t("The agent is running, but Flutter was not found. Make sure Flutter is installed and the")} <code>flutter</code> {t("command is on your PATH.")}
+        </p>
       ) : ready ? (
         <>
           <div className="flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 text-[13px] text-green-800">
@@ -472,7 +496,7 @@ function LocalBuild() {
 
           {phase === "idle" && (
             <Button variant="primary" icon="build" onClick={start} className="!h-10 w-full justify-center">
-              Kompyuterda APK yig&apos;ish
+              {t("Build APK on this computer")}
             </Button>
           )}
 
@@ -495,7 +519,7 @@ function LocalBuild() {
               </div>
 
               <button onClick={() => setShowLog(!showLog)} className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-text">
-                <Icon name={showLog ? "expand_less" : "expand_more"} size={16} /> Jarayon logi
+                <Icon name={showLog ? "expand_less" : "expand_more"} size={16} /> {t("Build log")}
               </button>
               {showLog && (
                 <pre className="max-h-48 overflow-auto rounded-lg border border-line bg-panel-2 p-3 font-mono text-[11px] leading-relaxed text-text">
@@ -509,12 +533,12 @@ function LocalBuild() {
                     href={`${base}/${jobId}/apk?name=${dartPackage(project)}`}
                     className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
                   >
-                    <Icon name="download" size={18} /> APK yuklab olish
+                    <Icon name="download" size={18} /> {t("Download APK")}
                   </a>
                 )}
                 {phase !== "running" && (
                   <Button icon="refresh" onClick={() => setPhase("idle")} className="!h-10">
-                    Qayta
+                    {t("Retry")}
                   </Button>
                 )}
               </div>
@@ -526,16 +550,15 @@ function LocalBuild() {
         <>
           <div className="rounded-xl border border-line bg-panel-2 p-3.5 text-[13px] leading-relaxed">
             <div className="flex items-center gap-2 font-semibold">
-              <Icon name="link_off" size={18} className="text-muted" /> FlutSketch agent ishlamayapti
+              <Icon name="link_off" size={18} className="text-muted" /> {t("FlutSketch agent is not running")}
             </div>
             <p className="mt-1 text-muted">
-              Sayt xavfsizlik sababli kompyuteringizda buyruq ishga tushira olmaydi. Kichik agent shu ishni bajaradi:
-              faqat shu saytdan so&apos;rov qabul qiladi va Flutter bilan APK yig&apos;adi.
+              {t("For security, a website cannot run commands on your computer. A tiny agent does it instead: it only accepts requests from this site and builds the APK with your Flutter.")}
             </p>
           </div>
           <ol className="space-y-3">
             <Step n={1}>
-              Agentni yuklab oling:
+              {t("Download the agent:")}
               <div className="mt-2">
                 <a
                   href="/flutsketch_agent.dart"
@@ -547,39 +570,46 @@ function LocalBuild() {
               </div>
             </Step>
             <Step n={2}>
-              Yuklangan papkada (Flutter o&apos;rnatilgan bo&apos;lsa Dart ham bor):
+              {t("In the download folder (Dart comes with Flutter):")}
               <Code>dart run flutsketch_agent.dart</Code>
             </Step>
             <Step n={3}>
               <Button icon="refresh" onClick={() => setChecking((n) => n + 1)}>
-                Qayta tekshirish
+                {t("Check again")}
               </Button>
               <span className="mt-1.5 block text-[12px] text-muted">
-                Brauzer &quot;mahalliy tarmoqqa kirish&quot; ruxsatini so&apos;rasa — ruxsat bering.
+                {t("This page waits for the agent automatically. If the browser asks for \"local network access\" — allow it.")}
               </span>
+              {lna === "denied" && (
+                <span className="mt-2 block rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                  {t("Your browser has")} <b>bloklagan</b>{t("local network access for this site. Click the lock icon in the address bar → Site settings → \"Local network access\" →")} <b>Allow</b>{t(", then reload the page.")}
+                </span>
+              )}
             </Step>
           </ol>
-          <div className="pt-1 text-[12px] font-semibold uppercase tracking-wider text-muted">Yoki qo&apos;lda</div>
+          <div className="pt-1 text-[12px] font-semibold uppercase tracking-wider text-muted">{t("Or manually")}</div>
           <ol className="space-y-3">
             <Step n={1}>
               <Button icon="folder_zip" onClick={download} disabled={busy}>
-                {busy ? "Tayyorlanmoqda…" : "ZIP yuklab olish"}
+                {busy ? t("Preparing…") : t("Download ZIP")}
               </Button>
             </Step>
             <Step n={2}>
-              Ochilgan papkada:
+              {t("In the unzipped folder:")}
               <Code>{`flutter create --org ${orgOf(project)} --project-name ${dartPackage(project)} .`}</Code>
             </Step>
             <Step n={3}>
               APK:
               <Code>flutter build apk --release</Code>
-              <span className="mt-1 block text-[12px] text-muted">Natija: build/app/outputs/flutter-apk/app-release.apk</span>
+              <span className="mt-1 block text-[12px] text-muted">{t("Output: build/app/outputs/flutter-apk/app-release.apk")}</span>
             </Step>
             <li className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
-              &quot;Gradle build daemon disappeared&quot; xatosi chiqsa — kompyuterda xotira kam.{" "}
-              <code className="rounded bg-white/70 px-1">android/gradle.properties</code> da{" "}
-              <code className="rounded bg-white/70 px-1">-Xmx8G</code> ni <code className="rounded bg-white/70 px-1">-Xmx2G</code> ga
-              o&apos;zgartiring.
+              {t("If you see \"Gradle build daemon disappeared\", your computer is low on memory.")}{" "}
+              {rich(t("In {file} change {from} to {to}."), {
+                file: <code className="rounded bg-white/70 px-1">android/gradle.properties</code>,
+                from: <code className="rounded bg-white/70 px-1">-Xmx8G</code>,
+                to: <code className="rounded bg-white/70 px-1">-Xmx2G</code>,
+              })}
             </li>
           </ol>
         </>

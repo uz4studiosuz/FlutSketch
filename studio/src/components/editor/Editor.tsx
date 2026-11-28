@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useEditor, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
+import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton } from "../ui";
 import BuildModal from "./BuildModal";
 import ConsolePanel from "./ConsolePanel";
@@ -18,9 +19,10 @@ import PropsPanel from "./PropsPanel";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { DevicesView, HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 
+import { t } from "@/lib/i18n";
 const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">Bloklar yuklanmoqda…</div>,
+  loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">{t("Loading blocks…")}</div>,
 });
 const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
@@ -42,6 +44,8 @@ export default function Editor() {
   const [building, setBuilding] = useState(false);
   const [agent, setAgent] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
+  const [consoleOpen, setConsoleOpen] = useState(true);
+  const consoleCount = useEditor((s) => s.console.length);
   const dragType = useEditor((s) => s.dragType);
   const narrow = useNarrow();
 
@@ -82,16 +86,16 @@ export default function Editor() {
       <nav className="flex w-[60px] shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-3">
         <Link
           href="/"
-          title="Loyihalar"
-          className="mb-3 grid h-9 w-9 place-items-center rounded-[11px] bg-text text-white transition hover:bg-accent"
+          title={t("Projects")}
+          className="mb-3 grid h-9 w-9 place-items-center rounded-[11px] bg-text text-bg transition hover:bg-accent"
         >
           <Icon name="widgets" size={20} fill />
         </Link>
         {(
           [
-            ["design", "design_services", "Dizayn"],
-            ["logic", "extension", "Mantiq"],
-            ["code", "code", "Kod"],
+            ["design", "design_services", t("Design")],
+            ["logic", "extension", t("Logic")],
+            ["code", "code", t("Code")],
           ] as [Tab, string, string][]
         ).map(([t, icon, label]) => (
           <button
@@ -107,8 +111,9 @@ export default function Editor() {
           </button>
         ))}
         <div className="flex-1" />
-        <IconButton icon="settings" title="Loyiha sozlamalari" onClick={() => setSettings(true)} size={36} />
-        <Link href="/" title="Loyihalarga qaytish" className="grid h-9 w-9 place-items-center rounded-[9px] text-muted hover:bg-panel-3 hover:text-text">
+        <PrefsMenu placement="right-end" />
+        <IconButton icon="settings" title={t("Project settings")} onClick={() => setSettings(true)} size={36} />
+        <Link href="/" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-[9px] text-muted hover:bg-panel-3 hover:text-text">
           <Icon name="logout" size={19} />
         </Link>
       </nav>
@@ -118,7 +123,7 @@ export default function Editor() {
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-4">
           <nav className="flex min-w-0 items-center gap-2 text-[13px]">
             <Link href="/" className="flex items-center gap-1 font-medium text-text hover:text-accent">
-              <Icon name="arrow_back" size={17} /> Loyihalar
+              <Icon name="arrow_back" size={17} /> {t("Projects")}
             </Link>
             <span className="text-faint">/</span>
             <span className="flex min-w-0 items-center gap-1.5 text-muted">
@@ -126,7 +131,7 @@ export default function Editor() {
               <span className="truncate">{project.name}</span>
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${saved ? "bg-ok" : "bg-amber-400"}`}
-                title={saved ? "Saqlangan" : "Saqlanmoqda…"}
+                title={saved ? t("Saved") : t("Saving…")}
               />
             </span>
             <span className="text-faint">/</span>
@@ -136,27 +141,27 @@ export default function Editor() {
           <div className="flex-1" />
 
           <div className="flex items-center gap-0.5">
-            <IconButton icon="undo" title="Bekor qilish (Ctrl+Z)" onClick={undo} disabled={!canUndo} />
-            <IconButton icon="redo" title="Qaytarish (Ctrl+Y)" onClick={redo} disabled={!canRedo} />
+            <IconButton icon="undo" title={t("Undo (Ctrl+Z)")} onClick={undo} disabled={!canUndo} />
+            <IconButton icon="redo" title={t("Redo (Ctrl+Y)")} onClick={redo} disabled={!canRedo} />
             {tab === "design" && <TreeToggleButton open={treeOpen} onClick={toggleTree} />}
             <IconButton
               icon={device === "phone" ? "tablet_mac" : "smartphone"}
-              title={device === "phone" ? "Planshet ko'rinishi" : "Telefon ko'rinishi"}
+              title={device === "phone" ? t("Tablet view") : t("Phone view")}
               onClick={() => setDevice(device === "phone" ? "tablet" : "phone")}
             />
-            <IconButton icon="devices" title="Bir nechta qurilmada ko'rish" onClick={() => setTool("devices")} />
+            <IconButton icon="devices" title={t("Preview on several devices")} onClick={() => setTool("devices")} />
             <div className="relative">
-              <IconButton icon="more_horiz" title="Ko'proq" onClick={() => setMore(!more)} active={more} />
+              <IconButton icon="more_horiz" title={t("More")} onClick={() => setMore(!more)} active={more} />
               {more && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setMore(false)} />
                   <div className="absolute right-0 top-10 z-40 w-60 rounded-xl border border-line bg-panel p-1 shadow-pop">
                     {(
                       [
-                        ["history", "Versiyalar tarixi", () => setTool("history")],
-                        ["share", "Havola orqali ulashish", () => setTool("share")],
-                        ["language", "Web ilova sifatida eksport", () => setTool("web")],
-                        ["devices", "Qurilmalarda ko'rish", () => setTool("devices")],
+                        ["history", t("Version history"), () => setTool("history")],
+                        ["share", t("Share via link"), () => setTool("share")],
+                        ["language", t("Export as web app"), () => setTool("web")],
+                        ["devices", t("Device preview"), () => setTool("devices")],
                       ] as [string, string, () => void][]
                     ).map(([icon, label, fn]) => (
                       <button
@@ -180,29 +185,47 @@ export default function Editor() {
           {tab === "design" &&
             (running ? (
               <Button icon="stop" onClick={() => setRunning(false)}>
-                To&apos;xtatish
+                {t("Stop")}
               </Button>
             ) : (
               <Button icon="play_arrow" onClick={() => setRunning(true)}>
-                Sinab ko&apos;rish
+                {t("Run")}
               </Button>
             ))}
           <button
             onClick={() => setAgent(!agent)}
             className={`flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium transition ${
-              agent ? "bg-text text-white" : "border border-line-strong bg-panel text-text shadow-card hover:bg-panel-2"
+              agent ? "bg-text text-bg" : "border border-line-strong bg-panel text-text shadow-card hover:bg-panel-2"
             }`}
           >
             <Icon name="auto_awesome" size={18} fill={agent} className={agent ? "" : "text-accent"} /> SketchAgent
           </button>
           <Button variant="primary" icon="android" onClick={() => setBuilding(true)}>
-            APK yig&apos;ish
+            {t("Build APK")}
           </Button>
         </header>
 
         {/* Tana */}
         <div className="flex min-h-0 flex-1">
-          {tab === "design" && (
+          {tab === "design" && running && (
+            // Sinash rejimi: panellar yashiriladi — telefon katta, konsol o'ngda (yig'iladi).
+            <main className="dots relative flex min-w-0 flex-1">
+              <PreviewSlot className="min-w-0 flex-1" />
+              {consoleOpen ? (
+                <aside className="flex w-[360px] shrink-0 flex-col border-l border-line bg-panel">
+                  <ConsolePanel className="min-h-0 flex-1" onHide={() => setConsoleOpen(false)} />
+                </aside>
+              ) : (
+                <button
+                  onClick={() => setConsoleOpen(true)}
+                  className="absolute bottom-4 right-4 z-10 flex h-9 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-[12.5px] font-medium shadow-pop hover:bg-panel-2"
+                >
+                  <Icon name="terminal" size={16} /> {t("Console")}{consoleCount > 0 ? ` (${consoleCount})` : ""}
+                </button>
+              )}
+            </main>
+          )}
+          {tab === "design" && !running && (
             <>
               <aside className="flex w-[288px] shrink-0 flex-col border-r border-line bg-panel">
                 {/* Yangi widget sudralayotganda palitra yashiriladi — daraxt to'liq ko'rinadi. */}
@@ -213,14 +236,13 @@ export default function Editor() {
                 </div>
                 {dragType && (
                   <div className="flex items-center gap-2 border-b border-line bg-accent-soft px-4 py-2.5 text-[12px] font-medium text-accent-ink">
-                    <Icon name="ads_click" size={16} /> Kanvasga yoki daraxtdagi joyga tashlang
+                    <Icon name="ads_click" size={16} /> {t("Drop onto the canvas or a spot in the tree")}
                   </div>
                 )}
                 <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
               </aside>
               <main className="dots flex min-w-0 flex-1 flex-col">
                 <PreviewSlot className="flex-1" />
-                {running && <ConsolePanel className="h-40 border-t border-line" />}
               </main>
               <aside className="w-[320px] shrink-0 border-l border-line bg-panel">
                 <PropsPanel />
@@ -238,8 +260,8 @@ export default function Editor() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-50" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
                   </span>
-                  <span className="flex-1 font-semibold">Jonli preview</span>
-                  <IconButton icon="restart_alt" title="Qayta ishga tushirish (F5)" onClick={restart} />
+                  <span className="flex-1 font-semibold">{t("Live preview")}</span>
+                  <IconButton icon="restart_alt" title={t("Restart (F5)")} onClick={restart} />
                 </div>
                 <PreviewSlot className="dots flex-1" />
                 <ConsolePanel className="h-40 border-t border-line" />

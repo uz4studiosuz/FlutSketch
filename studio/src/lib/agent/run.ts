@@ -4,6 +4,7 @@ import { systemPrompt } from "./prompt";
 import { callModel, type AgentConfig, type Msg } from "./providers";
 import { TOOLS, execTool } from "./tools";
 
+import { t } from "@/lib/i18n";
 const MAX_STEPS = 30;
 /** Tarixdagi xabarlar chegarasi (kontekst o'smasin). */
 const MAX_HISTORY = 40;
@@ -54,7 +55,7 @@ export async function runAgent(opts: {
     msgs = [...msgs, { role: "tool", results }];
     opts.onMessages(msgs);
   }
-  msgs = [...msgs, { role: "assistant", text: "Qadamlar chegarasiga yetdim. Davom ettirish uchun yana yozing.", calls: [] }];
+  msgs = [...msgs, { role: "assistant", text: t("I reached the step limit. Send another message to continue."), calls: [] }];
   opts.onMessages(msgs);
   return msgs;
 }
