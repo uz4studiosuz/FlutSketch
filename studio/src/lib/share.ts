@@ -34,7 +34,7 @@ export async function encodeProject(p: Project): Promise<string> {
 export async function decodeProject(code: string): Promise<Project> {
   const bytes = await pipe(fromB64Url(code.trim()), new DecompressionStream("gzip"));
   const p = JSON.parse(new TextDecoder().decode(bytes)) as Project;
-  if (p?.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutSketch project"));
+  if (p?.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutterSketch project"));
   return p;
 }
 

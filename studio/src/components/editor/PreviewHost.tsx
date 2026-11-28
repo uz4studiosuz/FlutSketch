@@ -4,45 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { bridge } from "@/lib/bridge";
+import { handleDebugMessage, useDebug } from "@/lib/debug";
 import { haptic, type HapticKind } from "@/lib/haptics";
-import { useEditor, type Device } from "@/lib/store";
+import { deviceOf, keyboardHeight, type DeviceSpec } from "@/lib/devices";
+import { useEditor } from "@/lib/store";
 
 import { Icon } from "../ui";
 
 import { t } from "@/lib/i18n";
-/**
- * Qurilma geometriyasi (pt). iPhone 15 Pro: ekran 393×852, ramka SVG si
- * 1294×2656 px (@3x) — ekran chap 57px, tepa 50px dan boshlanadi.
- */
-interface DeviceSpec {
-  frameW: number;
-  frameH: number;
-  screenX: number;
-  screenY: number;
-  w: number;
-  h: number;
-  radius: number;
-  safeTop: number;
-  safeBottom: number;
-  image?: string;
-}
-
-const DEVICES: Record<Device, DeviceSpec> = {
-  phone: {
-    frameW: 1294 / 3,
-    frameH: 2656 / 3,
-    screenX: 57 / 3,
-    screenY: 50 / 3,
-    w: 393,
-    h: 852,
-    radius: 55,
-    safeTop: 59,
-    safeBottom: 34,
-    image: "/frames/iphone-15-pro.svg",
-  },
-  tablet: { frameW: 868, frameH: 1228, screenX: 24, screenY: 24, w: 820, h: 1180, radius: 18, safeTop: 24, safeBottom: 20 },
-};
-
 /** Joriy iframe (barmoq bilan sudrashda koordinatalarni o'girish uchun). */
 let frameEl: HTMLIFrameElement | null = null;
 
@@ -61,7 +30,11 @@ export function toPreviewPoint(clientX: number, clientY: number): { x: number; y
 /** Sensorli ekran (telefon/planshet) — kanvasda uzoq bosib sudrash. */
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
-export const deviceInsets = (d: Device) => ({ safeTop: DEVICES[d].safeTop, safeBottom: DEVICES[d].safeBottom });
+/** Insets the Flutter app sees for the current device (status bar, home indicator). */
+export const deviceInsets = (key: string) => {
+  const d = deviceOf(key);
+  return { safeTop: d.safeTop, safeBottom: d.safeBottom };
+};
 
 /** Preview qayerda ko'rinishi kerakligini belgilaydigan joy (slot). */
 const useSlot = create<{ el: HTMLElement | null; bare: boolean; set: (el: HTMLElement | null, bare?: boolean) => void }>((set) => ({
@@ -101,6 +74,8 @@ export default function PreviewHost() {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
   const device = useEditor((s) => s.device);
+  const frameless = useEditor((s) => s.frameless);
+  const keyboard = useEditor((s) => s.keyboard);
   const dragType = useEditor((s) => s.dragType);
   const dragMoveId = useEditor((s) => s.dragMoveId);
   const dark = useEditor((s) => s.project?.dark ?? false);
@@ -132,10 +107,12 @@ export default function PreviewHost() {
     frameEl = frameRef.current;
     const off = bridge.on((m) => {
       const st = useEditor.getState();
+      if (handleDebugMessage(m)) return;
       switch (m.type) {
         case "ready":
           setReady(true);
           sync();
+          useDebug.getState().push();
           break;
         case "select":
           st.select((m.nodeId as string) ?? null);
@@ -182,7 +159,9 @@ export default function PreviewHost() {
           s.runKey !== prev.runKey ||
           s.tab !== prev.tab ||
           s.running !== prev.running ||
-          s.device !== prev.device
+          s.device !== prev.device ||
+          s.frameless !== prev.frameless ||
+          s.keyboard !== prev.keyboard
         ) {
           sync(s.project !== prev.project);
         }
@@ -193,9 +172,14 @@ export default function PreviewHost() {
   const visible = rect !== null && rect.width > 0;
   const bare = slotBare && visible;
   // Ramkasiz rejim: "qurilma" — slotning o'zi.
+  const spec = deviceOf(device);
   const d: DeviceSpec = bare
-    ? { frameW: rect!.width, frameH: rect!.height, screenX: 0, screenY: 0, w: rect!.width, h: rect!.height, radius: 0, safeTop: 0, safeBottom: 0 }
-    : DEVICES[device];
+    ? { ...spec, frameW: rect!.width, frameH: rect!.height, screenX: 0, screenY: 0, w: rect!.width, h: rect!.height, radius: 0, safeTop: 0, safeBottom: 0, image: undefined, ios: false }
+    : frameless
+      ? { ...spec, frameW: spec.w, frameH: spec.h, screenX: 0, screenY: 0, radius: spec.group === "watch" ? spec.radius : 0, image: undefined }
+      : spec;
+  // Soft keyboard: the app area shrinks like a real phone (resizeToAvoidBottomInset).
+  const kb = keyboard && !bare && (d.group === "phone" || d.group === "tablet") ? keyboardHeight(d.w) : 0;
   const pad = visible && rect.width < 520 ? 16 : 40;
   const scale = bare ? 1 : visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
 
@@ -234,7 +218,7 @@ export default function PreviewHost() {
         style={{ left: (visible ? rect.width - fw : 0) / 2, top: (visible ? rect.height - fh : 0) / 2, width: fw, height: fh }}
       >
         <div
-          className={`relative origin-top-left ${d.image || bare ? "" : "rounded-[44px] bg-[#121214] shadow-pop ring-1 ring-black/10"}`}
+          className={`relative origin-top-left ${d.image || bare ? "" : frameless ? "shadow-pop ring-1 ring-line" : "rounded-[44px] bg-[#121214] shadow-pop ring-1 ring-black/10"}`}
           style={{
             width: d.frameW,
             height: d.frameH,
@@ -246,10 +230,11 @@ export default function PreviewHost() {
             className="absolute overflow-hidden bg-white"
             style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}
           >
-            <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" className="block border-0" style={{ width: d.w, height: d.h }} />
+            <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
+            {kb > 0 && <SoftKeyboard width={d.w} height={kb} dark={dark} ios={d.ios === true} />}
 
             {/* Status bar va home indicator (faqat bezak) */}
-            {device === "phone" && !bare && (
+            {d.ios && !bare && !frameless && (
               <>
                 <div
                   className="pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between pl-[52px] pr-[30px] pt-[6px] text-[16px] font-semibold tracking-tight"
@@ -269,7 +254,7 @@ export default function PreviewHost() {
               </>
             )}
 
-            {bare && <BareStatusBar ink={ink} now={now} />}
+            {(bare || (!d.ios && d.safeTop > 0)) && <BareStatusBar ink={ink} now={now} height={bare ? BARE_STATUS : d.safeTop} />}
 
             {!ready && (
               <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
@@ -326,11 +311,11 @@ function useClock() {
   return now;
 }
 
-function BareStatusBar({ ink, now }: { ink: string; now: Date }) {
+function BareStatusBar({ ink, now, height }: { ink: string; now: Date; height: number }) {
   return (
     <div
       className="pointer-events-none absolute inset-x-0 top-0 flex items-center pl-4 text-[13px] font-semibold tabular-nums"
-      style={{ height: BARE_STATUS, color: ink }}
+      style={{ height, color: ink }}
     >
       {String(now.getHours()).padStart(2, "0")}:{String(now.getMinutes()).padStart(2, "0")}
       <span className="ml-2 flex items-center gap-[3px] opacity-80">
@@ -353,7 +338,54 @@ function sync(withProject = true) {
     mode,
     selectedId: s.selectedId,
     runKey: s.runKey,
-    ...(bareMode ? { safeTop: BARE_STATUS, safeBottom: 0 } : deviceInsets(s.device)),
+    ...(bareMode
+      ? { safeTop: BARE_STATUS, safeBottom: 0 }
+      : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),
     touch: isTouch(),
   });
+}
+
+const KB_ROWS = [
+  ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+  ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+  ["⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"],
+];
+
+/** Decorative soft keyboard (FlutterFlow-style) — shows how the layout behaves when typing. */
+function SoftKeyboard({ width, height, dark, ios }: { width: number; height: number; dark: boolean; ios: boolean }) {
+  const bg = dark ? "#2b2b2f" : ios ? "#d1d3d9" : "#e8eaed";
+  const key = dark ? "#545458" : "#ffffff";
+  const ink = dark ? "#fff" : "#111";
+  const unit = (width - 12) / 10;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-[9px] px-[3px] pt-[8px]" style={{ height, background: bg }}>
+      <div className="flex h-[30px] items-center justify-around text-[14px]" style={{ color: ink, opacity: 0.7 }}>
+        <span>the</span>
+        <span>I</span>
+        <span>and</span>
+      </div>
+      {KB_ROWS.map((row, i) => (
+        <div key={i} className="flex justify-center gap-[6px]">
+          {row.map((k) => (
+            <span
+              key={k}
+              className="grid place-items-center rounded-[5px] text-[17px] shadow-[0_1px_0_rgb(0_0_0/0.3)]"
+              style={{ width: k.length > 1 || "⇧⌫".includes(k) ? unit * 1.3 : unit - 6, height: 40, background: key, color: ink }}
+            >
+              {k}
+            </span>
+          ))}
+        </div>
+      ))}
+      <div className="flex justify-center gap-[6px]">
+        <span className="grid place-items-center rounded-[5px] text-[14px]" style={{ width: unit * 2.4, height: 40, background: key, color: ink, opacity: 0.85 }}>
+          123
+        </span>
+        <span className="rounded-[5px]" style={{ width: unit * 5.2, height: 40, background: key }} />
+        <span className="grid place-items-center rounded-[5px] text-[14px]" style={{ width: unit * 2.4, height: 40, background: key, color: ink, opacity: 0.85 }}>
+          return
+        </span>
+      </div>
+    </div>
+  );
 }

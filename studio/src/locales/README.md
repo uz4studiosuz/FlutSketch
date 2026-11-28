@@ -1,6 +1,6 @@
 # Translations
 
-FlutSketch's UI is written in **English** in the source code. Every user-facing
+FlutterSketch's UI is written in **English** in the source code. Every user-facing
 string goes through `t()` from `@/lib/i18n`:
 
 ```tsx

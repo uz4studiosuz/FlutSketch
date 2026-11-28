@@ -19,7 +19,7 @@ function target(provider: string, model: string, key: string): Target | null {
     case "openrouter":
       return {
         url: "https://openrouter.ai/api/v1/chat/completions",
-        headers: { ...bearer, "HTTP-Referer": "https://flutsketch.vercel.app", "X-Title": "FlutSketch" },
+        headers: { ...bearer, "HTTP-Referer": "https://flutsketch.vercel.app", "X-Title": "FlutterSketch" },
       };
     case "groq":
       return { url: "https://api.groq.com/openai/v1/chat/completions", headers: bearer };

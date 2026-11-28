@@ -1,6 +1,6 @@
 // Eksport qilinadigan lib/fs_supabase.dart — supabase.dart bilan bir xil (import yo'li bundan mustasno).
 const fsSupabaseSource = r'''
-// FlutSketch: Supabase (login va bulutdagi jadvallar) — REST orqali, alohida paketsiz.
+// FlutterSketch: Supabase (login va bulutdagi jadvallar) — REST orqali, alohida paketsiz.
 // Eksport qilingan ilovadagi lib/fs_supabase.dart aynan shu fayl (supabase_source.dart).
 import 'dart:convert';
 

@@ -1,4 +1,4 @@
-// FlutSketch: internet so'rovlari ("HTTP request" bloki).
+// FlutterSketch: internet so'rovlari ("HTTP request" bloki).
 import 'package:http/http.dart' as http;
 
 /// Oxirgi so'rov holat kodi (200, 404 ...). 0 — tarmoq xatosi.

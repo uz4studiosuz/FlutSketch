@@ -30,7 +30,7 @@ export default function EditorEntry({ params }: { params: Promise<{ id: string }
       <div className="grid h-full place-items-center text-center">
         <div>
           <p className="text-muted">{t("Project not found.")}</p>
-          <Link href="/" className="mt-3 inline-block text-accent hover:underline">
+          <Link href="/projects" className="mt-3 inline-block text-accent hover:underline">
             {t("Back to projects")}
           </Link>
         </div>

@@ -9,7 +9,7 @@ import { clone, createProject, isValidPackageId, newId, walk, walkBlocks, type P
 import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from "@/lib/storage";
 
 import PrefsMenu from "../PrefsMenu";
-import { Button, Icon, IconButton, Modal } from "../ui";
+import { Button, Icon, IconButton, Logo, Modal } from "../ui";
 
 import { lang, locale, t } from "@/lib/i18n";
 export default function Dashboard() {
@@ -42,7 +42,7 @@ export default function Dashboard() {
     if (!f) return;
     try {
       const p = JSON.parse(await f.text()) as Project;
-      if (p.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutSketch project file"));
+      if (p.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutterSketch project file"));
       p.id = newId();
       open(p);
     } catch (e) {
@@ -59,10 +59,10 @@ export default function Dashboard() {
     <div className="min-h-full bg-bg">
       <header className="sticky top-0 z-30 border-b border-line bg-panel/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-4 sm:px-6">
-          <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-text text-bg">
-            <Icon name="widgets" size={18} fill />
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight">FlutSketch</span>
+          <Link href="/" className="flex items-center gap-2.5">
+            <Logo size={32} />
+            <span className="text-[15px] font-semibold tracking-tight">FlutterSketch</span>
+          </Link>
           <div className="flex-1" />
           <PrefsMenu />
           <IconButton icon="upload_file" title={t("Import (.json)")} onClick={importJson} size={36} />
@@ -204,7 +204,7 @@ export default function Dashboard() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-5 text-[12px] text-muted sm:px-6">
-          <span>{t("FlutSketch — open-source visual Flutter builder")}</span>
+          <span>{t("FlutterSketch — open-source visual Flutter builder")}</span>
           <a href="https://github.com/uz4studiosuz/FlutSketch" target="_blank" rel="noreferrer" className="hover:text-text">
             GitHub
           </a>

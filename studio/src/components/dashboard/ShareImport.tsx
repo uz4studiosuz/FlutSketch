@@ -44,7 +44,7 @@ export default function ShareImport() {
           </span>
           <div>
             <h1 className="text-[17px] font-semibold">{t("Shared project")}</h1>
-            <p className="text-[12.5px] text-muted">FlutSketch</p>
+            <p className="text-[12.5px] text-muted">FlutterSketch</p>
           </div>
         </div>
         {err && <p className="mb-3 text-[13px] text-danger">{err}</p>}

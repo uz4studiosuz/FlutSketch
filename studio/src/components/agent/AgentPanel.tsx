@@ -407,7 +407,7 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
       <div className="flex gap-2 rounded-xl bg-panel-2 p-3 text-[12px] leading-relaxed text-muted">
         <Icon name="lock" size={16} className="mt-px shrink-0" />
         <span>
-          {t("The key is stored only in this browser. Requests are relayed to the provider through the FlutSketch server (because of CORS) — the key is never stored or logged on the server. Usage is billed to your provider account.")}
+          {t("The key is stored only in this browser. Requests are relayed to the provider through the FlutterSketch server (because of CORS) — the key is never stored or logged on the server. Usage is billed to your provider account.")}
         </span>
       </div>
 

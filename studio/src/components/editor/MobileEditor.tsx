@@ -180,7 +180,7 @@ export default function MobileEditor() {
     <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-bg">
       {/* Sarlavha */}
       <header className="relative z-30 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 pt-[env(safe-area-inset-top)]">
-        <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl text-text" aria-label={t("Projects")}>
+        <Link href="/projects" className="grid h-10 w-10 place-items-center rounded-xl text-text" aria-label={t("Projects")}>
           <Icon name="arrow_back" />
         </Link>
         <div className="min-w-0 flex-1">
@@ -229,7 +229,7 @@ export default function MobileEditor() {
                       () => setThemePref(themeNext[themePref()]),
                     ],
                     ["translate", `${t("Language")}: ${LANGS.find((l) => l.code === lang)?.name}`, () => setLang(lang === "en" ? "uz" : "en")],
-                    ["home", t("Back to projects"), () => router.push("/")],
+                    ["home", t("Back to projects"), () => router.push("/projects")],
                   ] as [string, string, () => void][]
                 ).map(([icon, label, fn]) => (
                   <button

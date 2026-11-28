@@ -1,6 +1,6 @@
 <div align="center">
 
-# FlutSketch — Visual Flutter App Builder
+# FlutterSketch — Visual Flutter App Builder
 
 **Build real Flutter apps without writing code.**
 Drag & drop the UI, write logic with Sketchware-style blocks, test instantly in a live
@@ -12,13 +12,13 @@ ready-to-install APK.
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20O%CA%BBzbekcha-22c55e)
 
-**[▶ Open the studio](https://flutsketch.vercel.app)** · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [APK builds](#building-an-apk) · [Translations](#translations) · [Contributing](CONTRIBUTING.md) · [O‘zbekcha](README.uz.md)
+**[▶ Open the studio](https://flutsketch.vercel.app)** · [Made by Usmoxan](https://usmoxan.space) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [APK builds](#building-an-apk) · [Translations](#translations) · [Contributing](CONTRIBUTING.md) · [O‘zbekcha](README.uz.md)
 
 </div>
 
 ---
 
-FlutSketch is a free, open-source **no-code / low-code Flutter app builder** that runs in the
+FlutterSketch is a free, open-source **no-code / low-code Flutter app builder** that runs in the
 browser. It is inspired by Sketchware, but the preview is rendered by **real Flutter widgets**,
 so what you see is exactly what your exported app does. Projects stay in your browser — no
 account needed.
@@ -27,19 +27,21 @@ account needed.
 
 | | |
 |---|---|
-| **Visual designer** | 36 Flutter widgets — Column/Row/Stack, ListView & Grid, Card, TextField, TabBar, PageView carousel, Expansion tile, Badge, Chart, Rating, Radio, Slider, Dropdown and more. Drag & drop with precise before/after/inside indicators, a widget tree, context menu, undo/redo |
+| **Visual designer** | 37 Flutter widgets — Column/Row/Stack, ListView & Grid, Card, TextField, TabBar, PageView carousel, Expansion tile, Badge, Chart, Rating, Radio, Slider, Dropdown, **Free canvas** and more. Drag & drop with precise before/after/inside indicators, a widget tree, context menu, undo/redo |
+| **Widget Studio** | A Figma-like editor for your own widgets: rectangles, ellipses, lines, text, icons and images on a free canvas — drag, resize, smart guides, layers, rotation. Compiles to clean `Stack` + `Positioned`; save it as a reusable component |
 | **Figma-style styling** | Width/height (auto · fixed · fill), margin & padding per side, gradients, per-corner radius, borders, shadows, opacity, alignment, entrance animations |
-| **Logic blocks** | 110+ Sketchware-style Blockly blocks: events, variables (screen & **global**), lists, conditions, text & math, dialogs, date/time pickers, timers, navigation, **SharedPreferences**, **HTTP + JSON**, **Supabase** auth & tables, theme switching |
-| **Live preview** | Blocks run instantly through an interpreter — no compilation. Console, errors, real status bar, phone/tablet frames and a multi-device view |
-| **SketchAgent (AI)** | Describe an app — or paste a screenshot — and the agent builds screens, styles and blocks through validated tools. Works with Claude, ChatGPT, Gemini, DeepSeek, OpenRouter, Groq or a local Ollama model, using your own key |
-| **List templates** | Drop one card into a ListView and it repeats for every item: `{item}`, `{item.title}`, `{index}`, 1–6 columns |
-| **Reusable components** | Save any widget as a component and reuse it on any screen |
+| **Blocks + Action Flow** | 110+ Sketchware-style Blockly blocks *and* a FlutterFlow-style Action Flow (cards, TRUE/FALSE branches, inspector). Both views edit the same model — switch any time |
+| **Logic** | Events, screen & **global** variables, lists, conditions, text & math, dialogs, date/time pickers, timers, navigation, **SharedPreferences**, **HTTP + JSON**, **Supabase** auth & tables, theme switching, custom blocks (Block Maker) |
+| **Live preview & debugger** | Blocks run instantly through an interpreter. Console, **live variables**, **breakpoints**, **step-by-step** execution with the running block highlighted, and **“Fix with AI”** on any error |
+| **Devices** | 11 real device frames (iPhone, Pixel, Galaxy, iPad, MacBook, iMac, watches), frameless mode, simulated soft keyboard, multi-device view |
+| **SketchAgent (AI)** | Describe an app — or paste a screenshot — and the agent builds screens, styles and blocks through validated tools. Claude, ChatGPT, Gemini, DeepSeek, OpenRouter, Groq or a local Ollama model, with your own key |
+| **Icons** | The full Material library — **6,600+ icons** (filled, outlined, rounded) with search, plus an **app icon maker** (icon.kitchen-style: gradients, shapes, all launcher sizes) |
+| **Screen map** | Every screen and how they connect (navigate blocks, bottom navigation, drawer) |
+| **Figma import** | Frames become screens; text, shapes, colors, gradients and radii are kept at their exact positions |
 | **Clean code** | The generated Dart passes `flutter analyze` with **zero warnings** |
-| **APK builds** | One click on your computer (local agent), in the cloud (GitHub Actions), or via the exported workflow |
-| **Web export** | Download your app as a static website (Netlify, GitHub Pages, Vercel…) |
-| **Sharing & history** | Share a project as a link (no server), automatic version history |
-| **Mobile editor** | A full Sketchware-like editor on phones: bottom navigation, sheets, long-press drag for blocks |
-| **Themes & languages** | Light / dark / system theme. UI in English and Uzbek — adding a language is one file |
+| **Ship** | APK or **signed AAB for Google Play** (upload key generated once) on your computer, cloud builds via GitHub Actions, or export as a website. **QR code** to try the app on your phone instantly |
+| **VS Code-like editor** | Activity bar, resizable panels, status bar, **command palette (Ctrl K)**, App Settings page |
+| **More** | List templates, reusable components, version history, share links, light/dark theme, English & Uzbek UI |
 
 ## Quick start
 
@@ -47,7 +49,7 @@ Requirements: **Node.js 20+**. **Flutter 3.44+** only if you change the Dart eng
 
 ```bash
 git clone https://github.com/uz4studiosuz/FlutSketch.git
-cd FlutSketch/studio
+cd FlutterSketch/studio
 npm install
 npm run dev          # http://localhost:3000
 ```
@@ -109,12 +111,12 @@ The **Build APK** button offers three ways:
 
 | Method | When |
 |---|---|
-| **On computer** | You have Flutter + the Android SDK. On the website, download `flutsketch_agent.dart` and run `dart run flutsketch_agent.dart` — a tiny local agent that only accepts requests from FlutSketch. When the studio runs locally (`npm run dev`) no agent is needed |
+| **On computer** | You have Flutter + the Android SDK. On the website, download `flutsketch_agent.dart` and run `dart run flutsketch_agent.dart` — a tiny local agent that only accepts requests from FlutterSketch. When the studio runs locally (`npm run dev`) no agent is needed. Choose **APK** or **AAB (Google Play)** and debug or **upload-key** signing — the key is created once per app in `~/.fluttersketch/keys` (back it up!) |
 | **In the cloud** | GitHub Actions builds it and you get a direct `.apk` link — tap it on the phone to install. Setup: [`builder/README.md`](builder/README.md) |
 | **GitHub Actions** | The exported ZIP contains `.github/workflows/build-apk.yml` — push it to your own repo |
 
 > On low-memory machines the Flutter template gives Gradle 8 GB and the daemon dies.
-> FlutSketch lowers `-Xmx` automatically.
+> FlutterSketch lowers `-Xmx` automatically.
 
 ## Deploying to Vercel
 
@@ -150,7 +152,9 @@ cd studio && npm run typecheck && npm run lint && npm run i18n:check
 - [x] AI agent (text and screenshots)
 - [x] Web export, share links, version history
 - [x] Dark mode, English + Uzbek UI
-- [ ] Free-form canvas (Figma-like custom widgets)
+- [x] Widget Studio (Figma-like custom widgets), Action Flow, debugger
+- [x] Screen map, Figma import, icon library & app icon maker
+- [x] Google Play AAB signing, QR phone test
 - [ ] Cloud accounts & real-time collaboration
 - [ ] Firebase, maps, camera and notification blocks
 - [ ] iOS builds
@@ -158,6 +162,11 @@ cd studio && npm run typecheck && npm run lint && npm run i18n:check
 ## Contributing
 
 Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Author
+
+Created by **Usmoxan** — [usmoxan.space](https://usmoxan.space) · [GitHub](https://github.com/uz4studiosuz).
+If FlutterSketch helps you, please ⭐ [star the repo](https://github.com/uz4studiosuz/FlutSketch) — it really helps.
 
 ## License
 

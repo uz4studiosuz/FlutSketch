@@ -278,6 +278,11 @@ class NodeRenderer {
     };
   }
 
+  Widget _rotated(WidgetNode c, Widget w) {
+    final deg = (numProp(c.props, 'stRot') ?? 0).toDouble();
+    return deg == 0 ? w : Transform.rotate(angle: deg * 3.141592653589793 / 180, child: w);
+  }
+
   List<Widget> _children(WidgetNode n) {
     final children = n.children.map((c) => build(c, n)).toList();
     if (host.design && children.isEmpty) children.add(_placeholder(n));
@@ -302,7 +307,9 @@ class NodeRenderer {
 
   Widget? _single(WidgetNode n) {
     if (n.children.isNotEmpty) return build(n.children.first, n);
-    return host.design ? _placeholder(n) : null;
+    // Shapes drawn on a free canvas are complete on their own — no "drop here" hint.
+    final onCanvas = n.props.containsKey('stX') || n.props.containsKey('stY');
+    return host.design && !onCanvas ? _placeholder(n) : null;
   }
 
   Widget _core(WidgetNode n) {
@@ -652,6 +659,27 @@ class NodeRenderer {
 
       case 'stack':
         return Stack(alignment: alignmentOf(p['alignment']) ?? Alignment.center, children: _children(n));
+
+      case 'canvas':
+        final r = numProp(p, 'radius') ?? 0;
+        return Container(
+          width: numProp(p, 'width') ?? 320,
+          height: numProp(p, 'height') ?? 200,
+          clipBehavior: p['clip'] == false ? Clip.none : Clip.antiAlias,
+          decoration: BoxDecoration(color: parseHexColor(p['color']), borderRadius: r > 0 ? BorderRadius.circular(r) : null),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final c in n.children)
+                Positioned(
+                  left: (numProp(c.props, 'stX') ?? 0).toDouble(),
+                  top: (numProp(c.props, 'stY') ?? 0).toDouble(),
+                  child: _rotated(c, build(c, n)),
+                ),
+              if (host.design && n.children.isEmpty) Positioned.fill(child: _placeholder(n)),
+            ],
+          ),
+        );
 
       case 'align':
         return Align(alignment: alignmentOf(p['alignment']) ?? Alignment.center, child: _single(n));

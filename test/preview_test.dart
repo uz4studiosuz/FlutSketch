@@ -291,7 +291,8 @@ void main() {
   });
 
   test('har bir katalog ikonkasi Flutter da bor', () {
-    expect(kIcons.keys.toSet(), kIconNames.toSet());
+    expect(kIcons.keys.toSet(), kIconSet);
+    expect(kIconSet.containsAll(kIconNames), isTrue);
   });
 
   testWidgets('Dizayn: uslub, yangi widgetlar va bloklar', (tester) async {

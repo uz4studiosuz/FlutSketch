@@ -4,7 +4,7 @@
 // burchaklar, chegara, soya va shaffoflik. Kalitlar Dart dagi `kStyleKeys` bilan bir xil.
 import { useRef, useState, type ReactNode } from "react";
 
-import { findNode, type WidgetNode } from "@/lib/model";
+import { findNode, parentOf, type WidgetNode } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 
 import { Icon, SectionTitle } from "../ui";
@@ -17,7 +17,7 @@ export const STYLE_KEYS = [
   "stBg", "stBg2", "stGrad",
   "stRadTL", "stRadTR", "stRadBR", "stRadBL",
   "stBorderW", "stBorderC", "stShadow", "stOpacity", "stAnim", "stAnimMs", "stAnimDelay",
-  "stWMode", "stW", "stHMode", "stH", "stAlign",
+  "stWMode", "stW", "stHMode", "stH", "stAlign", "stX", "stY", "stRot",
 ] as const;
 
 export const ALIGNMENTS = [
@@ -278,8 +278,22 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
   const setAll = (keys: string[], v: number | null) =>
     patch(Object.fromEntries(keys.map((k) => [k, v === null || v === 0 ? null : v])), `${node.id}.${keys[0]}*`);
 
+  const inCanvas = (() => {
+    const scr = useEditor.getState().project?.screens.find((x) => x.id === useEditor.getState().screenId);
+    return scr ? parentOf(scr, node.id)?.type === "canvas" : false;
+  })();
+
   return (
     <div>
+      {inCanvas && (
+        <Section title={t("Position on canvas")}>
+          <div className="grid grid-cols-3 gap-2">
+            <NumField label="X" value={num(p.stX) ?? 0} onChange={(v) => patch({ stX: v || null }, `${node.id}.stX`)} />
+            <NumField label="Y" value={num(p.stY) ?? 0} onChange={(v) => patch({ stY: v || null }, `${node.id}.stY`)} />
+            <NumField label="°" value={num(p.stRot) ?? 0} onChange={(v) => patch({ stRot: v || null }, `${node.id}.stRot`)} />
+          </div>
+        </Section>
+      )}
       <Section
         title={t("Size & layout")}
         right={

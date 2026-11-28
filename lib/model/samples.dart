@@ -132,7 +132,7 @@ Project sampleCounterProject() {
 
   final back = _node('button', 'backButton', {'text': 'Orqaga'});
   second.root.children.addAll([
-    _node('text', 'aboutTitle', {'text': 'FlutSketch', 'fontSize': 28, 'bold': true}),
+    _node('text', 'aboutTitle', {'text': 'FlutterSketch', 'fontSize': 28, 'bold': true}),
     _node('text', 'aboutBody', {
       'text': 'Bu ilova to\'liq bloklar bilan yaratilgan va toza Flutter kodiga eksport qilinadi.',
     }),
@@ -309,7 +309,7 @@ Project sampleShowcaseProject() {
   ]);
 
   final avatar = _node('avatar', 'avatar1', {'text': 'FS', 'color': '#6E56F8'});
-  final title = _node('text', 'titleText', {'text': 'FlutSketch', 'fontSize': 22, 'bold': true});
+  final title = _node('text', 'titleText', {'text': 'FlutterSketch', 'fontSize': 22, 'bold': true});
   final clock = _node('text', 'clockText', {'text': 'Soat: —'});
   final city = _node('dropdown', 'cityDropdown', {
     'options': 'Toshkent, Samarqand, Buxoro',

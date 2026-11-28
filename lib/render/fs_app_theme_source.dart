@@ -1,6 +1,6 @@
 // Eksport qilinadigan fayl — fs_app_theme.dart bilan bir xil (testda tekshiriladi).
 const fsAppThemeSource = r'''
-// FlutSketch: ilova temasi (rang, qorong'i rejim, burchaklar, shrift).
+// FlutterSketch: ilova temasi (rang, qorong'i rejim, burchaklar, shrift).
 // Eksport qilingan ilovadagi lib/fs_app_theme.dart aynan shu fayl (fs_app_theme_source.dart).
 import 'package:flutter/material.dart';
 

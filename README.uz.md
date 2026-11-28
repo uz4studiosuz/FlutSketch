@@ -1,6 +1,6 @@
 <div align="center">
 
-# FlutSketch
+# FlutterSketch
 
 **Bloklar bilan Flutter ilovalar yarating — kod yozmasdan.**
 
@@ -19,6 +19,18 @@ preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
 > tilni chap pastdagi (yoki bosh sahifadagi) oy/quyosh tugmasidan almashtiring.
 
 ---
+
+## 2.0 da yangi
+
+- **Widget Studio** — Figma kabi o'z widgetingizni chizish (shakllar, matn, ikonka, rasm, qatlamlar), komponent qilib saqlash
+- **Action Flow** — bloklar bilan bir qatorda FlutterFlow uslubidagi amallar oqimi (bir xil ma'lumot, istalgan payt almashtirish)
+- **Debugger** — jonli o'zgaruvchilar, breakpoint, qadamma-qadam bajarish, "AI bilan tuzatish"
+- **6 600+ ikonka** kutubxonasi va **ilova ikonkasi yaratuvchi**
+- **Ekranlar xaritasi**, **Figma import**, **QR orqali telefonda sinash**
+- **Google Play uchun AAB** (upload kalit bilan imzolash)
+- 11 ta qurilma ramkasi, klaviatura simulyatsiyasi, ramkasiz rejim
+- VS Code uslubidagi muharrir: buyruqlar paneli (Ctrl K), o'lchami o'zgaruvchi panellar, status bar, alohida "Ilova sozlamalari" sahifasi
+- Yangi landing sahifa, FlutterSketch brendi, dark/light tema
 
 ## Imkoniyatlar
 
@@ -43,7 +55,7 @@ Talablar: **Node.js 20+**, **Flutter 3.44+** (faqat preview/Dart qismini o'zgart
 
 ```bash
 git clone https://github.com/uz4studiosuz/FlutSketch.git
-cd FlutSketch/studio
+cd FlutterSketch/studio
 npm install
 npm run dev          # http://localhost:3000
 ```
@@ -103,7 +115,7 @@ Muharrirdagi **APK yig'ish** tugmasi uch usulni taklif qiladi:
 
 | Usul | Qachon |
 |---|---|
-| **Kompyuterda** | Kompyuterda Flutter + Android SDK bor. Saytda `flutsketch_agent.dart` ni yuklab, `dart run flutsketch_agent.dart` qiling — faqat FlutSketch'dan so'rov qabul qiladigan kichik agent. Lokal studiyada (`npm run dev`) agent kerak emas |
+| **Kompyuterda** | Kompyuterda Flutter + Android SDK bor. Saytda `flutsketch_agent.dart` ni yuklab, `dart run flutsketch_agent.dart` qiling — faqat FlutterSketch'dan so'rov qabul qiladigan kichik agent. Lokal studiyada (`npm run dev`) agent kerak emas |
 | **Bulutda** | GitHub Actions yig'adi, natija to'g'ridan-to'g'ri `.apk` — telefonda bosilsa o'rnatiladi. Sozlash: [`builder/README.md`](builder/README.md) |
 | **GitHub Actions** | Eksport qilingan ZIP ichida tayyor `.github/workflows/build-apk.yml` — o'z reponingizga push qiling |
 

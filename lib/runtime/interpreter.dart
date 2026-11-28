@@ -63,6 +63,9 @@ abstract class RuntimeScope {
 
   /// "Screen setBackground" bloki (#RRGGBB, bo'sh — asl rang).
   set bgOverride(String? v);
+
+  /// Debugger: called before every statement (may pause until the studio continues).
+  Future<void> beforeStatement(Block b);
 }
 
 /// Bloklarni to'g'ridan-to'g'ri bajaradi — kompilyatsiyasiz jonli preview.
@@ -157,6 +160,8 @@ class Interpreter {
   }
 
   Future<void> exec(Block b) async {
+    await s.beforeStatement(b);
+    if (!s.mounted || !s.context.mounted) return;
     _tick();
     final custom = s.project.customBlock(b.type);
     if (custom != null || b.type == 'dart_code') {

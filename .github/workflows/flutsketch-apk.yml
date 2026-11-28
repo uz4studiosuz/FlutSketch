@@ -1,4 +1,4 @@
-# FlutSketch bulutli APK yig'uvchisi.
+# FlutterSketch bulutli APK yig'uvchisi.
 #
 # Studiya (/api/build) har bir yig'ish uchun `build/<id>` branch yaratadi va
 # generatsiya qilingan Flutter kodini `app/` papkasiga qo'yadi. Bu workflow
@@ -8,7 +8,7 @@
 # Xavfsizlik: workflow hech qanday secret ishlatmaydi; `app/pubspec.yaml`
 # server tomonidan yoziladi (begona paketlar qo'shib bo'lmaydi). Oddiy
 # push'larda ishlamaydi — faqat `build/**` branchlarda.
-name: FlutSketch APK
+name: FlutterSketch APK
 
 on:
   push:
@@ -64,8 +64,8 @@ jobs:
           NAME=$(jq -r .name app/fsbuild.json)
           cp app/build/app/outputs/flutter-apk/app-release.apk "$NAME.apk"
           gh release create "build-$ID" "$NAME.apk" \
-            --title "FlutSketch build $ID" \
-            --notes "FlutSketch studiyasida yig'ilgan APK." \
+            --title "FlutterSketch build $ID" \
+            --notes "FlutterSketch studiyasida yig'ilgan APK." \
             --prerelease --target "$GITHUB_SHA"
 
       - name: Eski yig'ishlarni tozalash (3 kundan eski)

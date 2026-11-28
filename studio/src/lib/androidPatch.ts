@@ -21,7 +21,7 @@ export function patchManifest(xml: string, permissions: string[], label?: string
 }
 
 /** Ishchi papkada (`fsbuild.json`, `fsicon/`, `android/`) bajariladigan skript. */
-export const FS_ANDROID_PY = String.raw`# FlutSketch: applies Android settings after flutter create.
+export const FS_ANDROID_PY = String.raw`# FlutterSketch: applies Android settings after flutter create.
 import json, os, re, shutil
 
 cfg = json.load(open("fsbuild.json", encoding="utf-8"))

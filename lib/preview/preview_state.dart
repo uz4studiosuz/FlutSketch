@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/rendering.dart';
@@ -99,6 +100,36 @@ class PreviewState extends ChangeNotifier {
   void log(String text, {bool error = false}) =>
       bridge.send({'type': 'console', 'text': text, 'error': error});
 
+  // ---------------------------------------------------------------- debugger
+  /// Studio debugger: highlight running blocks, breakpoints, step mode.
+  bool debugging = false;
+  bool stepMode = false;
+  Set<String> breakpoints = {};
+  Completer<String>? _pause;
+
+  Future<void> beforeStatement(String screenId, String blockId, Map<String, Object?> Function() vars) async {
+    bridge.send({'type': 'trace', 'screenId': screenId, 'blockId': blockId});
+    if (!stepMode && !breakpoints.contains(blockId)) return;
+    sendVars(screenId, vars());
+    bridge.send({'type': 'paused', 'screenId': screenId, 'blockId': blockId});
+    final c = _pause = Completer<String>();
+    final how = await c.future;
+    _pause = null;
+    stepMode = how == 'step';
+    bridge.send({'type': 'resumed'});
+  }
+
+  void sendVars(String screenId, Map<String, Object?> vars) {
+    if (standalone) return;
+    bridge.send({
+      'type': 'vars',
+      'screenId': screenId,
+      'vars': {for (final e in vars.entries) e.key: _show(e.value)},
+    });
+  }
+
+  static Object? _show(Object? v) => v is num || v is bool || v is String || v == null ? v : v.toString();
+
   void select(String? id) {
     selectedId = id;
     notifyListeners();
@@ -157,6 +188,13 @@ class PreviewState extends ChangeNotifier {
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
         notifyListeners();
+      case 'debug':
+        debugging = m['enabled'] == true;
+        stepMode = m['step'] == true;
+        breakpoints = {...?(m['breakpoints'] as List?)?.cast<String>()};
+        if (!debugging) _pause?.complete('continue');
+      case 'debugContinue':
+        _pause?.complete(m['how'] as String? ?? 'continue');
       case 'dragHover':
         _setHover(_fromMessage(m));
       case 'dragDrop':

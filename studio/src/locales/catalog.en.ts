@@ -41,6 +41,7 @@ const catalogEn: Record<string, string> = {
   "Grafik (Chart)": "Chart",
   "Reyting (yulduzcha)": "Rating (stars)",
   "Radio tanlov": "Radio group",
+  "Erkin kanvas (Canvas)": "Free canvas",
 
   // Widget categories
   "Joylashuv": "Layout",
@@ -171,6 +172,7 @@ const catalogEn: Record<string, string> = {
   "Yorliq maydoni (JSON)": "Label field (JSON)",
   "Yulduzlar soni": "Stars",
   "Bosib o'zgartirish": "Tap to change",
+  "Chetidan kesish": "Clip content",
 
   // Events
   "Bosilganda": "On tap",

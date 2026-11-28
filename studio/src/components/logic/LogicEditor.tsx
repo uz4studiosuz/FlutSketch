@@ -10,9 +10,11 @@ import { SCREEN_FAB, SCREEN_INIT, allVars, removeVariable, walk } from "@/lib/mo
 import { haptic } from "@/lib/haptics";
 import { useEditor, useScreen } from "@/lib/store";
 import { isDark, useDark } from "@/lib/theme";
+import { useDebug } from "@/lib/debug";
 
 import { Icon, IconButton } from "../ui";
 import { BlockMakerModal, CodeEditModal } from "./BlockMaker";
+import ActionFlow from "./ActionFlow";
 import AddVarModal from "./AddVarModal";
 import BlocklyDialogs from "./BlocklyDialogs";
 import EventCodePanel from "./EventCodePanel";
@@ -67,6 +69,23 @@ const blocklyTheme = (dark: boolean) =>
         },
     fontStyle: { family: "Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
   });
+let breakpointMenu = false;
+/** "Add breakpoint" in the block context menu (debugger). */
+function registerBreakpointMenu() {
+  if (breakpointMenu) return;
+  breakpointMenu = true;
+  Blockly.ContextMenuRegistry.registry.register({
+    id: "fs_breakpoint",
+    scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
+    displayText: (scope) => (useDebug.getState().breakpoints.includes(scope.block?.id ?? "") ? `● ${t("Remove breakpoint")}` : `● ${t("Add breakpoint")}`),
+    preconditionFn: (scope) => (scope.block && scope.block.type !== "fs_event" && !scope.block.outputConnection ? "enabled" : "hidden"),
+    callback: (scope) => {
+      if (scope.block) useDebug.getState().toggleBreakpoint(scope.block.id);
+    },
+    weight: 300,
+  });
+}
+
 const stateKey = (screenId: string, eventKey: string) => `${screenId}|${eventKey}`;
 
 /** `compact` — telefon: chap panel o'rniga tepada hodisa tanlovi. */
@@ -102,10 +121,41 @@ export default function LogicEditor({
   };
   const host = useRef<HTMLDivElement>(null);
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
+  const [view, setViewState] = useState<"blocks" | "flow">(() => {
+    try {
+      return localStorage.getItem("fs.ui.logicView") === "flow" ? "flow" : "blocks";
+    } catch {
+      return "blocks";
+    }
+  });
+  const setView = (v: "blocks" | "flow") => {
+    setViewState(v);
+    try {
+      localStorage.setItem("fs.ui.logicView", v);
+    } catch {}
+  };
   const dark = useDark();
   useEffect(() => {
     ws.current?.setTheme(blocklyTheme(dark));
   }, [dark]);
+
+  // Debugger: highlight the block that is running / paused; mark breakpoints.
+  const trace = useDebug((s) => (s.enabled || s.paused ? s.trace : null));
+  const breakpoints = useDebug((s) => s.breakpoints);
+  const eventKeyForMarks = useEditor((s) => `${s.screenId}|${s.eventKey}`);
+  useEffect(() => {
+    const w = ws.current;
+    if (!w) return;
+    w.highlightBlock(trace && w.getBlockById(trace) ? trace : null);
+  }, [trace]);
+  useEffect(() => {
+    const w = ws.current;
+    if (!w) return;
+    for (const b of w.getAllBlocks(false)) {
+      const svg = (b as Blockly.BlockSvg).getSvgRoot?.();
+      svg?.classList.toggle("fs-breakpoint", breakpoints.includes(b.id));
+    }
+  }, [breakpoints, eventKeyForMarks]);
   const loading = useRef(false);
   const lastWritten = useRef<string>("");
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -138,6 +188,7 @@ export default function LogicEditor({
   // Ish maydonini bir marta yaratish
   useEffect(() => {
     registerRenderer();
+    registerBreakpointMenu();
     defineBlocks();
     // Ingichka scrollbar (aks holda bo'sh maydonda katta kulrang ustun bo'lib ko'rinadi).
     Blockly.Scrollbar.scrollbarThickness = 8;
@@ -327,6 +378,26 @@ export default function LogicEditor({
           <div ref={host} className="absolute inset-0" />
           {!validEvent && (
             <div className="absolute inset-0 grid place-items-center bg-bg text-muted">{t("Choose an event on the left")}</div>
+          )}
+          {validEvent && !compact && view === "flow" && <ActionFlow onOpenBlocks={() => setView("blocks")} />}
+          {validEvent && !compact && (
+            <div className="absolute left-1/2 top-3 z-[90] flex -translate-x-1/2 rounded-[10px] border border-line bg-panel p-0.5 text-[12px] font-medium shadow-card">
+              {(
+                [
+                  ["blocks", "extension", t("Blocks")],
+                  ["flow", "account_tree", t("Action flow")],
+                ] as const
+              ).map(([k, icon, label]) => (
+                <button
+                  key={k}
+                  onClick={() => setView(k)}
+                  className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${view === k ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+                >
+                  <Icon name={icon} size={15} />
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
           {validEvent && !showCode && !compact && (
             <button

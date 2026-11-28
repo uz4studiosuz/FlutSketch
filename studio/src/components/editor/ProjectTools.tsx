@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { deleteSnapshot, listSnapshots, saveSnapshot, type Snapshot } from "@/lib/history";
 import type { Project } from "@/lib/model";
 import { shareUrl } from "@/lib/share";
+import { DEVICES, GROUP_ICON, type DeviceGroup, type DeviceSpec } from "@/lib/devices";
 import { downloadBlob } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 import { buildWebZip } from "@/lib/webExport";
@@ -12,6 +13,8 @@ import { buildWebZip } from "@/lib/webExport";
 import { Button, Icon, IconButton, Modal } from "../ui";
 
 import { locale, t } from "@/lib/i18n";
+export const GROUP_LABEL: Record<DeviceGroup, string> = { phone: "Phones", tablet: "Tablets", desktop: "Desktop", watch: "Watches" };
+
 const fmt = (t: number) =>
   new Date(t).toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -181,15 +184,8 @@ export function WebExportModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-const DEVICE_SET = [
-  { key: "small", label: t("Small phone"), w: 360, h: 640, top: 24, bottom: 0 },
-  { key: "phone", label: t("Phone"), w: 393, h: 852, top: 47, bottom: 34 },
-  { key: "large", label: t("Large phone"), w: 430, h: 932, top: 47, bottom: 34 },
-  { key: "tablet", label: t("Tablet"), w: 820, h: 1180, top: 24, bottom: 20 },
-] as const;
-
 /** Bitta qurilma: alohida preview iframe, o'zi sinxronlanadi. */
-function DeviceFrame({ d, scale, mode }: { d: (typeof DEVICE_SET)[number]; scale: number; mode: "design" | "run" }) {
+function DeviceFrame({ d, scale, mode }: { d: DeviceSpec; scale: number; mode: "design" | "run" }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const project = useEditor((s) => s.project);
@@ -221,8 +217,8 @@ function DeviceFrame({ d, scale, mode }: { d: (typeof DEVICE_SET)[number]; scale
         mode,
         selectedId: null,
         runKey,
-        safeTop: d.top,
-        safeBottom: d.bottom,
+        safeTop: d.safeTop,
+        safeBottom: d.safeBottom,
         touch: false,
       }),
       window.location.origin,
@@ -234,14 +230,18 @@ function DeviceFrame({ d, scale, mode }: { d: (typeof DEVICE_SET)[number]; scale
       <div className="text-[12px] font-medium text-white/80">
         {d.label} · {d.w}×{d.h}
       </div>
-      <div style={{ width: d.w * scale, height: d.h * scale }} className="overflow-hidden rounded-[18px] bg-white shadow-pop ring-4 ring-black/60">
-        <iframe
-          ref={ref}
-          src="/preview/index.html"
-          title={d.label}
-          className="origin-top-left border-0"
-          style={{ width: d.w, height: d.h, transform: `scale(${scale})` }}
-        />
+      <div style={{ width: d.frameW * scale, height: d.frameH * scale }} className="relative">
+        <div className="absolute left-0 top-0 origin-top-left" style={{ width: d.frameW, height: d.frameH, transform: `scale(${scale})` }}>
+          <div className="absolute overflow-hidden bg-white" style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}>
+            <iframe ref={ref} src="/preview/index.html" title={d.label} className="block border-0" style={{ width: d.w, height: d.h }} />
+          </div>
+          {d.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- static device frame
+            <img src={d.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
+          ) : (
+            <div className="pointer-events-none absolute inset-0 rounded-[28px] ring-[10px] ring-black/70 ring-inset" />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -250,6 +250,7 @@ function DeviceFrame({ d, scale, mode }: { d: (typeof DEVICE_SET)[number]; scale
 /** Bir nechta qurilmada yonma-yon ko'rish (ekran moslashuvini tekshirish). */
 export function DevicesView({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<"design" | "run">("design");
+  const [group, setGroup] = useState<DeviceGroup>("phone");
   const [vh, setVh] = useState(800);
   useEffect(() => {
     const u = () => setVh(window.innerHeight);
@@ -274,14 +275,22 @@ export function DevicesView({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+        <div className="ml-2 flex rounded-lg bg-white/10 p-0.5 text-[12.5px]">
+          {(["phone", "tablet", "desktop", "watch"] as DeviceGroup[]).map((g) => (
+            <button key={g} onClick={() => setGroup(g)} className={`flex items-center gap-1 rounded-md px-3 py-1 ${group === g ? "bg-white text-black" : "text-white/80"}`}>
+              <Icon name={GROUP_ICON[g]} size={15} />
+              {t(GROUP_LABEL[g])}
+            </button>
+          ))}
+        </div>
         <div className="flex-1" />
         <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/10" title={t("Close")}>
           <Icon name="close" size={20} />
         </button>
       </div>
       <div className="flex min-h-0 flex-1 items-start gap-8 overflow-auto px-6 pb-6 pt-2">
-        {DEVICE_SET.map((d) => (
-          <DeviceFrame key={d.key} d={d} mode={mode} scale={Math.min(0.8, Math.max(0.3, (vh - 150) / d.h))} />
+        {DEVICES.filter((d) => d.group === group).map((d) => (
+          <DeviceFrame key={d.key} d={d} mode={mode} scale={Math.min(0.9, Math.max(0.2, (vh - 150) / d.frameH))} />
         ))}
       </div>
     </div>

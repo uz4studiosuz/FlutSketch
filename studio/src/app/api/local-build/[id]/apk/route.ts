@@ -15,10 +15,11 @@ export async function GET(req: Request, ctx: RouteContext<"/api/local-build/[id]
     if (!job?.apk) throw new BuildError("APK is not ready", 404);
     const name = new URL(req.url).searchParams.get("name")?.replace(/[^a-z0-9_]/gi, "") || "app";
     const data = await readFile(job.apk);
+    const aab = job.apk.endsWith(".aab");
     return new Response(new Uint8Array(data), {
       headers: {
-        "Content-Type": "application/vnd.android.package-archive",
-        "Content-Disposition": `attachment; filename="${name}-release.apk"`,
+        "Content-Type": aab ? "application/octet-stream" : "application/vnd.android.package-archive",
+        "Content-Disposition": `attachment; filename="${name}-release.${aab ? "aab" : "apk"}"`,
         "Content-Length": String(data.length),
       },
     });

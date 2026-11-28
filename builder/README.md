@@ -5,7 +5,7 @@ branchga yozadi; Actions APK ni yig'ib, `build-<id>` **Release** ga to'g'ridan-t
 `.apk` sifatida yuklaydi. Telefonda "APK yuklab olish" bosilsa fayl yuklanadi va
 ochilganda Android o'rnatish oynasi chiqadi.
 
-## Eng oson yo'l — FlutSketch reposining o'zi
+## Eng oson yo'l — FlutterSketch reposining o'zi
 
 Workflow repoda allaqachon bor: [`.github/workflows/flutsketch-apk.yml`](../.github/workflows/flutsketch-apk.yml).
 U faqat `build/**` branchlarda ishlaydi — oddiy push'larga ta'sir qilmaydi.

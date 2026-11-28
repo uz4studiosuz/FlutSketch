@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping FlutSketch! These rules keep things fast and consistent.
+Thanks for helping FlutterSketch! These rules keep things fast and consistent.
 
 ## Setup
 

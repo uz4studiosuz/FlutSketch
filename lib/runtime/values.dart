@@ -302,7 +302,7 @@ String fsTime(int hour, int minute) => '${hour.toString().padLeft(2, '0')}:${min
 
 /// Eksport qilinadigan ilova uchun manba matni.
 const fsRuntimeSource = r'''
-// FlutSketch tomonidan generatsiya qilingan yordamchi funksiyalar.
+// FlutterSketch tomonidan generatsiya qilingan yordamchi funksiyalar.
 // ignore_for_file: type=lint
 import 'dart:convert';
 import 'dart:math' as math;

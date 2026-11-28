@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 
-import AppShell from "@/components/AppShell";
 import { SITE_URL, SITE } from "@/lib/site";
 import { THEME_BOOT } from "@/lib/themeBoot";
 
@@ -12,12 +11,12 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: SITE.title, template: "%s · FlutSketch" },
+  title: { default: SITE.title, template: "%s · FlutterSketch" },
   description: SITE.description,
-  applicationName: "FlutSketch",
+  applicationName: "FlutterSketch",
   keywords: SITE.keywords,
-  authors: [{ name: "FlutSketch contributors", url: SITE.repo }],
-  creator: "FlutSketch",
+  authors: [{ name: "FlutterSketch contributors", url: SITE.repo }],
+  creator: "FlutterSketch",
   category: "developer tools",
   robots: { index: true, follow: true },
   formatDetection: { telephone: false },
@@ -39,7 +38,7 @@ export const viewport: Viewport = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "FlutSketch",
+  name: "FlutterSketch",
   url: SITE_URL,
   description: SITE.description,
   applicationCategory: "DeveloperApplication",
@@ -61,24 +60,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block"
         />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className="h-full">
         <noscript>
           <main style={{ maxWidth: 640, margin: "48px auto", padding: 16, fontFamily: "system-ui" }}>
-            <h1>FlutSketch — visual Flutter app builder</h1>
+            <h1>FlutterSketch — visual Flutter app builder</h1>
             <p>{SITE.description}</p>
             <ul>
               {SITE.features.map((f) => (
                 <li key={f}>{f}</li>
               ))}
             </ul>
-            <p>FlutSketch needs JavaScript. Source code: {SITE.repo}</p>
+            <p>FlutterSketch needs JavaScript. Source code: {SITE.repo}</p>
           </main>
         </noscript>
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

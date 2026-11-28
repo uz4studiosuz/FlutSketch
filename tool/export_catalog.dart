@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutsketch/model/block_catalog.dart';
+import 'package:flutsketch/model/icon_names.dart';
 import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/model/widget_catalog.dart';
 
@@ -72,6 +73,7 @@ void main(List<String> args) {
         },
     ],
     'icons': kIconNames,
+    'allIcons': kAllIconNames,
     'fonts': kFonts,
     'samples': [
       {

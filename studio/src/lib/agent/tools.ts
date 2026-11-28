@@ -2,6 +2,7 @@
 // Har bir qiymat katalog bo'yicha tekshiriladi; xato bo'lsa sababi modelga
 // qaytariladi va u o'zi tuzatadi. Bir agent ishi — bitta "undo" qadami.
 import { blockSpecOf, catalog, specOf, type BlockPart } from "../catalog";
+import { ICON_SET } from "@/lib/icons";
 import {
   SCREEN_FAB,
   SCREEN_INIT,
@@ -25,7 +26,7 @@ const STYLE_KEYS = [
   "stPadT", "stPadR", "stPadB", "stPadL", "stMarT", "stMarR", "stMarB", "stMarL",
   "stBg", "stBg2", "stGrad", "stRadTL", "stRadTR", "stRadBR", "stRadBL",
   "stBorderW", "stBorderC", "stShadow", "stOpacity", "stWMode", "stW", "stHMode", "stH", "stAlign",
-  "stAnim", "stAnimMs", "stAnimDelay",
+  "stAnim", "stAnimMs", "stAnimDelay", "stX", "stY", "stRot",
 ];
 const STYLE_COLORS = new Set(["stBg", "stBg2", "stBorderC"]);
 const STYLE_CHOICES: Record<string, string[]> = {
@@ -269,7 +270,7 @@ function applyProps(node: WidgetNode, props: Record<string, unknown>, warn: stri
           else warn.push(`${k}: #RRGGBB rang kerak`);
           break;
         case "icon":
-          if (v === "" || catalog.icons.includes(String(v))) node.props[k] = String(v);
+          if (v === "" || ICON_SET.has(String(v))) node.props[k] = String(v);
           else warn.push(`${k}: ikonka ro'yxatdan bo'lsin`);
           break;
         default:
@@ -661,7 +662,7 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           if (typeof args.scrollable === "boolean") s.scrollable = args.scrollable;
           if (args.root_props_json) applyProps(s.root, parseJson(args.root_props_json, "root_props_json"), warn);
           if (typeof args.fab_icon === "string") {
-            if (args.fab_icon === "" || catalog.icons.includes(args.fab_icon)) s.fabIcon = args.fab_icon;
+            if (args.fab_icon === "" || ICON_SET.has(args.fab_icon)) s.fabIcon = args.fab_icon;
             else warn.push("fab_icon: ikonka ro'yxatdan bo'lsin");
           }
           if (typeof args.fab_label === "string") s.fabLabel = args.fab_label;
@@ -694,7 +695,7 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
               const it = (x ?? {}) as Record<string, unknown>;
               const t = p.screens.find((sc) => sc.name === it.screen || sc.id === it.screen);
               if (!t) throw new ToolError(`${field}[${i}].screen: "${String(it.screen)}" ekrani yo'q`);
-              const icon = catalog.icons.includes(String(it.icon)) ? String(it.icon) : "circle";
+              const icon = ICON_SET.has(String(it.icon)) ? String(it.icon) : "circle";
               if (icon === "circle") warn.push(`${field}[${i}].icon ro'yxatdan emas`);
               return { label: String(it.label ?? t.title), icon, screen: t.id };
             });

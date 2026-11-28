@@ -11,6 +11,7 @@ import path from "node:path";
 import { patchManifest } from "../androidPatch";
 import { BuildError, dartName, pubspec, usesFonts, usesHttp, usesLauncher, usesStore, type BuildRequest } from "./builder";
 
+import { applySigning, ensureKeystore } from "./signing";
 export const LOCAL_ID_RE = /^l[a-z0-9]{8,24}$/;
 
 export function localBuildEnabled(req: Request): boolean {
@@ -126,11 +127,19 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
         log(`Gradle memory: -Xmx${heap} (free memory ${freeGb.toFixed(1)} GB)`);
       }
 
-      job.step = "Building the APK (3–6 minutes the first time)";
-      if ((await run("flutter", ["build", "apk", "--release"], dir, log)) !== 0) throw new Error("flutter build apk failed");
+      const rel = req.release ?? { format: "apk", sign: "debug" };
+      if (rel.sign === "upload") {
+        job.step = "Signing with your upload key";
+        await applySigning(dir, await ensureKeystore(req.packageId, log));
+      }
+      const aab = rel.format === "aab";
+      job.step = aab ? "Building the Play Store bundle (AAB)" : "Building the APK (3–6 minutes the first time)";
+      if ((await run("flutter", ["build", aab ? "appbundle" : "apk", "--release"], dir, log)) !== 0) throw new Error(`flutter build ${aab ? "appbundle" : "apk"} failed`);
 
-      const apk = path.join(dir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
-      if (!existsSync(apk)) throw new Error("APK file not found");
+      const apk = aab
+        ? path.join(dir, "build", "app", "outputs", "bundle", "release", "app-release.aab")
+        : path.join(dir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
+      if (!existsSync(apk)) throw new Error(`${aab ? "AAB" : "APK"} file not found`);
       job.apk = apk;
       job.step = "Done";
       job.state = "success";

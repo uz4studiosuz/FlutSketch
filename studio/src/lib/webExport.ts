@@ -28,7 +28,7 @@ export async function buildWebZip(p: Project, onProgress?: (done: number, total:
   root.file("app.json", JSON.stringify(shareable(p)));
   root.file(
     "README.txt",
-    `${p.name} — a FlutSketch web app.\n\nUpload this folder to any static host (Netlify Drop, GitHub Pages, Vercel, Firebase Hosting).\n` +
+    `${p.name} — a FlutterSketch web app.\n\nUpload this folder to any static host (Netlify Drop, GitHub Pages, Vercel, Firebase Hosting).\n` +
       "To test locally, run \"npx serve\" or \"python -m http.server\" in the folder.\n" +
       "index.html can't be opened directly (file://) — it needs a server.\n",
   );

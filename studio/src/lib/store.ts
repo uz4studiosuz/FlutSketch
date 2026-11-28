@@ -7,8 +7,24 @@ import { saveProject } from "./storage";
 import { saveSnapshot } from "./history";
 import * as tree from "./tree";
 
-export type Tab = "design" | "logic" | "code";
-export type Device = "phone" | "tablet";
+export type Tab = "design" | "logic" | "code" | "map" | "settings";
+/** Device key from `lib/devices.ts`. */
+export type Device = string;
+
+const UI_KEY = "fs.ui.preview";
+function loadUi(): { device: Device; frameless: boolean } {
+  try {
+    const v = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}");
+    return { device: typeof v.device === "string" ? v.device : "phone", frameless: v.frameless === true };
+  } catch {
+    return { device: "phone", frameless: false };
+  }
+}
+function saveUi(device: Device, frameless: boolean) {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({ device, frameless }));
+  } catch {}
+}
 
 export interface ConsoleLine {
   text: string;
@@ -25,6 +41,10 @@ interface EditorState {
   running: boolean;
   runKey: number;
   device: Device;
+  /** Design without the device frame (screen only). */
+  frameless: boolean;
+  /** Simulated soft keyboard over the preview. */
+  keyboard: boolean;
   console: ConsoleLine[];
   /** Palitradan sudralayotgan widget turi (preview ustida overlay chiqadi). */
   dragType: string | null;
@@ -48,6 +68,8 @@ interface EditorState {
   setRunning(v: boolean): void;
   restart(): void;
   setDevice(d: Device): void;
+  setFrameless(v: boolean): void;
+  setKeyboard(v: boolean): void;
   openScreen(id: string): void;
   openEvent(key: string): void;
   log(text: string, error?: boolean): void;
@@ -85,7 +107,8 @@ export const useEditor = create<EditorState>((set, get) => {
     tab: "design",
     running: false,
     runKey: 0,
-    device: "phone",
+    ...(typeof window === "undefined" ? { device: "phone", frameless: false } : loadUi()),
+    keyboard: false,
     console: [],
     dragType: null,
     dragMoveId: null,
@@ -157,7 +180,15 @@ export const useEditor = create<EditorState>((set, get) => {
     setTab: (tab) => set({ tab }),
     setRunning: (running) => set((st) => ({ running, runKey: st.runKey + 1, console: running ? [] : st.console })),
     restart: () => set((st) => ({ runKey: st.runKey + 1, console: [] })),
-    setDevice: (device) => set({ device }),
+    setDevice: (device) => {
+      saveUi(device, get().frameless);
+      set({ device });
+    },
+    setFrameless: (frameless) => {
+      saveUi(get().device, frameless);
+      set({ frameless });
+    },
+    setKeyboard: (keyboard) => set({ keyboard }),
     openScreen: (id) => set({ screenId: id, selectedId: null, eventKey: SCREEN_INIT }),
     openEvent: (key) => set((st) => ({ eventKey: key, tab: "logic", eventOpenSeq: st.eventOpenSeq + 1 })),
     log: (text, error = false) =>

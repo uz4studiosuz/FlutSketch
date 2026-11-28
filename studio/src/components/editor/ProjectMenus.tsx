@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import IconMaker from "./IconMaker";
+
 import { PERMISSION_KEYS, PERMISSIONS, buildOf, iconFromFile, iconFromLetter, permissionsOf, versionOf } from "@/lib/android";
 import { catalog } from "@/lib/catalog";
 import { createScreen, isValidPackageId, validateIdentifier, walkBlocks } from "@/lib/model";
@@ -133,7 +135,16 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
 type SettingsTab = "general" | "theme" | "cloud" | "app" | "permissions";
 
 /** Loyiha sozlamalari: umumiy, ikonka va versiya, Android ruxsatlari. */
-export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onClose: () => void; initialTab?: SettingsTab }) {
+export function ProjectSettingsModal({
+  onClose,
+  initialTab = "general",
+  page = false,
+}: {
+  onClose: () => void;
+  initialTab?: SettingsTab;
+  /** Full page (App Settings in the activity bar) instead of a dialog. */
+  page?: boolean;
+}) {
   const p = useEditor((s) => s.project)!;
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [name, setName] = useState(p.name);
@@ -150,6 +161,8 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
   const [perms, setPerms] = useState<string[]>(permissionsOf(p));
   const [icon, setIcon] = useState(p.icon ?? "");
   const [err, setErr] = useState<string | null>(null);
+  const [savedMsg, setSavedMsg] = useState(false);
+  const [makingIcon, setMakingIcon] = useState(false);
 
   const save = () => {
     if (!isValidPackageId(pkg.trim())) {
@@ -179,7 +192,11 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
       x.permissions = PERMISSION_KEYS.filter((k) => perms.includes(k));
       x.icon = icon;
     });
-    onClose();
+    setErr(null);
+    if (page) {
+      setSavedMsg(true);
+      setTimeout(() => setSavedMsg(false), 1800);
+    } else onClose();
   };
 
   const pickIcon = async () => {
@@ -193,32 +210,16 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
     }
   };
 
-  return (
-    <Modal
-      title={t("Project settings")}
-      onClose={onClose}
-      width={520}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="primary" onClick={save}>{t("Save")}</Button>
-        </>
-      }
-    >
-      <div className="-mx-5 -mt-2">
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            { value: "general", label: t("General") },
-            { value: "theme", label: t("Theme") },
-            { value: "cloud", label: "Supabase" },
-            { value: "app", label: t("Icon & version") },
-            { value: "permissions", label: t("Permissions ({n})", { n: perms.length }) },
-          ]}
-        />
-      </div>
+  const tabs: { value: SettingsTab; label: string; icon: string }[] = [
+    { value: "general", label: t("General"), icon: "tune" },
+    { value: "theme", label: t("Theme"), icon: "palette" },
+    { value: "app", label: t("Icon & version"), icon: "apps" },
+    { value: "permissions", label: t("Permissions ({n})", { n: perms.length }), icon: "verified_user" },
+    { value: "cloud", label: "Supabase", icon: "cloud" },
+  ];
 
+  const body = (
+    <>
       {tab === "general" && (
         <>
           <label className="block">
@@ -320,6 +321,7 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
             <div className="min-w-0 flex-1 space-y-2">
               <div className="text-[13px] font-medium">{t("App icon")}</div>
               <div className="flex flex-wrap gap-1.5">
+                <Button variant="primary" icon="auto_fix_high" onClick={() => setMakingIcon(true)}>{t("Icon maker")}</Button>
                 <Button icon="upload" onClick={pickIcon}>{t("Upload image")}</Button>
                 <Button variant="ghost" icon="text_fields" onClick={() => setIcon(iconFromLetter(name, color || "#3F51B5"))}>
                   {t("From letter")}
@@ -399,6 +401,62 @@ export function ProjectSettingsModal({ onClose, initialTab = "general" }: { onCl
         </>
       )}
       {err && <p className="text-[12px] text-danger">{err}</p>}
+    </>
+  );
+
+  if (page) {
+    return (
+      <div className="flex h-full min-h-0 bg-bg">
+        <nav className="flex w-64 shrink-0 flex-col gap-0.5 border-r border-line bg-panel p-3">
+          <div className="px-2 pb-3 pt-1">
+            <div className="text-[15px] font-semibold">{t("App Settings")}</div>
+            <div className="truncate text-[12px] text-muted">{p.name}</div>
+          </div>
+          {tabs.map((x) => (
+            <button
+              key={x.value}
+              onClick={() => setTab(x.value)}
+              className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition ${
+                tab === x.value ? "bg-accent-soft font-medium text-accent-ink" : "text-muted hover:bg-panel-3 hover:text-text"
+              }`}
+            >
+              <Icon name={x.icon} size={18} fill={tab === x.value} />
+              {x.label}
+            </button>
+          ))}
+        </nav>
+        <div className="relative min-w-0 flex-1 overflow-auto">
+          <div className="mx-auto max-w-2xl space-y-4 px-8 pb-28 pt-8">
+            <h1 className="text-[22px] font-semibold tracking-tight">{tabs.find((x) => x.value === tab)?.label}</h1>
+            {body}
+          </div>
+          <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-line bg-panel/90 px-8 py-3 backdrop-blur">
+            {savedMsg && <span className="mr-auto flex items-center gap-1.5 text-[13px] text-ok"><Icon name="check_circle" size={17} fill /> {t("Saved")}</span>}
+            <Button variant="primary" icon="save" onClick={save}>{t("Save")}</Button>
+          </div>
+        </div>
+        {makingIcon && <IconMaker initialName={name} color={color} onClose={() => setMakingIcon(false)} onDone={(url) => setIcon(url)} />}
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      title={t("Project settings")}
+      onClose={onClose}
+      width={520}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="primary" onClick={save}>{t("Save")}</Button>
+        </>
+      }
+    >
+      <div className="-mx-5 -mt-2">
+        <Tabs value={tab} onChange={setTab} items={tabs.map(({ value, label }) => ({ value, label }))} />
+      </div>
+      {body}
+      {makingIcon && <IconMaker initialName={name} color={color} onClose={() => setMakingIcon(false)} onDone={(url) => setIcon(url)} />}
     </Modal>
   );
 }

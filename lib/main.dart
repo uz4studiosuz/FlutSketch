@@ -9,7 +9,7 @@ import 'render/node_renderer.dart';
 import 'runtime/store.dart';
 import 'runtime/runtime_screen.dart';
 
-/// FlutSketch preview engine: Next.js studiyasi ichida iframe'da ishlaydi.
+/// FlutterSketch preview engine: Next.js studiyasi ichida iframe'da ishlaydi.
 /// Loyihani haqiqiy Flutter widgetlari bilan chizadi (dizayn rejimi) va
 /// bloklarni interpretator orqali bajaradi (ishga tushirish rejimi).
 Future<void> main() async {

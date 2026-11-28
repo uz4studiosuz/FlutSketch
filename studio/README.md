@@ -1,4 +1,4 @@
-# FlutSketch Studio (Next.js)
+# FlutterSketch Studio (Next.js)
 
 The editor UI. Architecture, setup and Vercel deployment are described in the
 repository root [`README.md`](../README.md).

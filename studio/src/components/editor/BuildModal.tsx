@@ -213,7 +213,7 @@ function CloudBuild() {
           <Step n={1}>
             <b>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.</b>
             <span className="block text-muted">
-              {t("Repository access: only the FlutSketch repo. Permissions:")} <b className="text-text">Contents — Read and write</b>,{" "}
+              {t("Repository access: only the FlutterSketch repo. Permissions:")} <b className="text-text">Contents — Read and write</b>,{" "}
               <b className="text-text">Actions — Read</b>{t(". Copy the token.")}
             </span>
           </Step>
@@ -362,7 +362,7 @@ function GithubBuild() {
 
 type LocalPhase = "idle" | "running" | "success" | "failed";
 
-/** Kompyuterdagi FlutSketch agent (flutsketch_agent.dart). */
+/** Kompyuterdagi FlutterSketch agent (flutsketch_agent.dart). */
 const AGENT_URL = "http://localhost:7457";
 
 function LocalBuild() {
@@ -377,9 +377,11 @@ function LocalBuild() {
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
-  // Yig'ish manzili: lokal studiyaning o'z API si yoki kompyuterdagi FlutSketch agent.
+  // Yig'ish manzili: lokal studiyaning o'z API si yoki kompyuterdagi FlutterSketch agent.
   const [base, setBase] = useState("/api/local-build");
   const [checking, setChecking] = useState(0);
+  const [format, setFormat] = useState<"apk" | "aab">("apk");
+  const [sign, setSign] = useState<"debug" | "upload">("debug");
 
   useEffect(() => {
     let alive = true;
@@ -445,7 +447,7 @@ function LocalBuild() {
     return () => clearInterval(t);
   }, [jobId, phase, base]);
 
-  const start = async () => {
+  const start = async (signAs: "debug" | "upload" = sign) => {
     setError(null);
     setLog([]);
     setStep(t("Generating code"));
@@ -460,6 +462,7 @@ function LocalBuild() {
           appName: project.name,
           files: files.filter((f) => f.path.startsWith("lib/")),
           android: await androidOptions(project),
+          release: { format, sign: signAs },
         }),
       });
       const j = await r.json();
@@ -495,9 +498,35 @@ function LocalBuild() {
           </div>
 
           {phase === "idle" && (
-            <Button variant="primary" icon="build" onClick={start} className="!h-10 w-full justify-center">
-              {t("Build APK on this computer")}
-            </Button>
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="field-label">{t("Output")}</span>
+                  <select className="field" value={format} onChange={(e) => setFormat(e.target.value as "apk" | "aab")}>
+                    <option value="apk">{t("APK — install on a phone")}</option>
+                    <option value="aab">{t("AAB — Google Play")}</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="field-label">{t("Signing")}</span>
+                  <select className="field" value={sign} onChange={(e) => setSign(e.target.value as "debug" | "upload")}>
+                    <option value="debug">{t("Debug key (testing)")}</option>
+                    <option value="upload">{t("Upload key (Play Store)")}</option>
+                  </select>
+                </label>
+              </div>
+              {(format === "aab" || sign === "upload") && (
+                <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-800">
+                  {t("Google Play needs an upload key. It is created once per app in ~/.fluttersketch/keys on your computer — back that folder up: every update must be signed with the same key.")}
+                </p>
+              )}
+              <Button variant="primary" icon="build" onClick={() => {
+                  if (format === "aab") setSign("upload");
+                  start(format === "aab" ? "upload" : sign);
+                }} className="!h-10 w-full justify-center">
+                {format === "aab" ? t("Build AAB for Google Play") : t("Build APK on this computer")}
+              </Button>
+            </>
           )}
 
           {phase !== "idle" && (
@@ -533,7 +562,7 @@ function LocalBuild() {
                     href={`${base}/${jobId}/apk?name=${dartPackage(project)}`}
                     className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
                   >
-                    <Icon name="download" size={18} /> {t("Download APK")}
+                    <Icon name="download" size={18} /> {format === "aab" ? t("Download AAB") : t("Download APK")}
                   </a>
                 )}
                 {phase !== "running" && (
@@ -550,7 +579,7 @@ function LocalBuild() {
         <>
           <div className="rounded-xl border border-line bg-panel-2 p-3.5 text-[13px] leading-relaxed">
             <div className="flex items-center gap-2 font-semibold">
-              <Icon name="link_off" size={18} className="text-muted" /> {t("FlutSketch agent is not running")}
+              <Icon name="link_off" size={18} className="text-muted" /> {t("FlutterSketch agent is not running")}
             </div>
             <p className="mt-1 text-muted">
               {t("For security, a website cannot run commands on your computer. A tiny agent does it instead: it only accepts requests from this site and builds the APK with your Flutter.")}

@@ -153,7 +153,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
       <main className="flex min-w-0 flex-1 flex-col bg-panel">
         <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-5 text-[12px] text-muted">
           <span className="font-mono text-[13px] text-text">{file?.path}</span>
-          <span>{file ? file.content.split("\n").length : 0} qator</span>
+          <span>{t("{n} lines", { n: file ? file.content.split("\n").length : 0 })}</span>
           <button
             className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 font-medium hover:bg-panel-3 hover:text-text"
             onClick={() => {

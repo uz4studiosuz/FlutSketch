@@ -1,4 +1,4 @@
-// FlutSketch: qo'shimcha widgetlar (TabBar, PageView, grafik, reyting).
+// FlutterSketch: qo'shimcha widgetlar (TabBar, PageView, grafik, reyting).
 // Eksport qilingan ilovadagi lib/fs_extra.dart aynan shu fayl (fs_extra_source.dart).
 import 'dart:math' as math;
 

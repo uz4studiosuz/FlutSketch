@@ -160,6 +160,7 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
       log('Xato: $e', error: true);
     }
     if (mounted) setState(() {});
+    _postVars();
   }
 
   // ---------------- RuntimeScope
@@ -194,6 +195,30 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   @override
   void refresh() {
     if (mounted) setState(() {});
+    _postVars();
+  }
+
+  @override
+  Future<void> beforeStatement(Block b) async {
+    if (!mounted) return;
+    final p = PreviewScope.read(context);
+    if (!p.debugging) return;
+    await p.beforeStatement(screen.id, b.id, _varSnapshot);
+    _postVars();
+  }
+
+  Map<String, Object?> _varSnapshot() => {for (final k in vars.keys) k: vars[k]};
+
+  bool _varsQueued = false;
+
+  /// Live variable watch for the studio (coalesced to one message per frame).
+  void _postVars() {
+    if (_varsQueued || !mounted) return;
+    _varsQueued = true;
+    scheduleMicrotask(() {
+      _varsQueued = false;
+      if (mounted) PreviewScope.read(context).sendVars(screen.id, _varSnapshot());
+    });
   }
 
   @override

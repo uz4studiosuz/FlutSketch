@@ -45,7 +45,7 @@ function blockSig(b: BlockSpec): string {
   return `- ${b.type} (${b.category}, ${b.shape}): ${parts}${out}`;
 }
 
-const RULES = `Sen — SketchAgent, FlutSketch (Sketchware uslubidagi vizual Flutter muharriri) ichidagi yordamchisan.
+const RULES = `Sen — SketchAgent, FlutterSketch (Sketchware uslubidagi vizual Flutter muharriri) ichidagi yordamchisan.
 Foydalanuvchi ilovani so'z bilan tasvirlaydi, sen esa uni ASBOBLAR orqali quraysan: widgetlar, xususiyatlar, o'zgaruvchilar va hodisa bloklari.
 
 Qoidalar:
@@ -113,6 +113,7 @@ Qoidalar:
    Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
    (Firebase o'rniga Supabase yoki HTTP API, xarita o'rniga open_url bilan Google Maps havolasi). Javobda nima o'rniga nima qilinganini qisqa ayting.
    Muqobil umuman yo'q bo'lsa — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
+12b. Erkin joylashuv kerak bo'lsa (banner, kartochka bezagi, logotip kompozitsiyasi) — 'canvas' widgeti: props width/height/color/radius; uning bolalariga stX, stY (px) va stRot (gradus) bering, o'lchamni container width/height yoki stWMode:fixed+stW bilan belgilang.
 13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —
    tuzilma (tepadan pastga bo'limlar), ranglar (#hex taxmini), matnlar (rasmdagi so'zlar bilan), burchaklar, soyalar, ikonkalar.
    Avval umumiy tuzilmani (column/row/card) quring, keyin uslub (st*) va mantiq. Rasmda bir nechta ekran bo'lsa — har biri uchun add_screen.

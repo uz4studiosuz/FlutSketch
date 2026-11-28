@@ -1,4 +1,5 @@
 // Sof Dart: bu fayl Flutter ga bog'liq emas (katalog eksporti uchun).
+import 'icon_names.dart';
 import 'project.dart';
 
 /// `variable` — ekrandagi ro'yxat o'zgaruvchisi nomi (ListView manbasi).
@@ -552,6 +553,22 @@ final List<WidgetSpec> widgetCatalog = [
     props: [_align9, _visible],
   ),
   const WidgetSpec(
+    type: 'canvas',
+    label: 'Erkin kanvas (Canvas)',
+    icon: 'draw',
+    category: 'Joylashuv',
+    namePrefix: 'canvas',
+    maxChildren: -1,
+    props: [
+      PropSpec('width', 'Kenglik', PropType.number, def: 320),
+      PropSpec('height', 'Balandlik', PropType.number, def: 200),
+      PropSpec('color', 'Fon rangi', PropType.color, def: ''),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 16),
+      PropSpec('clip', 'Chetidan kesish', PropType.boolean, def: true),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
     type: 'align',
     label: 'Tekislash (Align)',
     icon: 'format_align_center',
@@ -780,6 +797,7 @@ const kStyleKeys = [
   'stBorderW', 'stBorderC', 'stShadow', 'stOpacity',
   'stWMode', 'stW', 'stHMode', 'stH', 'stAlign',
   'stAnim', 'stAnimMs', 'stAnimDelay',
+  'stX', 'stY', 'stRot',
 ];
 
 /// Uslub qo'llanmaydigan widgetlar (Flex bolasi yoki bo'shliq).
@@ -847,6 +865,11 @@ class FsStyle {
 
   double get opacity => (numProp(p, 'stOpacity') ?? 100).clamp(0, 100).toDouble();
 
+  /// Position inside a free canvas (px) and rotation (degrees).
+  double get x => (numProp(p, 'stX') ?? 0).toDouble();
+  double get y => (numProp(p, 'stY') ?? 0).toDouble();
+  double get rot => (numProp(p, 'stRot') ?? 0).toDouble();
+
   /// auto | fixed | fill
   String get widthMode => p['stWMode'] == 'fill' ? 'fill' : (p['stWMode'] == 'fixed' ? 'fixed' : 'auto');
   double? get width => widthMode == 'fixed' ? numProp(p, 'stW') : null;
@@ -869,7 +892,10 @@ final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: 
 
 WidgetSpec specOf(String type) => _byType[type] ?? widgetCatalog.first;
 
-/// Icon widgeti uchun ruxsat etilgan ikonkalar (Flutter `Icons.<nom>`).
+/// Every icon the studio accepts (Flutter `Icons.<name>`).
+final Set<String> kIconSet = {...kAllIconNames};
+
+/// Popular icons shown first in pickers.
 const List<String> kIconNames = [
   'star',
   'favorite',

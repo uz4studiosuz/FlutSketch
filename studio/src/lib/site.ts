@@ -4,7 +4,7 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://flutsketch.vercel.app").replace(/\/$/, "");
 
 export const SITE = {
-  title: "FlutSketch — Visual Flutter App Builder with Blocks",
+  title: "FlutterSketch — Visual Flutter App Builder with Blocks",
   description:
     "Build real Flutter apps without code: drag & drop UI, Sketchware-style logic blocks, a live Flutter preview, an AI agent, clean Dart export and one-click APK builds. Free and open source.",
   repo: "https://github.com/uz4studiosuz/FlutSketch",
@@ -25,7 +25,7 @@ export const SITE = {
     "Android app maker",
   ],
   features: [
-    "Drag & drop UI with 36 Flutter widgets",
+    "Drag & drop UI with 37 Flutter widgets, Widget Studio and Figma import",
     "Sketchware-style logic blocks (Blockly)",
     "Live preview rendered by real Flutter",
     "AI agent: build apps from a prompt or a screenshot",

@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 
-import { catalog, specOf, symbolName, type PropSpec } from "@/lib/catalog";
+import { specOf, symbolName, type PropSpec } from "@/lib/catalog";
 import { allVars, findNode, newId, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
+import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
+import WidgetStudio from "./WidgetStudio";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 import { t } from "@/lib/i18n";
@@ -112,14 +114,7 @@ function ScreenProps() {
         </Group>
         <Group title={t("Floating action button (FAB)")}>
           <Field label={t("Icon")}>
-            <select className="field" value={screen.fabIcon ?? ""} onChange={(e) => mutate((_, s) => void (s.fabIcon = e.target.value))}>
-              <option value="">{t("— none —")}</option>
-              {catalog.icons.map((ic) => (
-                <option key={ic} value={ic}>
-                  {ic}
-                </option>
-              ))}
-            </select>
+            <IconField allowNone value={screen.fabIcon ?? ""} onChange={(v) => mutate((_, s) => void (s.fabIcon = v))} />
           </Field>
           {screen.fabIcon && (
             <Field label={t("Label (optional)")}>
@@ -246,13 +241,7 @@ function NavListEditor({ kind }: { kind: "nav" | "drawer" }) {
             <IconButton icon="delete" title={t("Delete")} onClick={() => update((l) => void l.splice(i, 1))} size={36} />
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            <select className="field" value={it.icon} onChange={(e) => update((l) => void (l[i].icon = e.target.value))}>
-              {catalog.icons.map((ic) => (
-                <option key={ic} value={ic}>
-                  {ic}
-                </option>
-              ))}
-            </select>
+            <IconField value={it.icon} onChange={(v) => update((l) => void (l[i].icon = v))} />
             <select className="field" value={it.screen} onChange={(e) => update((l) => void (l[i].screen = e.target.value))}>
               {project.screens.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -283,6 +272,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const spec = specOf(node.type);
   const [tab, setTab] = useState<"props" | "style" | "events">("props");
   const [nameErr, setNameErr] = useState<string | null>(null);
+  const [studio, setStudio] = useState(false);
   const horizontal = parentOf(screen, node.id)?.type === "row";
 
   const act = (fn: (s: typeof screen) => string | null | boolean) => {
@@ -298,6 +288,20 @@ function NodeProps({ node }: { node: WidgetNode }) {
   return (
     <div className="flex h-full flex-col">
       <Header icon={symbolName(spec.icon)} title={node.name} subtitle={spec.label} />
+      {node.type === "canvas" && (
+        <button
+          onClick={() => setStudio(true)}
+          className="mx-4 mb-3 flex items-center gap-3 rounded-xl bg-gradient-to-br from-accent to-fuchsia-500 p-3 text-left text-white shadow-card transition hover:brightness-110"
+        >
+          <Icon name="draw" size={22} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-semibold">{t("Open Widget Studio")}</span>
+            <span className="block text-[11.5px] opacity-85">{t("Draw your own widget like in Figma")}</span>
+          </span>
+          <Icon name="arrow_forward" size={18} />
+        </button>
+      )}
+      {studio && <WidgetStudio nodeId={node.id} onClose={() => setStudio(false)} />}
 
       {/* Amallar: Row ichida chap/o'ng, boshqa joyda tepa/past */}
       <div className="mx-4 mb-3 flex items-center gap-0.5 rounded-xl border border-line bg-panel-2 p-1">
@@ -476,12 +480,6 @@ function ListVariableField({ label, value, onChange }: { label: string; value: s
   );
 }
 
-const ICON_ALIASES: Record<string, string> = {
-  camera_alt: "photo_camera",
-  favorite_border: "favorite",
-  star_border: "star",
-  wb_sunny: "sunny",
-};
 
 function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
   const mutate = useEditor((s) => s.mutate);
@@ -519,7 +517,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
         </div>
       );
     case "boolean":
-      return <ToggleRow label={spec.label} value={value === true} onChange={set} />;
+      return <ToggleRow label={spec.label} value={(value ?? spec.def) === true} onChange={set} />;
     case "choice":
       if (ALIGNMENTS.every((a) => spec.choices.includes(a))) {
         const none = spec.choices.includes("none");
@@ -574,29 +572,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       return (
         <div>
           <span className="field-label">{spec.label}</span>
-          <div className="grid max-h-[208px] grid-cols-8 gap-1 overflow-auto rounded-xl border border-line bg-panel-2 p-1.5">
-            {spec.def === "" && (
-              <button
-                title={t("None")}
-                onClick={() => set("")}
-                className={`grid aspect-square place-items-center rounded-lg ${!value ? "bg-accent text-white" : "text-muted hover:bg-panel hover:text-text"}`}
-              >
-                <Icon name="block" size={18} />
-              </button>
-            )}
-            {catalog.icons.map((ic) => (
-              <button
-                key={ic}
-                title={ic}
-                onClick={() => set(ic)}
-                className={`grid aspect-square place-items-center rounded-lg ${
-                  value === ic ? "bg-accent text-white" : "text-muted hover:bg-panel hover:text-text"
-                }`}
-              >
-                <Icon name={ICON_ALIASES[ic] ?? ic} size={18} />
-              </button>
-            ))}
-          </div>
+          <IconField allowNone={spec.def === ""} value={String(value ?? "")} onChange={set} />
         </div>
       );
   }

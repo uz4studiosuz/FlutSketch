@@ -1,4 +1,4 @@
-// FlutSketch agent — saytdagi studiyaga kompyuteringizdagi Flutter bilan
+// FlutterSketch agent — saytdagi studiyaga kompyuteringizdagi Flutter bilan
 // APK yig'ish imkonini beradi.
 //
 // Ishga tushirish (Flutter o'rnatilgan bo'lsa, Dart ham bor):
@@ -19,7 +19,7 @@ import 'dart:io';
 import 'dart:math';
 
 const port = 7457;
-const version = '1.1.0';
+const version = '1.2.0';
 
 final allowedOrigins = <String>{
   'https://flutsketch.vercel.app',
@@ -60,7 +60,7 @@ Future<void> main(List<String> args) async {
   for (var i = 0; i < args.length - 1; i++) {
     if (args[i] == '--origin') allowedOrigins.add(args[i + 1].replaceAll(RegExp(r'/$'), ''));
   }
-  stdout.writeln('FlutSketch agent $version');
+  stdout.writeln('FlutterSketch agent $version');
   // Port darhol ochiladi — sayt agentni darhol ko'radi. Flutter fonda tekshiriladi:
   // birinchi ishga tushishda `flutter --version` bir necha daqiqa olishi mumkin.
   final HttpServer server;
@@ -156,8 +156,8 @@ Future<void> _handle(HttpRequest req) async {
     final name = (req.uri.queryParameters['name'] ?? 'app').replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
     final file = File(job.apk!);
     res.headers
-      ..contentType = ContentType('application', 'vnd.android.package-archive')
-      ..set('Content-Disposition', 'attachment; filename="${name.isEmpty ? 'app' : name}-release.apk"')
+      ..contentType = job.apk!.endsWith('.aab') ? ContentType.binary : ContentType('application', 'vnd.android.package-archive')
+      ..set('Content-Disposition', 'attachment; filename="${name.isEmpty ? 'app' : name}-release.${job.apk!.endsWith('.aab') ? 'aab' : 'apk'}"')
       ..contentLength = await file.length();
     await res.addStream(file.openRead());
     return res.close();
@@ -249,7 +249,7 @@ String _pubspec(String name, String appName, bool store, bool launcher, [String 
   final desc = appName.replaceAll(RegExp(r'''["\\\n]'''), '').trim();
   return '''
 name: $name
-description: "${desc.isEmpty ? 'FlutSketch app' : desc}"
+description: "${desc.isEmpty ? 'FlutterSketch app' : desc}"
 publish_to: 'none'
 version: $version
 
@@ -305,11 +305,20 @@ Future<void> _build(Job job, Map<String, dynamic> body) async {
       );
     }
 
-    job.step = 'APK yig\'ilmoqda (birinchi marta 3–6 daqiqa)';
-    if (await _run(['build', 'apk', '--release'], job) != 0) throw 'flutter build apk muvaffaqiyatsiz';
+    final rel = body['release'] is Map ? body['release'] as Map : const {};
+    final aab = rel['format'] == 'aab';
+    if (rel['sign'] == 'upload') {
+      job.step = 'Signing with your upload key';
+      await _applySigning(job.dir, await _ensureKeystore(body['packageId'] as String, job));
+    }
 
-    final apk = '${job.dir}/build/app/outputs/flutter-apk/app-release.apk';
-    if (!await File(apk).exists()) throw 'APK fayli topilmadi';
+    job.step = aab ? 'Building the Play Store bundle (AAB)' : 'Building the APK (3–6 min the first time)';
+    if (await _run(['build', aab ? 'appbundle' : 'apk', '--release'], job) != 0) throw 'flutter build failed';
+
+    final apk = aab
+        ? '${job.dir}/build/app/outputs/bundle/release/app-release.aab'
+        : '${job.dir}/build/app/outputs/flutter-apk/app-release.apk';
+    if (!await File(apk).exists()) throw 'Output file not found';
     job.apk = apk;
     job.step = 'Tayyor';
     job.state = 'success';
@@ -374,4 +383,95 @@ void _json(HttpRequest req, int status, Object body) {
     ..headers.contentType = ContentType.json
     ..write(jsonEncode(body))
     ..close();
+}
+
+// ---------------------------------------------------------------- Play Store signing
+// One upload key per package, kept in ~/.fluttersketch/keys (BACK IT UP — Google Play
+// needs the same key for every update).
+
+String get _home => Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.systemTemp.path;
+
+Future<String?> _findKeytool() async {
+  final exe = Platform.isWindows ? 'keytool.exe' : 'keytool';
+  try {
+    final r = await Process.run(exe, ['-help'], runInShell: Platform.isWindows);
+    if (r.exitCode == 0) return exe;
+  } catch (_) {}
+  final candidates = <String>[
+    r'C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe',
+    '/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool',
+    '$_home/android-studio/jbr/bin/keytool',
+    '/opt/android-studio/jbr/bin/keytool',
+  ];
+  try {
+    final d = await Process.run(flutterCmd, ['doctor', '-v'], runInShell: Platform.isWindows, stdoutEncoding: utf8);
+    final m = RegExp(r'Java binary at:\s*(.+?)java(?:\.exe)?\s*$', multiLine: true).firstMatch('${d.stdout}');
+    if (m != null) candidates.insert(0, '${m.group(1)!.trim()}$exe');
+  } catch (_) {}
+  for (final c in candidates) {
+    if (File(c).existsSync()) return c;
+  }
+  return null;
+}
+
+Future<Map<String, String>> _ensureKeystore(String pkg, Job job) async {
+  final dir = Directory('$_home/.fluttersketch/keys')..createSync(recursive: true);
+  final file = File('${dir.path}/$pkg.jks');
+  final meta = File('${dir.path}/$pkg.json');
+  if (file.existsSync() && meta.existsSync()) {
+    job.add('Upload key: ${file.path}');
+    return {...(jsonDecode(meta.readAsStringSync()) as Map).cast<String, String>(), 'file': file.path};
+  }
+  final keytool = await _findKeytool();
+  if (keytool == null) throw 'keytool not found — install Android Studio (it ships a JDK) or add a JDK to PATH';
+  final pass = base64Url.encode(List.generate(18, (_) => _rnd.nextInt(256))).replaceAll('=', '');
+  final r = await Process.run(keytool, [
+    '-genkeypair', '-v', '-keystore', file.path, '-storetype', 'JKS', '-keyalg', 'RSA', '-keysize', '2048', //
+    '-validity', '10000', '-alias', 'upload', '-storepass', pass, '-keypass', pass, '-dname', 'CN=$pkg, O=FlutterSketch',
+  ], runInShell: Platform.isWindows);
+  if (r.exitCode != 0) throw 'keytool failed: ${r.stderr}';
+  final k = {'password': pass, 'alias': 'upload'};
+  meta.writeAsStringSync(jsonEncode(k));
+  job.add('New upload key: ${file.path} — BACK IT UP.');
+  stdout.writeln('New Play Store upload key: ${file.path} (back it up!)');
+  return {...k, 'file': file.path};
+}
+
+Future<void> _applySigning(String dir, Map<String, String> k) async {
+  final path = k['file']!.replaceAll(r'\', '/');
+  final kts = File('$dir/android/app/build.gradle.kts');
+  final groovy = File('$dir/android/app/build.gradle');
+  if (kts.existsSync()) {
+    var s = await kts.readAsString();
+    s = s.replaceFirst('\n    buildTypes {', '''
+
+    signingConfigs {
+        create("upload") {
+            storeFile = file("$path")
+            storePassword = "${k['password']}"
+            keyAlias = "${k['alias']}"
+            keyPassword = "${k['password']}"
+        }
+    }
+
+    buildTypes {''').replaceFirst('signingConfigs.getByName("debug")', 'signingConfigs.getByName("upload")');
+    await kts.writeAsString(s);
+  } else if (groovy.existsSync()) {
+    var s = await groovy.readAsString();
+    s = s.replaceFirst('\n    buildTypes {', '''
+
+    signingConfigs {
+        upload {
+            storeFile file("$path")
+            storePassword "${k['password']}"
+            keyAlias "${k['alias']}"
+            keyPassword "${k['password']}"
+        }
+    }
+
+    buildTypes {''').replaceFirst('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.upload');
+    await groovy.writeAsString(s);
+  } else {
+    throw 'android/app/build.gradle not found';
+  }
 }

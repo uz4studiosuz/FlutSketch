@@ -1,5 +1,5 @@
 /**
- * FlutSketch i18n — tiny, dependency-free.
+ * FlutterSketch i18n — tiny, dependency-free.
  *
  * Source strings in the code are English: `t("Save")`. Each other language is a
  * dictionary file `src/locales/<code>.ts` mapping English -> translation. A missing

@@ -63,6 +63,8 @@ interface Catalog {
   blockCategories: BlockCategory[];
   blocks: BlockSpec[];
   icons: string[];
+  /** Every Flutter Material icon name (generated). */
+  allIcons?: string[];
   fonts?: string[];
   samples: { key: string; title: string; description: string; icon: string; project: Project }[];
 }

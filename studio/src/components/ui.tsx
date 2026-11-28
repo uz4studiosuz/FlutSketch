@@ -214,3 +214,16 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
     </button>
   );
 }
+
+/** FlutterSketch app icon (black tile + mark). */
+export function Logo({ size = 32, className = "" }: { size?: number; className?: string }) {
+  return (
+    <span
+      className={`inline-grid shrink-0 place-items-center bg-black ${className}`}
+      style={{ width: size, height: size, borderRadius: size * 0.26 }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG */}
+      <img src="/logo-mark.svg" alt="FlutterSketch" width={size * 0.86} height={size * 0.86} draggable={false} />
+    </span>
+  );
+}

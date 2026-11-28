@@ -79,6 +79,8 @@ export interface BuildRequest {
   appName: string;
   files: { path: string; content: string }[];
   android: AndroidOptions;
+  /** Local builds: APK or Play Store bundle, debug or upload-key signing. */
+  release?: { format: "apk" | "aab"; sign: "debug" | "upload" };
 }
 
 const PNG_B64 = "iVBORw0KGgo"; // PNG imzosi base64 da
@@ -126,7 +128,9 @@ export function validateRequest(body: unknown): BuildRequest {
   }
   if (total > MAX_BYTES) throw new BuildError("Project is too large");
   if (!b.files.some((f) => f.path === "lib/main.dart")) throw new BuildError("lib/main.dart topilmadi");
-  return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName) };
+  const r = (b as { release?: { format?: unknown; sign?: unknown } }).release;
+  const release = { format: r?.format === "aab" ? ("aab" as const) : ("apk" as const), sign: r?.sign === "upload" ? ("upload" as const) : ("debug" as const) };
+  return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName), release };
 }
 
 export function dartName(packageId: string): string {
@@ -137,7 +141,7 @@ export function dartName(packageId: string): string {
 /** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
 /** `withStore` — loyihada SharedPreferences bloklari bor (lib/fs_store.dart). Boshqa paket qo'shib bo'lmaydi. */
 export function pubspec(name: string, appName: string, withStore = false, withLauncher = false, version = "1.0.0+1", withHttp = false, withFonts = false): string {
-  const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutSketch app";
+  const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutterSketch app";
   const ver = /^\d+\.\d+\.\d+\+\d+$/.test(version) ? version : "1.0.0+1";
   return `name: ${name}
 description: "${desc}"
@@ -188,7 +192,7 @@ export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise
   });
   const commit = await gh<{ sha: string }>(cfg, "/git/commits", {
     method: "POST",
-    body: JSON.stringify({ message: `FlutSketch build ${id}`, tree: tree.sha, parents: [ref.object.sha] }),
+    body: JSON.stringify({ message: `FlutterSketch build ${id}`, tree: tree.sha, parents: [ref.object.sha] }),
   });
   await gh(cfg, "/git/refs", {
     method: "POST",

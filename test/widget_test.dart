@@ -50,6 +50,29 @@ void main() {
     expect(result.files.any((f) => f.path == 'lib/fs_store.dart'), isFalse);
   });
 
+  test('Free canvas: Stack + Positioned with rotation', () {
+    final p = sampleCounterProject();
+    p.screens.first.root.children.add(
+      WidgetNode(
+        id: 'cv1',
+        type: 'canvas',
+        name: 'card',
+        props: {'width': 300, 'height': 180, 'color': '#101828', 'radius': 20},
+        children: [
+          WidgetNode(id: 'r1', type: 'container', name: 'blob', props: {'width': 80, 'height': 80, 'color': '', 'padding': 0, 'stBg': '#6250F7', 'stX': 10, 'stY': 20}),
+          WidgetNode(id: 't1', type: 'text', name: 'title', props: {'text': 'Hi', 'stX': 120, 'stY': 30, 'stRot': 90}),
+        ],
+      ),
+    );
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('canvas', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('Positioned(left: 10, top: 20'));
+    expect(main, contains('Transform.rotate(angle: 1.5708'));
+    expect(main, contains('clipBehavior: Clip.antiAlias'));
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();
