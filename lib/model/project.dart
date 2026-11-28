@@ -172,6 +172,10 @@ class ScreenModel {
     this.bgColor = '',
     this.fabIcon = '',
     this.fabLabel = '',
+    this.bgImage = '',
+    this.bgDim = 0,
+    this.edgeToEdge = false,
+    this.statusBar = 'auto',
     List<VariableDef>? variables,
     Map<String, List<Block>>? events,
   }) : variables = variables ?? [],
@@ -189,6 +193,18 @@ class ScreenModel {
   /// Suzuvchi tugma (FAB): ikonka (bo'sh — yo'q) va ixtiyoriy yozuv.
   String fabIcon;
   String fabLabel;
+
+  /// Fon rasmi (URL yoki data URL): butun ekran, status bar ostigacha.
+  String bgImage;
+
+  /// Fon rasmi ustidagi qoraytirish, 0-90 (%).
+  int bgDim;
+
+  /// AppBar shaffof va kontent ustida (fon status bar ostidan boshlanadi).
+  bool edgeToEdge;
+
+  /// Status bar ikonkalari: auto | light (oq) | dark (qora).
+  String statusBar;
   WidgetNode root;
   List<VariableDef> variables;
 
@@ -216,6 +232,10 @@ class ScreenModel {
     bgColor: j['bgColor'] as String? ?? '',
     fabIcon: j['fabIcon'] as String? ?? '',
     fabLabel: j['fabLabel'] as String? ?? '',
+    bgImage: j['bgImage'] as String? ?? '',
+    bgDim: (j['bgDim'] as num?)?.toInt() ?? 0,
+    edgeToEdge: j['edgeToEdge'] as bool? ?? false,
+    statusBar: j['statusBar'] as String? ?? 'auto',
     root: WidgetNode.fromJson(_map(j['root'])),
     variables: _list(j['variables']).map((e) => VariableDef.fromJson(_map(e))).toList(),
     events: _map(
@@ -232,6 +252,10 @@ class ScreenModel {
     'bgColor': bgColor,
     'fabIcon': fabIcon,
     'fabLabel': fabLabel,
+    'bgImage': bgImage,
+    'bgDim': bgDim,
+    'edgeToEdge': edgeToEdge,
+    'statusBar': statusBar,
     'root': root.toJson(),
     'variables': variables.map((e) => e.toJson()).toList(),
     'events': events.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList())),
@@ -336,9 +360,12 @@ class Project {
     this.icon = '',
     List<CustomBlockDef>? customBlocks,
     List<NavItem>? navItems,
+    List<NavItem>? drawerItems,
+    this.drawerTitle = '',
     int? updatedAt,
   }) : permissions = permissions ?? ['INTERNET'],
        navItems = navItems ?? [],
+       drawerItems = drawerItems ?? [],
        customBlocks = customBlocks ?? [],
        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -367,6 +394,16 @@ class Project {
 
   /// Pastki navigatsiya: kamida 2 ta element bo'lsa, ro'yxatdagi ekranlarda ko'rinadi.
   List<NavItem> navItems;
+
+  /// Yon menyu (Drawer): elementlari bo'lsa, ro'yxatdagi ekranlarda AppBar da ochiladi.
+  List<NavItem> drawerItems;
+  String drawerTitle;
+
+  /// Shu ekranda ko'rinadigan drawer elementlari (bo'sh — drawer yo'q).
+  List<NavItem> drawerFor(ScreenModel s) {
+    final items = drawerItems.where((i) => screenById(i.screen) != null).toList();
+    return items.isNotEmpty && items.any((i) => i.screen == s.id) ? items : const [];
+  }
 
   /// Shu ekranda ko'rinadigan navigatsiya elementlari (bo'sh — panel yo'q).
   List<NavItem> navFor(ScreenModel s) {
@@ -411,6 +448,8 @@ class Project {
     icon: j['icon'] as String? ?? '',
     customBlocks: _list(j['customBlocks']).map((e) => CustomBlockDef.fromJson(_map(e))).toList(),
     navItems: _list(j['navItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
+    drawerItems: _list(j['drawerItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
+    drawerTitle: j['drawerTitle'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -429,6 +468,8 @@ class Project {
     'icon': icon,
     'customBlocks': customBlocks.map((e) => e.toJson()).toList(),
     'navItems': navItems.map((e) => e.toJson()).toList(),
+    'drawerItems': drawerItems.map((e) => e.toJson()).toList(),
+    'drawerTitle': drawerTitle,
   };
 
   ScreenModel? screenById(String id) {

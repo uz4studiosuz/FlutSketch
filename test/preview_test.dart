@@ -5,6 +5,9 @@ import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/model/tree_ops.dart';
 import 'package:flutsketch/model/widget_catalog.dart';
 import 'package:flutsketch/render/flutter_bits.dart';
+import 'package:flutsketch/runtime/net.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutsketch/preview/bridge.dart';
 import 'package:flutsketch/preview/preview_state.dart';
 import 'package:flutter/material.dart';
@@ -172,6 +175,48 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fon rasmi, status bar rangi, drawer va HTTP so\'rov', (tester) async {
+    final p = sampleCounterProject();
+    final main = p.screens[0];
+    final about = p.screens[1];
+    main.bgImage =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    main
+      ..bgDim = 40
+      ..edgeToEdge = true;
+    p.drawerItems = [
+      NavItem(label: 'Bosh', icon: 'home', screen: main.id),
+      NavItem(label: 'Haqida', icon: 'info', screen: about.id),
+    ];
+    final greeting = main.root.walk().firstWhere((n) => n.name == 'greetingText');
+    greeting.props['text'] = 'Javob: {title}';
+    main.variables.add(VariableDef(name: 'title', type: 'text'));
+    final plus = main.root.walk().firstWhere((n) => n.name == 'plusButton');
+    main.events['${plus.id}:pressed'] = [
+      blockSpecOf('http_request')!.create()..fields['var'] = 'title',
+      blockSpecOf('set_var')!.create()
+        ..fields['var'] = 'title'
+        ..inputs['value'] = (blockSpecOf('json_get')!.create()
+          ..inputs['json'] = (blockSpecOf('get_var')!.create()..fields['var'] = 'title')
+          ..fields['path'] = 'title'),
+    ];
+    fsHttpClient = () => MockClient((req) async => http.Response('{"title":"Salom API"}', 200));
+    await start(tester, 'run', project: p);
+    expect(find.byType(DecoratedBox), findsWidgets);
+    expect(bridge.sent.where((m) => m['type'] == 'statusInk').last['light'], isTrue);
+    await tester.tap(find.text('+1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Javob: Salom API'), findsOneWidget);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationDrawer), findsOneWidget);
+    await tester.tap(find.text('Haqida'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ilova haqida'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    fsHttpClient = http.Client.new;
   });
 
   testWidgets('Tema almashtirish va ekran foni bloklari', (tester) async {

@@ -195,6 +195,8 @@ class NodeRenderer {
       w = applyFsStyle(st, w);
       if (st.fill && !fillRow && !underIntrinsic(screen, n)) w = FsFill(child: w);
     }
+    final fillCol = st != null && st.fillH && parent?.type == 'column' && expandedAllowed(screen, parent);
+    if (st != null && st.fillH && !fillCol && parent?.type != 'row' && !underIntrinsic(screen, n)) w = FsFillH(child: w);
 
     final hasVisible = spec.props.any((p) => p.key == 'visible');
     if (hasVisible) {
@@ -213,7 +215,7 @@ class NodeRenderer {
 
     if (n.type == 'expanded' && expandedAllowed(screen, parent)) {
       w = Expanded(flex: (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99), child: w);
-    } else if (fillRow) {
+    } else if (fillRow || fillCol) {
       w = Expanded(child: w);
     } else if (flexibleInRow(n, parent)) {
       w = Flexible(child: w);
@@ -705,17 +707,75 @@ class NodeRenderer {
 }
 
 /// Ekran Scaffold'i: dizayn va preview uchun bir xil.
+/// Preview status bar ikonkalari: true — oq (qorong'i fon ustida). Studiyaga yuboriladi.
+final ValueNotifier<bool> statusBarLight = ValueNotifier(false);
+
+/// Ekran status bar ikonkalari oq bo'lishi kerakmi (statusBar: auto | light | dark).
+bool screenStatusLight(ScreenModel s, ThemeData theme, Color? bg) {
+  if (s.statusBar == 'light') return true;
+  if (s.statusBar == 'dark') return false;
+  if (s.showAppBar && !s.edgeToEdge) {
+    return !isLightColor(theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface);
+  }
+  if (s.bgImage.isNotEmpty) return true;
+  return !isLightColor(bg ?? theme.scaffoldBackgroundColor);
+}
+
 Widget buildScreenScaffold(ScreenModel s, RenderHost host, Project p) {
+  return Builder(
+    builder: (context) {
+      final theme = Theme.of(context);
+      final bg = host.bgOf(s);
+      final light = screenStatusLight(s, theme, bg);
+      WidgetsBinding.instance.addPostFrameCallback((_) => statusBarLight.value = light);
+      return _screenScaffold(s, host, p, context, bg);
+    },
+  );
+}
+
+Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext context, Color? bg) {
   final nav = p.navFor(s);
+  final drawer = p.drawerFor(s);
+  final image = fsImageProvider(s.bgImage);
   final navIndex = nav.indexWhere((i) => i.screen == s.id);
   final fabIcon = kIcons[s.fabIcon];
   void onFab() {
     if (!host.design) host.screenEvent(screenFabEvent);
   }
 
-  return Scaffold(
-    backgroundColor: host.bgOf(s),
-    appBar: s.showAppBar ? AppBar(title: Text(host.titleOf(s)), automaticallyImplyLeading: !host.design) : null,
+  final edge = s.edgeToEdge && s.showAppBar;
+  final scaffold = Scaffold(
+    backgroundColor: image != null ? Colors.transparent : bg,
+    extendBodyBehindAppBar: edge,
+    appBar: s.showAppBar
+        ? AppBar(
+            title: Text(host.titleOf(s)),
+            automaticallyImplyLeading: !host.design || drawer.isNotEmpty,
+            backgroundColor: edge ? Colors.transparent : null,
+            elevation: edge ? 0 : null,
+            scrolledUnderElevation: edge ? 0 : null,
+          )
+        : null,
+    drawer: drawer.isEmpty
+        ? null
+        : NavigationDrawer(
+            selectedIndex: drawer.indexWhere((i) => i.screen == s.id).clamp(0, drawer.length - 1),
+            onDestinationSelected: (i) {
+              Navigator.of(context).pop();
+              if (!host.design && drawer[i].screen != s.id) host.navTo(drawer[i].screen);
+            },
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 20, 16, 12),
+                child: Text(
+                  p.drawerTitle.isEmpty ? p.name : p.drawerTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              for (final i in drawer)
+                NavigationDrawerDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: Text(i.label)),
+            ],
+          ),
     body: SafeArea(child: NodeRenderer(s, host).buildBody()),
     floatingActionButton: fabIcon == null
         ? null
@@ -733,5 +793,21 @@ Widget buildScreenScaffold(ScreenModel s, RenderHost host, Project p) {
               for (final i in nav) NavigationDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: i.label),
             ],
           ),
+  );
+  if (image == null) return scaffold;
+  // Fon rasmi butun ekranni (status bar ostini ham) qoplaydi.
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      color: bg ?? Theme.of(context).scaffoldBackgroundColor,
+      image: DecorationImage(
+        image: image,
+        fit: BoxFit.cover,
+        onError: (error, stack) {},
+        colorFilter: s.bgDim > 0
+            ? ColorFilter.mode(Colors.black.withValues(alpha: s.bgDim.clamp(0, 90) / 100), BlendMode.darken)
+            : null,
+      ),
+    ),
+    child: scaffold,
   );
 }

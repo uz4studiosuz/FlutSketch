@@ -103,6 +103,9 @@ export default function PreviewHost() {
   const dragType = useEditor((s) => s.dragType);
   const dragMoveId = useEditor((s) => s.dragMoveId);
   const dark = useEditor((s) => s.project?.dark ?? false);
+  // Preview ekran foniga qarab aytadi: status bar ikonkalari oq yoki qora.
+  const [statusLight, setStatusLight] = useState<boolean | null>(null);
+  const now = useClock();
 
   // Slot o'lchamini kuzatish
   useEffect(() => {
@@ -157,6 +160,9 @@ export default function PreviewHost() {
         case "console":
           st.log(m.text as string, m.error as boolean);
           break;
+        case "statusInk":
+          setStatusLight(m.light === true);
+          break;
       }
     });
     return () => {
@@ -206,7 +212,8 @@ export default function PreviewHost() {
     return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
   };
   const payload = () => (dragMoveId ? { moveId: dragMoveId } : { newType: dragType });
-  const ink = dark ? "#ffffff" : "#000000";
+  const ink = (statusLight ?? dark) ? "#ffffff" : "#000000";
+  const clock = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   return (
     <div
@@ -247,7 +254,7 @@ export default function PreviewHost() {
                   className="pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between pl-[52px] pr-[30px] pt-[6px] text-[16px] font-semibold tracking-tight"
                   style={{ color: ink }}
                 >
-                  <span>9:41</span>
+                  <span className="tabular-nums">{clock}</span>
                   <span className="flex items-center gap-[5px]">
                     <Icon name="signal_cellular_alt" size={17} fill />
                     <Icon name="wifi" size={17} fill />
@@ -261,7 +268,7 @@ export default function PreviewHost() {
               </>
             )}
 
-            {bare && <BareStatusBar ink={ink} />}
+            {bare && <BareStatusBar ink={ink} now={now} />}
 
             {!ready && (
               <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
@@ -303,12 +310,22 @@ export default function PreviewHost() {
 }
 
 /** Telefonda sinash rejimi uchun status bar: joriy vaqt va belgilar (o'ngda boshqaruv tugmalari turadi). */
-function BareStatusBar({ ink }: { ink: string }) {
-  const [now, setNow] = useState(() => new Date());
+/** Haqiqiy vaqt (SSR da 9:41 — gidratsiya mos kelishi uchun). */
+function useClock() {
+  const [now, setNow] = useState(() => new Date(2024, 0, 1, 9, 41));
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(t);
+    const tick = () => setNow(new Date());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 15000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, []);
+  return now;
+}
+
+function BareStatusBar({ ink, now }: { ink: string; now: Date }) {
   return (
     <div
       className="pointer-events-none absolute inset-x-0 top-0 flex items-center pl-4 text-[13px] font-semibold tabular-nums"

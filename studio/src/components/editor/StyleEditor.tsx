@@ -315,11 +315,12 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               <span className="w-5 text-[12px] font-semibold text-muted">H</span>
               <div className="flex-1">
                 <Segmented
-                  value={hMode as "auto" | "fixed"}
+                  value={hMode as "auto" | "fixed" | "fill"}
                   onChange={(v) => patch({ stHMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stH: null } : { stH: num(p.stH) ?? 48 }) })}
                   items={[
                     { value: "auto", label: "Avto", title: "Mazmunga qarab" },
                     { value: "fixed", label: "Aniq", title: "Belgilangan balandlik" },
+                    { value: "fill", label: "To'liq", title: "Qolgan balandlikni to'ldirish (scroll o'chiq ekranda)" },
                   ]}
                 />
               </div>

@@ -1,6 +1,7 @@
 // Bloklar uchun qiymat semantikasi. Generatsiya qilingan `fs_runtime.dart`
 // fayli ([fsRuntimeSource]) aynan shu funksiyalarni o'z ichiga oladi, shuning
 // uchun preview va eksport qilingan ilova bir xil ishlaydi.
+import 'dart:convert';
 import 'dart:math' as math;
 
 final _rnd = math.Random();
@@ -138,6 +139,42 @@ num fsRoundTo(Object? v, Object? places) {
   return r == r.truncateToDouble() ? r.toInt() : r;
 }
 
+/// JSON dan qiymat olish. Yo'l: "data.items.0.name" (ro'yxat indeksi 0 dan; bo'sh — butun JSON).
+/// Matn berilsa avval JSON sifatida o'qiladi. Topilmasa — bo'sh matn.
+Object? fsJsonGet(Object? json, Object? path) {
+  Object? cur = json;
+  if (cur is String) {
+    try {
+      cur = jsonDecode(cur);
+    } catch (_) {
+      return '';
+    }
+  }
+  final p = fsStr(path).trim();
+  if (p.isEmpty) return cur ?? '';
+  for (final k in p.split('.')) {
+    if (cur is Map) {
+      cur = cur[k];
+    } else if (cur is List) {
+      final i = int.tryParse(k);
+      if (i == null || i < 0 || i >= cur.length) return '';
+      cur = cur[i];
+    } else {
+      return '';
+    }
+  }
+  return cur ?? '';
+}
+
+/// Qiymatni JSON matnga aylantiradi (ro'yxat, son, matn ...).
+String fsJsonEncode(Object? v) {
+  try {
+    return jsonEncode(v);
+  } catch (_) {
+    return jsonEncode(fsStr(v));
+  }
+}
+
 void fsListSet(List<dynamic> l, Object? index, Object? v) {
   final i = fsNum(index).toInt() - 1;
   if (i >= 0 && i < l.length) l[i] = v;
@@ -261,6 +298,7 @@ String fsTime(int hour, int minute) => '${hour.toString().padLeft(2, '0')}:${min
 const fsRuntimeSource = r'''
 // FlutSketch tomonidan generatsiya qilingan yordamchi funksiyalar.
 // ignore_for_file: type=lint
+import 'dart:convert';
 import 'dart:math' as math;
 
 final _rnd = math.Random();
@@ -395,6 +433,42 @@ num fsRoundTo(Object? v, Object? places) {
   final f = math.pow(10, p);
   final r = (fsNum(v) * f).round() / f;
   return r == r.truncateToDouble() ? r.toInt() : r;
+}
+
+/// JSON dan qiymat olish. Yo'l: "data.items.0.name" (ro'yxat indeksi 0 dan; bo'sh — butun JSON).
+/// Matn berilsa avval JSON sifatida o'qiladi. Topilmasa — bo'sh matn.
+Object? fsJsonGet(Object? json, Object? path) {
+  Object? cur = json;
+  if (cur is String) {
+    try {
+      cur = jsonDecode(cur);
+    } catch (_) {
+      return '';
+    }
+  }
+  final p = fsStr(path).trim();
+  if (p.isEmpty) return cur ?? '';
+  for (final k in p.split('.')) {
+    if (cur is Map) {
+      cur = cur[k];
+    } else if (cur is List) {
+      final i = int.tryParse(k);
+      if (i == null || i < 0 || i >= cur.length) return '';
+      cur = cur[i];
+    } else {
+      return '';
+    }
+  }
+  return cur ?? '';
+}
+
+/// Qiymatni JSON matnga aylantiradi (ro'yxat, son, matn ...).
+String fsJsonEncode(Object? v) {
+  try {
+    return jsonEncode(v);
+  } catch (_) {
+    return jsonEncode(fsStr(v));
+  }
 }
 
 void fsListSet(List<dynamic> l, Object? index, Object? v) {

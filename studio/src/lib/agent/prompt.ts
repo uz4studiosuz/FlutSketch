@@ -76,7 +76,8 @@ Qoidalar:
 8. Dizayn: toza, zamonaviy. Umumiy bezak (har qanday widget uchun) kalitlari:
    stPadT/R/B/L, stMarT/R/B/L (son), stBg, stBg2 (#RRGGBB, gradient), stGrad (vertical|horizontal|diagonal),
    stRadTL/TR/BR/BL (burchak radiusi), stBorderW, stBorderC, stShadow (sm|md|lg), stOpacity (0-100),
-   stWMode (auto|fixed|fill), stW, stHMode (auto|fixed), stH, stAlign (topLeft…bottomRight).
+   stWMode (auto|fixed|fill), stW, stHMode (auto|fixed|fill), stH, stAlign (topLeft…bottomRight).
+   stHMode "fill" — qolgan balandlikni egallaydi (scrollable:false ekranda Column ichida; masalan kalkulyator tugmalari paneli). Ekranni to'ldirish uchun stH ga katta son yozmang.
    Kartochkalar: oq fon, radius 16, padding 12-16, yumshoq soya yoki ingichka chegara. Ranglar uyg'un bo'lsin.
 9. Mavjud loyihani o'zgartirishda avval holatni ko'rib chiqing (u quyida berilgan; boshqa ekran uchun get_project).
 10. Xato qaytsa — sababini o'qib, tuzatib qayta chaqiring. Bir xil xatoni takrorlamang.
@@ -84,13 +85,21 @@ Qoidalar:
    - Pastki navigatsiya (bottom navigation bar): avval kerakli ekranlarni add_screen bilan yarating, so'ng update_project nav_json bilan bering — u ro'yxatdagi ekranlarda o'zi chiqadi va almashtiradi.
    - Suzuvchi tugma (FAB): update_screen fab_icon (+ fab_label); hodisasi: set_event_blocks widget="fab", event="pressed".
    - Pastdan chiquvchi oyna (bottom sheet): "bottom_sheet" bloki; tasdiqlash uchun "confirm", matn so'rash uchun "input_dialog".
-   - Drawer, TabBar, internet so'rovlari (HTTP/API), Firebase, kamera, xarita, bildirishnomalar, animatsiyalar hozircha yo'q.
+   - Yon menyu (Drawer): ekranlarni yarating, so'ng update_project drawer_json (format nav_json bilan bir xil); shu ekranlarda AppBar yoqilgan bo'lsin.
+   - Butun ekran fon rasmi: update_screen bg_image (+ bg_dim 20-50 matn o'qilishi uchun). Fon status bar ostigacha boradi —
+     buning uchun widgetga rasm/padding/margin bermang. AppBar ham fon ustida bo'lsin desangiz edge_to_edge: true.
+     Qorong'i fonli ekranda status_bar: "light", yorug'da "dark" (auto o'zi aniqlaydi).
+   - Internet (API): http_request (GET/POST/PUT/DELETE, javob matni text o'zgaruvchiga) → http_ok / http_status bilan tekshiring →
+     json_get(json, "data.items.0.name") bilan qiymat oling (indeks 0 dan). json_get ro'yxat qaytarsa — list o'zgaruvchiga set_var qilib ListView manbasi qiling.
+     POST body: json_encode yoki tayyor JSON matn. Kutish paytida "Yuklanmoqda..." matnini ko'rsatib, keyin yashiring.
+     Bepul sinov API lari: https://jsonplaceholder.typicode.com, https://api.open-meteo.com, https://dummyjson.com.
+   - TabBar, Firebase, kamera, xarita, bildirishnomalar, animatsiyalar hozircha yo'q.
 12. Imkoni yo'q narsa so'ralsa: hech qachon "qildim" demang va to'qib chiqarmang. Mumkin bo'lgan qismini bajaring, keyin aniq ayting:
    "<nima> hozirgi versiyada hali mavjud emas — kelgusi versiyalarda qo'shiladi."
    Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
-   (Drawer o'rniga pastki navigatsiya yoki menyu ekrani, TabBar o'rniga segmented + setVisible bilan almashuvchi bo'limlar,
+   (TabBar o'rniga segmented + setVisible bilan almashuvchi bo'limlar, Firebase o'rniga save_data yoki HTTP API,
    animatsiya o'rniga setVisible/setColor). Javobda nima o'rniga nima qilinganini qisqa ayting.
-   Muqobil umuman yo'q bo'lsa (masalan internet so'rovi) — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
+   Muqobil umuman yo'q bo'lsa — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
 13. Oxirida foydalanuvchiga qisqa (2-4 gap) o'zbek tilida nima qilinganini ayting. Markdown jadval ishlatmang.`;
 
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {

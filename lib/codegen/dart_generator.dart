@@ -2,6 +2,7 @@ import '../model/block_catalog.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
+import '../runtime/net_source.dart';
 import '../runtime/values.dart' show fsRuntimeSource, initialValue;
 
 class GeneratedFile {
@@ -56,7 +57,7 @@ class DartGenerator {
       for (final s in project.screens)
         GeneratedFile('lib/screens/${screenFile(s)}', _ScreenGen(project, s, warnings).generate()),
     ];
-    final usesFill = screens.any((f) => f.content.contains('FsFill('));
+    final usesFill = screens.any((f) => f.content.contains('../fs_widgets.dart'));
     final files = <GeneratedFile>[
       GeneratedFile('pubspec.yaml', _pubspec()),
       GeneratedFile('analysis_options.yaml', 'include: package:flutter_lints/flutter.yaml\n'),
@@ -64,6 +65,7 @@ class DartGenerator {
       ...screens,
       GeneratedFile('lib/fs_runtime.dart', _runtimeSource),
       if (usesStore) const GeneratedFile('lib/fs_store.dart', _fsStoreSource),
+      if (usesHttp) GeneratedFile('lib/fs_net.dart', fsNetSource),
       if (usesFill) const GeneratedFile('lib/fs_widgets.dart', _fsWidgetsSource),
       if (usesTheme)
         GeneratedFile(
@@ -80,7 +82,29 @@ class DartGenerator {
 
   static const _fsWidgetsSource = r'''
 // FlutSketch: umumiy yordamchi widgetlar.
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
+
+/// Balandlikni to'ldiradi; cheklanmagan joyda o'z balandligida qoladi.
+class FsFillH extends StatelessWidget {
+  const FsFillH({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => SizedBox(height: c.hasBoundedHeight ? double.infinity : null, child: child),
+  );
+}
+
+/// Rasm manbasi: `data:` URL yoki internet manzili.
+ImageProvider fsImageProvider(String url) {
+  if (url.startsWith('data:')) {
+    final i = url.indexOf('base64,');
+    return MemoryImage(base64Decode(i < 0 ? '' : url.substring(i + 7)));
+  }
+  return NetworkImage(url);
+}
 
 /// Kenglikni to'ldiradi; cheklanmagan joyda (gorizontal scroll) o'z kengligida qoladi.
 class FsFill extends StatelessWidget {
@@ -125,6 +149,11 @@ class FsFill extends StatelessWidget {
   /// "open url" bloki ishlatilganmi (url_launcher paketi kerak).
   bool get usesLauncher => project.screens.any(
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'open_url')),
+  );
+
+  /// "HTTP request" bloki ishlatilganmi (http paketi kerak).
+  bool get usesHttp => project.screens.any(
+    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type.startsWith('http_'))),
   );
 
   /// SharedPreferences bloklari ishlatilganmi.
@@ -185,7 +214,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}
+${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -347,7 +376,7 @@ class _ScreenGen {
 
   /// Qaysi widgetlar holatga ega bo'lishini aniqlaymiz (maydonlar va importlar uchun).
   void analyze() {
-    for (final i in p.navFor(s)) {
+    for (final i in [...p.navFor(s), ...p.drawerFor(s)]) {
       navTargets.add(i.screen);
     }
     for (final stack in s.events.values) {
@@ -501,16 +530,19 @@ class _ScreenGen {
     final imports = <String>[];
     if (RegExp(r'\bfs[A-Z]').hasMatch(code)) imports.add("import '../fs_runtime.dart';");
     if (code.contains('FsStore.')) imports.add("import '../fs_store.dart';");
-    if (code.contains('FsFill(')) imports.add("import '../fs_widgets.dart';");
+    if (code.contains('FsFill(') || code.contains('FsFillH(') || code.contains('fsImageProvider(')) {
+      imports.add("import '../fs_widgets.dart';");
+    }
     if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
-    if (code.contains('Clipboard') || code.contains('HapticFeedback')) {
+    if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
+    if (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
     if (code.contains('launchUrl(')) sb.writeln("import 'package:url_launcher/url_launcher.dart';");
     for (final i in customImports) {
       if (i.contains('package:flutter/material.dart')) continue;
       if (i.contains('package:flutter/services.dart') &&
-          (code.contains('Clipboard') || code.contains('HapticFeedback'))) {
+          (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle'))) {
         continue;
       }
       sb.writeln(i);
@@ -694,6 +726,14 @@ class _ScreenGen {
         return _E('(!$inner)', 'bool');
       case 'is_dark':
         return const _E('fsDarkMode.value', 'bool');
+      case 'http_status':
+        return const _E('fsHttpStatus', 'num');
+      case 'http_ok':
+        return const _E('(fsHttpStatus >= 200 && fsHttpStatus < 300)', 'bool');
+      case 'json_get':
+        return _E('fsJsonGet(${_in(b, 'json', 'any').code}, ${_in(b, 'path', 'text').code})', 'any');
+      case 'json_encode':
+        return _E('fsJsonEncode(${_in(b, 'value', 'any').code})', 'text');
       case 'bool_lit':
         return _E(b.fields['value'] == 'true' ? 'true' : 'false', 'bool');
       case 'join':
@@ -1073,6 +1113,13 @@ class _ScreenGen {
         w('_title = ${_as(_in(b, 'value', 'text'), 'text')};');
       case 'hide_keyboard':
         w('FocusManager.instance.primaryFocus?.unfocus();');
+      case 'http_request':
+        final v = _var(b);
+        if (v == null) return;
+        final method = const ['GET', 'POST', 'PUT', 'DELETE'].contains(b.fields['method']) ? b.fields['method'] as String : 'GET';
+        final call = "await fsHttp('$method', ${_as(_in(b, 'url', 'text'), 'text')}, ${_as(_in(b, 'body', 'text'), 'text')})";
+        w('${v.name} = ${_as(_E(call, 'text'), _varType(v.type))};');
+        w('if (!mounted) return;');
       case 'set_theme':
         final mode = b.fields['mode']?.toString() ?? 'toggle';
         w(mode == 'toggle' ? 'fsDarkMode.value = !fsDarkMode.value;' : 'fsDarkMode.value = ${mode == 'dark'};');
@@ -1185,16 +1232,97 @@ class _ScreenGen {
     return '$name(\n${args.map((a) => '$pad$a,').join('\n')}\n${'  ' * ind})';
   }
 
+  /// Ekran almashtirish (pastki navigatsiya / drawer): tab kabi, animatsiyasiz.
+  String _switchScreen(List<NavItem> items, int ind, {bool closeDrawer = false}) {
+    final pad = '  ' * (ind + 2);
+    final cases = [
+      for (var i = 0; i < items.length; i++)
+        if (items[i].screen != s.id) '$pad  $i => const ${screenClass(p.screenById(items[i].screen)!)}(),',
+    ].join('\n');
+    return '(i) {\n'
+        '${closeDrawer ? '${'  ' * (ind + 3)}Navigator.of(context).pop();\n' : ''}'
+        '${'  ' * (ind + 3)}final Widget? page = switch (i) {\n'
+        '$cases\n'
+        '${'  ' * (ind + 4)}_ => null,\n'
+        '${'  ' * (ind + 3)}};\n'
+        '${'  ' * (ind + 3)}if (page == null) return;\n'
+        '${'  ' * (ind + 3)}Navigator.of(context).pushReplacement(\n'
+        '${'  ' * (ind + 4)}PageRouteBuilder<void>(\n'
+        '${'  ' * (ind + 5)}pageBuilder: (context, a, b) => page,\n'
+        '${'  ' * (ind + 5)}transitionDuration: Duration.zero,\n'
+        '${'  ' * (ind + 5)}reverseTransitionDuration: Duration.zero,\n'
+        '${'  ' * (ind + 4)}),\n'
+        '${'  ' * (ind + 3)});\n'
+        '${'  ' * (ind + 2)}}';
+  }
+
+  /// Status bar ikonkalari: true — oq, false — qora, null — tizim standarti.
+  bool? get _statusLight {
+    if (s.statusBar == 'light') return true;
+    if (s.statusBar == 'dark') return false;
+    final edge = s.edgeToEdge && s.showAppBar;
+    if (s.showAppBar && !edge) return null;
+    if (s.bgImage.isNotEmpty) return true;
+    final c = parseHexArgb(s.bgColor);
+    if (c == null) return p.dark;
+    final r = ((c >> 16) & 0xFF) / 255, g = ((c >> 8) & 0xFF) / 255, b = (c & 0xFF) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.55;
+  }
+
   String _scaffold() {
     const ind = 2;
     final args = <String>[];
     final bg = _colorLit(s.bgColor);
-    if (usesBg) {
+    final hasImage = s.bgImage.isNotEmpty;
+    final edge = s.edgeToEdge && s.showAppBar;
+    final light = _statusLight;
+    final overlay = light == null
+        ? null
+        : 'SystemUiOverlayStyle.${light ? 'light' : 'dark'}.copyWith(statusBarColor: Colors.transparent)';
+    if (hasImage) {
+      args.add('backgroundColor: Colors.transparent');
+    } else if (usesBg) {
       args.add(bg.isEmpty ? 'backgroundColor: _bgColor' : 'backgroundColor: _bgColor ?? const $bg');
     } else if (bg.isNotEmpty) {
       args.add('backgroundColor: const $bg');
     }
-    if (s.showAppBar) args.add('appBar: AppBar(title: Text(${usesTitle ? '_title' : dartStr(s.title)}))');
+    if (edge) args.add('extendBodyBehindAppBar: true');
+    if (s.showAppBar) {
+      final title = 'title: Text(${usesTitle ? '_title' : dartStr(s.title)})';
+      args.add(
+        edge || overlay != null
+            ? 'appBar: AppBar(\n'
+                  '${'  ' * (ind + 2)}$title,\n'
+                  '${edge ? '${'  ' * (ind + 2)}backgroundColor: Colors.transparent,\n${'  ' * (ind + 2)}elevation: 0,\n${'  ' * (ind + 2)}scrolledUnderElevation: 0,\n' : ''}'
+                  '${overlay != null ? '${'  ' * (ind + 2)}systemOverlayStyle: $overlay,\n' : ''}'
+                  '${'  ' * (ind + 1)})'
+            : 'appBar: AppBar($title)',
+      );
+    }
+    final drawer = p.drawerFor(s);
+    if (drawer.isNotEmpty) {
+      final pad = '  ' * (ind + 3);
+      final title = p.drawerTitle.isEmpty ? p.name : p.drawerTitle;
+      final items = drawer
+          .map((i) {
+            final ic = _iconLit(i.icon).isEmpty ? 'Icons.circle' : _iconLit(i.icon);
+            return '${pad}NavigationDrawerDestination(icon: const Icon($ic), label: Text(${dartStr(i.label)})),';
+          })
+          .join('\n');
+      args.add(
+        'drawer: NavigationDrawer(\n'
+        '${'  ' * (ind + 2)}selectedIndex: ${drawer.indexWhere((i) => i.screen == s.id).clamp(0, drawer.length - 1)},\n'
+        '${'  ' * (ind + 2)}onDestinationSelected: ${_switchScreen(drawer, ind, closeDrawer: true)},\n'
+        '${'  ' * (ind + 2)}children: [\n'
+        '${pad}Padding(\n'
+        '$pad  padding: const EdgeInsets.fromLTRB(28, 20, 16, 12),\n'
+        '$pad  child: Text(${dartStr(title)}, style: Theme.of(context).textTheme.titleLarge),\n'
+        '$pad),\n'
+        '$items\n'
+        '${'  ' * (ind + 2)}],\n'
+        '${'  ' * (ind + 1)})',
+      );
+    }
     final root = _w(s.root, null, ind + 3);
     final body = s.scrollable
         ? 'SafeArea(\n${'  ' * (ind + 2)}child: SingleChildScrollView(\n${'  ' * (ind + 3)}child: $root,\n${'  ' * (ind + 2)}),\n${'  ' * (ind + 1)})'
@@ -1219,35 +1347,37 @@ class _ScreenGen {
             return '${pad}NavigationDestination(icon: const Icon($ic), label: ${dartStr(i.label)}),';
           })
           .join('\n');
-      final cases = [
-        for (var i = 0; i < nav.length; i++)
-          if (nav[i].screen != s.id)
-            '$pad  $i => const ${screenClass(p.screenById(nav[i].screen)!)}(),',
-      ].join('\n');
       args.add(
         'bottomNavigationBar: NavigationBar(\n'
         '${'  ' * (ind + 2)}selectedIndex: ${idx < 0 ? 0 : idx},\n'
-        '${'  ' * (ind + 2)}onDestinationSelected: (i) {\n'
-        '${'  ' * (ind + 3)}final Widget? page = switch (i) {\n'
-        '$cases\n'
-        '${'  ' * (ind + 4)}_ => null,\n'
-        '${'  ' * (ind + 3)}};\n'
-        '${'  ' * (ind + 3)}if (page == null) return;\n'
-        '${'  ' * (ind + 3)}Navigator.of(context).pushReplacement(\n'
-        '${'  ' * (ind + 4)}PageRouteBuilder<void>(\n'
-        '${'  ' * (ind + 5)}pageBuilder: (context, a, b) => page,\n'
-        '${'  ' * (ind + 5)}transitionDuration: Duration.zero,\n'
-        '${'  ' * (ind + 5)}reverseTransitionDuration: Duration.zero,\n'
-        '${'  ' * (ind + 4)}),\n'
-        '${'  ' * (ind + 3)});\n'
-        '${'  ' * (ind + 2)}},\n'
+        '${'  ' * (ind + 2)}onDestinationSelected: ${_switchScreen(nav, ind)},\n'
         '${'  ' * (ind + 2)}destinations: const [\n'
         '${dest.replaceAll('const Icon', 'Icon')}\n'
         '${'  ' * (ind + 2)}],\n'
         '${'  ' * (ind + 1)})',
       );
     }
-    return _call('Scaffold', args, ind);
+    var out = _call('Scaffold', args, ind);
+    if (overlay != null && !s.showAppBar) {
+      out = _call('AnnotatedRegion<SystemUiOverlayStyle>', ['value: $overlay', 'child: ${_shift(out)}'], ind);
+    }
+    if (hasImage) {
+      final dim = s.bgDim.clamp(0, 90);
+      final filter = dim > 0
+          ? ',\n${'  ' * (ind + 4)}colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: ${numLit(dim / 100)}), BlendMode.darken)'
+          : '';
+      out = _call('DecoratedBox', [
+        'decoration: BoxDecoration(\n'
+            '${'  ' * (ind + 2)}${bg.isEmpty ? 'color: Theme.of(context).scaffoldBackgroundColor' : 'color: const $bg'},\n'
+            '${'  ' * (ind + 2)}image: DecorationImage(\n'
+            '${'  ' * (ind + 3)}image: fsImageProvider(${dartStr(s.bgImage)}),\n'
+            '${'  ' * (ind + 3)}fit: BoxFit.cover$filter,\n'
+            '${'  ' * (ind + 2)}),\n'
+            '${'  ' * (ind + 1)})',
+        'child: ${_shift(out)}',
+      ], ind);
+    }
+    return out;
   }
 
   String _template(String t) {
@@ -1295,6 +1425,10 @@ class _ScreenGen {
       code = _style(st, code, ind);
       if (st.fill && !fillRow && !underIntrinsic(s, n)) code = _call('FsFill', ['child: ${_shift(code)}'], ind);
     }
+    final fillCol = st != null && st.fillH && parent?.type == 'column' && expandedAllowed(s, parent);
+    if (st != null && st.fillH && !fillCol && parent?.type != 'row' && !underIntrinsic(s, n)) {
+      code = _call('FsFillH', ['child: ${_shift(code)}'], ind);
+    }
 
     if (spec.props.any((p) => p.key == 'visible')) {
       if (visibleOverride.contains(n.id)) {
@@ -1309,7 +1443,7 @@ class _ScreenGen {
     if (n.type == 'expanded' && expandedAllowed(s, parent)) {
       final flex = (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99);
       code = _call('Expanded', [if (flex != 1) 'flex: $flex', 'child: ${_shift(code)}'], ind);
-    } else if (fillRow) {
+    } else if (fillRow || fillCol) {
       code = _call('Expanded', ['child: ${_shift(code)}'], ind);
     } else if (flexibleInRow(n, parent)) {
       code = _call('Flexible', ['child: ${_shift(code)}'], ind);

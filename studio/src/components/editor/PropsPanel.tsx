@@ -100,6 +100,7 @@ function ScreenProps() {
           />
           <ColorField label="Fon rangi" value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
         </Group>
+        <BackgroundEditor />
         <Group title="Joylashuv">
           {rootSpec.props
             .filter((p) => p.key !== "visible")
@@ -124,7 +125,8 @@ function ScreenProps() {
             </Field>
           )}
         </Group>
-        <BottomNavEditor />
+        <NavListEditor kind="nav" />
+        <NavListEditor kind="drawer" />
         <Group title="Hodisalar">
           <EventButton label="Ekran ochilganda" count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
           {screen.fabIcon && (
@@ -136,21 +138,118 @@ function ScreenProps() {
   );
 }
 
-/** Pastki navigatsiya (loyiha darajasida): element nomi, ikonka va ekran. */
-function BottomNavEditor() {
+/** Rasmni ekran foni uchun kichraytirib JPEG data URL ga aylantiradi. */
+function imageToDataUrl(file: File, max = 1280): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/** Ekran foni (rasm) va status bar ko'rinishi. */
+function BackgroundEditor() {
+  const screen = useScreen();
+  const mutate = useEditor((s) => s.mutate);
+  const img = screen.bgImage ?? "";
+  const isData = img.startsWith("data:");
+  return (
+    <Group title="Fon rasmi va status bar">
+      <Field label="Fon rasmi (URL)">
+        <div className="flex gap-1.5">
+          <TextInput
+            value={isData ? "(yuklangan rasm)" : img}
+            onChange={(v) => mutate((_, s) => void (s.bgImage = v.trim()), "screen.bgImage")}
+          />
+          <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-line text-muted hover:text-text" title="Rasm yuklash">
+            <Icon name="upload" size={18} />
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                const url = await imageToDataUrl(f);
+                mutate((_, s) => void (s.bgImage = url));
+              }}
+            />
+          </label>
+          {img && <IconButton icon="close" title="Olib tashlash" onClick={() => mutate((_, s) => void (s.bgImage = ""))} size={36} />}
+        </div>
+      </Field>
+      {img && (
+        <Field label={`Qoraytirish: ${screen.bgDim ?? 0}%`}>
+          <input
+            type="range"
+            min={0}
+            max={90}
+            step={5}
+            value={screen.bgDim ?? 0}
+            className="w-full accent-[var(--accent)]"
+            onChange={(e) => mutate((_, s) => void (s.bgDim = Number(e.target.value)), "screen.bgDim")}
+          />
+        </Field>
+      )}
+      {screen.showAppBar && (
+        <ToggleRow
+          label="Shaffof AppBar"
+          hint="Fon status bar va AppBar ostidan boshlanadi"
+          value={screen.edgeToEdge ?? false}
+          onChange={(v) => mutate((_, s) => void (s.edgeToEdge = v))}
+        />
+      )}
+      <Field label="Status bar ikonkalari">
+        <select
+          className="field"
+          value={screen.statusBar ?? "auto"}
+          onChange={(e) => mutate((_, s) => void (s.statusBar = e.target.value as "auto" | "light" | "dark"))}
+        >
+          <option value="auto">Avto (fonga qarab)</option>
+          <option value="light">Oq (qorong&apos;i fon uchun)</option>
+          <option value="dark">Qora (yorug&apos; fon uchun)</option>
+        </select>
+      </Field>
+    </Group>
+  );
+}
+
+/** Pastki navigatsiya yoki yon menyu (loyiha darajasida): element nomi, ikonka va ekran. */
+function NavListEditor({ kind }: { kind: "nav" | "drawer" }) {
   const project = useEditor((s) => s.project)!;
   const mutate = useEditor((s) => s.mutate);
-  const items = project.navItems ?? [];
+  const key = kind === "nav" ? "navItems" : "drawerItems";
+  const items = project[key] ?? [];
   const update = (fn: (list: NonNullable<typeof project.navItems>) => void) =>
     mutate((p) => {
-      p.navItems ??= [];
-      fn(p.navItems);
-    }, "project.nav");
+      p[key] ??= [];
+      fn(p[key]!);
+    }, `project.${kind}`);
   return (
-    <Group title="Pastki navigatsiya">
+    <Group title={kind === "nav" ? "Pastki navigatsiya" : "Yon menyu (Drawer)"}>
       <p className="text-[12px] leading-relaxed text-muted">
-        Kamida 2 ta element bo&apos;lsa, ro&apos;yxatdagi ekranlarning pastida ko&apos;rinadi. Bosilganda tegishli ekranga o&apos;tadi.
+        {kind === "nav"
+          ? "Kamida 2 ta element bo'lsa, ro'yxatdagi ekranlarning pastida ko'rinadi. Bosilganda tegishli ekranga o'tadi."
+          : "Ro'yxatdagi ekranlarda AppBar chap tomonida ☰ tugmasi paydo bo'ladi va yon menyu ochiladi."}
       </p>
+      {kind === "drawer" && items.length > 0 && (
+        <Field label="Menyu sarlavhasi">
+          <TextInput
+            value={project.drawerTitle ?? ""}
+            onChange={(v) => mutate((p) => void (p.drawerTitle = v), "project.drawerTitle")}
+          />
+        </Field>
+      )}
       {items.map((it, i) => (
         <div key={i} className="space-y-2 rounded-xl border border-line p-2.5">
           <div className="flex gap-1.5">

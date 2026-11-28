@@ -82,6 +82,7 @@ const blockCategories = [
   BlockCategory('control', 'Boshqaruv', 0xFFE1A92A, 'account_tree'),
   BlockCategory('operator', 'Operator', 0xFF5CB712, 'calculate'),
   BlockCategory('action', 'Amallar', 0xFF8A55D7, 'bolt'),
+  BlockCategory('net', 'Internet', 0xFF0E9F9A, 'cloud'),
   BlockCategory('custom', 'Bloklarim', 0xFFE0457B, 'construction'),
 ];
 BlockCategory categoryOf(String key) =>
@@ -727,6 +728,38 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('TimePicker pick to'),
     BlockPart.field('var', 'var', filter: ['text']),
   ], help: 'Vaqt tanlash oynasi: ss:dd (bekor qilinsa — o\'zgarmaydi)'),
+  // ---------- Internet ----------
+  BlockSpec(
+    'http_request',
+    'net',
+    BlockShape.statement,
+    [
+      BlockPart.label('HTTP'),
+      BlockPart.field('method', 'choice', options: ['GET', 'POST', 'PUT', 'DELETE']),
+      BlockPart.input('url', 'text', def: 'https://jsonplaceholder.typicode.com/todos/1'),
+      BlockPart.label('body'),
+      BlockPart.input('body', 'text', def: ''),
+      BlockPart.label('response to'),
+      BlockPart.field('var', 'var', filter: ['text']),
+    ],
+    help: 'So\'rov yuboradi, javob matnini o\'zgaruvchiga yozadi (kutadi). JSON body bo\'lsa Content-Type o\'zi qo\'yiladi',
+  ),
+  BlockSpec('http_status', 'net', BlockShape.reporter, [
+    BlockPart.label('HTTP status'),
+  ], output: 'num', help: 'Oxirgi so\'rov holati: 200 — muvaffaqiyat, 0 — internet xatosi'),
+  BlockSpec('http_ok', 'net', BlockShape.boolean, [
+    BlockPart.label('HTTP success'),
+  ], help: 'Oxirgi so\'rov muvaffaqiyatli bo\'ldimi (status 200-299)'),
+  BlockSpec('json_get', 'net', BlockShape.reporter, [
+    BlockPart.label('JSON'),
+    BlockPart.input('json', 'any', def: '{"name":"Ali"}'),
+    BlockPart.label('get'),
+    BlockPart.input('path', 'text', def: 'name'),
+  ], help: 'JSON dan qiymat: "name", "data.items.0.title" (indeks 0 dan). Ro\'yxat qaytsa ListView manbasi bo\'la oladi'),
+  BlockSpec('json_encode', 'net', BlockShape.reporter, [
+    BlockPart.label('to JSON'),
+    BlockPart.input('value', 'any'),
+  ], output: 'text', help: 'Qiymat yoki ro\'yxatni JSON matnga aylantiradi (POST body uchun)'),
   BlockSpec('hide_keyboard', 'action', BlockShape.statement, [BlockPart.label('hide keyboard')]),
   BlockSpec('set_theme', 'view', BlockShape.statement, [
     BlockPart.label('App theme'),

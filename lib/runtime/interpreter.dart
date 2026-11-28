@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue;
 import '../render/flutter_bits.dart' show parseHexColor;
+import 'net.dart';
 import 'runtime_screen.dart' show runtimeDark;
 import 'store.dart';
 import 'values.dart';
@@ -323,6 +324,16 @@ class Interpreter {
         s.enabledOverride[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
       case 'set_title':
         s.titleOverride = fsStr(input(b, 'value', 'text'));
+      case 'http_request':
+        final name = _var(b);
+        final method = b.fields['method']?.toString() ?? 'GET';
+        final url = fsStr(input(b, 'url', 'text'));
+        final res = await fsHttp(method, url, fsStr(input(b, 'body', 'text')));
+        await _guard();
+        if (fsHttpStatus == 0) {
+          s.log('HTTP $method $url: $res (preview brauzerda ishlaydi — server CORS ga ruxsat bermasa so\'rov bloklanadi)', error: true);
+        }
+        _assign(name, res);
       case 'set_theme':
         final mode = b.fields['mode']?.toString() ?? 'toggle';
         final cur = runtimeDark.value ?? s.project.dark;
@@ -541,6 +552,14 @@ class Interpreter {
         return PreviewStore.get(fsStr(input(b, 'key', 'text')));
       case 'is_dark':
         return runtimeDark.value ?? s.project.dark;
+      case 'http_status':
+        return fsHttpStatus;
+      case 'http_ok':
+        return fsHttpStatus >= 200 && fsHttpStatus < 300;
+      case 'json_get':
+        return fsJsonGet(input(b, 'json', 'any'), input(b, 'path', 'text'));
+      case 'json_encode':
+        return fsJsonEncode(input(b, 'value', 'any'));
       case 'list_is_empty':
         return _list(b).isEmpty;
       case 'list_first_last':

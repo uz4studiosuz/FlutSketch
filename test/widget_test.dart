@@ -5,7 +5,11 @@ import 'package:flutsketch/codegen/dart_generator.dart';
 import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/runtime/net.dart';
+import 'package:flutsketch/runtime/net_source.dart';
 import 'package:flutsketch/runtime/values.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -197,6 +201,77 @@ void main() {
     expect(screen, isNot(contains('GridView')));
   });
 
+  test('Fon rasmi, status bar, drawer, balandlikni to\'ldirish va HTTP kodi', () {
+    final p = sampleCounterProject();
+    final main = p.screens[0];
+    final about = p.screens[1];
+    main
+      ..bgImage = 'https://picsum.photos/800'
+      ..bgDim = 30
+      ..showAppBar = false
+      ..scrollable = false;
+    about.edgeToEdge = true;
+    p.drawerItems = [
+      NavItem(label: 'Bosh', icon: 'home', screen: main.id),
+      NavItem(label: 'Haqida', icon: 'info', screen: about.id),
+    ];
+    final plus = main.root.walk().firstWhere((n) => n.name == 'plusButton');
+    main.root.children.first.props['stHMode'] = 'fill';
+    main.variables.add(VariableDef(name: 'resp', type: 'text', initial: ''));
+    main.events['${plus.id}:pressed'] = [
+      blockSpecOf('http_request')!.create()
+        ..fields['method'] = 'POST'
+        ..fields['var'] = 'resp',
+      blockSpecOf('set_var')!.create()
+        ..fields['var'] = 'resp'
+        ..inputs['value'] = (blockSpecOf('json_get')!.create()..inputs['json'] = (blockSpecOf('get_var')!.create()..fields['var'] = 'resp')),
+    ];
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.drawerItems.length, 2);
+    expect(back.screens[0].bgDim, 30);
+    expect(back.screens[1].edgeToEdge, isTrue);
+
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('extras', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('fsImageProvider('));
+    expect(screen, contains('BlendMode.darken'));
+    expect(screen, contains('AnnotatedRegion<SystemUiOverlayStyle>('));
+    expect(screen, contains('drawer: NavigationDrawer('));
+    expect(screen, contains("await fsHttp('POST'"));
+    expect(screen, contains('Expanded('));
+    final aboutCode = result.files.firstWhere((f) => f.path == 'lib/screens/about_screen.dart').content;
+    expect(aboutCode, contains('extendBodyBehindAppBar: true'));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('http:'));
+    expect(result.files.any((f) => f.path == 'lib/fs_net.dart'), isTrue);
+  });
+
+  test('JSON yordamchilari va HTTP (soxta server)', () async {
+    const j = '{"data":{"items":[{"title":"A"},{"title":"B"}]},"n":3}';
+    expect(fsJsonGet(j, 'data.items.1.title'), 'B');
+    expect(fsJsonGet(j, 'n'), 3);
+    expect(fsJsonGet(j, 'data.items'), isA<List>());
+    expect(fsJsonGet(j, 'yoq.x'), '');
+    expect(fsJsonGet('buzuq', 'a'), '');
+    expect(fsJsonEncode(['a', 1]), '["a",1]');
+    expect(fsNetSource, contains('Future<String> fsHttp('));
+    String lf(String x) => x.replaceAll('\r\n', '\n');
+    expect(lf(File('lib/runtime/net.dart').readAsStringSync()), lf(fsNetSource));
+
+    fsHttpClient = () => MockClient((req) async {
+      expect(req.method, 'POST');
+      expect(req.headers['Content-Type'], startsWith('application/json'));
+      return http.Response('{"ok":true}', 201);
+    });
+    final body = await fsHttp('POST', 'https://example.com/api', '{"a":1}');
+    expect(fsHttpStatus, 201);
+    expect(fsJsonGet(body, 'ok'), true);
+    expect(await fsHttp('GET', 'yomon', ''), startsWith("Noto'g'ri"));
+    expect(fsHttpStatus, 0);
+    fsHttpClient = http.Client.new;
+  });
+
   test('preview va eksport runtime bir xil funksiyalarga ega', () {
     final defined = RegExp(r'^(?:num|String|bool|Object\??|List<dynamic>|void) (fs[A-Z]\w*)\(', multiLine: true)
         .allMatches(fsRuntimeSource)
@@ -204,7 +279,7 @@ void main() {
         .toSet();
     for (final fn in [
       'fsListMinMax', 'fsListRemoveValue', 'fsFirstLast', 'fsRgb', 'fsRepeat', //
-      'fsCharAt', 'fsConst', 'fsDate', 'fsTime', 'fsMath', 'fsTextFunc',
+      'fsCharAt', 'fsConst', 'fsDate', 'fsTime', 'fsMath', 'fsTextFunc', 'fsJsonGet', 'fsJsonEncode',
     ]) {
       expect(defined, contains(fn));
     }

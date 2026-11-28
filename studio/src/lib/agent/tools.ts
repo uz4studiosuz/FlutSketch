@@ -30,7 +30,7 @@ const STYLE_CHOICES: Record<string, string[]> = {
   stGrad: ["vertical", "horizontal", "diagonal"],
   stShadow: ["sm", "md", "lg"],
   stWMode: ["auto", "fixed", "fill"],
-  stHMode: ["auto", "fixed"],
+  stHMode: ["auto", "fixed", "fill"],
   stAlign: ["topLeft", "topCenter", "topRight", "centerLeft", "center", "centerRight", "bottomLeft", "bottomCenter", "bottomRight"],
 };
 
@@ -108,7 +108,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "update_screen",
     description:
-      "Ekran sozlamalari: title, bgColor (#RRGGBB), showAppBar, scrollable, root_props_json (ildiz Column: padding, spacing, mainAxis, crossAxis), fab_icon (suzuvchi tugma ikonkasi, bo'sh — olib tashlash), fab_label.",
+      "Ekran sozlamalari: title, bgColor (#RRGGBB), showAppBar, scrollable, root_props_json (ildiz Column: padding, spacing, mainAxis, crossAxis), fab_icon (suzuvchi tugma ikonkasi, bo'sh — olib tashlash), fab_label, bg_image (butun ekran fon rasmi URL, status bar ostigacha; bo'sh — olib tashlash), bg_dim (rasm ustidan qoraytirish 0-90), edge_to_edge (AppBar shaffof, fon uning ostidan), status_bar (auto|light|dark — ikonkalar rangi).",
     parameters: {
       type: "object",
       properties: {
@@ -120,14 +120,18 @@ export const TOOLS: ToolDef[] = [
         root_props_json: str,
         fab_icon: str,
         fab_label: str,
+        bg_image: str,
+        bg_dim: { type: "number" },
+        edge_to_edge: { type: "boolean" },
+        status_bar: { type: "string", enum: ["auto", "light", "dark"] },
       },
     },
   },
   {
     name: "update_project",
     description:
-      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash).",
-    parameters: { type: "object", properties: { name: str, primaryColor: str, dark: { type: "boolean" }, nav_json: str } },
+      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash). drawer_json — yon menyu (Drawer), xuddi shu format (1 ta va undan ko'p; ro'yxatdagi ekranlarda AppBar da ☰ chiqadi, AppBar yoqilgan bo'lsin), drawer_title — menyu sarlavhasi.",
+    parameters: { type: "object", properties: { name: str, primaryColor: str, dark: { type: "boolean" }, nav_json: str, drawer_json: str, drawer_title: str } },
   },
 ];
 
@@ -438,6 +442,7 @@ export function screenState(p: Project, s: ScreenModel): unknown {
       primaryColor: p.primaryColor,
       dark: p.dark,
       nav: (p.navItems ?? []).map((i) => ({ label: i.label, icon: i.icon, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
+      drawer: (p.drawerItems ?? []).map((i) => ({ label: i.label, icon: i.icon, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
     },
     screens: p.screens.map((x) => x.name),
     screen: {
@@ -447,6 +452,9 @@ export function screenState(p: Project, s: ScreenModel): unknown {
       scrollable: s.scrollable,
       bgColor: s.bgColor,
       fab: s.fabIcon ? { icon: s.fabIcon, label: s.fabLabel ?? "" } : null,
+      ...(s.bgImage ? { bgImage: s.bgImage.startsWith("data:") ? "(yuklangan rasm)" : s.bgImage, bgDim: s.bgDim ?? 0 } : {}),
+      ...(s.edgeToEdge ? { edgeToEdge: true } : {}),
+      ...(s.statusBar && s.statusBar !== "auto" ? { statusBar: s.statusBar } : {}),
       variables: s.variables,
       tree: nodeOut(s.root),
       events,
@@ -633,6 +641,17 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             else warn.push("fab_icon: ikonka ro'yxatdan bo'lsin");
           }
           if (typeof args.fab_label === "string") s.fabLabel = args.fab_label;
+          if (typeof args.bg_image === "string") {
+            const u = args.bg_image.trim();
+            if (u === "" || /^https?:\/\//.test(u)) s.bgImage = u;
+            else throw new ToolError("bg_image: http(s) URL bo'lsin");
+          }
+          if (args.bg_dim !== undefined) s.bgDim = Math.max(0, Math.min(90, Math.round(Number(args.bg_dim) || 0)));
+          if (typeof args.edge_to_edge === "boolean") s.edgeToEdge = args.edge_to_edge;
+          if (args.status_bar !== undefined) {
+            if (["auto", "light", "dark"].includes(String(args.status_bar))) s.statusBar = args.status_bar as "auto" | "light" | "dark";
+            else throw new ToolError("status_bar: auto | light | dark");
+          }
           out = { screen: s.name };
           summary = `▣ ${s.name} sozlandi`;
           break;
@@ -644,24 +663,34 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             else warn.push("primaryColor: #RRGGBB kerak");
           }
           if (typeof args.dark === "boolean") p.dark = args.dark;
-          if (args.nav_json !== undefined && args.nav_json !== "") {
-            const raw = parseJson<unknown>(args.nav_json, "nav_json");
-            if (!Array.isArray(raw)) throw new ToolError("nav_json massiv bo'lsin");
-            p.navItems = raw.map((x, i) => {
+          const navList = (json: unknown, field: string) => {
+            const raw = parseJson<unknown>(json, field);
+            if (!Array.isArray(raw)) throw new ToolError(`${field} massiv bo'lsin`);
+            return raw.map((x, i) => {
               const it = (x ?? {}) as Record<string, unknown>;
               const t = p.screens.find((sc) => sc.name === it.screen || sc.id === it.screen);
-              if (!t) throw new ToolError(`nav_json[${i}].screen: "${String(it.screen)}" ekrani yo'q`);
+              if (!t) throw new ToolError(`${field}[${i}].screen: "${String(it.screen)}" ekrani yo'q`);
               const icon = catalog.icons.includes(String(it.icon)) ? String(it.icon) : "circle";
-              if (icon === "circle") warn.push(`nav_json[${i}].icon ro'yxatdan emas`);
+              if (icon === "circle") warn.push(`${field}[${i}].icon ro'yxatdan emas`);
               return { label: String(it.label ?? t.title), icon, screen: t.id };
             });
+          };
+          if (args.nav_json !== undefined && args.nav_json !== "") {
+            p.navItems = navList(args.nav_json, "nav_json");
             if (p.navItems.length === 1) warn.push("Pastki navigatsiya uchun kamida 2 ta element kerak");
           }
+          if (args.drawer_json !== undefined && args.drawer_json !== "") {
+            p.drawerItems = navList(args.drawer_json, "drawer_json");
+            const noBar = p.drawerItems.map((i) => p.screens.find((sc) => sc.id === i.screen)!).filter((sc) => !sc.showAppBar);
+            if (noBar.length) warn.push(`Drawer ☰ tugmasi AppBar da: ${noBar.map((x) => x.name).join(", ")} ekranida AppBar o'chiq`);
+          }
+          if (typeof args.drawer_title === "string") p.drawerTitle = args.drawer_title.slice(0, 40);
           out = {
             name: p.name,
             primaryColor: p.primaryColor,
             dark: p.dark,
             nav: (p.navItems ?? []).map((i) => ({ label: i.label, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
+            drawer: (p.drawerItems ?? []).map((i) => ({ label: i.label, screen: p.screens.find((sc) => sc.id === i.screen)?.name })),
           };
           summary = "⚙ Loyiha sozlandi";
           break;

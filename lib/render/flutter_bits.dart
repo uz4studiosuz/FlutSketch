@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../model/widget_catalog.dart';
@@ -106,3 +108,32 @@ class FsFill extends StatelessWidget {
     builder: (context, c) => SizedBox(width: c.hasBoundedWidth ? double.infinity : null, child: child),
   );
 }
+
+/// Balandlikni to'ldiradi (cheklangan joyda); cheklanmagan joyda o'z balandligida qoladi.
+class FsFillH extends StatelessWidget {
+  const FsFillH({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => SizedBox(height: c.hasBoundedHeight ? double.infinity : null, child: child),
+  );
+}
+
+/// Rasm manbasi: `data:` URL (yuklangan fayl) yoki internet manzili.
+ImageProvider? fsImageProvider(String url) {
+  if (url.isEmpty) return null;
+  if (url.startsWith('data:')) {
+    final i = url.indexOf('base64,');
+    if (i < 0) return null;
+    try {
+      return MemoryImage(base64Decode(url.substring(i + 7)));
+    } catch (_) {
+      return null;
+    }
+  }
+  return NetworkImage(url);
+}
+
+/// Rang yorug'mi (status bar ikonkalari qora bo'lishi kerak).
+bool isLightColor(Color c) => c.computeLuminance() > 0.5;

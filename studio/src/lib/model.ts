@@ -33,6 +33,14 @@ export interface ScreenModel {
   /** Suzuvchi tugma (FAB): ikonka (bo'sh — yo'q) va ixtiyoriy yozuv. */
   fabIcon?: string;
   fabLabel?: string;
+  /** Fon rasmi (URL yoki data URL): butun ekran, status bar ostigacha. */
+  bgImage?: string;
+  /** Fon rasmi ustidagi qoraytirish, 0-90 (%). */
+  bgDim?: number;
+  /** AppBar shaffof, kontent uning ostidan (status bar ostidan) boshlanadi. */
+  edgeToEdge?: boolean;
+  /** Status bar ikonkalari: auto | light (oq) | dark (qora). */
+  statusBar?: "auto" | "light" | "dark";
   root: WidgetNode;
   variables: VariableDef[];
   /** `screen:init` yoki `<nodeId>:<event>` */
@@ -82,6 +90,9 @@ export interface Project {
   customBlocks?: CustomBlockDef[];
   /** Pastki navigatsiya (kamida 2 element — ro'yxatdagi ekranlarda ko'rinadi). */
   navItems?: NavItem[];
+  /** Yon menyu (Drawer): ro'yxatdagi ekranlarda AppBar dagi ☰ tugmasi bilan ochiladi. */
+  drawerItems?: NavItem[];
+  drawerTitle?: string;
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
   blockly?: Record<string, unknown>;
 }

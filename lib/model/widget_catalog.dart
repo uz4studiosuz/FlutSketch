@@ -742,6 +742,7 @@ class FsStyle {
   String get widthMode => p['stWMode'] == 'fill' ? 'fill' : (p['stWMode'] == 'fixed' ? 'fixed' : 'auto');
   double? get width => widthMode == 'fixed' ? numProp(p, 'stW') : null;
   double? get height => p['stHMode'] == 'fixed' ? numProp(p, 'stH') : null;
+  bool get fillH => p['stHMode'] == 'fill';
   bool get fill => widthMode == 'fill';
   String? get align => kAlignments.contains(p['stAlign']) ? p['stAlign'] as String : null;
 
@@ -752,7 +753,7 @@ class FsStyle {
   bool get hasDecoration => bg != null || borderW > 0 || shadow != null || hasRadius;
   bool get needsContainer =>
       hasPadding || hasMargin || hasDecoration || width != null || height != null || align != null;
-  bool get isEmpty => !needsContainer && opacity >= 100 && !fill;
+  bool get isEmpty => !needsContainer && opacity >= 100 && !fill && !fillH;
 }
 
 final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: s};

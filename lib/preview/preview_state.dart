@@ -5,6 +5,7 @@ import '../codegen/dart_generator.dart';
 import '../model/project.dart';
 import '../model/tree_ops.dart';
 import '../model/widget_catalog.dart';
+import '../render/node_renderer.dart' show statusBarLight;
 import '../runtime/store.dart';
 import 'bridge.dart';
 
@@ -29,6 +30,7 @@ class NodeMeta {
 ///   contextMenu {nodeId, x, y}
 ///   dropIntent {targetId, position: before|after|inside, newType? | moveId?}
 ///   console    {text, error}
+///   statusInk  {light} — status bar ikonkalari oq (true) yoki qora
 ///   generated  {reqId, files: [{path, content}], warnings}
 /// Drag paytida qayerga tushishi: tugun va joy (oldi/keyini/ichi).
 class DropTarget {
@@ -46,7 +48,10 @@ class DropTarget {
 class PreviewState extends ChangeNotifier {
   PreviewState(this.bridge) {
     bridge.listen(_onMessage);
+    statusBarLight.addListener(_sendStatus);
   }
+
+  void _sendStatus() => bridge.send({'type': 'statusInk', 'light': statusBarLight.value});
 
   final Bridge bridge;
   Project? project;

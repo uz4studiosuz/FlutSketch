@@ -109,6 +109,7 @@ function validateAndroid(v: unknown, appName: string): AndroidOptions {
 
 export const usesStore = (req: BuildRequest) => req.files.some((f) => f.path === "lib/fs_store.dart");
 export const usesLauncher = (req: BuildRequest) => req.files.some((f) => f.content.includes("package:url_launcher/"));
+export const usesHttp = (req: BuildRequest) => req.files.some((f) => f.content.includes("package:http/"));
 
 export function validateRequest(body: unknown): BuildRequest {
   const b = body as Partial<BuildRequest> | null;
@@ -134,7 +135,7 @@ export function dartName(packageId: string): string {
 
 /** pubspec server tomonida yoziladi — foydalanuvchi qo'shimcha paket qo'sha olmaydi. */
 /** `withStore` — loyihada SharedPreferences bloklari bor (lib/fs_store.dart). Boshqa paket qo'shib bo'lmaydi. */
-export function pubspec(name: string, appName: string, withStore = false, withLauncher = false, version = "1.0.0+1"): string {
+export function pubspec(name: string, appName: string, withStore = false, withLauncher = false, version = "1.0.0+1", withHttp = false): string {
   const desc = appName.replace(/[^\p{L}\p{N} .,!?-]/gu, "").slice(0, 60) || "FlutSketch app";
   const ver = /^\d+\.\d+\.\d+\+\d+$/.test(version) ? version : "1.0.0+1";
   return `name: ${name}
@@ -148,7 +149,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${withStore ? "  shared_preferences: ^2.5.0\n" : ""}${withLauncher ? "  url_launcher: ^6.3.0\n" : ""}
+${withStore ? "  shared_preferences: ^2.5.0\n" : ""}${withLauncher ? "  url_launcher: ^6.3.0\n" : ""}${withHttp ? "  http: ^1.2.0\n" : ""}
 flutter:
   uses-material-design: true
 `;
@@ -166,7 +167,7 @@ export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise
   const a = req.android;
   const entries = [
     ...req.files.map((f) => ({ path: `app/${f.path}`, content: f.content })),
-    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`) },
+    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req)) },
     { path: "app/fsbuild.json", content: JSON.stringify({ org, name, label: a.label, permissions: a.permissions }) },
     { path: "app/fs_android.py", content: FS_ANDROID_PY },
   ];
