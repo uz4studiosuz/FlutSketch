@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { deleteSnapshot, listSnapshots, saveSnapshot, type Snapshot } from "@/lib/history";
 import type { Project } from "@/lib/model";
-import { shareUrl } from "@/lib/share";
+import { shareUrl, shortShareUrl } from "@/lib/share";
 import { DEVICES, GROUP_ICON, type DeviceGroup, type DeviceSpec } from "@/lib/devices";
 import { downloadBlob } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
@@ -102,17 +102,24 @@ export function HistoryModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Havola orqali ulashish: loyiha havolaning o'zida (siqilgan) — server ga yuborilmaydi. */
+/** Share via link: a short link (when the site has a link store) or a long link with the project inside. */
 export function ShareModal({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
-  const [url, setUrl] = useState("");
+  const [long, setLong] = useState("");
+  const [short, setShort] = useState<string | null>(null);
+  const [mode, setMode] = useState<"short" | "long">("short");
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    shareUrl(project).then(setUrl, (e) => setErr(String(e)));
+    shareUrl(project).then(setLong, (e) => setErr(String(e)));
+    fetch("/api/share")
+      .then((r) => r.json())
+      .then((j: { enabled?: boolean }) => (j.enabled ? shortShareUrl(project) : null))
+      .then((u) => setShort(u ?? ""), () => setShort(""));
   }, [project]);
 
+  const url = mode === "short" && short ? short : long;
   const copy = async () => {
     await navigator.clipboard.writeText(url);
     setCopied(true);
@@ -123,12 +130,33 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t("Share project")} onClose={onClose} width={500}>
       <p className="text-[12.5px] leading-relaxed text-muted">
-        {t("Whoever opens the link gets a")} <b>nusxasini</b> {t("of the project in their own studio and can change it (your project stays untouched). The project lives inside the link — nothing is uploaded to a server.")}
+        {t("Whoever opens the link gets a copy of the project in their own studio and can change it — your project stays untouched.")}
       </p>
+      {short !== "" && (
+        <div className="flex rounded-[10px] bg-panel-3 p-0.5 text-[12.5px]">
+          {(
+            [
+              ["short", t("Short link")],
+              ["long", t("Link with the project inside")],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} onClick={() => setMode(k)} className={`flex-1 rounded-lg py-1.5 font-medium ${mode === k ? "bg-panel text-text shadow-card" : "text-muted"}`}>
+              {l}
+            </button>
+          ))}
+        </div>
+      )}
       {err && <p className="text-[12px] text-danger">{err}</p>}
-      <textarea readOnly className="field h-24 font-mono text-[11px]" value={url || t("Preparing…")} onFocus={(e) => e.target.select()} />
+      <textarea
+        readOnly
+        className={`field font-mono text-[11px] ${mode === "short" && short ? "h-12" : "h-24"}`}
+        value={mode === "short" && short === null ? t("Preparing…") : url || t("Preparing…")}
+        onFocus={(e) => e.target.select()}
+      />
       <p className="text-[12px] text-muted">
-        {t("Size:")} {Math.ceil(url.length / 1024)} KB
+        {mode === "short" && short
+          ? t("Stored on the FlutterSketch server for one year.")
+          : `${t("Size:")} ${Math.ceil(url.length / 1024)} KB · ${t("nothing is uploaded — the project lives inside the link.")}`}
         {big && t(" — very long: some messengers may cut it. Send the .json export as a file instead.")}
       </p>
       <div className="flex gap-2">

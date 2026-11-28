@@ -31,7 +31,7 @@ interface IconDesign {
 }
 
 const PRESETS: [string, string][] = [
-  ["#6250f7", "#a855f7"],
+  ["#1F6FEB", "#22D3EE"],
   ["#0ea5e9", "#22d3ee"],
   ["#f97316", "#facc15"],
   ["#ef4444", "#ec4899"],
@@ -145,8 +145,8 @@ export default function IconMaker({
     fgColor: "#ffffff",
     scale: 58,
     bg: "linear",
-    c1: color || "#6250f7",
-    c2: "#a855f7",
+    c1: color || "#1F6FEB",
+    c2: "#22D3EE",
     angle: 135,
     shape: "squircle",
     shadow: true,

@@ -196,7 +196,7 @@ export default function EventList({ onOpen }: { onOpen: (key: string) => void })
         <button
           onClick={fab.onClick}
           aria-label={fab.label}
-          className="absolute bottom-5 right-5 grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-[0_8px_24px_rgb(110_86_248/0.45)] active:scale-95"
+          className="absolute bottom-5 right-5 grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-[0_8px_24px_rgb(31_111_235/0.45)] active:scale-95"
         >
           <Icon name={fab.icon} size={28} />
         </button>

@@ -14,6 +14,8 @@ import path from "node:path";
 export interface Keystore {
   file: string;
   password: string;
+  /** Defaults to `password` (generated keys use one password). */
+  keyPassword?: string;
   alias: string;
 }
 
@@ -73,12 +75,12 @@ export async function applySigning(projectDir: string, k: Keystore) {
   const file = k.file.replace(/\\/g, "/");
   if (existsSync(kts)) {
     let s = await readFile(kts, "utf8");
-    const block = `    signingConfigs {\n        create("upload") {\n            storeFile = file("${file}")\n            storePassword = "${k.password}"\n            keyAlias = "${k.alias}"\n            keyPassword = "${k.password}"\n        }\n    }\n\n    buildTypes {`;
+    const block = `    signingConfigs {\n        create("upload") {\n            storeFile = file("${file}")\n            storePassword = "${k.password}"\n            keyAlias = "${k.alias}"\n            keyPassword = "${k.keyPassword ?? k.password}"\n        }\n    }\n\n    buildTypes {`;
     s = s.replace(/\n    buildTypes \{/, `\n${block}`).replace(/signingConfigs\.getByName\("debug"\)/, 'signingConfigs.getByName("upload")');
     await writeFile(kts, s, "utf8");
   } else if (existsSync(groovy)) {
     let s = await readFile(groovy, "utf8");
-    const block = `    signingConfigs {\n        upload {\n            storeFile file("${file}")\n            storePassword "${k.password}"\n            keyAlias "${k.alias}"\n            keyPassword "${k.password}"\n        }\n    }\n\n    buildTypes {`;
+    const block = `    signingConfigs {\n        upload {\n            storeFile file("${file}")\n            storePassword "${k.password}"\n            keyAlias "${k.alias}"\n            keyPassword "${k.keyPassword ?? k.password}"\n        }\n    }\n\n    buildTypes {`;
     s = s.replace(/\n    buildTypes \{/, `\n${block}`).replace(/signingConfig signingConfigs\.debug/, "signingConfig signingConfigs.upload");
     await writeFile(groovy, s, "utf8");
   } else throw new Error("android/app/build.gradle not found");

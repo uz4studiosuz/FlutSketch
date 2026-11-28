@@ -220,7 +220,7 @@ export default function Editor() {
                 <main className="dots relative flex min-w-0 flex-1">
                   <PreviewSlot className="min-w-0 flex-1" />
                 </main>
-                <Resizer onDrag={(dx) => setRight(right - dx)} />
+                <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="flex shrink-0 flex-col border-l border-line bg-panel" style={{ width: Math.max(right, 340) }}>
                   <RunPanel />
                 </aside>
@@ -240,11 +240,11 @@ export default function Editor() {
                   )}
                   <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
                 </aside>
-                <Resizer onDrag={(dx) => setLeft(left + dx)} />
+                <Resizer width={left} sign={1} onChange={setLeft} />
                 <main className="dots flex min-w-0 flex-1 flex-col">
                   <PreviewSlot className="flex-1" />
                 </main>
-                <Resizer onDrag={(dx) => setRight(right - dx)} />
+                <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="shrink-0 bg-panel" style={{ width: right }}>
                   <PropsPanel />
                 </aside>
@@ -255,7 +255,7 @@ export default function Editor() {
                 <main className="min-w-0 flex-1">
                   <LogicEditor />
                 </main>
-                <Resizer onDrag={(dx) => setLogicRight(logicRight - dx)} />
+                <Resizer width={logicRight} sign={-1} onChange={setLogicRight} />
                 <aside className="flex shrink-0 flex-col bg-panel" style={{ width: logicRight }}>
                   <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4 text-[13px]">
                     <span className="relative flex h-2 w-2">
@@ -318,28 +318,35 @@ function ActivityButton({ icon, label, active, onClick }: { icon: string; label:
 }
 
 /** Drag handle between panels (VS Code sash). */
-function Resizer({ onDrag }: { onDrag: (dx: number) => void }) {
+function Resizer({ width, sign, onChange }: { width: number; sign: 1 | -1; onChange: (w: number) => void }) {
   return (
     <div
-      className="group relative w-px shrink-0 cursor-col-resize bg-line"
+      className="group relative z-20 w-px shrink-0 cursor-col-resize touch-none bg-line"
       onPointerDown={(e) => {
         e.preventDefault();
-        let x = e.clientX;
-        const move = (ev: PointerEvent) => {
-          onDrag(ev.clientX - x);
-          x = ev.clientX;
-        };
+        // Width is computed from the start point — no drift while dragging.
+        const startX = e.clientX;
+        const startW = width;
+        const el = e.currentTarget;
+        el.setPointerCapture(e.pointerId);
+        el.dataset.active = "1";
+        const move = (ev: PointerEvent) => onChange(startW + sign * (ev.clientX - startX));
         const up = () => {
-          window.removeEventListener("pointermove", move);
-          window.removeEventListener("pointerup", up);
+          delete el.dataset.active;
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
           document.body.style.cursor = "";
+          document.body.style.userSelect = "";
         };
         document.body.style.cursor = "col-resize";
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", up);
+        document.body.style.userSelect = "none";
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
       }}
     >
-      <div className="absolute inset-y-0 -left-1 -right-1 z-20 transition group-hover:bg-accent/40" />
+      <div className="absolute inset-y-0 -left-1.5 -right-1.5 transition group-hover:bg-accent/40 group-data-[active]:bg-accent/60" />
     </div>
   );
 }

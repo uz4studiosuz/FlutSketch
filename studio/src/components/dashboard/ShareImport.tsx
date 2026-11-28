@@ -11,12 +11,19 @@ import { Button, Icon } from "../ui";
 
 import { t } from "@/lib/i18n";
 /** Ulashilgan havola: loyiha nusxasini o'z studiyangizga qo'shish. */
-export default function ShareImport() {
+export default function ShareImport({ shortId }: { shortId?: string } = {}) {
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
+    if (shortId) {
+      fetch(`/api/share/${encodeURIComponent(shortId)}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j: { code: string }) => decodeProject(j.code))
+        .then(setProject, () => setErr(t("The link is broken or was not copied completely")));
+      return;
+    }
     const code = new URLSearchParams(window.location.hash.slice(1)).get("p");
     if (!code) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- havola faqat klientda o'qiladi
@@ -24,7 +31,7 @@ export default function ShareImport() {
       return;
     }
     decodeProject(code).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
-  }, []);
+  }, [shortId]);
 
   const add = () => {
     if (!project) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { blockSpecOf, categoryOf, type BlockPart } from "@/lib/catalog";
 import {
@@ -40,6 +40,65 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
   const stack = useMemo(() => screen.events[eventKey] ?? [], [screen.events, eventKey]);
   const [sel, setSel] = useState<Loc | null>(null);
   const [adding, setAdding] = useState<Loc | null>(null);
+  const [view, setView] = useState({ x: 0, y: 0, z: 1 });
+  const [dragging, setDragging] = useState<Loc | null>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+
+  /** Moves a block (and everything inside it) to another place in the flow. */
+  const move = (from: Loc, to: Loc) => {
+    const same = (a: FlowPath, b: FlowPath) => JSON.stringify(a) === JSON.stringify(b);
+    const inside = to.path.length > from.path.length && same(to.path.slice(0, from.path.length), from.path) && to.path[from.path.length][0] === from.index;
+    if (inside) return;
+    useEditor.getState().mutate((p) => {
+      const s = p.screens.find((x) => x.id === screen.id)!;
+      const root = s.events[eventKey];
+      if (!root) return;
+      const [b] = listAt(root, from.path).splice(from.index, 1);
+      if (!b) return;
+      let index = to.index;
+      if (same(from.path, to.path) && index > from.index) index--;
+      // Branch paths that pass through the old list shift up by one after the removal.
+      const path = to.path.map(([i, n], d) => (d === from.path.length && same(to.path.slice(0, d), from.path) && i > from.index ? [i - 1, n] : [i, n])) as FlowPath;
+      listAt(root, path).splice(index, 0, b);
+      if (p.blockly) delete p.blockly[`${s.id}|${eventKey}`];
+    });
+    setSel(null);
+  };
+
+  // Ctrl/Cmd + wheel zooms around the cursor; a plain wheel pans.
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const r = el.getBoundingClientRect();
+        const mx = e.clientX - r.left, my = e.clientY - r.top;
+        setView((v) => {
+          const z = Math.min(2, Math.max(0.25, v.z * (e.deltaY < 0 ? 1.1 : 0.9)));
+          return { z, x: mx - ((mx - v.x) * z) / v.z, y: my - ((my - v.y) * z) / v.z };
+        });
+      } else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const startPan = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("[data-card], button, select, input, textarea")) return;
+    const sx = e.clientX, sy = e.clientY, v0 = view;
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    el.style.cursor = "grabbing";
+    const onMove = (ev: PointerEvent) => setView({ ...v0, x: v0.x + ev.clientX - sx, y: v0.y + ev.clientY - sy });
+    const up = () => {
+      el.style.cursor = "";
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", up);
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", up);
+  };
 
   /** Mutates the event's list at `path` (draft), keeping the block view in sync. */
   const edit = (path: FlowPath, fn: (list: Block[]) => void) => {
@@ -57,7 +116,7 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
 
   const renderList = (list: Block[], path: FlowPath): React.ReactNode => (
     <div className="flex flex-col items-center">
-      <AddPoint onAdd={() => setAdding({ path, index: 0 })} first={path.length === 0 && list.length === 0} />
+      <AddPoint onAdd={() => setAdding({ path, index: 0 })} first={path.length === 0 && list.length === 0} dragging={!!dragging} onDrop={() => dragging && move(dragging, { path, index: 0 })} />
       {list.map((b, i) => {
         const spec = blockSpecOf(b.type);
         const loc = { path, index: i };
@@ -73,6 +132,8 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
                   active={sameLoc(sel, loc)}
                   condition
                   onSelect={() => setSel(loc)}
+                  onDragStart={() => setDragging(loc)}
+                  onDragEnd={() => setDragging(null)}
                   onMove={(d) => edit(path, (l) => moveIn(l, i, d))}
                   onDuplicate={() => edit(path, (l) => l.splice(i + 1, 0, cloneBlock(l[i])))}
                   onDelete={() => {
@@ -109,6 +170,8 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
                 n={n}
                 active={sameLoc(sel, loc)}
                 onSelect={() => setSel(loc)}
+                  onDragStart={() => setDragging(loc)}
+                  onDragEnd={() => setDragging(null)}
                 onMove={(d) => edit(path, (l) => moveIn(l, i, d))}
                 onDuplicate={() => edit(path, (l) => l.splice(i + 1, 0, cloneBlock(l[i])))}
                 onDelete={() => {
@@ -117,7 +180,7 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
                 }}
               />
             )}
-            <AddPoint onAdd={() => setAdding({ path, index: i + 1 })} />
+            <AddPoint onAdd={() => setAdding({ path, index: i + 1 })} dragging={!!dragging} onDrop={() => dragging && move(dragging, { path, index: i + 1 })} />
           </Fragment>
         );
       })}
@@ -126,8 +189,17 @@ export default function ActionFlow({ onOpenBlocks }: { onOpenBlocks: () => void 
 
   return (
     <div className="absolute inset-0 z-[80] flex bg-bg">
-      <div className="dots min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-max min-w-full flex-col items-center px-10 pb-24 pt-16">
+      <div ref={viewport} className="dots relative min-w-0 flex-1 cursor-grab overflow-hidden" onPointerDown={startPan}>
+        <div className="absolute bottom-4 left-4 z-10 flex items-center gap-0.5 rounded-xl border border-line bg-panel p-1 shadow-card">
+          <IconButton icon="remove" title={t("Zoom out")} onClick={() => setView((v) => ({ ...v, z: Math.max(0.25, v.z - 0.1) }))} size={28} />
+          <span className="w-11 text-center font-mono text-[11px] text-muted">{Math.round(view.z * 100)}%</span>
+          <IconButton icon="add" title={t("Zoom in")} onClick={() => setView((v) => ({ ...v, z: Math.min(2, v.z + 0.1) }))} size={28} />
+          <IconButton icon="center_focus_strong" title={t("Reset view")} onClick={() => setView({ x: 0, y: 0, z: 1 })} size={28} />
+        </div>
+        <div className="pointer-events-none absolute bottom-4 right-4 z-10 rounded-lg bg-panel/80 px-2.5 py-1 text-[11px] text-muted backdrop-blur">
+          {t("Drag the background to pan · Ctrl + wheel to zoom · drag a card to move it")}
+        </div>
+        <div className="flex w-full origin-top flex-col items-center px-10 pb-24 pt-16" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
           <div className="rounded-full bg-amber-500/15 px-3.5 py-1.5 text-[12.5px] font-semibold text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-300">
             <Icon name="bolt" size={15} fill className="-mt-0.5 mr-1 align-middle" />
             {t("Event")}
@@ -168,11 +240,29 @@ function moveIn(l: Block[], i: number, d: -1 | 1) {
   [l[i], l[j]] = [l[j], l[i]];
 }
 
-function AddPoint({ onAdd, first = false }: { onAdd: () => void; first?: boolean }) {
+function AddPoint({ onAdd, first = false, dragging = false, onDrop }: { onAdd: () => void; first?: boolean; dragging?: boolean; onDrop?: () => void }) {
+  const [over, setOver] = useState(false);
   return (
-    <div className="flex flex-col items-center">
+    <div
+      className="flex flex-col items-center"
+      onDragOver={(e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        onDrop?.();
+      }}
+    >
       <div className="h-3 w-px bg-accent" />
-      {first ? (
+      {dragging ? (
+        <div className={`grid h-9 w-[300px] place-items-center rounded-lg border-2 border-dashed text-[11.5px] transition ${over ? "border-accent bg-accent-soft text-accent-ink" : "border-line-strong text-faint"}`}>
+          {t("Drop here")}
+        </div>
+      ) : first ? (
         <div className="flex gap-2">
           <Button variant="primary" icon="add" onClick={onAdd}>
             {t("Add action")}
@@ -198,6 +288,8 @@ function Card({
   active,
   condition = false,
   onSelect,
+  onDragStart,
+  onDragEnd,
   onMove,
   onDuplicate,
   onDelete,
@@ -207,6 +299,8 @@ function Card({
   active: boolean;
   condition?: boolean;
   onSelect: () => void;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   onMove: (d: -1 | 1) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -223,6 +317,14 @@ function Card({
   return (
     <div
       onClick={onSelect}
+      data-card
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", b.id);
+        onDragStart?.();
+      }}
+      onDragEnd={onDragEnd}
       className={`group relative w-[300px] cursor-pointer rounded-xl border bg-panel p-3.5 text-left shadow-card transition ${
         active ? "border-accent ring-2 ring-accent/40" : "border-line hover:border-line-strong"
       }`}

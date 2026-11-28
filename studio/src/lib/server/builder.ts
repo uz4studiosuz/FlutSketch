@@ -80,7 +80,13 @@ export interface BuildRequest {
   files: { path: string; content: string }[];
   android: AndroidOptions;
   /** Local builds: APK or Play Store bundle, debug or upload-key signing. */
-  release?: { format: "apk" | "aab"; sign: "debug" | "upload" };
+  release?: {
+    format: "apk" | "aab";
+    sign: "debug" | "upload" | "custom";
+    /** APK only: one smaller APK per CPU architecture. */
+    split?: boolean;
+    keystore?: { data: string; storePassword: string; keyPassword: string; alias: string };
+  };
 }
 
 const PNG_B64 = "iVBORw0KGgo"; // PNG imzosi base64 da
@@ -128,8 +134,20 @@ export function validateRequest(body: unknown): BuildRequest {
   }
   if (total > MAX_BYTES) throw new BuildError("Project is too large");
   if (!b.files.some((f) => f.path === "lib/main.dart")) throw new BuildError("lib/main.dart topilmadi");
-  const r = (b as { release?: { format?: unknown; sign?: unknown } }).release;
-  const release = { format: r?.format === "aab" ? ("aab" as const) : ("apk" as const), sign: r?.sign === "upload" ? ("upload" as const) : ("debug" as const) };
+  const r = (b as { release?: { format?: unknown; sign?: unknown; split?: unknown; keystore?: Record<string, unknown> } }).release;
+  const safe = (v: unknown, re = /^[^"\\$\n]{1,128}$/) => typeof v === "string" && re.test(v);
+  const ks = r?.keystore;
+  const keystore =
+    r?.sign === "custom" && ks && typeof ks.data === "string" && ks.data.length < 300_000 && safe(ks.storePassword) && safe(ks.keyPassword) && safe(ks.alias)
+      ? { data: ks.data, storePassword: String(ks.storePassword), keyPassword: String(ks.keyPassword), alias: String(ks.alias) }
+      : undefined;
+  if (r?.sign === "custom" && !keystore) throw new BuildError("Keystore file or passwords are invalid", 400);
+  const release = {
+    format: r?.format === "aab" ? ("aab" as const) : ("apk" as const),
+    sign: r?.sign === "upload" ? ("upload" as const) : keystore ? ("custom" as const) : ("debug" as const),
+    split: r?.split === true && r?.format !== "aab",
+    keystore,
+  };
   return { packageId: b.packageId, appName: b.appName, files: b.files, android: validateAndroid(b.android, b.appName), release };
 }
 

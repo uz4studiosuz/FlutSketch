@@ -25,7 +25,7 @@ export default function PropsPanel() {
 function Header({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
   return (
     <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white shadow-[0_2px_6px_rgb(110_86_248/0.35)]">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white shadow-[0_2px_6px_rgb(31_111_235/0.35)]">
         <Icon name={icon} size={22} />
       </span>
       <div className="min-w-0">
@@ -291,7 +291,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
       {node.type === "canvas" && (
         <button
           onClick={() => setStudio(true)}
-          className="mx-4 mb-3 flex items-center gap-3 rounded-xl bg-gradient-to-br from-accent to-fuchsia-500 p-3 text-left text-white shadow-card transition hover:brightness-110"
+          className="mx-4 mb-3 flex items-center gap-3 rounded-xl bg-gradient-to-br from-accent to-cyan-400 p-3 text-left text-white shadow-card transition hover:brightness-110"
         >
           <Icon name="draw" size={22} />
           <span className="min-w-0 flex-1">

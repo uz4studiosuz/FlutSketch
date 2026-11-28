@@ -52,7 +52,7 @@ const blocklyTheme = (dark: boolean) =>
           scrollbarOpacity: 0.7,
           insertionMarkerColour: "#ffffff",
           insertionMarkerOpacity: 0.25,
-          cursorColour: "#8a76ff",
+          cursorColour: "#3b82f6",
         }
       : {
           workspaceBackgroundColour: "#ffffff",
@@ -65,7 +65,7 @@ const blocklyTheme = (dark: boolean) =>
           scrollbarOpacity: 0.7,
           insertionMarkerColour: "#000000",
           insertionMarkerOpacity: 0.2,
-          cursorColour: "#6e56f8",
+          cursorColour: "#1f6feb",
         },
     fontStyle: { family: "Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
   });

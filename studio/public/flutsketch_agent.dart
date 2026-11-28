@@ -19,7 +19,7 @@ import 'dart:io';
 import 'dart:math';
 
 const port = 7457;
-const version = '1.2.0';
+const version = '1.3.0';
 
 final allowedOrigins = <String>{
   'https://flutsketch.vercel.app',
@@ -41,6 +41,8 @@ class Job {
   String step = 'Fayllar yozilmoqda';
   final log = <String>[];
   String? apk;
+  /// Output files: 'app' or ABI name -> path (split-per-abi gives several APKs).
+  final outputs = <String, String>{};
   final started = DateTime.now();
 
   void add(String line) {
@@ -146,6 +148,7 @@ Future<void> _handle(HttpRequest req) async {
       'step': job.step,
       'log': job.log.length > 60 ? job.log.sublist(job.log.length - 60) : job.log,
       'apk': job.apk != null,
+      'outputs': job.outputs.keys.toList(),
       'dir': job.dir,
       'elapsed': DateTime.now().difference(job.started).inMilliseconds,
     });
@@ -154,10 +157,14 @@ Future<void> _handle(HttpRequest req) async {
   // GET /<id>/apk  -> fayl (id tasodifiy va taxmin qilib bo'lmaydi)
   if (req.method == 'GET' && parts.length == 2 && parts[1] == 'apk' && job.apk != null) {
     final name = (req.uri.queryParameters['name'] ?? 'app').replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
-    final file = File(job.apk!);
+    final abi = req.uri.queryParameters['abi'];
+    final path = (abi != null ? job.outputs[abi] : null) ?? job.apk!;
+    final file = File(path);
+    final ext = path.endsWith('.aab') ? 'aab' : 'apk';
+    final suffix = abi != null && abi != 'app' ? '-$abi' : '';
     res.headers
-      ..contentType = job.apk!.endsWith('.aab') ? ContentType.binary : ContentType('application', 'vnd.android.package-archive')
-      ..set('Content-Disposition', 'attachment; filename="${name.isEmpty ? 'app' : name}-release.${job.apk!.endsWith('.aab') ? 'aab' : 'apk'}"')
+      ..contentType = ext == 'aab' ? ContentType.binary : ContentType('application', 'vnd.android.package-archive')
+      ..set('Content-Disposition', 'attachment; filename="${name.isEmpty ? 'app' : name}$suffix-release.$ext"')
       ..contentLength = await file.length();
     await res.addStream(file.openRead());
     return res.close();
@@ -307,19 +314,33 @@ Future<void> _build(Job job, Map<String, dynamic> body) async {
 
     final rel = body['release'] is Map ? body['release'] as Map : const {};
     final aab = rel['format'] == 'aab';
+    final split = !aab && rel['split'] == true;
     if (rel['sign'] == 'upload') {
       job.step = 'Signing with your upload key';
       await _applySigning(job.dir, await _ensureKeystore(body['packageId'] as String, job));
+    } else if (rel['sign'] == 'custom') {
+      job.step = 'Signing with your keystore';
+      await _applySigning(job.dir, await _customKeystore(rel['keystore'], job));
     }
 
     job.step = aab ? 'Building the Play Store bundle (AAB)' : 'Building the APK (3–6 min the first time)';
-    if (await _run(['build', aab ? 'appbundle' : 'apk', '--release'], job) != 0) throw 'flutter build failed';
+    final args = ['build', aab ? 'appbundle' : 'apk', '--release', if (split) '--split-per-abi'];
+    if (await _run(args, job) != 0) throw 'flutter build failed';
 
-    final apk = aab
-        ? '${job.dir}/build/app/outputs/bundle/release/app-release.aab'
-        : '${job.dir}/build/app/outputs/flutter-apk/app-release.apk';
-    if (!await File(apk).exists()) throw 'Output file not found';
-    job.apk = apk;
+    final out = '${job.dir}/build/app/outputs';
+    if (aab) {
+      job.outputs['app'] = '$out/bundle/release/app-release.aab';
+    } else if (split) {
+      for (final abi in ['arm64-v8a', 'armeabi-v7a', 'x86_64']) {
+        final f = '$out/flutter-apk/app-$abi-release.apk';
+        if (await File(f).exists()) job.outputs[abi] = f;
+      }
+    } else {
+      job.outputs['app'] = '$out/flutter-apk/app-release.apk';
+    }
+    final apk = job.outputs.values.firstWhere((f) => File(f).existsSync(), orElse: () => '');
+    if (apk.isEmpty) throw 'Output file not found';
+    job.apk = job.outputs['arm64-v8a'] ?? apk;
     job.step = 'Tayyor';
     job.state = 'success';
     stdout.writeln('APK tayyor: $apk');
@@ -450,7 +471,7 @@ Future<void> _applySigning(String dir, Map<String, String> k) async {
             storeFile = file("$path")
             storePassword = "${k['password']}"
             keyAlias = "${k['alias']}"
-            keyPassword = "${k['password']}"
+            keyPassword = "${k['keyPassword'] ?? k['password']}"
         }
     }
 
@@ -465,7 +486,7 @@ Future<void> _applySigning(String dir, Map<String, String> k) async {
             storeFile file("$path")
             storePassword "${k['password']}"
             keyAlias "${k['alias']}"
-            keyPassword "${k['password']}"
+            keyPassword "${k['keyPassword'] ?? k['password']}"
         }
     }
 
@@ -474,4 +495,19 @@ Future<void> _applySigning(String dir, Map<String, String> k) async {
   } else {
     throw 'android/app/build.gradle not found';
   }
+}
+
+/// A keystore the user uploaded in the studio (base64 .jks + passwords).
+Future<Map<String, String>> _customKeystore(Object? raw, Job job) async {
+  if (raw is! Map) throw 'Keystore missing';
+  final b64 = raw['data'];
+  final safe = RegExp(r'^[^"\\$\n]{1,128}$');
+  if (b64 is! String || b64.length > 300000) throw 'Keystore file is missing or too large';
+  for (final k in ['storePassword', 'keyPassword', 'alias']) {
+    if (raw[k] is! String || !safe.hasMatch(raw[k] as String)) throw 'Keystore $k is invalid';
+  }
+  final file = File('${job.dir}/upload-keystore.jks');
+  await file.writeAsBytes(base64Decode(b64));
+  job.add('Using your keystore (alias ${raw['alias']})');
+  return {'file': file.path, 'password': raw['storePassword'] as String, 'keyPassword': raw['keyPassword'] as String, 'alias': raw['alias'] as String};
 }

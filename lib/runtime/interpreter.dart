@@ -155,8 +155,29 @@ class Interpreter {
 
   void _skipCode(String what) {
     if (_warned.add(what)) {
-      s.log('ℹ $what: Dart kod preview\'da bajarilmaydi — APK yoki eksport qilingan ilovada ishlaydi');
+      s.log('ℹ $what: Dart code does not run in the preview — it runs in the APK / exported app');
+      _deviceBanner('$what — runs in the installed app (APK)');
     }
+  }
+
+  /// A small "device only" notice on the preview screen (once per block type).
+  void _deviceBanner(String text) {
+    if (!s.mounted || !s.context.mounted) return;
+    ScaffoldMessenger.maybeOf(s.context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          content: Row(
+            children: [
+              const Icon(Icons.phone_android, color: Colors.white, size: 18),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text)),
+            ],
+          ),
+        ),
+      );
   }
 
   Future<void> exec(Block b) async {
@@ -332,6 +353,7 @@ class Interpreter {
         await _guard();
       case 'vibrate':
         s.vibrate();
+        if (_warned.add('vibrate')) _deviceBanner('Vibration — felt on a real phone');
       case 'save_data':
         PreviewStore.set(fsStr(input(b, 'key', 'text')), fsStr(input(b, 'value', 'any')));
       case 'remove_data':

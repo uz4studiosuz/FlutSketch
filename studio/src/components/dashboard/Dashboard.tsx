@@ -257,7 +257,7 @@ function HeroArt() {
     <div className="relative mx-auto hidden h-[340px] w-full max-w-[380px] md:block" aria-hidden>
       <div className="absolute left-6 top-0 h-[330px] w-[176px] rounded-[30px] border-[6px] border-text bg-panel p-3 shadow-pop">
         <div className="mx-auto h-1.5 w-12 rounded-full bg-panel-3" />
-        <div className="mt-4 h-16 rounded-xl bg-gradient-to-br from-[#6e56f8] to-[#a78bfa]" />
+        <div className="mt-4 h-16 rounded-xl bg-gradient-to-br from-[#1f6feb] to-[#a78bfa]" />
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="h-12 rounded-lg border border-line bg-panel-2" />
           <div className="h-12 rounded-lg border border-line bg-panel-2" />

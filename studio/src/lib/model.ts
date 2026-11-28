@@ -53,7 +53,8 @@ export interface CustomBlockDef {
   /** `cb_` bilan boshlanadi */
   type: string;
   label: string;
-  shape: "statement" | "reporter" | "boolean";
+  /** cblock — C-shaped: `%do` (and `%else`) in the code are the blocks placed inside. */
+  shape: "statement" | "cblock" | "reporter" | "boolean";
   /** reporter natijasi: text | num | bool | any */
   output: string;
   color: string;

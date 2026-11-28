@@ -496,7 +496,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                 const v = Number(e.target.value);
                 patch({ stOpacity: v >= 100 ? null : v }, `${node.id}.stOpacity`);
               }}
-              className="h-1.5 flex-1 accent-[var(--color-accent,#6e56f8)]"
+              className="h-1.5 flex-1 accent-[var(--color-accent,#1f6feb)]"
             />
             <NumField
               className="w-[76px]"

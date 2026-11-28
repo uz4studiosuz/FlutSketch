@@ -195,7 +195,7 @@ export default function MobileEditor() {
         <button
           onClick={() => setAgent(true)}
           aria-label="SketchAgent"
-          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[conic-gradient(from_210deg,#6e56f8,#ec4899,#f59e0b,#6e56f8)] text-white shadow-[0_2px_8px_rgb(110_86_248/0.35)] active:scale-95"
+          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[conic-gradient(from_210deg,#1f6feb,#22d3ee,#34d399,#1f6feb)] text-white shadow-[0_2px_8px_rgb(31_111_235/0.35)] active:scale-95"
         >
           <Icon name="auto_awesome" size={20} fill />
         </button>
@@ -292,7 +292,7 @@ export default function MobileEditor() {
           <button
             onClick={() => setSheet("palette")}
             aria-label={t("Add widget")}
-            className="absolute bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-2xl bg-accent text-white shadow-[0_8px_24px_rgb(110_86_248/0.45)] active:scale-95"
+            className="absolute bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-2xl bg-accent text-white shadow-[0_8px_24px_rgb(31_111_235/0.45)] active:scale-95"
           >
             <Icon name="add" size={28} />
           </button>

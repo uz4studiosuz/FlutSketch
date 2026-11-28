@@ -31,6 +31,8 @@ interface Job {
   log: string[];
   dir: string;
   apk: string | null;
+  /** "app" or ABI name -> file (split-per-abi gives several APKs). */
+  outputs: Record<string, string>;
   startedAt: number;
 }
 
@@ -82,7 +84,7 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
   const name = dartName(req.packageId);
   const org = req.packageId.slice(0, req.packageId.lastIndexOf("."));
   const dir = path.join(os.tmpdir(), "flutsketch-builds", id);
-  const job: Job = { state: "running", step: "Writing files", log: [], dir, apk: null, startedAt: Date.now() };
+  const job: Job = { state: "running", step: "Writing files", log: [], dir, apk: null, outputs: {}, startedAt: Date.now() };
   jobs.set(id, job);
 
   const log = (l: string) => {
@@ -131,15 +133,29 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
       if (rel.sign === "upload") {
         job.step = "Signing with your upload key";
         await applySigning(dir, await ensureKeystore(req.packageId, log));
+      } else if (rel.sign === "custom" && rel.keystore) {
+        job.step = "Signing with your keystore";
+        const file = path.join(dir, "upload-keystore.jks");
+        await writeFile(file, Buffer.from(rel.keystore.data, "base64"));
+        await applySigning(dir, { file, password: rel.keystore.storePassword, keyPassword: rel.keystore.keyPassword, alias: rel.keystore.alias });
+        log(`Using your keystore (alias ${rel.keystore.alias})`);
       }
       const aab = rel.format === "aab";
+      const split = !aab && rel.split === true;
       job.step = aab ? "Building the Play Store bundle (AAB)" : "Building the APK (3–6 minutes the first time)";
-      if ((await run("flutter", ["build", aab ? "appbundle" : "apk", "--release"], dir, log)) !== 0) throw new Error(`flutter build ${aab ? "appbundle" : "apk"} failed`);
+      const args = ["build", aab ? "appbundle" : "apk", "--release", ...(split ? ["--split-per-abi"] : [])];
+      if ((await run("flutter", args, dir, log)) !== 0) throw new Error(`flutter build ${aab ? "appbundle" : "apk"} failed`);
 
-      const apk = aab
-        ? path.join(dir, "build", "app", "outputs", "bundle", "release", "app-release.aab")
-        : path.join(dir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
-      if (!existsSync(apk)) throw new Error(`${aab ? "AAB" : "APK"} file not found`);
+      const out = path.join(dir, "build", "app", "outputs");
+      if (aab) job.outputs.app = path.join(out, "bundle", "release", "app-release.aab");
+      else if (split) {
+        for (const abi of ["arm64-v8a", "armeabi-v7a", "x86_64"]) {
+          const f = path.join(out, "flutter-apk", `app-${abi}-release.apk`);
+          if (existsSync(f)) job.outputs[abi] = f;
+        }
+      } else job.outputs.app = path.join(out, "flutter-apk", "app-release.apk");
+      const apk = job.outputs["arm64-v8a"] ?? Object.values(job.outputs).find((f) => existsSync(f));
+      if (!apk || !existsSync(apk)) throw new Error(`${aab ? "AAB" : "APK"} file not found`);
       job.apk = apk;
       job.step = "Done";
       job.state = "success";

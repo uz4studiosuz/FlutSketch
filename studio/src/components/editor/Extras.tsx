@@ -138,6 +138,23 @@ export function FigmaImportModal({ onClose }: { onClose: () => void }) {
       <p className="text-[12.5px] leading-relaxed text-muted">
         {t("Each frame becomes a screen. Text, shapes, colors, gradients and corner radii are kept; vector art is imported as images. Layers keep their exact positions on a Free canvas.")}
       </p>
+      <details className="group rounded-xl border border-line bg-panel-2 px-3.5 py-2.5 text-[12.5px]" open={!token}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
+          <Icon name="help" size={17} className="text-accent" />
+          {t("How to get a Figma token (1 minute)")}
+          <Icon name="expand_more" size={17} className="ml-auto text-muted transition group-open:rotate-180" />
+        </summary>
+        <ol className="mt-2.5 list-decimal space-y-1.5 pl-5 leading-relaxed text-muted">
+          <li>{t("Open figma.com and sign in. Click your avatar (top-left) → Settings.")}</li>
+          <li>{t("Open the Security tab → Personal access tokens → Generate new token.")}</li>
+          <li>{t("Name it \"FlutterSketch\", choose an expiration and give File content the Read-only scope.")}</li>
+          <li>{t("Copy the token (starts with figd_) — Figma shows it only once — and paste it below.")}</li>
+          <li>{t("Open your design file and copy its link from the address bar (or Share → Copy link).")}</li>
+        </ol>
+        <a className="mt-2 inline-flex items-center gap-1 font-medium text-accent hover:underline" href="https://www.figma.com/settings" target="_blank" rel="noreferrer">
+          {t("Open Figma settings")} <Icon name="open_in_new" size={14} />
+        </a>
+      </details>
       <label className="block">
         <span className="field-label">{t("Figma file link")}</span>
         <input className="field" placeholder="https://www.figma.com/design/…" value={link} onChange={(e) => setLink(e.target.value)} />
@@ -145,8 +162,8 @@ export function FigmaImportModal({ onClose }: { onClose: () => void }) {
       <label className="block">
         <span className="field-label">
           {t("Personal access token")}{" "}
-          <a className="text-accent hover:underline" href="https://www.figma.com/developers/api#access-tokens" target="_blank" rel="noreferrer">
-            {t("How to get one")}
+          <a className="text-accent hover:underline" href="https://help.figma.com/hc/en-us/articles/8085703771159-Manage-personal-access-tokens" target="_blank" rel="noreferrer">
+            {t("Figma help")}
           </a>
         </span>
         <input className="field font-mono" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="figd_…" />

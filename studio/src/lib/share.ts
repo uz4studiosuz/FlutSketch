@@ -21,18 +21,36 @@ async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionS
   return new Uint8Array(await res.arrayBuffer());
 }
 
-/** Ulashish uchun loyiha nusxasi (studiya holati olib tashlanadi). */
+/** Copy for sharing (studio-only state removed). */
 export function shareable(p: Project): Project {
   return { ...p, blockly: undefined };
 }
 
+/**
+ * Shorter links (v2): random ids become short codes and the JSON is deflated
+ * (no gzip header). Old gzip links still open.
+ */
+function minify(p: Project): string {
+  let json = JSON.stringify(shareable(p));
+  const ids = new Set<string>();
+  for (const m of json.matchAll(/"id":"([a-z0-9]{10,})"/g)) ids.add(m[1]);
+  let n = 0;
+  for (const id of ids) {
+    const short = `~${(n++).toString(36)}`;
+    json = json.split(id).join(short);
+  }
+  return json;
+}
+
 export async function encodeProject(p: Project): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify(shareable(p)));
-  return toB64Url(await pipe(json, new CompressionStream("gzip")));
+  const json = new TextEncoder().encode(minify(p));
+  return `2.${toB64Url(await pipe(json, new CompressionStream("deflate-raw")))}`;
 }
 
 export async function decodeProject(code: string): Promise<Project> {
-  const bytes = await pipe(fromB64Url(code.trim()), new DecompressionStream("gzip"));
+  const c = code.trim();
+  const v2 = c.startsWith("2.");
+  const bytes = await pipe(fromB64Url(v2 ? c.slice(2) : c), new DecompressionStream(v2 ? "deflate-raw" : "gzip"));
   const p = JSON.parse(new TextDecoder().decode(bytes)) as Project;
   if (p?.format !== "flutsketch" || !Array.isArray(p.screens)) throw new Error(t("This is not a FlutterSketch project"));
   return p;
@@ -40,4 +58,16 @@ export async function decodeProject(code: string): Promise<Project> {
 
 export async function shareUrl(p: Project): Promise<string> {
   return `${window.location.origin}/share#p=${await encodeProject(p)}`;
+}
+
+/** Short link via the site's link store (only when the server has one configured). */
+export async function shortShareUrl(p: Project): Promise<string | null> {
+  try {
+    const r = await fetch("/api/share", { method: "POST", headers: { "content-type": "text/plain" }, body: await encodeProject(p) });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { id?: string };
+    return j.id ? `${window.location.origin}/s/${j.id}` : null;
+  } catch {
+    return null;
+  }
 }

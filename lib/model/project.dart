@@ -313,10 +313,12 @@ class CustomBlockDef {
   /// Qo'shimcha importlar (har biri alohida qatorda, faqat dart: va package:flutter/).
   String imports;
 
-  /// Parametr turlari tartib bilan: 's' | 'n' | 'b'.
-  List<String> get params => RegExp(r'%([snb])').allMatches(label).map((m) => m[1]!).toList();
+  /// Parameter kinds in order: 's' text | 'n' number | 'b' yes/no | 'c' colour |
+  /// 'v' variable | 'w' widget.
+  List<String> get params => RegExp(r'%([snbcvw])').allMatches(label).map((m) => m[1]!).toList();
 
-  bool get isStatement => shape == 'statement';
+  /// statement or cblock (C-shaped: `%do` / `%else` in the code are the inner blocks).
+  bool get isStatement => shape == 'statement' || shape == 'cblock';
 
   /// Ruxsat etilgan import satrlari.
   List<String> get importLines => imports

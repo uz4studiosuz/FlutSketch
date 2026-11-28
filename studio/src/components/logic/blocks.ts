@@ -76,7 +76,7 @@ class FsConstants extends Blockly.zelos.ConstantProvider {
     this.TOP_ROW_PRECEDES_STATEMENT_MIN_HEIGHT = 6;
     this.START_HAT_HEIGHT = 14;
     this.START_HAT_WIDTH = 80;
-    this.SELECTED_GLOW_COLOUR = "#6e56f8";
+    this.SELECTED_GLOW_COLOUR = "#1f6feb";
   }
 }
 

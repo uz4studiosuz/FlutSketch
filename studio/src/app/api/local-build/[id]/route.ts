@@ -15,6 +15,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/local-build/[id]
       step: job.step,
       log: job.log.slice(-60),
       apk: !!job.apk,
+      outputs: Object.keys(job.outputs),
       dir: job.dir,
       elapsed: Date.now() - job.startedAt,
     });

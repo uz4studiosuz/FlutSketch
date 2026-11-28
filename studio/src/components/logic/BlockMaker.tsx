@@ -23,13 +23,26 @@ const EMPTY: CustomBlockDef = {
   imports: "",
 };
 
-const KIND_LABEL: Record<string, string> = { text: "matn", num: "son", bool: t("yes/no") };
+const KIND_LABEL: Record<string, string> = { text: t("text"), num: t("number"), bool: t("yes/no"), var: t("variable"), widget: t("widget") };
+
+/** Ready-made custom blocks to start from. */
+const TEMPLATES: (Omit<CustomBlockDef, "type"> & { title: string; icon: string })[] = [
+  { title: "Toast message", icon: "chat", label: "toast %s", shape: "statement", output: "any", color: "#E0457B", imports: "", code: "ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(%1)));" },
+  { title: "Repeat N times", icon: "repeat", label: "repeat %n times", shape: "cblock", output: "any", color: "#E1A92A", imports: "", code: "for (var i = 0; i < %1; i++) {\n  %do\n}" },
+  { title: "If / else (C-block)", icon: "call_split", label: "when %b", shape: "cblock", output: "any", color: "#4A6CD4", imports: "", code: "if (%1) {\n  %do\n} else {\n  %else\n}" },
+  { title: "Try / catch", icon: "shield", label: "try", shape: "cblock", output: "any", color: "#CC5B22", imports: "", code: "try {\n  %do\n} catch (e) {\n  debugPrint('$e');\n}" },
+  { title: "Alert dialog", icon: "info", label: "alert %s", shape: "statement", output: "any", color: "#8A55D7", imports: "", code: "showDialog(context: context, builder: (_) => AlertDialog(content: Text(%1)));" },
+  { title: "Random number", icon: "casino", label: "random from %n to %n", shape: "reporter", output: "num", color: "#5CB712", imports: "import 'dart:math' as math;", code: "%1 + math.Random().nextInt((%2 - %1 + 1).toInt())" },
+  { title: "Format money", icon: "payments", label: "money %n", shape: "reporter", output: "text", color: "#0EA5A4", imports: "", code: "'\\$' + %1.toStringAsFixed(2)" },
+  { title: "Is text an email", icon: "alternate_email", label: "%s is email", shape: "boolean", output: "bool", color: "#4A6CD4", imports: "", code: "RegExp(r'^[^@]+@[^@]+\\.[^@]+$').hasMatch(%1)" },
+  { title: "Increase variable", icon: "add_circle", label: "add %n to %v", shape: "statement", output: "any", color: "#EE7D16", imports: "", code: "setState(() => %2 += %1);" },
+];
 
 /** Blokning HTML ko'rinishi (Block Maker oldindan ko'rish). */
 function BlockPreview({ def }: { def: CustomBlockDef }) {
   const spec = customSpec(def);
   const shapeCls =
-    def.shape === "statement" ? "rounded-[3px]" : def.shape === "boolean" ? "rounded-[3px] [clip-path:polygon(10px_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,10px_100%,0_50%)] px-4" : "rounded-full px-3";
+    def.shape === "statement" || def.shape === "cblock" ? "rounded-[3px]" : def.shape === "boolean" ? "rounded-[3px] [clip-path:polygon(10px_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,10px_100%,0_50%)] px-4" : "rounded-full px-3";
   return (
     <div className="dots grid min-h-20 place-items-center rounded-xl border border-line p-4">
       <div className={`flex min-h-8 flex-wrap items-center gap-1.5 px-2 py-1 text-[12px] font-semibold text-white shadow-card ${shapeCls}`} style={{ background: def.color }}>
@@ -37,6 +50,15 @@ function BlockPreview({ def }: { def: CustomBlockDef }) {
         {spec.parts.map((p, i) =>
           p.kind === "label" ? (
             <span key={i}>{p.text}</span>
+          ) : p.kind === "stack" ? (
+            <span key={i} className="mt-1 flex w-full items-center gap-1.5 text-[11px] opacity-90">
+              {p.text && <span>{p.text}</span>}
+              <span className="ml-3 h-7 flex-1 rounded-[3px] border-2 border-dashed border-white/50 bg-black/10" />
+            </span>
+          ) : p.kind === "field" ? (
+            <span key={i} className="rounded-[3px] bg-black/20 px-1.5 py-0.5 text-[11px]">
+              {KIND_LABEL[p.fieldKind]} ▾
+            </span>
           ) : (
             <span
               key={i}
@@ -60,7 +82,7 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
   const [confirmDel, setConfirmDel] = useState(false);
   const labelRef = useRef<HTMLInputElement>(null);
 
-  const params = useMemo(() => customSpec(draft).parts.filter((p) => p.kind === "input"), [draft]);
+  const params = useMemo(() => customSpec(draft).parts.filter((p) => p.kind === "input" || p.kind === "field"), [draft]);
   const usage = useMemo(() => {
     if (!draft.type) return 0;
     let n = 0;
@@ -73,7 +95,7 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
     setDraft((d) => ({ ...d, ...patch }));
   };
 
-  const insertParam = (k: "s" | "n" | "b") => {
+  const insertParam = (k: string) => {
     const el = labelRef.current;
     const pos = el?.selectionStart ?? draft.label.length;
     const token = `${pos > 0 && draft.label[pos - 1] !== " " ? " " : ""}%${k}`;
@@ -146,6 +168,32 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
         ))}
       </div>
 
+      {!draft.type && (
+        <div>
+          <span className="field-label">{t("Start from a template")}</span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {TEMPLATES.map((tp) => (
+              <button
+                key={tp.title}
+                onClick={() => {
+                  const { title: _title, icon: _icon, ...def } = tp;
+                  void _title;
+                  void _icon;
+                  setErr(null);
+                  setDraft({ ...def, type: "" });
+                }}
+                className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-left text-[12px] hover:border-accent hover:bg-accent-soft"
+              >
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-white" style={{ background: tp.color }}>
+                  <Icon name={tp.icon} size={14} />
+                </span>
+                <span className="truncate">{t(tp.title)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <BlockPreview def={draft} />
 
       <label className="block">
@@ -158,6 +206,9 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
               ["s", t("%s text")],
               ["n", t("%n number")],
               ["b", t("%b yes/no")],
+              ["c", t("%c colour")],
+              ["v", t("%v variable")],
+              ["w", t("%w widget")],
             ] as const
           ).map(([k, l]) => (
             <button key={k} type="button" onClick={() => insertParam(k)} className="rounded-md border border-line-strong px-1.5 py-0.5 font-mono text-[11px] text-text hover:bg-panel-3">
@@ -174,6 +225,7 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
             {(
               [
                 ["statement", t("Statement")],
+                ["cblock", t("C-block")],
                 ["reporter", t("Value")],
                 ["boolean", t("Condition")],
               ] as const
@@ -213,11 +265,16 @@ export function BlockMakerModal({ onClose }: { onClose: () => void }) {
 
       <label className="block">
         <span className="field-label">
-          {t("Dart code")} {params.length > 0 && <span className="font-normal text-muted">— {params.map((p, i) => `%${i + 1} = ${KIND_LABEL[p.valueKind]}`).join(", ")}</span>}
+          {t("Dart code")} {params.length > 0 && <span className="font-normal text-muted">— {params.map((p, i) => `%${i + 1} = ${KIND_LABEL[p.kind === "field" ? p.fieldKind : p.valueKind] ?? p.valueKind}`).join(", ")}</span>}
         </span>
         <CodeArea value={draft.code} onChange={(code) => set({ code })} rows={5} />
         <span className="mt-1 block text-[12px] text-muted">
-          {draft.shape === "statement" ? t("One or more Dart statements.") : t("A single Dart expression (returns a value).")} {t("Screen variables, widget names, `context` and `setState` can be used.")}
+          {draft.shape === "cblock"
+            ? t("Dart statements; write %do where the inner blocks go (and %else for a second slot).")
+            : draft.shape === "statement"
+              ? t("One or more Dart statements.")
+              : t("A single Dart expression (returns a value).")}{" "}
+          {t("Screen variables, widget names, `context` and `setState` can be used.")}
         </span>
       </label>
 

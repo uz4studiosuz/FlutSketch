@@ -19,9 +19,11 @@
   --text: #17171c;
   --muted: #74747f;
   --faint: #a3a3ad;
-  --accent: #5b45f5;
-  --accent-soft: #eeebff;
-  --accent-ink: #4a35e0;
+  --accent: #1f6feb;
+  --accent-soft: #e8f0fe;
+  --accent-ink: #1858c4;
+  --logo-fg: #111114;
+  --logo-dim: #a7a7b2;
   --ok: #16a34a;
   --danger: #e5484d;
   --dot: #d6d6de;
@@ -42,9 +44,11 @@
   --text: #f2f2f5;
   --muted: #a1a1ac;
   --faint: #686874;
-  --accent: #6250f7;
-  --accent-soft: #2a2552;
-  --accent-ink: #a99bff;
+  --accent: #3b82f6;
+  --accent-soft: #14254a;
+  --accent-ink: #8cb8ff;
+  --logo-fg: #fefefe;
+  --logo-dim: #5a5a64;
   --ok: #22c55e;
   --danger: #f2666b;
   --dot: #26262c;
@@ -140,7 +144,7 @@ body {
 }
 .field:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgb(91 69 245 / 0.18);
+  box-shadow: 0 0 0 3px rgb(31 111 235 / 0.2);
 }
 .field::placeholder {
   color: var(--faint);

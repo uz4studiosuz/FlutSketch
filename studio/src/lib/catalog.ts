@@ -100,26 +100,39 @@ const blockByType = new Map(catalog.blocks.map((b) => [b.type, b]));
 const customByType = new Map<string, BlockSpec>();
 let customKey = "";
 
-const PARAM_KIND: Record<string, string> = { s: "text", n: "num", b: "bool" };
+const PARAM_KIND: Record<string, string> = { s: "text", n: "num", b: "bool", c: "text" };
 
 /** Yozuvni ("toast %s %n marta") Blockly qismlariga ajratadi. */
 export function customSpec(d: CustomBlockDef): BlockSpec {
   const parts: BlockPart[] = [];
   const base = { name: "", text: "", valueKind: "", def: null, fieldKind: "", filter: [], options: [], optionLabels: [] };
   let i = 0;
-  for (const chunk of d.label.split(/(%[snb])/)) {
-    const m = /^%([snb])$/.exec(chunk);
+  for (const chunk of d.label.split(/(%[snbcvw])/)) {
+    const m = /^%([snbcvw])$/.exec(chunk);
     if (m) {
       i++;
-      parts.push({ ...base, kind: "input", name: `p${i}`, valueKind: PARAM_KIND[m[1]], def: m[1] === "n" ? "0" : m[1] === "s" ? "" : null });
+      if (m[1] === "v") parts.push({ ...base, kind: "field", name: `p${i}`, fieldKind: "var" });
+      else if (m[1] === "w") parts.push({ ...base, kind: "field", name: `p${i}`, fieldKind: "widget" });
+      else
+        parts.push({
+          ...base,
+          kind: "input",
+          name: `p${i}`,
+          valueKind: PARAM_KIND[m[1]],
+          def: m[1] === "n" ? "0" : m[1] === "s" ? "" : m[1] === "c" ? "#1F6FEB" : null,
+        });
     } else if (chunk.trim()) {
       parts.push({ ...base, kind: "label", text: chunk.trim() });
     }
   }
+  if (d.shape === "cblock") {
+    parts.push({ ...base, kind: "stack", name: "do" });
+    if (d.code.includes("%else")) parts.push({ ...base, kind: "stack", name: "else", text: "else" });
+  }
   return {
     type: d.type,
     category: "custom",
-    shape: d.shape === "statement" ? "statement" : d.shape,
+    shape: d.shape,
     output: d.shape === "boolean" ? "bool" : d.output || "any",
     help: t("Block Maker — doesn't run in the preview, runs in the APK/export"),
     parts,

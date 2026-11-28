@@ -13,13 +13,17 @@ export async function GET(req: Request, ctx: RouteContext<"/api/local-build/[id]
     const { id } = await ctx.params;
     const job = LOCAL_ID_RE.test(id) ? getJob(id) : undefined;
     if (!job?.apk) throw new BuildError("APK is not ready", 404);
-    const name = new URL(req.url).searchParams.get("name")?.replace(/[^a-z0-9_]/gi, "") || "app";
-    const data = await readFile(job.apk);
-    const aab = job.apk.endsWith(".aab");
+    const url = new URL(req.url);
+    const name = url.searchParams.get("name")?.replace(/[^a-z0-9_]/gi, "") || "app";
+    const abi = url.searchParams.get("abi") ?? "";
+    const file = job.outputs[abi] ?? job.apk;
+    const data = await readFile(file);
+    const aab = file.endsWith(".aab");
+    const suffix = abi && abi !== "app" && job.outputs[abi] ? `-${abi}` : "";
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": aab ? "application/octet-stream" : "application/vnd.android.package-archive",
-        "Content-Disposition": `attachment; filename="${name}-release.${aab ? "aab" : "apk"}"`,
+        "Content-Disposition": `attachment; filename="${name}${suffix}-release.${aab ? "aab" : "apk"}"`,
         "Content-Length": String(data.length),
       },
     });

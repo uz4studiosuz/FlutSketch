@@ -22,7 +22,7 @@ const SUGGESTIONS = [
 export function AgentAvatar({ size = 32 }: { size?: number }) {
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-[30%] bg-[conic-gradient(from_210deg,#6e56f8,#ec4899,#f59e0b,#6e56f8)] text-white shadow-[0_2px_8px_rgb(110_86_248/0.35)]"
+      className="grid shrink-0 place-items-center rounded-[30%] bg-[conic-gradient(from_210deg,#1f6feb,#22d3ee,#34d399,#1f6feb)] text-white shadow-[0_2px_8px_rgb(31_111_235/0.35)]"
       style={{ width: size, height: size }}
     >
       <Icon name="auto_awesome" size={Math.round(size * 0.56)} fill />

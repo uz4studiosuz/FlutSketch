@@ -20,7 +20,7 @@ export function GET() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 72, height: 72, borderRadius: 18, background: "#6e56f8", display: "flex" }} />
+          <div style={{ width: 72, height: 72, borderRadius: 18, background: "#1f6feb", display: "flex" }} />
           <div style={{ fontSize: 56, fontWeight: 700 }}>FlutterSketch</div>
         </div>
         <div style={{ fontSize: 64, fontWeight: 700, marginTop: 48, lineHeight: 1.1 }}>Build Flutter apps with blocks</div>

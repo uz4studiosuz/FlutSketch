@@ -729,12 +729,25 @@ class _ScreenGen {
     final kinds = d.params;
     var code = d.code;
     for (var i = kinds.length; i >= 1; i--) {
-      final kind = switch (kinds[i - 1]) {
-        'n' => 'num',
-        'b' => 'bool',
-        _ => 'text',
-      };
-      code = code.replaceAll('%$i', _as(_in(b, 'p$i', kind), kind));
+      final k = kinds[i - 1];
+      final String value;
+      if (k == 'v') {
+        final name = b.fields['p$i']?.toString() ?? '';
+        value = s.variables.any((v) => v.name == name) || p.globals.any((v) => v.name == name) ? name : 'null';
+      } else if (k == 'w') {
+        final n = s.findNode(b.fields['p$i']?.toString() ?? '');
+        value = n?.name ?? 'null';
+      } else if (k == 'c') {
+        value = 'fsColor(${_as(_in(b, 'p$i', 'text'), 'text')})';
+      } else {
+        final kind = switch (k) {
+          'n' => 'num',
+          'b' => 'bool',
+          _ => 'text',
+        };
+        value = _as(_in(b, 'p$i', kind), kind);
+      }
+      code = code.replaceAll('%$i', value);
     }
     return code;
   }
@@ -963,7 +976,15 @@ class _ScreenGen {
 
     final custom = p.customBlock(b.type);
     if (custom != null) {
-      raw(_customCode(b, custom));
+      var code = _customCode(b, custom);
+      if (custom.shape == 'cblock') {
+        for (final name in const ['do', 'else']) {
+          final inner = <String>[];
+          _stmts(b.stacks[name] ?? [], inner, 0);
+          code = code.replaceAll('%$name', inner.join('\n'));
+        }
+      }
+      raw(code);
       return;
     }
 

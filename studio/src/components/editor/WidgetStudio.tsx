@@ -80,7 +80,7 @@ function makeElement(kind: Kind, s: Parameters<typeof uniqueName>[0], at: { x: n
         ...base,
         type: "container",
         name: uniqueName(s, kind === "line" ? "line" : "shape"),
-        props: { width: w, height: h, color: "", padding: 0, radius: 0, stBg: kind === "line" ? "#94A3B8" : "#6250F7", stRadTL: r, stRadTR: r, stRadBR: r, stRadBL: r, ...(kind === "ellipse" ? { shapeKind: "ellipse" } : {}), ...pos },
+        props: { width: w, height: h, color: "", padding: 0, radius: 0, stBg: kind === "line" ? "#94A3B8" : "#1F6FEB", stRadTL: r, stRadTR: r, stRadBR: r, stRadBL: r, ...(kind === "ellipse" ? { shapeKind: "ellipse" } : {}), ...pos },
       };
     }
     case "text":
@@ -109,6 +109,9 @@ function duplicateIn(mutate: ReturnType<typeof useEditor.getState>["mutate"], ca
   });
   return out;
 }
+
+/** Copy / paste between Widget Studio sessions. */
+let clipboard: WidgetNode | null = null;
 
 /* ------------------------------------------------------------------ rendering */
 
@@ -187,7 +190,23 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
   const [zoom, setZoom] = useState(1.5);
   const [guides, setGuides] = useState<{ v: number[]; h: number[] }>({ v: [], h: [] });
   const [saved, setSaved] = useState(false);
+  const [grid, setGrid] = useState(true);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // Ctrl/Cmd + wheel zooms the artboard.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      setZoom((z) => Math.min(4, Math.max(0.25, Math.round(z * (e.deltaY < 0 ? 1.1 : 0.9) * 100) / 100)));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   const edit = (fn: (cv: WidgetNode) => void, coalesce?: string) =>
     mutate((_, s) => {
@@ -214,6 +233,25 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
         e.preventDefault();
         setSel(duplicateIn(mutate, nodeId, sel));
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+        const cv = findNode(useEditor.getState().project!.screens.find((x) => x.id === useEditor.getState().screenId)!, nodeId);
+        const el = cv?.children.find((x) => x.id === sel);
+        if (el) clipboard = structuredClone(el);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && clipboard) {
+        e.preventDefault();
+        let id = "";
+        mutate((_, sc) => {
+          const cv = findNode(sc, nodeId);
+          if (!cv || !clipboard) return;
+          const copy: WidgetNode = structuredClone(clipboard);
+          copy.id = newId();
+          copy.name = uniqueName(sc, copy.name.replace(/\d+$/, ""));
+          copy.props.stX = n(copy.props.stX) + 16;
+          copy.props.stY = n(copy.props.stY) + 16;
+          cv.children.push(copy);
+          id = copy.id;
+        });
+        if (id) setSel(id);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -278,6 +316,7 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
     e.stopPropagation();
     e.preventDefault();
     setSel(c.id);
+    if (c.props.stLock) return;
     const start = boxOf(c);
     const sx = e.clientX, sy = e.clientY;
     const move = (ev: PointerEvent) => {
@@ -288,6 +327,10 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
         b.y += dy;
         const r = snap(b, c.id);
         b = r.b;
+        if (grid && !ev.altKey) {
+          if (!r.v.length) b.x = Math.round(b.x / 4) * 4;
+          if (!r.h.length) b.y = Math.round(b.y / 4) * 4;
+        }
         setGuides({ v: r.v, h: r.h });
       } else {
         if (handle.includes("e")) b.w = start.w + dx;
@@ -319,6 +362,30 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+
+  /** Align the selected element to the canvas. */
+  const align = (how: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom") =>
+    edit((cv) => {
+      const el = cv.children.find((x) => x.id === sel);
+      if (!el) return;
+      const b = boxOf(el);
+      if (how === "left") b.x = 0;
+      if (how === "hcenter") b.x = (W - b.w) / 2;
+      if (how === "right") b.x = W - b.w;
+      if (how === "top") b.y = 0;
+      if (how === "vcenter") b.y = (H - b.h) / 2;
+      if (how === "bottom") b.y = H - b.h;
+      setBox(el, b);
+    }, `ws.${sel}.align`);
+
+  const toggle = (id: string, key: "visible" | "stLock") =>
+    edit((cv) => {
+      const el = cv.children.find((x) => x.id === id);
+      if (!el) return;
+      if (key === "visible") el.props.visible = el.props.visible === false ? true : false;
+      else if (el.props.stLock) delete el.props.stLock;
+      else el.props.stLock = true;
+    });
 
   const setProp = (k: string, v: unknown) =>
     edit((cv) => {
@@ -372,6 +439,16 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
         <IconButton icon="remove" title={t("Zoom out")} onClick={() => setZoom(Math.max(0.25, zoom - 0.25))} size={30} />
         <span className="w-12 text-center font-mono text-[12px] text-muted">{Math.round(zoom * 100)}%</span>
         <IconButton icon="add" title={t("Zoom in")} onClick={() => setZoom(Math.min(4, zoom + 0.25))} size={30} />
+        <IconButton
+          icon="fit_screen"
+          title={t("Fit")}
+          onClick={() => {
+            const r = scroller.current?.getBoundingClientRect();
+            if (r) setZoom(Math.max(0.25, Math.min(4, Math.floor(Math.min((r.width - 160) / W, (r.height - 160) / H) * 20) / 20)));
+          }}
+          size={30}
+        />
+        <IconButton icon="grid_4x4" title={t("Snap to 4px grid (hold Alt to move freely)")} onClick={() => setGrid(!grid)} active={grid} size={30} />
         <div className="mx-1 h-6 w-px bg-line" />
         <Button icon={saved ? "check" : "bookmark_add"} onClick={saveComponent}>
           {saved ? t("Saved") : t("Save as component")}
@@ -387,14 +464,43 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
           <div className="px-3 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("Layers")}</div>
           <div className="min-h-0 flex-1 overflow-auto px-1.5">
             {[...canvas.children].reverse().map((c) => (
-              <button
+              <div
                 key={c.id}
                 onClick={() => setSel(c.id)}
-                className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px] ${c.id === sel ? "bg-accent-soft text-accent-ink" : "hover:bg-panel-3"}`}
+                onDoubleClick={() => setRenaming(c.id)}
+                className={`group flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12.5px] ${c.id === sel ? "bg-accent-soft text-accent-ink" : "hover:bg-panel-3"} ${c.props.visible === false ? "opacity-50" : ""}`}
               >
                 <Icon name={c.type === "text" ? "title" : c.type === "icon" ? "star" : c.type === "image" ? "image" : c.props.shapeKind === "ellipse" ? "circle" : "rectangle"} size={15} />
-                <span className="truncate">{c.name}</span>
-              </button>
+                {renaming === c.id ? (
+                  <input
+                    autoFocus
+                    defaultValue={c.name}
+                    className="h-6 min-w-0 flex-1 rounded border border-accent bg-panel px-1 text-[12px] outline-none"
+                    onBlur={(e) => {
+                      const v = e.target.value.trim();
+                      if (/^[a-zA-Z][a-zA-Z0-9_]*$/.test(v)) edit((cv) => void (cv.children.find((x) => x.id === c.id)!.name = v));
+                      setRenaming(null);
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                  />
+                ) : (
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                )}
+                <button
+                  title={t("Lock")}
+                  onClick={(e) => (e.stopPropagation(), toggle(c.id, "stLock"))}
+                  className={`${c.props.stLock ? "" : "opacity-0 group-hover:opacity-100"} text-muted hover:text-text`}
+                >
+                  <Icon name={c.props.stLock ? "lock" : "lock_open"} size={14} />
+                </button>
+                <button
+                  title={t("Show / hide")}
+                  onClick={(e) => (e.stopPropagation(), toggle(c.id, "visible"))}
+                  className={`${c.props.visible === false ? "" : "opacity-0 group-hover:opacity-100"} text-muted hover:text-text`}
+                >
+                  <Icon name={c.props.visible === false ? "visibility_off" : "visibility"} size={14} />
+                </button>
+              </div>
             ))}
             {canvas.children.length === 0 && <p className="px-2 py-3 text-[12px] text-muted">{t("Add a shape, text, icon or image from the toolbar.")}</p>}
           </div>
@@ -404,7 +510,7 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
         </aside>
 
         {/* Stage */}
-        <div className="dots relative min-w-0 flex-1 overflow-auto" onPointerDown={() => setSel(null)}>
+        <div ref={scroller} className="dots relative min-w-0 flex-1 overflow-auto" onPointerDown={() => setSel(null)}>
           <div className="grid min-h-full min-w-full place-items-center p-16" style={{ width: W * zoom + 128, height: H * zoom + 128 }}>
             <div ref={stage} className="relative shadow-pop" style={{ width: W * zoom, height: H * zoom }}>
               <div
@@ -494,6 +600,20 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
                   size={28}
                 />
               </div>
+              <div className="flex justify-between rounded-lg border border-line p-0.5">
+                {(
+                  [
+                    ["left", "align_horizontal_left", "Align left"],
+                    ["hcenter", "align_horizontal_center", "Align centre"],
+                    ["right", "align_horizontal_right", "Align right"],
+                    ["top", "align_vertical_top", "Align top"],
+                    ["vcenter", "align_vertical_center", "Align middle"],
+                    ["bottom", "align_vertical_bottom", "Align bottom"],
+                  ] as const
+                ).map(([k, icon, label]) => (
+                  <IconButton key={k} icon={icon} title={t(label)} onClick={() => align(k)} size={30} />
+                ))}
+              </div>
               {(() => {
                 const b = boxOf(selected);
                 const set = (k: "x" | "y" | "w" | "h", v: number) =>
@@ -554,6 +674,23 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
                     </select>
                   </div>
                   <Color label={t("Color")} value={String(selected.props.color ?? "")} onChange={(v) => setProp("color", v)} />
+                  <div className="flex rounded-[10px] bg-panel-3 p-0.5">
+                    {(
+                      [
+                        ["start", "format_align_left"],
+                        ["center", "format_align_center"],
+                        ["end", "format_align_right"],
+                      ] as const
+                    ).map(([k, icon]) => (
+                      <button
+                        key={k}
+                        onClick={() => setProp("align", k)}
+                        className={`grid flex-1 place-items-center rounded-lg py-1 ${(selected.props.align ?? "start") === k ? "bg-panel shadow-card" : "text-muted"}`}
+                      >
+                        <Icon name={icon} size={17} />
+                      </button>
+                    ))}
+                  </div>
                 </>
               )}
               {selected.type === "icon" && (

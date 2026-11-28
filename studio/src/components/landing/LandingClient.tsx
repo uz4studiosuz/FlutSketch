@@ -30,7 +30,7 @@ export function ScrollEffects() {
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
-  return <div id="scroll-progress" className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left scale-x-0 bg-gradient-to-r from-accent via-fuchsia-500 to-amber-400" />;
+  return <div id="scroll-progress" className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left scale-x-0 bg-gradient-to-r from-accent via-cyan-400 to-amber-400" />;
 }
 
 /** Live GitHub star count (falls back to just "Star"). */

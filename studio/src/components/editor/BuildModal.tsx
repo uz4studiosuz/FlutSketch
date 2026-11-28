@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { bridge } from "@/lib/bridge";
 import { dartPackage } from "@/lib/model";
-import { downloadBlob } from "@/lib/storage";
+import { downloadBlob, pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 import { buildProjectZip, orgOf } from "@/lib/zip";
 
@@ -360,6 +360,7 @@ function GithubBuild() {
   );
 }
 
+type Sign = "debug" | "upload" | "custom";
 type LocalPhase = "idle" | "running" | "success" | "failed";
 
 /** Kompyuterdagi FlutterSketch agent (flutsketch_agent.dart). */
@@ -381,7 +382,16 @@ function LocalBuild() {
   const [base, setBase] = useState("/api/local-build");
   const [checking, setChecking] = useState(0);
   const [format, setFormat] = useState<"apk" | "aab">("apk");
-  const [sign, setSign] = useState<"debug" | "upload">("debug");
+  const [sign, setSign] = useState<Sign>("debug");
+  const [split, setSplit] = useState(false);
+  const [ks, setKs] = useState<{ name: string; data: string; storePassword: string; keyPassword: string; alias: string }>({
+    name: "",
+    data: "",
+    storePassword: "",
+    keyPassword: "",
+    alias: "upload",
+  });
+  const [outputs, setOutputs] = useState<string[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -439,7 +449,10 @@ function LocalBuild() {
         setStep(j.step);
         setLog(j.log);
         setElapsed(Math.floor(j.elapsed / 1000));
-        if (j.state !== "running") setPhase(j.state);
+        if (j.state !== "running") {
+          setPhase(j.state);
+          setOutputs(Array.isArray(j.outputs) ? j.outputs : []);
+        }
       } catch (e) {
         setError(String(e instanceof Error ? e.message : e));
       }
@@ -447,7 +460,8 @@ function LocalBuild() {
     return () => clearInterval(t);
   }, [jobId, phase, base]);
 
-  const start = async (signAs: "debug" | "upload" = sign) => {
+  const start = async (signAs: Sign = sign) => {
+    if (signAs === "custom" && (!ks.data || !ks.storePassword || !ks.alias)) return setError(t("Choose your .jks file and enter its passwords and alias"));
     setError(null);
     setLog([]);
     setStep(t("Generating code"));
@@ -462,7 +476,12 @@ function LocalBuild() {
           appName: project.name,
           files: files.filter((f) => f.path.startsWith("lib/")),
           android: await androidOptions(project),
-          release: { format, sign: signAs },
+          release: {
+            format,
+            sign: signAs,
+            split: format === "apk" && split,
+            ...(signAs === "custom" ? { keystore: { data: ks.data, storePassword: ks.storePassword, keyPassword: ks.keyPassword || ks.storePassword, alias: ks.alias } } : {}),
+          },
         }),
       });
       const j = await r.json();
@@ -509,20 +528,55 @@ function LocalBuild() {
                 </label>
                 <label className="block">
                   <span className="field-label">{t("Signing")}</span>
-                  <select className="field" value={sign} onChange={(e) => setSign(e.target.value as "debug" | "upload")}>
+                  <select className="field" value={sign} onChange={(e) => setSign(e.target.value as Sign)}>
                     <option value="debug">{t("Debug key (testing)")}</option>
-                    <option value="upload">{t("Upload key (Play Store)")}</option>
+                    <option value="upload">{t("Upload key (created for you)")}</option>
+                    <option value="custom">{t("My keystore (.jks)")}</option>
                   </select>
                 </label>
               </div>
-              {(format === "aab" || sign === "upload") && (
+              {format === "apk" && (
+                <label className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5">
+                  <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} className="mt-0.5 accent-[var(--accent)]" />
+                  <span>
+                    <span className="block text-[13px] font-medium">{t("Split per ABI (--split-per-abi)")}</span>
+                    <span className="block text-[12px] text-muted">{t("Three smaller APKs (arm64, armv7, x86_64) instead of one big one — most phones need arm64.")}</span>
+                  </span>
+                </label>
+              )}
+              {sign === "custom" && (
+                <div className="space-y-2 rounded-xl border border-line p-3">
+                  <Button
+                    icon="key"
+                    onClick={async () => {
+                      const f = await pickFile(".jks,.keystore,application/octet-stream");
+                      if (!f) return;
+                      if (f.size > 200_000) return setError(t("Keystore file is too large"));
+                      const buf = new Uint8Array(await f.arrayBuffer());
+                      let bin = "";
+                      for (const b of buf) bin += String.fromCharCode(b);
+                      setKs({ ...ks, name: f.name, data: btoa(bin) });
+                    }}
+                  >
+                    {ks.name || t("Choose .jks / .keystore file")}
+                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input className="field" type="password" placeholder={t("Store password")} value={ks.storePassword} onChange={(e) => setKs({ ...ks, storePassword: e.target.value })} />
+                    <input className="field" type="password" placeholder={t("Key password (if different)")} value={ks.keyPassword} onChange={(e) => setKs({ ...ks, keyPassword: e.target.value })} />
+                  </div>
+                  <input className="field font-mono" placeholder={t("Key alias")} value={ks.alias} onChange={(e) => setKs({ ...ks, alias: e.target.value })} />
+                  <p className="text-[11.5px] text-muted">{t("The keystore is sent only to your own computer (the local agent) for this build and is not stored.")}</p>
+                </div>
+              )}
+              {(format === "aab" || sign === "upload") && sign !== "custom" && (
                 <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-800">
                   {t("Google Play needs an upload key. It is created once per app in ~/.fluttersketch/keys on your computer — back that folder up: every update must be signed with the same key.")}
                 </p>
               )}
               <Button variant="primary" icon="build" onClick={() => {
-                  if (format === "aab") setSign("upload");
-                  start(format === "aab" ? "upload" : sign);
+                  const signAs = format === "aab" && sign === "debug" ? "upload" : sign;
+                  setSign(signAs);
+                  start(signAs);
                 }} className="!h-10 w-full justify-center">
                 {format === "aab" ? t("Build AAB for Google Play") : t("Build APK on this computer")}
               </Button>
@@ -558,12 +612,18 @@ function LocalBuild() {
 
               <div className="flex gap-2">
                 {phase === "success" && jobId && (
-                  <a
-                    href={`${base}/${jobId}/apk?name=${dartPackage(project)}`}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
-                  >
-                    <Icon name="download" size={18} /> {format === "aab" ? t("Download AAB") : t("Download APK")}
-                  </a>
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    {(outputs.length ? outputs : ["app"]).map((o) => (
+                      <a
+                        key={o}
+                        href={`${base}/${jobId}/apk?name=${dartPackage(project)}&abi=${o}`}
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-accent text-[13px] font-medium text-white hover:bg-accent-ink"
+                      >
+                        <Icon name="download" size={18} /> {format === "aab" ? t("Download AAB") : t("Download APK")}
+                        {o !== "app" && <span className="font-mono text-[11px] opacity-80">{o}{o === "arm64-v8a" ? ` · ${t("most phones")}` : ""}</span>}
+                      </a>
+                    ))}
+                  </div>
                 )}
                 {phase !== "running" && (
                   <Button icon="refresh" onClick={() => setPhase("idle")} className="!h-10">
