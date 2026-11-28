@@ -2,7 +2,7 @@
 
 # FlutterSketch
 
-**Bloklar bilan Flutter ilovalar yarating — kod yozmasdan.**
+**Bloklar bilan Flutter ilovalar yarating — kod yozmasdan..**
 
 Ekranni sudrab yig'ing, mantiqni bloklar bilan yozing, natijani haqiqiy Flutter
 preview'da darhol ko'ring va toza Dart kodi yoki tayyor APK oling.
