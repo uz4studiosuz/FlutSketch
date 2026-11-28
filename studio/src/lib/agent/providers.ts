@@ -145,13 +145,63 @@ export interface ModelReply {
 let seq = 0;
 const callId = () => `call_${Date.now().toString(36)}_${seq++}`;
 
+/**
+ * Fixes bracket mistakes some models make in long nested JSON (DeepSeek adds a stray "}" or
+ * drops one). Returns null when the text looks cut off (unclosed string / brackets at the end).
+ */
+export function repairJson(text: string): string | null {
+  let out = "";
+  const stack: string[] = [];
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      out += ch;
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      out += ch;
+    } else if (ch === "{" || ch === "[") {
+      stack.push(ch === "{" ? "}" : "]");
+      out += ch;
+    } else if (ch === "}" || ch === "]") {
+      const at = stack.lastIndexOf(ch);
+      if (at < 0) continue; // stray closer — drop it
+      if (at !== stack.length - 1) {
+        // Mismatch: a stray closer if the current container simply goes on (",") or ends next.
+        const next = text.slice(i + 1).match(/\S/)?.[0];
+        if (next === "," || next === stack[stack.length - 1]) continue;
+      }
+      // Missing closers before this one — add them.
+      while (stack.length - 1 > at) out = out.replace(/,\s*$/, "") + stack.pop();
+      stack.pop();
+      out = out.replace(/,\s*$/, "") + ch;
+    } else out += ch;
+  }
+  if (inStr || stack.length) return null;
+  return out;
+}
+
 function parseArgs(v: unknown): Record<string, unknown> {
   if (v && typeof v === "object") return v as Record<string, unknown>;
   if (typeof v === "string" && v.trim()) {
     try {
       return JSON.parse(v) as Record<string, unknown>;
     } catch {
-      return { _raw: v };
+      const fixed = repairJson(v);
+      if (fixed)
+        try {
+          return { ...(JSON.parse(fixed) as Record<string, unknown>), _repaired: true };
+        } catch {
+          // fall through
+        }
+      // Broken / cut-off JSON: keep only a short head so the history stays small.
+      return { _raw: v.length > 240 ? `${v.slice(0, 240)}…` : v, _rawLength: v.length };
     }
   }
   return {};
@@ -179,14 +229,29 @@ function toOpenAI(system: string, msgs: Msg[], tools: ToolDef[], model: string) 
       });
     else for (const r of m.results) messages.push({ role: "tool", tool_call_id: r.id, content: r.result });
   }
-  return { model, messages, tools: tools.map((t) => ({ type: "function", function: t })), temperature: 0.2 };
+  return {
+    model,
+    messages,
+    tools: tools.map((t) => ({ type: "function", function: t })),
+    temperature: 0.2,
+    // DeepSeek stops at 4K output tokens by default — big add_widget_tree / set_event_blocks calls got cut off.
+    ...(/^deepseek/i.test(model) ? { max_tokens: 8192 } : {}),
+  };
 }
 
-function fromOpenAI(j: { choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[] }): ModelReply {
-  const m = j.choices?.[0]?.message;
+function fromOpenAI(j: {
+  choices?: { finish_reason?: string; message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[];
+}): ModelReply {
+  const c0 = j.choices?.[0];
+  const m = c0?.message;
+  const cut = c0?.finish_reason === "length";
   return {
     text: m?.content ?? "",
-    calls: (m?.tool_calls ?? []).map((c) => ({ id: c.id || callId(), name: c.function.name, args: parseArgs(c.function.arguments) })),
+    calls: (m?.tool_calls ?? []).map((c) => {
+      const args = parseArgs(c.function.arguments);
+      if (cut && "_raw" in args) args._truncated = true;
+      return { id: c.id || callId(), name: c.function.name, args };
+    }),
   };
 }
 

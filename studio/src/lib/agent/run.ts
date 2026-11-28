@@ -47,6 +47,11 @@ export async function runAgent(opts: {
   let msgs: Msg[] = [...opts.history, { role: "user", text: opts.text, ...(opts.images?.length ? { images: opts.images } : {}) }];
   opts.onMessages(msgs);
 
+  // Loop guard: the same failing call again and again (e.g. a cut-off add_widget_tree) ends the run.
+  const errors = new Map<string, number>();
+  // The same call (same tool + same arguments) sent again and again — even if it "works".
+  const seen = new Map<string, number>();
+  let stuck = false;
   for (let i = 0; i < MAX_STEPS; i++) {
     if (opts.signal.aborted) break;
     const st = useEditor.getState();
@@ -68,11 +73,32 @@ export async function runAgent(opts: {
 
     const results = reply.calls.map((c) => {
       const r = execTool(c.name, c.args, coalesce);
+      let result = r.result;
+      const same = c.name === "get_project" ? 0 : (seen.get(`${c.name}:${JSON.stringify(c.args)}`) ?? 0) + 1;
+      if (same) seen.set(`${c.name}:${JSON.stringify(c.args)}`, same);
+      if (same >= 3) stuck = true;
+      else if (same === 2 && r.ok)
+        result = `${r.result}
+[NOTE: this call is IDENTICAL to one you already made — it changed nothing new. If the task is done, stop and answer. Otherwise make a DIFFERENT change (call get_project to see the current blocks).]`;
+      if (!r.ok) {
+        const sig = `${c.name}:${r.result.slice(0, 200)}`;
+        const n = (errors.get(sig) ?? 0) + 1;
+        errors.set(sig, n);
+        if (n >= 4) stuck = true;
+        else if (n >= 2)
+          result = `${r.result}
+[This exact error happened ${n} times. Do not repeat the same call — change the arguments (smaller pieces, other names) or a different tool.]`;
+      }
       opts.onStep({ callId: c.id, ok: r.ok, summary: r.summary });
-      return { id: c.id, name: c.name, result: r.result };
+      return { id: c.id, name: c.name, result };
     });
     msgs = [...msgs, { role: "tool", results }];
     opts.onMessages(msgs);
+    if (stuck) {
+      msgs = finish([...msgs, { role: "assistant", text: t("I stopped because the same error kept repeating. Try a smaller request or rephrase it."), calls: [] }]);
+      opts.onMessages(msgs);
+      return msgs;
+    }
   }
   msgs = finish([...msgs, { role: "assistant", text: t("I reached the step limit. Send another message to continue."), calls: [] }]);
   opts.onMessages(msgs);

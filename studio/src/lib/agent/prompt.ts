@@ -113,7 +113,7 @@ Qoidalar:
    Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
    (Firebase o'rniga Supabase yoki HTTP API, xarita o'rniga open_url bilan Google Maps havolasi). Javobda nima o'rniga nima qilinganini qisqa ayting.
    Muqobil umuman yo'q bo'lsa — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
-12a. Layoutni add_widget_tree bilan BIR chaqiruvda quring (ichma-ich children bilan); set_event_blocks da blocks_json o'rniga massivni to'g'ridan-to'g'ri bering. Katta bloklarni bir nechta append chaqiruvga bo'ling.
+12a. Layoutni add_widget_tree bilan quring (ichma-ich children bilan), lekin BITTA chaqiruvda ~15 tadan ko'p widget bermang va propsni qisqa tuting — javob uzunligi cheklangan, uzun chaqiruv kesilib qoladi. Katta ekranni qismlarga bo'ling: avval tashqi konteynerlar, keyin har bo'limni parent=<nom> bilan. set_event_blocks da blocks_json o'rniga massivni to'g'ridan-to'g'ri bering; katta bloklarni bir nechta append chaqiruvga bo'ling. Bir xil xato qaytsa — xuddi o'sha chaqiruvni takrorlamang, yondashuvni o'zgartiring. Chuqur ichma-ich ifodalardan (ternary ichida ternary, join ichida join …) qoching — 3 darajadan chuqur bo'lsa oraliq o'zgaruvchi (set_var) yoki if_else ishlating.
 12b. Erkin joylashuv kerak bo'lsa (banner, kartochka bezagi, logotip kompozitsiyasi) — 'canvas' widgeti: props width/height/color/radius; uning bolalariga stX, stY (px) va stRot (gradus) bering, o'lchamni container width/height yoki stWMode:fixed+stW bilan belgilang.
 13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —
    tuzilma (tepadan pastga bo'limlar), ranglar (#hex taxmini), matnlar (rasmdagi so'zlar bilan), burchaklar, soyalar, ikonkalar.

@@ -312,6 +312,7 @@ const uz: Record<string, string> = {
   "How to get a Figma token (1 minute)": "Figma tokenini qanday olish (1 daqiqa)",
   "How to get one": "Qanday olinadi",
   "I reached the step limit. Send another message to continue.": "Qadamlar chegarasiga yetdim. Davom ettirish uchun yana yozing.",
+  "I stopped because the same error kept repeating. Try a smaller request or rephrase it.": "Bir xil xato takrorlanavergani uchun to'xtadim. So'rovni kichikroq qiling yoki boshqacha yozing.",
   "Icon": "Ikonka",
   "Icon & version": "Ikonka va versiya",
   "Icon library": "Ikonkalar kutubxonasi",

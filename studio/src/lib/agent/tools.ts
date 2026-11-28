@@ -344,7 +344,9 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
   const sts = j.stacks ?? {};
 
   const field = (part: BlockPart) => {
-    const v = f[part.name];
+    // Models often put a field (var, widget, method …) into "inputs" or at the top level — accept it.
+    const loose = (x: unknown) => (typeof x === "string" || typeof x === "number" || typeof x === "boolean" ? x : undefined);
+    const v = f[part.name] ?? loose((ins as Record<string, unknown>)[part.name]) ?? loose((j as unknown as Record<string, unknown>)[part.name]);
     if (v === undefined || v === null || v === "") {
       if (part.fieldKind === "choice") b.fields[part.name] = part.options[0];
       else if (part.fieldKind === "widget" || part.fieldKind === "var" || part.fieldKind === "screen") {
@@ -364,7 +366,14 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
         break;
       }
       case "var":
-        if (!allVars(p, s).some((x) => x.name === sv)) throw new ToolError(`${path}.${type}: "${sv}" o'zgaruvchisi yo'q — avval add_variable`);
+        if (!allVars(p, s).some((x) => x.name === sv)) {
+          const other = p.screens.find((x) => x.id !== s.id && x.variables.some((v) => v.name === sv));
+          throw new ToolError(
+            other
+              ? `${path}.${type}: "${sv}" faqat "${other.name}" ekranining lokal o'zgaruvchisi — bu ekrandan ko'rinmaydi. Ekranlar orasida kerak bo'lsa boshqa nom bilan global:true o'zgaruvchi qo'shing.`
+              : `${path}.${type}: "${sv}" o'zgaruvchisi yo'q — avval add_variable (screen="${s.name}" yoki global:true)`,
+          );
+        }
         b.fields[part.name] = sv;
         break;
       case "screen": {
@@ -386,7 +395,7 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
   for (const part of spec.parts) {
     if (part.kind === "field") field(part);
     else if (part.kind === "input") {
-      let v = ins[part.name] ?? f[part.name];
+      let v = ins[part.name] ?? f[part.name] ?? (j as unknown as Record<string, unknown>)[part.name];
       // Modellar ko'p ishlatadigan muqobil nomlar (message/content/body -> text).
       if (v === undefined) {
         for (const alias of INPUT_ALIASES[part.name] ?? []) {
@@ -425,7 +434,15 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
   }
   // Tushunilmagan kalitlar — xato: aks holda qiymat jimgina yo'qoladi va blok noto'g'ri ishlaydi.
   for (const k of [...Object.keys(f), ...Object.keys(ins), ...Object.keys(sts), ...Object.keys(j).filter((x) => !["type", "fields", "inputs", "stacks", "id"].includes(x))]) {
-    if (!known.has(k)) throw new ToolError(`${path}.${type}: "${k}" degan qism yo'q. Bu blok qismlari: ${[...known].join(", ") || "yo'q"}`);
+    if (!known.has(k)) {
+      // Show the exact shape — a bare list of names was not enough for some models to fix it.
+      const shape = (kind: string) => spec.parts.filter((x) => x.kind === kind).map((x) => `"${x.name}": …`).join(", ");
+      throw new ToolError(
+        `${path}.${type}: "${k}" degan qism yo'q. Bu blok qismlari: ${[...known].join(", ") || "yo'q"}. ` +
+          `Shakli: {"type":"${type}"${shape("field") ? `, "fields":{${shape("field")}}` : ""}${shape("input") ? `, "inputs":{${shape("input")}}` : ""}${shape("stack") ? `, "stacks":{${shape("stack")}}` : ""}}` +
+          ` — "${k}" ehtimol ichki blokka tegishli (qavslarni tekshiring).`,
+      );
+    }
   }
   return b;
 }
@@ -519,6 +536,31 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
       return { ok: true, result: JSON.stringify(screenState(p, s)), summary: `Loyiha o'qildi (${s.name})` };
     }
 
+    // The model's arguments were not valid JSON (usually cut off by the output limit).
+    if (typeof args._raw === "string") {
+      const len = Number(args._rawLength) || args._raw.length;
+      return {
+        ok: false,
+        summary: `✕ ${name}: argumentlar uzilib qoldi (${len} belgi) — kichikroq qismlarga bo'linadi`,
+        result: JSON.stringify({
+          error:
+            `The arguments of ${name} were not valid JSON (${len} characters${args._truncated ? ", your reply hit the output token limit" : ""}). ` +
+            "Nothing was changed. Do NOT resend the same call. Split the work into SMALLER calls: " +
+            (name === "add_widget_tree"
+              ? "build the outer layout first with at most ~12 widgets and short props, then add the remaining parts with more add_widget_tree calls using parent=<container name>."
+              : name === "set_event_blocks"
+                ? "put at most ~25 blocks in one call; move repeated logic into a function (define_function) or set the other events in separate calls."
+                : "send fewer items per call."),
+        }),
+      };
+    }
+
+    if (args._repaired) {
+      args = { ...args };
+      delete args._repaired;
+      warn.push("Your arguments had bracket mistakes ({ } [ ]) and were auto-repaired — check the result with get_project; send smaller, flatter calls next time.");
+    }
+
     let out: Record<string, unknown> = {};
     let summary = "";
     st.mutate((p) => {
@@ -557,13 +599,15 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
         case "add_widget_tree": {
           const s = screenOf(p, args.screen);
           const root = nodeOf(s, args.parent, true);
+          if (args.tree == null && args.tree_json == null) throw new ToolError('"tree" is missing — pass tree: [{type, name?, props?, children?}]');
           const raw = parseJson<unknown>(args.tree ?? args.tree_json, "tree");
           const items = Array.isArray(raw) ? raw : [raw];
           const made: string[] = [];
           const build = (parent: typeof root, j: unknown, path: string) => {
             if (!j || typeof j !== "object") throw new ToolError(`${path}: widget obyekti kerak`);
             const o = j as { type?: unknown; name?: unknown; props?: unknown; children?: unknown };
-            const type = String(o.type ?? "");
+            const type = String(o.type ?? (o as { widget?: unknown }).widget ?? "");
+            if (!type) throw new ToolError(`${path}: "type" is missing in ${JSON.stringify(j).slice(0, 120)}`);
             if (!catalog.widgets.some((w) => w.type === type)) throw new ToolError(`${path}: "${type}" widget turi yo'q`);
             if (specOf(parent.type).maxChildren === 0 || !tree.hasRoom(parent)) throw new ToolError(`${path}: "${parent.name}" (${parent.type}) ichiga joy yo'q`);
             const node = tree.createNode(s, type);
@@ -600,6 +644,13 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
         case "delete_widget": {
           const s = screenOf(p, args.screen);
           const n = nodeOf(s, args.widget);
+          if (n.id === s.root.id) {
+            // The screen root can't go — clear what's inside instead (common "rebuild the screen" intent).
+            for (const c of [...n.children]) tree.deleteNode(s, c.id);
+            out = { cleared: n.name, note: "The screen root stays; its children were removed. Add the new layout with add_widget_tree (no parent)." };
+            summary = `− ${n.name}: ichi tozalandi`;
+            break;
+          }
           tree.deleteNode(s, n.id);
           out = { deleted: n.name };
           summary = `− ${n.name}`;
@@ -632,9 +683,24 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             existing.type = type;
             existing.initial = String(args.initial ?? "");
           } else {
-            const taken = global ? p.screens.some((sc) => tree.usedNames(sc, p).has(vname)) : tree.usedNames(s, p).has(vname);
-            const e = validateIdentifier(vname) ?? (taken ? "bu nom band" : null);
-            if (e) throw new ToolError(`o'zgaruvchi nomi: ${e}`);
+            const scope = global ? p.screens : [s];
+            const taken = scope.some((sc) => tree.usedNames(sc, p).has(vname));
+            const bad = validateIdentifier(vname);
+            if (bad) throw new ToolError(`o'zgaruvchi nomi: ${bad}`);
+            if (taken) {
+              // Say what holds the name — "taken" alone made models loop.
+              let why = "";
+              for (const sc of scope) {
+                if (sc.variables.some((v) => v.name === vname)) why = `"${sc.name}" ekranining lokal o'zgaruvchisi (uni o'sha ekranda ishlating yoki screen="${sc.name}" bilan global qilmasdan qayta e'lon qiling)`;
+                else {
+                  const w = [...walk(sc.root)].find((n) => n.name === vname);
+                  if (w) why = `"${sc.name}" ekranidagi ${w.type} widgetining nomi`;
+                }
+                if (why) break;
+              }
+              if (!why && (p.globals ?? []).some((v) => v.name === vname)) why = "global o'zgaruvchi — u allaqachon bor, shunchaki ishlating";
+              throw new ToolError(`o'zgaruvchi nomi "${vname}" band: ${why || "funksiya yoki boshqa nom"}. Boshqa nom tanlang (masalan ${vname}Value).`);
+            }
             pool.push({ name: vname, type, initial: String(args.initial ?? "") });
           }
           out = { name: vname, type, ...(global ? { global: true } : {}) };
