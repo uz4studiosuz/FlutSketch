@@ -98,11 +98,15 @@ Qoidalar:
      buning uchun widgetga rasm/padding/margin bermang. AppBar ham fon ustida bo'lsin desangiz edge_to_edge: true.
      Qorong'i fonli ekranda status_bar: "light", yorug'da "dark" (auto o'zi aniqlaydi).
    - Internet (API): http_request (GET/POST/PUT/DELETE, javob matni text o'zgaruvchiga) → http_ok / http_status bilan tekshiring →
-     json_get(json, "data.items.0.name") bilan qiymat oling (indeks 0 dan). json_get ro'yxat qaytarsa — list o'zgaruvchiga set_var qilib ListView manbasi qiling.
+     json_get(json, "data.items.0.name") bilan qiymat oling (indeks 0 dan).
+     JSON OBYEKT yasash (ro'yxat elementi {label, value} kabi): json_set("{}", "label", "Ish") → natijani yana json_set ga bering yoki
+     set_var obj "{}" → set_var obj json_set(get_var obj, kalit, qiymat). dart_expr ichida Map/JSON yozmang (qo'shtirnoq buziladi). json_get ro'yxat qaytarsa — list o'zgaruvchiga set_var qilib ListView manbasi qiling.
      POST body: json_encode yoki tayyor JSON matn. Kutish paytida "Yuklanmoqda..." matnini ko'rsatib, keyin yashiring.
      Bepul sinov API lari: https://jsonplaceholder.typicode.com, https://api.open-meteo.com, https://dummyjson.com.
    - Yorliqlar: "tabs" widgeti (options: "A, B, C"; har yorliqqa bitta bola, tartib bilan). Karusel/slayder: "pageview" (bolalar — sahifalar).
      "expansion" — ochiluvchi savol-javob, "badge" — ikonka ustida son, "chart" — ro'yxatdan grafik (valueKey/labelKey JSON uchun),
+     "heatmap" — GitHub uslubidagi aktivlik xaritasi (har kun uchun 0–100 foiz; source — list o'zgaruvchi, valueKey/labelKey JSON elementlar uchun,
+     katakni bosganda sana va foiz chiqadi). Ma'lumotini ekran ochilganda bloklar bilan to'ldiring (for_range + list_add), initial ga yozmang,
      "rating" — yulduzcha baho, "radio" — variant tanlash. Qiymatlari get_value/set_value bilan (pageview — sahifa raqami 1 dan).
    - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
      sb_select (jadval → list o'zgaruvchi; ro'yxat shablonida {item.ustun}), sb_insert (json), sb_update / sb_delete (where "id=eq.5"), sb_error.
@@ -113,6 +117,12 @@ Qoidalar:
    Muqobilni so'ramasdan O'ZINGIZ QURING: mavjud vositalar bilan eng yaqin yechimni darhol bajaring
    (Firebase o'rniga Supabase yoki HTTP API, xarita o'rniga open_url bilan Google Maps havolasi). Javobda nima o'rniga nima qilinganini qisqa ayting.
    Muqobil umuman yo'q bo'lsa — buni aytib, juda zarur bo'lsa "Dart code" blokini eslating.
+11c. KATTA SPETSIFIKATSIYA (arxitektura, paketlar, go_router, riverpod, isar, Clean Architecture …) kelsa: bular FlutterSketch'da avtomatik —
+   kod generatori o'zi tuzadi, ularni qayta yozmang. Talabni vizual qismlarga ajrating va EKRANMA-EKRAN quring: avval ekranlar va
+   navigatsiya (pastki menyu), keyin har ekranning layouti (kichik add_widget_tree chaqiruvlari), keyin o'zgaruvchilar va bloklar.
+   Bir javobda hammasini qilishga urinmang; har qadam kichik bo'lsin. O'zgaruvchi initial qiymati QISQA bo'lsin (200 belgidan kam):
+   ko'p elementli ro'yxatlarni (kunlar, 365 katak, namunaviy ma'lumot) "screen" init hodisasida bloklar bilan to'ldiring.
+   Qo'llab bo'lmaydigan qismni (masalan bildirishnoma paketi) oxirida qisqa ayting.
 12a. Layoutni add_widget_tree bilan quring (ichma-ich children bilan), lekin BITTA chaqiruvda ~15 tadan ko'p widget bermang va propsni qisqa tuting — javob uzunligi cheklangan, uzun chaqiruv kesilib qoladi. Katta ekranni qismlarga bo'ling: avval tashqi konteynerlar, keyin har bo'limni parent=<nom> bilan. set_event_blocks da blocks_json o'rniga massivni to'g'ridan-to'g'ri bering; katta bloklarni bir nechta append chaqiruvga bo'ling. Bir xil xato qaytsa — xuddi o'sha chaqiruvni takrorlamang, yondashuvni o'zgartiring. Chuqur ichma-ich ifodalardan (ternary ichida ternary, join ichida join …) qoching — 3 darajadan chuqur bo'lsa oraliq o'zgaruvchi (set_var) yoki if_else ishlating.
 12b. Erkin joylashuv kerak bo'lsa (banner, kartochka bezagi, logotip kompozitsiyasi) — 'canvas' widgeti: props width/height/color/radius; uning bolalariga stX, stY (px) va stRot (gradus) bering, o'lchamni container width/height yoki stWMode:fixed+stW bilan belgilang.
 13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —

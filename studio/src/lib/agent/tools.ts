@@ -102,7 +102,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "add_variable",
     description:
-      "O'zgaruvchi qo'shish yoki yangilash. type: number | text | bool | list. list uchun initial: 'olma, nok'. global: true — barcha ekranlar uchun umumiy (savat, tanlangan element, foydalanuvchi — ekranlar orasida ma'lumot uzatish).",
+      "O'zgaruvchi qo'shish yoki yangilash. type: number | text | bool | list. list uchun initial: 'olma, nok' (QISQA, 200 belgigacha; katta ro'yxatni screen init bloklarida to'ldiring). global: true — barcha ekranlar uchun umumiy (savat, tanlangan element, foydalanuvchi — ekranlar orasida ma'lumot uzatish).",
     parameters: {
       type: "object",
       properties: { name: str, type: str, initial: str, screen: str, global: { type: "boolean" } },
@@ -330,8 +330,8 @@ const INPUT_ALIASES: Record<string, string[]> = {
 const STACK_ALIASES: Record<string, string[]> = {
   do: ["then", "body", "statements", "blocks", "if_true"],
   else: ["otherwise", "if_false", "elseDo"],
-  yes: ["if_yes", "ok"],
-  no: ["if_no", "cancel"],
+  yes: ["if_yes", "ok", "do", "then", "on_yes"],
+  no: ["if_no", "cancel", "else", "on_no"],
 };
 
 function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path: string): Block {
@@ -361,11 +361,20 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
         const n = [...walk(s.root)].find((x) => x.id === sv || x.name === sv);
         if (!n) throw new ToolError(`${path}.${type}: "${sv}" widgeti yo'q`);
         if (part.filter.length && !part.filter.includes(n.type))
-          throw new ToolError(`${path}.${type}: "${sv}" (${n.type}) mos emas, kerak: ${part.filter.join("/")}`);
+          throw new ToolError(
+            `${path}.${type}: "${sv}" (${n.type}) mos emas, kerak: ${part.filter.join("/")}` +
+              (n.type === "icon" || n.type === "iconbutton"
+                ? ". Ikonkani bloklar bilan almashtirib bo'lmaydi: ikkita icon/iconbutton qo'yib set_visible bilan birini ko'rsating, yoki matnli button ishlating."
+                : ""),
+          );
         b.fields[part.name] = n.id;
         break;
       }
       case "var":
+        if (!allVars(p, s).some((x) => x.name === sv) && (type === "for_range" || type === "for_each") && !validateIdentifier(sv)) {
+          s.variables.push({ name: sv, type: type === "for_range" ? "number" : "text", initial: "" });
+          warn.push(`loop variable "${sv}" was created automatically`);
+        }
         if (!allVars(p, s).some((x) => x.name === sv)) {
           const other = p.screens.find((x) => x.id !== s.id && x.variables.some((v) => v.name === sv));
           throw new ToolError(
@@ -550,7 +559,9 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
               ? "build the outer layout first with at most ~12 widgets and short props, then add the remaining parts with more add_widget_tree calls using parent=<container name>."
               : name === "set_event_blocks"
                 ? "put at most ~25 blocks in one call; move repeated logic into a function (define_function) or set the other events in separate calls."
-                : "send fewer items per call."),
+                : name === "add_variable"
+                  ? "the initial value is far too long. Add the variable with an EMPTY or short initial and fill the list with blocks in the screen init event (for_range + list_add)."
+                  : "send fewer items per call."),
         }),
       };
     }
@@ -677,6 +688,10 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           const type = String(args.type ?? "");
           if (!["number", "text", "bool", "list"].includes(type)) throw new ToolError("type: number | text | bool | list");
           const global = args.global === true;
+          if (String(args.initial ?? "").length > 2000)
+            throw new ToolError(
+              `initial juda uzun (${String(args.initial).length} belgi). Bo'sh yoki qisqa initial bilan qo'shing va ro'yxatni "screen" init hodisasida bloklar bilan to'ldiring (for_range + list_add).`,
+            );
           const pool = global ? (p.globals ??= []) : s.variables;
           const existing = pool.find((v) => v.name === vname);
           if (existing) {
@@ -734,7 +749,15 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
               node = nodeOf(s, wref);
               const ev = String(args.event ?? "").trim();
               const events = specOf(node.type).events.map((e) => e.key);
-              if (!events.includes(ev)) throw new ToolError(`"${node.name}" (${node.type}) hodisalari: ${events.join(", ") || "yo'q"}`);
+              if (!events.includes(ev))
+                throw new ToolError(
+                  `"${node.name}" (${node.type}) hodisalari: ${events.join(", ") || "yo'q"}` +
+                    (node.type === "heatmap"
+                      ? ". Heatmap katagi bosilganda sana va foiz O'ZI chiqadi (labelKey) — hodisa kerak emas, buni qayta urinmang."
+                      : events.length
+                        ? ""
+                        : ". Bu widgetga hodisa qo'yib bo'lmaydi — uni button/container (tap) ichiga joylang yoki boshqa widget tanlang."),
+                );
               key = `${node.id}:${ev}`;
               label = `${node.name}.${ev}`;
             }

@@ -126,6 +126,94 @@ class _FsPagerState extends State<FsPager> {
   }
 }
 
+/// GitHub-style activity heatmap: one cell per day (oldest → newest), weeks as columns of 7.
+/// Values are completion percents (0–100) mapped to 5 levels; tap a cell for its label.
+class FsHeatmap extends StatelessWidget {
+  const FsHeatmap({super.key, required this.values, required this.labels, this.color, this.cell = 12, this.gap = 3, this.legend = true});
+  final List<num> values;
+  final List<String> labels;
+  final Color? color;
+  final double cell;
+  final double gap;
+  final bool legend;
+
+  /// 0: none, 1: 1–25%, 2: 26–50%, 3: 51–80%, 4: 81–100%.
+  static int level(num v) => v <= 0 ? 0 : (v <= 25 ? 1 : (v <= 50 ? 2 : (v <= 80 ? 3 : 4)));
+
+  String _tip(int i) {
+    final pct = '${values[i].round()}%';
+    final l = i < labels.length ? labels[i] : '';
+    return l.isEmpty ? pct : '$l — $pct';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = color ?? theme.colorScheme.primary;
+    final shades = [
+      theme.colorScheme.onSurface.withValues(alpha: 0.08),
+      base.withValues(alpha: 0.3),
+      base.withValues(alpha: 0.5),
+      base.withValues(alpha: 0.75),
+      base,
+    ];
+    final weeks = (values.length / 7).ceil();
+    Widget box(Color c) => Container(
+      width: cell,
+      height: cell,
+      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(cell / 5)),
+    );
+    final grid = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      reverse: true, // the newest days are visible first
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var w = 0; w < weeks; w++)
+            Padding(
+              padding: EdgeInsets.only(right: w == weeks - 1 ? 0 : gap),
+              child: Column(
+                children: [
+                  for (var d = 0; d < 7; d++)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: d == 6 ? 0 : gap),
+                      child: w * 7 + d >= values.length
+                          ? SizedBox(width: cell, height: cell)
+                          : Tooltip(
+                              triggerMode: TooltipTriggerMode.tap,
+                              message: _tip(w * 7 + d),
+                              child: box(shades[level(values[w * 7 + d])]),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!legend) return grid;
+    final ink = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        grid,
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text('0%', style: TextStyle(fontSize: 10, color: ink)),
+            const SizedBox(width: 4),
+            for (final c in shades) Padding(padding: const EdgeInsets.symmetric(horizontal: 1.5), child: box(c)),
+            const SizedBox(width: 4),
+            Text('100%', style: TextStyle(fontSize: 10, color: ink)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Ustunli yoki chiziqli grafik.
 class FsChart extends StatelessWidget {
   const FsChart({super.key, required this.values, required this.labels, required this.line, required this.height, this.color});

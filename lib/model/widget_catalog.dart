@@ -745,6 +745,23 @@ final List<WidgetSpec> widgetCatalog = [
     ],
   ),
   const WidgetSpec(
+    type: 'heatmap',
+    label: 'Aktivlik xaritasi (Heatmap)',
+    icon: 'grid_on',
+    category: 'Asosiy',
+    namePrefix: 'heatmap',
+    props: [
+      PropSpec('source', 'Ma\'lumot (ro\'yxat: har kun uchun 0–100 foiz)', PropType.variable, def: ''),
+      PropSpec('valueKey', 'Foiz maydoni (JSON; bo\'sh — element o\'zi)', PropType.text, def: ''),
+      PropSpec('labelKey', 'Sana/yorliq maydoni (JSON)', PropType.text, def: ''),
+      PropSpec('cell', 'Katak o\'lchami', PropType.number, def: 12),
+      PropSpec('gap', 'Oraliq', PropType.number, def: 3),
+      PropSpec('legend', 'Shkala (0% … 100%)', PropType.boolean, def: true),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
     type: 'rating',
     label: 'Reyting (yulduzcha)',
     icon: 'star',

@@ -181,6 +181,31 @@ String fsJsonEncode(Object? v) {
   }
 }
 
+/// JSON obyektga kalit qo'yadi va yangi JSON matn qaytaradi ("{}" dan boshlang).
+/// Qiymat JSON obyekt/ro'yxat matni bo'lsa — ichma-ich joylanadi.
+String fsJsonSet(Object? json, Object? key, Object? value) {
+  Object? cur = json;
+  if (cur is String) {
+    try {
+      cur = cur.trim().isEmpty ? <String, dynamic>{} : jsonDecode(cur);
+    } catch (_) {
+      cur = <String, dynamic>{};
+    }
+  }
+  final m = cur is Map ? Map<String, dynamic>.from(cur) : <String, dynamic>{};
+  Object? v = value;
+  if (v is String) {
+    final t = v.trim();
+    if ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']'))) {
+      try {
+        v = jsonDecode(t);
+      } catch (_) {}
+    }
+  }
+  m[fsStr(key)] = v;
+  return fsJsonEncode(m);
+}
+
 void fsListSet(List<dynamic> l, Object? index, Object? v) {
   final i = fsNum(index).toInt() - 1;
   if (i >= 0 && i < l.length) l[i] = v;
@@ -481,6 +506,31 @@ String fsJsonEncode(Object? v) {
   } catch (_) {
     return jsonEncode(fsStr(v));
   }
+}
+
+/// JSON obyektga kalit qo'yadi va yangi JSON matn qaytaradi ("{}" dan boshlang).
+/// Qiymat JSON obyekt/ro'yxat matni bo'lsa — ichma-ich joylanadi.
+String fsJsonSet(Object? json, Object? key, Object? value) {
+  Object? cur = json;
+  if (cur is String) {
+    try {
+      cur = cur.trim().isEmpty ? <String, dynamic>{} : jsonDecode(cur);
+    } catch (_) {
+      cur = <String, dynamic>{};
+    }
+  }
+  final m = cur is Map ? Map<String, dynamic>.from(cur) : <String, dynamic>{};
+  Object? v = value;
+  if (v is String) {
+    final t = v.trim();
+    if ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']'))) {
+      try {
+        v = jsonDecode(t);
+      } catch (_) {}
+    }
+  }
+  m[fsStr(key)] = v;
+  return fsJsonEncode(m);
 }
 
 void fsListSet(List<dynamic> l, Object? index, Object? v) {

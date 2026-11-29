@@ -860,6 +860,19 @@ class NodeRenderer {
           color: color,
         );
 
+      case 'heatmap':
+        final cells = host.listOf(n);
+        final hk = p['valueKey']?.toString().trim() ?? '';
+        final hl = p['labelKey']?.toString().trim() ?? '';
+        return FsHeatmap(
+          values: [for (final it in cells) fsNum(hk.isEmpty ? it : fsJsonGet(it, hk))],
+          labels: [for (final it in cells) hl.isEmpty ? '' : fsStr(fsJsonGet(it, hl))],
+          cell: numProp(p, 'cell') ?? 12,
+          gap: numProp(p, 'gap') ?? 3,
+          legend: p['legend'] != false,
+          color: color,
+        );
+
       case 'rating':
         final max = (numProp(p, 'max') ?? 5).toInt().clamp(1, 10);
         return Align(

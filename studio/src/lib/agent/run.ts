@@ -5,7 +5,7 @@ import { callModel, type AgentConfig, type Msg, type RunStats } from "./provider
 import { TOOLS, execTool } from "./tools";
 
 import { t } from "@/lib/i18n";
-const MAX_STEPS = 30;
+const MAX_STEPS = 60;
 /** Tarixdagi xabarlar chegarasi (kontekst o'smasin). */
 const MAX_HISTORY = 40;
 

@@ -642,6 +642,8 @@ class Interpreter {
         return fsJsonGet(input(b, 'json', 'any'), input(b, 'path', 'text'));
       case 'json_encode':
         return fsJsonEncode(input(b, 'value', 'any'));
+      case 'json_set':
+        return fsJsonSet(input(b, 'json', 'text'), input(b, 'key', 'text'), input(b, 'value', 'any'));
       case 'list_is_empty':
         return _list(b).isEmpty;
       case 'list_first_last':

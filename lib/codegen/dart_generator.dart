@@ -637,7 +637,7 @@ class _ScreenGen {
     if (p.globals.isNotEmpty) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
-    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsRating|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
+    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
@@ -856,6 +856,8 @@ class _ScreenGen {
         return _E('fsJsonGet(${_in(b, 'json', 'any').code}, ${_in(b, 'path', 'text').code})', 'any');
       case 'json_encode':
         return _E('fsJsonEncode(${_in(b, 'value', 'any').code})', 'text');
+      case 'json_set':
+        return _E('fsJsonSet(${_as(_in(b, 'json', 'text'), 'text')}, ${_as(_in(b, 'key', 'text'), 'text')}, ${_in(b, 'value', 'any').code})', 'text');
       case 'bool_lit':
         return _E(b.fields['value'] == 'true' ? 'true' : 'false', 'bool');
       case 'join':
@@ -2150,6 +2152,23 @@ class _ScreenGen {
           lk.isEmpty ? 'labels: const []' : 'labels: [for (final it in ${src.name}) fsStr(fsJsonGet(it, ${dartStr(lk)}))]',
           'line: ${p['kind'] == 'line'}',
           'height: ${_n(n, 'height') ?? '180'}',
+          if (color.isNotEmpty) 'color: $color',
+        ], ind);
+
+      case 'heatmap':
+        final hsrc = this.p.varFor(s, p['source']?.toString() ?? '');
+        if (hsrc == null || hsrc.type != 'list') {
+          _warn('"${n.name}" heatmap uchun ro\'yxat o\'zgaruvchisi tanlanmagan');
+          return 'const SizedBox.shrink()';
+        }
+        final hk = p['valueKey']?.toString().trim() ?? '';
+        final hl = p['labelKey']?.toString().trim() ?? '';
+        return _call('FsHeatmap', [
+          'values: [for (final it in ${hsrc.name}) fsNum(${hk.isEmpty ? 'it' : 'fsJsonGet(it, ${dartStr(hk)})'})]',
+          hl.isEmpty ? 'labels: const []' : 'labels: [for (final it in ${hsrc.name}) fsStr(fsJsonGet(it, ${dartStr(hl)}))]',
+          'cell: ${_n(n, 'cell') ?? '12'}',
+          'gap: ${_n(n, 'gap') ?? '3'}',
+          if (p['legend'] == false) 'legend: false',
           if (color.isNotEmpty) 'color: $color',
         ], ind);
 

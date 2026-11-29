@@ -75,6 +75,8 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     final v = _state.project!.varFor(screen, n.props['source']?.toString() ?? '');
     final init = v == null ? null : initialValue(v.type, v.initial);
     if (n.type == 'chart' && (init is! List || init.isEmpty)) return const [4, 7, 3, 8, 5];
+    // Heatmap sample: 16 weeks of varied completion so the design shows all 5 levels.
+    if (n.type == 'heatmap' && (init is! List || init.isEmpty)) return [for (var i = 0; i < 112; i++) (i * 37 + i * i * 13) % 101];
     return init is List && init.isNotEmpty ? init : const ['Element 1', 'Element 2', 'Element 3'];
   }
 

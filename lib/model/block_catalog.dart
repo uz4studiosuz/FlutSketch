@@ -757,6 +757,13 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('get'),
     BlockPart.input('path', 'text', def: 'name'),
   ], help: 'JSON dan qiymat: "name", "data.items.0.title" (indeks 0 dan). Ro\'yxat qaytsa ListView manbasi bo\'la oladi'),
+  BlockSpec('json_set', 'net', BlockShape.reporter, [
+    BlockPart.input('json', 'text', def: '{}'),
+    BlockPart.label('set'),
+    BlockPart.input('key', 'text', def: 'name'),
+    BlockPart.label('='),
+    BlockPart.input('value', 'any'),
+  ], output: 'text', help: 'JSON obyektga kalit qo\'yadi va yangi JSON matn qaytaradi ("{}" dan boshlang)'),
   BlockSpec('json_encode', 'net', BlockShape.reporter, [
     BlockPart.label('to JSON'),
     BlockPart.input('value', 'any'),
