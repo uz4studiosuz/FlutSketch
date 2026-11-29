@@ -403,6 +403,126 @@ class FsChoiceChips extends StatelessWidget {
   );
 }
 
+/// Foiz halqasi: 0–100, o'rtada foiz yozuvi.
+class FsRing extends StatelessWidget {
+  const FsRing({super.key, required this.value, this.size = 120, this.thickness = 12, this.color, this.label = true});
+  final num value;
+  final double size;
+  final double thickness;
+  final Color? color;
+  final bool label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = color ?? theme.colorScheme.primary;
+    final v = value.clamp(0, 100).toDouble();
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: v / 100,
+              strokeWidth: thickness,
+              strokeCap: StrokeCap.round,
+              color: c,
+              backgroundColor: c.withValues(alpha: 0.15),
+            ),
+          ),
+          if (label)
+            Text(
+              '${v.round()}%',
+              style: TextStyle(fontSize: size * 0.22, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// PIN / OTP kiritish: N ta katak (raqamlar).
+class FsPinField extends StatefulWidget {
+  const FsPinField({super.key, this.length = 4, this.onChanged, this.onCompleted, this.obscure = false, this.color, this.enabled = true});
+  final int length;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onCompleted;
+  final bool obscure;
+  final Color? color;
+  final bool enabled;
+
+  @override
+  State<FsPinField> createState() => _FsPinFieldState();
+}
+
+class _FsPinFieldState extends State<FsPinField> {
+  final _c = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = widget.color ?? theme.colorScheme.primary;
+    final text = _c.text;
+    return Stack(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < widget.length; i++)
+              Container(
+                width: 48,
+                height: 56,
+                margin: EdgeInsets.only(right: i == widget.length - 1 ? 0 : 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: i == text.length && _focus.hasFocus ? accent : theme.colorScheme.outlineVariant,
+                    width: i == text.length && _focus.hasFocus ? 2 : 1,
+                  ),
+                ),
+                child: Text(
+                  i < text.length ? (widget.obscure ? '•' : text[i]) : '',
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0,
+            child: TextField(
+              controller: _c,
+              focusNode: _focus,
+              enabled: widget.enabled,
+              keyboardType: TextInputType.number,
+              maxLength: widget.length,
+              showCursor: false,
+              decoration: const InputDecoration(counterText: '', border: InputBorder.none),
+              onTap: () => setState(() {}),
+              onChanged: (v) {
+                setState(() {});
+                widget.onChanged?.call(v);
+                if (v.length == widget.length) widget.onCompleted?.call(v);
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Ustunli yoki chiziqli grafik.
 class FsChart extends StatelessWidget {
   const FsChart({super.key, required this.values, required this.labels, required this.line, required this.height, this.color});

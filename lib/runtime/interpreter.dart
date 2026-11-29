@@ -279,6 +279,13 @@ class Interpreter {
           s.values[n.id] = fsNum(v).toInt().clamp(1, n.children.isEmpty ? 1 : n.children.length);
         } else if (n.type == 'rating') {
           s.values[n.id] = fsNum(v).clamp(0, (numProp(n.props, 'max') ?? 5).clamp(1, 10));
+        } else if (n.type == 'stepper') {
+          final steps = dropdownOptions(n).length;
+          s.values[n.id] = fsNum(v).toInt().clamp(1, steps < 1 ? 1 : steps);
+        } else if (n.type == 'ring') {
+          s.values[n.id] = fsNum(v).clamp(0, 100);
+        } else if (n.type == 'pinfield') {
+          s.values[n.id] = fsStr(v);
         } else if (n.type == 'datefield') {
           final str = fsStr(v).trim();
           s.values[n.id] = DateTime.tryParse(str) == null ? null : str;

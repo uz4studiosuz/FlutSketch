@@ -362,6 +362,9 @@ class CustomBlockDef {
   };
 }
 
+/// Color tokens of the project being rendered / generated (see [Project.colorTokens]).
+final Map<String, String> kColorTokens = {};
+
 class Project {
   Project({
     required this.id,
@@ -387,14 +390,23 @@ class Project {
     this.supabaseUrl = '',
     this.supabaseKey = '',
     int? updatedAt,
-  }) : permissions = permissions ?? ['INTERNET'],
+    Map<String, String>? colorTokens,
+  }) : colorTokens = colorTokens ?? {},
+       permissions = permissions ?? ['INTERNET'],
        navItems = navItems ?? [],
        drawerItems = drawerItems ?? [],
        globals = globals ?? [],
        customBlocks = customBlocks ?? [],
        theme = theme ?? {},
        packages = packages ?? {},
-       updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
+       updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch {
+    kColorTokens
+      ..clear()
+      ..addAll(this.colorTokens);
+  }
+
+  /// Named colors ("color styles"): a color prop "@name" uses the token's current value.
+  final Map<String, String> colorTokens;
 
   static const formatVersion = 1;
 
@@ -525,10 +537,12 @@ class Project {
     radius: (j['radius'] as num?)?.toInt() ?? -1,
     supabaseUrl: j['supabaseUrl'] as String? ?? '',
     supabaseKey: j['supabaseKey'] as String? ?? '',
+    colorTokens: j['colorTokens'] is Map ? {for (final e in (j['colorTokens'] as Map).entries) '${e.key}': '${e.value}'} : null,
   );
 
   Map<String, dynamic> toJson() => {
     'format': 'flutsketch',
+    if (colorTokens.isNotEmpty) 'colorTokens': colorTokens,
     'formatVersion': formatVersion,
     'id': id,
     'name': name,

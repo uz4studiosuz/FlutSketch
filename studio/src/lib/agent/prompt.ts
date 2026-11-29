@@ -113,6 +113,10 @@ Qoidalar:
      "tooltip" — bolasiga maslahat (message). "table" — jadval (source list, columns "Nomi:name, Narx:price").
      List initial JSON massiv ham bo'lishi mumkin (qisqa namunalar uchun): [{"name":"Olma","price":12000}].
      "carousel" — zamonaviy karusel (bolalar — kartochkalar, height, itemWidth). Qidiruv maydoni: textfield variant "search".
+     "stepper" — qadamlar (options; har qadamga bitta bola; get_value — joriy qadam 1 dan). "dismissible" — bolasini surib o'chirish (dismissed hodisasi).
+     "pinfield" — PIN/OTP (length; completed hodisasi; get_value — kiritilgan kod). "ring" — foiz halqasi (value 0–100, set_value).
+     Media: "qr" (data), "lottie" (url — Lottie JSON), "map" (lat, lng, zoom, marker), "video" (url mp4), "webview" (url).
+     Rang uslubi: projectdagi colorTokens nomi bilan rang "@brand" ko'rinishida yoziladi.
      Shisha (glassmorphism) effekti: istalgan widgetga stBlur (0–60) + yarim shaffof stBg (masalan "#33FFFFFF").
    - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
      sb_select (jadval → list o'zgaruvchi; ro'yxat shablonida {item.ustun}), sb_insert (json), sb_update / sb_delete (where "id=eq.5"), sb_error.

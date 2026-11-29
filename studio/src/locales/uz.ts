@@ -839,6 +839,11 @@ const uz: Record<string, string> = {
   "This component has no parameters. Add them on the component's frame (Screen properties → Parameters).": "Bu komponentda parametr yo'q. Ularni komponent frame'ida qo'shing (Ekran xususiyatlari → Parametrlar).",
   "Use a parameter in any text as": "Parametrni istalgan matnda",
   "e.g. title": "masalan title",
+  "Color styles": "Rang uslublari",
+  "Every widget using this style changes": "Shu uslubni ishlatgan barcha widgetlar o'zgaradi",
+  "Save as color style": "Rang uslubi sifatida saqlash",
+  "Update style “{name}”": "“{name}” uslubini yangilash",
+  "e.g. brand": "masalan brand",
 };
 
 export default uz;

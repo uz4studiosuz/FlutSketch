@@ -8,6 +8,7 @@ import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/preview/board_view.dart';
 import 'package:flutsketch/render/fs_app_theme_source.dart';
 import 'package:flutsketch/render/fs_extra_source.dart';
+import 'package:flutsketch/render/fs_video_source.dart';
 import 'package:flutsketch/runtime/net.dart';
 import 'package:flutsketch/runtime/net_source.dart';
 import 'package:flutsketch/runtime/supabase.dart';
@@ -212,6 +213,54 @@ void main() {
     expect(main, contains('const ProductCard()'));
     final app = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
     expect(app, contains('MainScreen()'));
+  });
+
+  test('Phase 5 widgets: stepper, dismissible, PIN, ring, QR, Lottie, map, video, WebView', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.root.children.addAll([
+      WidgetNode(id: 'st', type: 'stepper', name: 'steps', props: {'options': 'A, B', 'value': 1}, children: [
+        WidgetNode(id: 'st1', type: 'text', name: 'stepA', props: {'text': 'A'}),
+        WidgetNode(id: 'st2', type: 'text', name: 'stepB', props: {'text': 'B'}),
+      ]),
+      WidgetNode(id: 'ds', type: 'dismissible', name: 'swipeRow', props: {}, children: [
+        WidgetNode(id: 'ds1', type: 'text', name: 'swipeText', props: {'text': 'Swipe me'}),
+      ]),
+      WidgetNode(id: 'pn', type: 'pinfield', name: 'pin', props: {'length': 4}),
+      WidgetNode(id: 'rg', type: 'ring', name: 'ring', props: {'value': 72}),
+      WidgetNode(id: 'qr', type: 'qr', name: 'qrCode', props: {'data': 'hello'}),
+      WidgetNode(id: 'lt', type: 'lottie', name: 'anim', props: {'url': 'https://example.com/a.json'}),
+      WidgetNode(id: 'mp', type: 'map', name: 'cityMap', props: {'lat': 41.3, 'lng': 69.2}),
+      WidgetNode(id: 'vd', type: 'video', name: 'clip', props: {'url': 'https://example.com/a.mp4'}),
+      WidgetNode(id: 'wv', type: 'webview', name: 'site', props: {'url': 'https://flutter.dev'}),
+    ]);
+    s.events['st:finished'] = [Block(id: 'b1', type: 'set_value', fields: {'widget': 'rg', 'value': '100'})];
+    s.events['ds:dismissed'] = [Block(id: 'b2', type: 'set_value', fields: {'widget': 'st', 'value': '2'})];
+    s.events['pn:completed'] = [Block(id: 'b3', type: 'set_value', fields: {'widget': 'pn', 'value': ''})];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('phase5', result);
+    final pubspec = result.files.firstWhere((f) => f.path == 'pubspec.yaml').content;
+    for (final d in ['qr_flutter', 'lottie', 'flutter_map', 'latlong2', 'video_player', 'webview_flutter']) {
+      expect(pubspec, contains(d), reason: d);
+    }
+    expect(result.files.any((f) => f.path == 'lib/fs_video.dart'), isTrue);
+    expect(fsVideoSource.trim(), File('lib/render/fs_video.dart').readAsStringSync().replaceAll('
+', '
+').trim());
+    expect(result.files.any((f) => f.path == 'lib/fs_webview.dart'), isTrue);
+    // A project without media widgets gets none of those packages.
+    final plain = DartGenerator(sampleCounterProject()).generate().files.firstWhere((f) => f.path == 'pubspec.yaml').content;
+    expect(plain, isNot(contains('video_player')));
+  });
+
+  test('Color tokens: "@name" props resolve to the token color', () {
+    final p = sampleCounterProject();
+    p.screens.first.root.children.add(WidgetNode(id: 'tk', type: 'text', name: 'brandText', props: {'text': 'Hi', 'color': '@brand'}));
+    final back = Project.fromJson(jsonDecode(jsonEncode({...p.toJson(), 'colorTokens': {'brand': '#E53935'}})) as Map<String, dynamic>);
+    expect(back.colorTokens['brand'], '#E53935');
+    final main = DartGenerator(back).generate().files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('Color(0xFFE53935)'));
   });
 
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {

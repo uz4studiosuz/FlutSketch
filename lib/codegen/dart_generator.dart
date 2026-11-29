@@ -7,6 +7,8 @@ import '../model/tree_ops.dart';
 import '../render/fs_app_theme_source.dart';
 import '../render/fs_extra.dart' show fsTableColumns;
 import '../render/fs_extra_source.dart';
+import '../render/fs_video_source.dart';
+import '../runtime/fs_webview_source.dart';
 import '../runtime/net_source.dart';
 import '../runtime/supabase_source.dart';
 import '../runtime/values.dart' show fsRuntimeSource, initialValue;
@@ -94,6 +96,8 @@ class DartGenerator {
               .replaceFirst("String fsSbKey = '';", 'String fsSbKey = ${dartStr(project.supabaseKey.trim())};'),
         ),
       const GeneratedFile('lib/fs_app_theme.dart', fsAppThemeSource),
+      if (usesType('video')) const GeneratedFile('lib/fs_video.dart', fsVideoSource),
+      if (usesType('webview')) const GeneratedFile('lib/fs_webview.dart', fsWebViewSource),
       if (screens.any((f) => f.content.contains("import '../fs_extra.dart';"))) const GeneratedFile('lib/fs_extra.dart', fsExtraSource),
       if (usesFill) const GeneratedFile('lib/fs_widgets.dart', _fsWidgetsSource),
       if (usesTheme)
@@ -243,6 +247,17 @@ class FsFill extends StatelessWidget {
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'set_theme' || b.type == 'is_dark')),
   );
 
+  /// Is a widget of this type used anywhere (media widgets need their pub.dev packages).
+  bool usesType(String type) => project.screens.any((s) => s.root.walk().any((n) => n.type == type));
+
+  String get _mediaDeps => [
+    if (usesType('qr')) '  qr_flutter: ^4.1.0\n',
+    if (usesType('lottie')) '  lottie: ^3.7.0\n',
+    if (usesType('map')) '  flutter_map: ^8.3.2\n  latlong2: ^0.10.1\n',
+    if (usesType('video')) '  video_player: ^2.14.1\n',
+    if (usesType('webview')) '  webview_flutter: ^4.14.1\n',
+  ].join();
+
   /// "open url" bloki ishlatilganmi (url_launcher paketi kerak).
   bool get usesLauncher => project.screens.any(
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'open_url')),
@@ -313,7 +328,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
+${usesStore ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -570,6 +585,10 @@ class _ScreenGen {
         fields.add('double ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
       }
       if (n.type == 'pageview') fields.add('int ${n.name} = 1;');
+      if (n.type == 'stepper') fields.add('int ${n.name} = ${initialWidgetValue(n)};');
+      if (n.type == 'ring') fields.add('num ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
+      if (n.type == 'pinfield') fields.add("String ${n.name} = '';");
+      if (n.type == 'dismissible') fields.add('bool _${n.name}Gone = false;');
       if (n.type == 'datefield') {
         final v = initialWidgetValue(n) as String?;
         fields.add('String? ${n.name}${v == null ? '' : ' = ${dartStr(v)}'};');
@@ -693,12 +712,22 @@ class _ScreenGen {
     if (p.globals.isNotEmpty) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
-    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsRichText|FsSkeleton|FsTable|FsDateField|FsChoiceChips|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
+    if (code.contains('FsVideo(')) imports.add("import '../fs_video.dart';");
+    if (code.contains('FsWebView(')) imports.add("import '../fs_webview.dart';");
+    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsRichText|FsSkeleton|FsTable|FsDateField|FsChoiceChips|FsRing|FsPinField|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
     if (code.contains('launchUrl(')) sb.writeln("import 'package:url_launcher/url_launcher.dart';");
     if (code.contains('ImageFilter.')) sb.writeln("import 'dart:ui' show ImageFilter;");
+    if (code.contains('QrImageView(')) sb.writeln("import 'package:qr_flutter/qr_flutter.dart';");
+    if (code.contains('Lottie.network(')) {
+      sb.writeln("import 'package:lottie/lottie.dart'${code.contains('FlutterMap(') ? ' hide Marker' : ''};");
+    }
+    if (code.contains('FlutterMap(')) {
+      sb.writeln("import 'package:flutter_map/flutter_map.dart';");
+      sb.writeln("import 'package:latlong2/latlong.dart';");
+    }
     for (final i in customImports) {
       if (i.contains('package:flutter/material.dart')) continue;
       if (i.contains('package:flutter/services.dart') &&
@@ -936,7 +965,8 @@ class _ScreenGen {
         final n = _widget(b);
         if (n?.type == 'slider') return _E(n!.name, 'num');
         if (kChoiceWidgets.contains(n?.type) || n?.type == 'datefield') return _E("(${n!.name} ?? '')", 'text');
-        if (n?.type == 'pageview' || n?.type == 'rating') return _E(n!.name, 'num');
+        if (n?.type == 'pageview' || n?.type == 'rating' || n?.type == 'stepper' || n?.type == 'ring') return _E(n!.name, 'num');
+        if (n?.type == 'pinfield') return _E(n!.name, 'text');
         if (n?.type == 'progress') {
           if (progressState.contains(n!.id)) return _E('(_${n.name}Value ?? 0)', 'num');
           return _E(numLit(initialWidgetValue(n) as num? ?? 0), 'num');
@@ -1193,6 +1223,13 @@ class _ScreenGen {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toInt().clamp(1, ${n.children.isEmpty ? 1 : n.children.length});');
         } else if (n.type == 'rating') {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, ${(numProp(n.props, 'max') ?? 5).toInt().clamp(1, 10)});');
+        } else if (n.type == 'stepper') {
+          final steps = dropdownOptions(n).length;
+          w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toInt().clamp(1, ${steps < 1 ? 1 : steps});');
+        } else if (n.type == 'ring') {
+          w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, 100);');
+        } else if (n.type == 'pinfield') {
+          w('${n.name} = ${_as(_in(b, 'value', 'any'), 'text')};');
         } else if (n.type == 'datefield') {
           final k = ++_tmp;
           w('final dateValue$k = ${_as(_in(b, 'value', 'any'), 'text')}.trim();');
@@ -2233,6 +2270,121 @@ class _ScreenGen {
           'line: ${p['kind'] == 'line'}',
           'height: ${_n(n, 'height') ?? '180'}',
           if (color.isNotEmpty) 'color: $color',
+        ], ind);
+
+      case 'stepper':
+        final steps = dropdownOptions(n);
+        if (steps.isEmpty) return 'const SizedBox.shrink()';
+        final changed = _hasEvent(n, 'changed') ? '\n$pad1  ${_handler(n, 'changed')}();' : '';
+        final finish = _hasEvent(n, 'finished') ? ' else {\n$pad1    ${_handler(n, 'finished')}();\n$pad1  }' : '';
+        final stepList = <String>[];
+        for (var i = 0; i < steps.length; i++) {
+          final content = i < n.children.length ? _w(n.children[i], n, ind + 3) : 'const SizedBox.shrink()';
+          stepList.add(
+            'Step(title: Text(${dartStr(steps[i])}), isActive: ${n.name} > $i, '
+            'state: ${n.name} > ${i + 1} ? StepState.complete : StepState.indexed, content: $content)',
+          );
+        }
+        return _call('Stepper', [
+          if (p['horizontal'] == true) 'type: StepperType.horizontal',
+          'physics: const NeverScrollableScrollPhysics()',
+          'currentStep: ${n.name} - 1',
+          'onStepTapped: (i) {\n$pad1  setState(() => ${n.name} = i + 1);$changed\n$pad1}',
+          'onStepCancel: ${n.name} > 1 ? () {\n$pad1  setState(() => ${n.name}--);$changed\n$pad1} : null',
+          'onStepContinue: () {\n$pad1  if (${n.name} < ${steps.length}) {\n$pad1    setState(() => ${n.name}++);${changed.replaceAll('\n', '\n  ')}\n$pad1  }$finish\n$pad1}',
+          'steps: [\n${stepList.map((e) => '$pad1  $e,').join('\n')}\n$pad1]',
+        ], ind);
+
+      case 'dismissible':
+        final dchild = _single(n, ind + 1) ?? 'const SizedBox.shrink()';
+        final dicon = _iconLit(p['icon']).isEmpty ? 'Icons.delete_outline' : _iconLit(p['icon']);
+        final dbg = color.isEmpty ? 'Colors.red' : color;
+        final dcall = _hasEvent(n, 'dismissed') ? '\n$pad1  ${_handler(n, 'dismissed')}();' : '';
+        return '_${n.name}Gone ? const SizedBox.shrink() : ${_call('Dismissible', [
+          "key: const ValueKey('${n.name}')",
+          'direction: DismissDirection.endToStart',
+          'background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), decoration: BoxDecoration(color: $dbg, borderRadius: BorderRadius.circular(12)), child: const Icon($dicon, color: Colors.white))',
+          'onDismissed: (_) {\n$pad1  setState(() => _${n.name}Gone = true);$dcall\n$pad1}',
+          'child: $dchild',
+        ], ind)}';
+
+      case 'pinfield':
+        final pchange = _hasEvent(n, 'changed') ? '\n$pad1  ${_handler(n, 'changed')}();' : '';
+        return _call('Align', [
+          'alignment: Alignment.centerLeft',
+          'widthFactor: 1',
+          'child: ${_call('FsPinField', [
+            'length: ${(numProp(p, 'length') ?? 4).toInt().clamp(1, 8)}',
+            if (p['obscure'] == true) 'obscure: true',
+            if (color.isNotEmpty) 'color: $color',
+            if (enabledOverride.contains(n.id)) 'enabled: _${n.name}Enabled',
+            'onChanged: (v) {\n$pad1  setState(() => ${n.name} = v);$pchange\n$pad1}',
+            if (_hasEvent(n, 'completed')) 'onCompleted: (_) => ${_handler(n, 'completed')}()',
+          ], ind + 1)}',
+        ], ind);
+
+      case 'ring':
+        return _call('Align', [
+          'alignment: Alignment.centerLeft',
+          'widthFactor: 1',
+          'child: ${_call('FsRing', [
+            'value: ${n.name}',
+            'size: ${_n(n, 'size') ?? '120'}',
+            'thickness: ${_n(n, 'thickness') ?? '12'}',
+            if (p['label'] == false) 'label: false',
+            if (color.isNotEmpty) 'color: $color',
+          ], ind + 1)}',
+        ], ind);
+
+      case 'qr':
+        final qc = color.isEmpty ? 'Colors.black' : color;
+        return _call('Align', [
+          'alignment: Alignment.centerLeft',
+          'widthFactor: 1',
+          'child: ${_call('QrImageView', [
+            'data: ${_template(p['data']?.toString() ?? ' ')}',
+            'size: ${_n(n, 'size') ?? '180'}',
+            'padding: EdgeInsets.zero',
+            'eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: $qc)',
+            'dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: $qc)',
+          ], ind + 1)}',
+        ], ind);
+
+      case 'lottie':
+        final lsz = _n(n, 'size') ?? '200';
+        return _call('Lottie.network', [
+          _template(p['url']?.toString() ?? ''),
+          'width: $lsz',
+          'height: $lsz',
+          if (p['repeat'] == false) 'repeat: false',
+        ], ind);
+
+      case 'map':
+        final lat = numLit(numProp(p, 'lat') ?? 41.3111);
+        final lng = numLit(numProp(p, 'lng') ?? 69.2797);
+        final marker = p['marker'] != false
+            ? ', MarkerLayer(markers: [Marker(point: LatLng($lat, $lng), width: 40, height: 40, alignment: Alignment.topCenter, child: const Icon(Icons.location_pin, color: Colors.red, size: 40))])'
+            : '';
+        return _call('ClipRRect', [
+          'borderRadius: BorderRadius.circular(${_n(n, 'radius') ?? '16'})',
+          'child: SizedBox(height: ${_n(n, 'height') ?? '240'}, child: FlutterMap('
+              'options: MapOptions(initialCenter: LatLng($lat, $lng), initialZoom: ${_n(n, 'zoom') ?? '13'}), '
+              "children: [TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: ${dartStr(this.p.packageId)})$marker]))",
+        ], ind);
+
+      case 'video':
+        return _call('FsVideo', [
+          'url: ${_template(p['url']?.toString() ?? '')}',
+          'height: ${_n(n, 'height') ?? '220'}',
+          if (p['autoplay'] == true) 'autoplay: true',
+          if (p['loop'] == true) 'loop: true',
+          if (_n(n, 'radius') != null) 'radius: ${_n(n, 'radius')}',
+        ], ind);
+
+      case 'webview':
+        return _call('FsWebView', [
+          'url: ${_template(p['url']?.toString() ?? 'https://flutter.dev')}',
+          'height: ${_n(n, 'height') ?? '400'}',
         ], ind);
 
       case 'component':

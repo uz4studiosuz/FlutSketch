@@ -767,6 +767,133 @@ final List<WidgetSpec> widgetCatalog = [
     ],
   ),
   const WidgetSpec(
+    type: 'stepper',
+    label: 'Qadamlar (Stepper)',
+    icon: 'format_list_numbered',
+    category: 'Joylashuv',
+    namePrefix: 'stepper',
+    maxChildren: -1,
+    props: [
+      PropSpec('options', 'Qadamlar (vergul bilan; har biriga bitta bola)', PropType.text, def: 'Ma\'lumot, Manzil, To\'lov'),
+      PropSpec('value', 'Joriy qadam (1 dan)', PropType.number, def: 1),
+      PropSpec('horizontal', 'Gorizontal', PropType.boolean, def: false),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'Qadam almashganda'), EventSpec('finished', 'Oxirgi qadamda "Davom"')],
+  ),
+  const WidgetSpec(
+    type: 'dismissible',
+    label: 'Surib o\'chirish (Dismissible)',
+    icon: 'swipe_left',
+    category: 'Joylashuv',
+    namePrefix: 'swipe',
+    maxChildren: 1,
+    props: [
+      PropSpec('color', 'Fon rangi (surilganda)', PropType.color, def: '#E53935'),
+      PropSpec('icon', 'Ikonka', PropType.icon, def: 'delete_outline'),
+      _visible,
+    ],
+    events: [EventSpec('dismissed', 'Surib o\'chirilganda')],
+  ),
+  const WidgetSpec(
+    type: 'pinfield',
+    label: 'PIN / OTP kod',
+    icon: 'pin',
+    category: 'Asosiy',
+    namePrefix: 'pin',
+    props: [
+      PropSpec('length', 'Raqamlar soni', PropType.number, def: 4),
+      PropSpec('obscure', 'Yashirin (•)', PropType.boolean, def: false),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda'), EventSpec('completed', 'To\'liq kiritilganda')],
+  ),
+  const WidgetSpec(
+    type: 'ring',
+    label: 'Foiz halqasi',
+    icon: 'donut_large',
+    category: 'Asosiy',
+    namePrefix: 'ring',
+    props: [
+      PropSpec('value', 'Qiymat (0–100)', PropType.number, def: 72),
+      PropSpec('size', 'O\'lcham', PropType.number, def: 120),
+      PropSpec('thickness', 'Qalinlik', PropType.number, def: 12),
+      PropSpec('label', 'Foizni ko\'rsatish', PropType.boolean, def: true),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'qr',
+    label: 'QR kod',
+    icon: 'qr_code_2',
+    category: 'Media',
+    namePrefix: 'qr',
+    props: [
+      PropSpec('data', 'Matn yoki havola', PropType.text, def: 'https://flutsketch.vercel.app'),
+      PropSpec('size', 'O\'lcham', PropType.number, def: 180),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'lottie',
+    label: 'Lottie animatsiya',
+    icon: 'animation',
+    category: 'Media',
+    namePrefix: 'lottie',
+    props: [
+      PropSpec('url', 'Lottie JSON havolasi', PropType.text, def: 'https://raw.githubusercontent.com/xvrh/lottie-flutter/master/example/assets/Mobilo/A.json'),
+      PropSpec('size', 'O\'lcham', PropType.number, def: 200),
+      PropSpec('repeat', 'Takrorlash', PropType.boolean, def: true),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'map',
+    label: 'Xarita (OpenStreetMap)',
+    icon: 'map',
+    category: 'Media',
+    namePrefix: 'map',
+    props: [
+      PropSpec('lat', 'Kenglik (lat)', PropType.number, def: 41.3111),
+      PropSpec('lng', 'Uzunlik (lng)', PropType.number, def: 69.2797),
+      PropSpec('zoom', 'Masshtab', PropType.number, def: 13),
+      PropSpec('height', 'Balandlik', PropType.number, def: 240),
+      PropSpec('marker', 'Belgi (marker)', PropType.boolean, def: true),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 16),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'video',
+    label: 'Video',
+    icon: 'smart_display',
+    category: 'Media',
+    namePrefix: 'video',
+    props: [
+      PropSpec('url', 'Video havolasi (mp4)', PropType.text, def: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4'),
+      PropSpec('height', 'Balandlik', PropType.number, def: 220),
+      PropSpec('autoplay', 'Avtomatik boshlash (ovozsiz)', PropType.boolean, def: false),
+      PropSpec('loop', 'Takrorlash', PropType.boolean, def: false),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 16),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'webview',
+    label: 'Veb sahifa (WebView)',
+    icon: 'web',
+    category: 'Media',
+    namePrefix: 'web',
+    props: [
+      PropSpec('url', 'Sahifa havolasi', PropType.text, def: 'https://flutter.dev'),
+      PropSpec('height', 'Balandlik', PropType.number, def: 400),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
     type: 'richtext',
     label: 'Boy matn (RichText)',
     icon: 'format_color_text',
@@ -1123,6 +1250,8 @@ const List<String> kIconNames = [
 
 /// `#RRGGBB` yoki `#AARRGGBB` -> ARGB int. Bo'sh/noto'g'ri bo'lsa null.
 int? parseHexArgb(dynamic v) {
+  // "@name" — a color token (color style) of the project.
+  if (v is String && v.startsWith('@')) v = kColorTokens[v.substring(1)];
   if (v is! String || v.isEmpty) return null;
   var s = v.replaceAll('#', '').trim();
   if (s.length == 6) s = 'FF$s';
@@ -1160,6 +1289,13 @@ Object? initialWidgetValue(WidgetNode n) {
       return opts.contains(v) ? v : (opts.isEmpty || n.type == 'radio' ? null : opts.first);
     case 'pageview':
       return 1;
+    case 'stepper':
+      final steps = dropdownOptions(n).length;
+      return (numProp(n.props, 'value') ?? 1).toInt().clamp(1, steps < 1 ? 1 : steps);
+    case 'ring':
+      return (numProp(n.props, 'value') ?? 0).clamp(0, 100);
+    case 'pinfield':
+      return '';
     case 'choicechips':
       final v = n.props['value']?.toString() ?? '';
       return dropdownOptions(n).contains(v) ? v : null;
@@ -1174,7 +1310,7 @@ Object? initialWidgetValue(WidgetNode n) {
 }
 
 /// Qiymatli widgetlar (getValue/setValue bloklari).
-const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating', 'choicechips', 'datefield'];
+const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating', 'choicechips', 'datefield', 'stepper', 'ring', 'pinfield'];
 
 /// Qiymati matn (variantlardan biri) bo'lgan widgetlar.
 const kChoiceWidgets = ['dropdown', 'segmented', 'tabs', 'radio', 'choicechips'];

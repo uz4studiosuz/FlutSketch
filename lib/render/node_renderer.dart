@@ -11,6 +11,12 @@ import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr, initialValue, inte
 import 'flutter_bits.dart';
 import 'fs_app_theme.dart';
 import 'fs_extra.dart';
+import 'fs_video.dart';
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:lottie/lottie.dart' hide Marker;
+import 'package:qr_flutter/qr_flutter.dart';
 
 /// Renderer qayerda ishlayotganiga qarab qiymat va hodisalarni beradi:
 /// dizayn kanvasi yoki ishga tushirilgan preview.
@@ -890,6 +896,176 @@ class NodeRenderer {
           line: p['kind'] == 'line',
           height: numProp(p, 'height') ?? 180,
           color: color,
+        );
+
+      case 'stepper':
+        final steps = dropdownOptions(n);
+        if (steps.isEmpty) return host.design ? _placeholder(n) : const SizedBox.shrink();
+        final cur = (fsNum(host.valueOf(n)).toInt() - 1).clamp(0, steps.length - 1);
+        void go(int i) {
+          if (host.design) return;
+          host.setValue(n, i + 1);
+          host.fire(n, 'changed');
+        }
+        return Stepper(
+          type: p['horizontal'] == true ? StepperType.horizontal : StepperType.vertical,
+          physics: const NeverScrollableScrollPhysics(),
+          currentStep: cur,
+          onStepTapped: go,
+          onStepCancel: cur > 0 ? () => go(cur - 1) : null,
+          onStepContinue: () {
+            if (cur < steps.length - 1) {
+              go(cur + 1);
+            } else if (!host.design) {
+              host.fire(n, 'finished');
+            }
+          },
+          steps: [
+            for (var i = 0; i < steps.length; i++)
+              Step(
+                title: Text(steps[i]),
+                isActive: i <= cur,
+                state: i < cur ? StepState.complete : StepState.indexed,
+                content: i < n.children.length
+                    ? build(n.children[i], n)
+                    : (host.design ? _placeholder(n) : const SizedBox.shrink()),
+              ),
+          ],
+        );
+
+      case 'dismissible':
+        final child = _single(n) ?? const SizedBox.shrink();
+        if (host.design) return child;
+        if (host.valueOf(n) == true) return const SizedBox.shrink();
+        return Dismissible(
+          key: ValueKey('dismiss-${n.id}'),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 20),
+            decoration: BoxDecoration(color: color ?? Colors.red, borderRadius: BorderRadius.circular(12)),
+            child: Icon(_icon(p['icon']) ?? Icons.delete_outline, color: Colors.white),
+          ),
+          onDismissed: (_) {
+            host.setValue(n, true);
+            host.fire(n, 'dismissed');
+          },
+          child: child,
+        );
+
+      case 'pinfield':
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: FsPinField(
+            length: (numProp(p, 'length') ?? 4).toInt().clamp(1, 8),
+            obscure: p['obscure'] == true,
+            color: color,
+            enabled: !host.design && host.enabledOf(n),
+            onChanged: (v) {
+              host.setValue(n, v);
+              host.fire(n, 'changed');
+            },
+            onCompleted: (_) => host.fire(n, 'completed'),
+          ),
+        );
+
+      case 'ring':
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: FsRing(
+            value: fsNum(host.valueOf(n)),
+            size: numProp(p, 'size') ?? 120,
+            thickness: numProp(p, 'thickness') ?? 12,
+            label: p['label'] != false,
+            color: color,
+          ),
+        );
+
+      case 'qr':
+        final data = _text(n, p['data']?.toString() ?? '');
+        final qc = color ?? Colors.black;
+        return Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: QrImageView(
+            data: data.isEmpty ? ' ' : data,
+            size: numProp(p, 'size') ?? 180,
+            padding: EdgeInsets.zero,
+            eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: qc),
+            dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: qc),
+          ),
+        );
+
+      case 'lottie':
+        final ls = numProp(p, 'size') ?? 200;
+        return Lottie.network(
+          _text(n, p['url']?.toString() ?? ''),
+          width: ls,
+          height: ls,
+          repeat: p['repeat'] != false,
+          errorBuilder: (context, e, st) => SizedBox(width: ls, height: ls, child: const Icon(Icons.animation, color: Colors.grey)),
+        );
+
+      case 'map':
+        final pt = LatLng((numProp(p, 'lat') ?? 41.3111).toDouble(), (numProp(p, 'lng') ?? 69.2797).toDouble());
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(numProp(p, 'radius') ?? 16),
+          child: SizedBox(
+            height: numProp(p, 'height') ?? 240,
+            child: FlutterMap(
+              key: ValueKey('map-${pt.latitude}-${pt.longitude}-${p['zoom']}'),
+              options: MapOptions(initialCenter: pt, initialZoom: (numProp(p, 'zoom') ?? 13).toDouble()),
+              children: [
+                TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'uz.flutsketch.preview'),
+                if (p['marker'] != false)
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: pt,
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        );
+
+      case 'video':
+        return FsVideo(
+          url: _text(n, p['url']?.toString() ?? ''),
+          height: numProp(p, 'height') ?? 220,
+          autoplay: p['autoplay'] == true && !host.design,
+          loop: p['loop'] == true,
+          radius: numProp(p, 'radius') ?? 16,
+        );
+
+      case 'webview':
+        // webview_flutter has no web implementation — the preview shows a stand-in.
+        return Container(
+          height: numProp(p, 'height') ?? 400,
+          decoration: BoxDecoration(
+            color: Colors.grey.withValues(alpha: 0.08),
+            border: Border.all(color: Colors.grey.withValues(alpha: 0.4)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.web, size: 36, color: Colors.grey),
+              const SizedBox(height: 8),
+              Text(_text(n, p['url']?.toString() ?? ''), textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+              const SizedBox(height: 4),
+              const Text('WebView — ilovada (APK) ochiladi', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ),
         );
 
       case 'component':

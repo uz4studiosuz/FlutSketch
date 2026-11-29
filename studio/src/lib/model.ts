@@ -156,6 +156,8 @@ export interface Project {
   supabaseKey?: string;
   /** Komponentlarim: palitradan istalgan ekranga qo'shiladi. */
   components?: ComponentDef[];
+  /** Color styles: a color prop "@name" uses the token's current value. */
+  colorTokens?: Record<string, string>;
   /** Studio mode (default "pro"). */
   mode?: ProjectMode;
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
