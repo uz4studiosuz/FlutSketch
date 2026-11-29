@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { catalog } from "@/lib/catalog";
-import { clone, createProject, isValidPackageId, newId, walk, walkBlocks, type Project } from "@/lib/model";
+import { clone, createProject, modeOf, isValidPackageId, newId, walk, walkBlocks, type Project, type ProjectMode } from "@/lib/model";
 import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from "@/lib/storage";
 
 import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton, Logo, Modal } from "../ui";
 
+import { ModeBadge, ModePicker } from "../editor/Modes";
 import { lang, locale, t } from "@/lib/i18n";
 export default function Dashboard() {
   const router = useRouter();
@@ -322,7 +323,10 @@ function ProjectCard({
           </span>
         )}
         <span className="min-w-0 flex-1 pr-6">
-          <span className="block truncate text-[14px] font-semibold">{p.name}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[14px] font-semibold">{p.name}</span>
+            <ModeBadge mode={modeOf(p)} className="shrink-0" />
+          </span>
           <span className="block truncate font-mono text-[11.5px] text-muted">{p.packageId}</span>
           <span className="mt-2 flex items-center gap-3 text-[12px] text-muted">
             <span className="flex items-center gap-1" title={t("Screens")}>
@@ -377,9 +381,10 @@ function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate:
   const [name, setName] = useState(t("My app"));
   const [pkg, setPkg] = useState("uz.example.myapp");
   const [err, setErr] = useState<string | null>(null);
+  const [mode, setMode] = useState<ProjectMode>("pro");
   const submit = () => {
     if (!isValidPackageId(pkg.trim())) return setErr(t("E.g. com.example.myapp (lowercase, dot-separated)"));
-    onCreate(createProject(name.trim() || t("App"), pkg.trim()));
+    onCreate(createProject(name.trim() || t("App"), pkg.trim(), mode));
   };
   return (
     <Modal
@@ -412,6 +417,10 @@ function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate:
           <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
           {err && <span className="mt-1.5 block text-[12px] text-danger">{err}</span>}
         </label>
+        <div>
+          <span className="field-label">{t("Mode")}</span>
+          <ModePicker value={mode} onChange={setMode} />
+        </div>
         <button type="submit" hidden />
       </form>
     </Modal>

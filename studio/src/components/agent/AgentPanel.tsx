@@ -51,7 +51,7 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-export default function AgentPanel({ onClose, mobile = false }: { onClose: () => void; mobile?: boolean }) {
+export default function AgentPanel({ onClose, mobile = false, embedded = false }: { onClose: () => void; mobile?: boolean; embedded?: boolean }) {
   const project = useEditor((s) => s.project)!;
   const { msgs, steps, busy, error, changed, open, send, stop, reset } = useAgent();
   const [cfg, setCfg] = useState<AgentConfig | null>(null);
@@ -80,7 +80,7 @@ export default function AgentPanel({ onClose, mobile = false }: { onClose: () =>
         </button>
         {!settings && msgs.length > 0 && <IconButton icon="edit_square" title={t("New chat")} onClick={reset} disabled={busy} />}
         <IconButton icon="tune" title={t("Settings")} onClick={() => setSettings(!settings)} active={settings} />
-        <IconButton icon={mobile ? "close" : "right_panel_close"} title={t("Close")} onClick={onClose} />
+        {!embedded && <IconButton icon={mobile ? "close" : "right_panel_close"} title={t("Close")} onClick={onClose} />}
       </header>
 
       {settings ? (

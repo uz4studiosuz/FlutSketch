@@ -130,6 +130,25 @@ Qoidalar:
    Avval umumiy tuzilmani (column/row/card) quring, keyin uslub (st*) va mantiq. Rasmda bir nechta ekran bo'lsa — har biri uchun add_screen.
 14. Oxirida foydalanuvchiga qisqa (2-4 gap) nima qilinganini ayting — FOYDALANUVCHI YOZGAN TILDA (inglizcha yozsa inglizcha, o'zbekcha yozsa o'zbekcha). Markdown jadval ishlatmang. Widget matnlarini ham foydalanuvchi tilida yozing.`;
 
+/** Extra rules for the project's studio mode. */
+function modeNote(p: Project): string {
+  if (p.mode === "designer")
+    return `## Rejim: DESIGNER (faqat UI)
+Bu loyiha Designer rejimida: foydalanuvchi faqat Flutter UI chizadi va uni o'z loyihasiga eksport qiladi.
+MANTIQ QO'SHMANG: set_event_blocks, define_function, add_variable ishlatmang (faqat ro'yxat/grafik namunaviy ma'lumoti uchun qisqa initial bo'lsa mumkin).
+Ekranlar, layout, uslub, ranglar, ikonkalar, matnlar va namunaviy kontentga e'tibor bering — chiroyli, toza, production darajadagi dizayn.
+Navigatsiya so'ralsa, faqat ekranlarni yarating.
+
+`;
+  if (p.mode === "agent")
+    return `## Rejim: AGENT
+Foydalanuvchi faqat siz bilan ishlaydi (muharrirni ko'rmaydi), u dasturchi bo'lmasligi mumkin. Ilovani to'liq, ishlaydigan qilib quring
+(UI + mantiq), javobni oddiy tilda, texnik atamalarsiz yozing va oxirida 2–3 ta keyingi yaxshilash taklif qiling.
+
+`;
+  return "";
+}
+
 export function systemPrompt(p: Project, s: ScreenModel, selectedId: string | null): string {
   const custom = customSpecs();
   const sel = selectedId ? findNode(s, selectedId) : null;
@@ -144,7 +163,7 @@ ${catalog.blocks.map(blockSig).join("\n")}${custom.length ? `\n${custom.map(bloc
 ## Ikonkalar
 ${catalog.icons.join(", ")}
 
-## Joriy holat
+${modeNote(p)}## Joriy holat
 Joriy ekran: ${s.name}.${sel ? ` Foydalanuvchi tanlagan widget: ${sel.name} (${sel.type}, id ${sel.id}).` : ""}
 ${JSON.stringify(screenState(p, s))}`;
 }

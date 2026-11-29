@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { specOf, symbolName, type PropSpec } from "@/lib/catalog";
-import { allVars, findNode, newId, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
+import { allVars, findNode, modeOf, newId, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
@@ -86,6 +86,7 @@ function ScreenProps() {
   const screen = useScreen();
   const mutate = useEditor((s) => s.mutate);
   const openEvent = useEditor((s) => s.openEvent);
+  const designer = useEditor((s) => modeOf(s.project) === "designer");
   const rootSpec = specOf("column");
   return (
     <div className="flex h-full flex-col">
@@ -124,12 +125,12 @@ function ScreenProps() {
         </Group>
         <NavListEditor kind="nav" />
         <NavListEditor kind="drawer" />
-        <Group title={t("Events")}>
+        {!designer && <Group title={t("Events")}>
           <EventButton label={t("On screen open")} count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
           {screen.fabIcon && (
             <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
           )}
-        </Group>
+        </Group>}
       </div>
     </div>
   );
@@ -271,6 +272,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const { mutate, select, openEvent } = useEditor.getState();
   const spec = specOf(node.type);
   const [tab, setTab] = useState<"props" | "style" | "events">("props");
+  const designer = useEditor((s) => modeOf(s.project) === "designer");
   const [nameErr, setNameErr] = useState<string | null>(null);
   const [studio, setStudio] = useState(false);
   const horizontal = parentOf(screen, node.id)?.type === "row";
@@ -337,15 +339,15 @@ function NodeProps({ node }: { node: WidgetNode }) {
         items={[
           { value: "props", label: t("Properties") },
           ...(spec.type === "expanded" || spec.type === "spacer" ? [] : [{ value: "style" as const, label: t("Style") }]),
-          {
-            value: "events",
+          ...(designer ? [] : [{
+            value: "events" as const,
             label: (
               <span className="flex items-center gap-1.5">
                 {t("Events")}
                 {eventsCount > 0 && <span className="rounded-full bg-accent-soft px-1.5 text-[11px] text-accent">{eventsCount}</span>}
               </span>
             ),
-          },
+          }]),
         ]}
       />
 

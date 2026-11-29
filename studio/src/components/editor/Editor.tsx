@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DEVICES, GROUP_ICON, deviceOf, type DeviceGroup } from "@/lib/devices";
 import { t } from "@/lib/i18n";
-import { walk } from "@/lib/model";
+import { modeOf, walk } from "@/lib/model";
 import { useEditor, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -16,6 +16,7 @@ import BuildModal, { BuildPill } from "./BuildModal";
 import CommandPalette, { type Command } from "./CommandPalette";
 import ContextMenu from "./ContextMenu";
 import MobileEditor from "./MobileEditor";
+import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
@@ -35,7 +36,7 @@ const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 const TREE_KEY = "fs.ui.tree";
-type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store";
+type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "uiExport";
 
 /** Ask the AI agent from anywhere (e.g. "Fix with AI" in the console). */
 export const askAgent = (text: string) => window.dispatchEvent(new CustomEvent("fs:agent", { detail: text }));
@@ -130,16 +131,26 @@ export default function Editor() {
     [setTab, setRunning],
   );
 
+  const mode = modeOf(project);
+  const designer = mode === "designer";
+  // Designer mode has no logic tab.
+  useEffect(() => {
+    if (designer && tab === "logic") setTab("design");
+  }, [designer, tab, setTab]);
+
+  if (mode === "agent") return <AgentModeEditor mobile={narrow} />;
   // Phones and narrow screens: Sketchware-style mobile editor.
   if (narrow) return <MobileEditor />;
 
-  const ACTIVITY: [Tab, string, string][] = [
-    ["design", "design_services", t("Design")],
-    ["logic", "extension", t("Logic")],
-    ["code", "code", t("Code")],
-    ["map", "account_tree", t("Screen map")],
-    ["tasks", "view_kanban", t("Tasks")],
-  ];
+  const ACTIVITY: [Tab, string, string][] = (
+    [
+      ["design", "design_services", t("Design")],
+      ["logic", "extension", t("Logic")],
+      ["code", "code", t("Code")],
+      ["map", "account_tree", t("Screen map")],
+      ["tasks", "view_kanban", t("Tasks")],
+    ] as [Tab, string, string][]
+  ).filter(([k]) => !(designer && k === "logic"));
 
   return (
     <div className="flex h-full flex-col bg-bg">
@@ -180,6 +191,7 @@ export default function Editor() {
               <kbd className="rounded border border-line px-1 text-[10px]">Ctrl K</kbd>
             </button>
             <div className="flex-1" />
+            <ModeMenu />
             <div className="flex items-center gap-0.5">
               <IconButton icon="undo" title={t("Undo (Ctrl+Z)")} onClick={undo} disabled={!canUndo} size={34} />
               <IconButton icon="redo" title={t("Redo (Ctrl+Y)")} onClick={redo} disabled={!canRedo} size={34} />
@@ -223,9 +235,15 @@ export default function Editor() {
                   {t("Run")}
                 </Button>
               ))}
-            <Button variant="primary" icon="android" onClick={() => setBuilding(true)}>
-              {t("Build APK")}
-            </Button>
+            {designer ? (
+              <Button variant="primary" icon="ios_share" onClick={() => setTool("uiExport")}>
+                {t("Export UI")}
+              </Button>
+            ) : (
+              <Button variant="primary" icon="android" onClick={() => setBuilding(true)}>
+                {t("Build APK")}
+              </Button>
+            )}
           </header>
 
           {/* Body */}
@@ -316,6 +334,7 @@ export default function Editor() {
       {tool === "phone" && <PhoneTestModal onClose={() => setTool(null)} />}
       {tool === "figma" && <FigmaImportModal onClose={() => setTool(null)} />}
       {tool === "store" && <StoreShots onClose={() => setTool(null)} />}
+      {tool === "uiExport" && <UiExportModal onClose={() => setTool(null)} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} extra={commands} />
       <ContextMenu />
     </div>

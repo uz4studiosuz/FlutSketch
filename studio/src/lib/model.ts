@@ -101,6 +101,11 @@ export interface NavItem {
   screen: string;
 }
 
+/** pro — full studio + agent; agent — everything through the AI agent (simple UI); designer — UI only (beta). */
+export type ProjectMode = "pro" | "agent" | "designer";
+
+export const modeOf = (p: Project | null | undefined): ProjectMode => p?.mode ?? "pro";
+
 export interface Project {
   format: "flutsketch";
   formatVersion: number;
@@ -147,6 +152,8 @@ export interface Project {
   supabaseKey?: string;
   /** Komponentlarim: palitradan istalgan ekranga qo'shiladi. */
   components?: ComponentDef[];
+  /** Studio mode (default "pro"). */
+  mode?: ProjectMode;
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */
   blockly?: Record<string, unknown>;
 }
@@ -221,8 +228,9 @@ export function createScreen(name: string, title: string): ScreenModel {
   };
 }
 
-export function createProject(name: string, packageId: string): Project {
+export function createProject(name: string, packageId: string, mode: ProjectMode = "pro"): Project {
   return {
+    ...(mode === "pro" ? {} : { mode }),
     format: "flutsketch",
     formatVersion: 1,
     id: newId(),

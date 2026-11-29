@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
-import { findNode, parentOf } from "@/lib/model";
+import { findNode, modeOf, parentOf } from "@/lib/model";
 import { haptic, isSoundOn, setSoundOn } from "@/lib/haptics";
 import { useEditor, useScreen, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
@@ -17,6 +17,7 @@ import { PhoneTestModal } from "./Extras";
 import ConsolePanel from "./ConsolePanel";
 import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
+import { ModeMenu, UiExportModal } from "./Modes";
 import PropsPanel from "./PropsPanel";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
@@ -128,6 +129,7 @@ export default function MobileEditor() {
   const dark = useDark();
   const [settings, setSettings] = useState(false);
   const [tool, setTool] = useState<null | "history" | "share" | "web" | "phone">(null);
+  const [uiExport, setUiExport] = useState(false);
   useEffect(() => {
     const phone = () => setTool("phone");
     window.addEventListener("fs:phoneTest", phone);
@@ -183,11 +185,14 @@ export default function MobileEditor() {
     });
   }, [sheet]);
 
-  const tabs: [Tab, string, string][] = [
-    ["design", "design_services", t("Design")],
-    ["logic", "extension", t("Logic")],
-    ["code", "code", t("Code")],
-  ];
+  const designer = modeOf(project) === "designer";
+  const tabs: [Tab, string, string][] = (
+    [
+      ["design", "design_services", t("Design")],
+      ["logic", "extension", t("Logic")],
+      ["code", "code", t("Code")],
+    ] as [Tab, string, string][]
+  ).filter(([k]) => !(designer && k === "logic"));
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-bg">
@@ -205,6 +210,7 @@ export default function MobileEditor() {
             <ScreenMenu compact />
           </div>
         </div>
+        <ModeMenu compact />
         <button
           onClick={() => setAgent(true)}
           aria-label="SketchAgent"
@@ -222,7 +228,9 @@ export default function MobileEditor() {
               <div className="absolute right-0 top-11 z-40 w-56 rounded-xl border border-line bg-panel p-1 shadow-pop">
                 {(
                   [
-                    ["android", t("Build APK"), () => setBuilding(true)],
+                    designer
+                      ? ["ios_share", t("Export UI"), () => setUiExport(true)]
+                      : ["android", t("Build APK"), () => setBuilding(true)],
                     ["settings", t("Project settings"), () => setSettings(true)],
                     ["history", t("Version history"), () => setTool("history")],
                     ["share", t("Share via link"), () => setTool("share")],
@@ -343,11 +351,15 @@ export default function MobileEditor() {
               {(
                 [
                   ["tune", t("Configure"), () => setSheet("props")],
-                  [
-                    "bolt",
-                    t("Logic"),
-                    () => openEvent(spec.events.length ? `${selected.id}:${spec.events[0].key}` : "screen:init"),
-                  ],
+                  ...(designer
+                    ? []
+                    : ([
+                        [
+                          "bolt",
+                          t("Logic"),
+                          () => openEvent(spec.events.length ? `${selected.id}:${spec.events[0].key}` : "screen:init"),
+                        ],
+                      ] as [string, string, () => void][])),
                   [horizontal ? "arrow_back" : "arrow_upward", horizontal ? t("Left") : t("Up"), () => act((s) => tree.moveNode(s, selected.id, -1))],
                   [horizontal ? "arrow_forward" : "arrow_downward", horizontal ? t("Right") : t("Down"), () => act((s) => tree.moveNode(s, selected.id, 1))],
                   ["content_copy", t("Copy"), () => act((s) => tree.duplicateNode(s, selected.id))],
@@ -371,7 +383,7 @@ export default function MobileEditor() {
       </main>
 
       {/* Pastki navigatsiya */}
-      <nav className="grid shrink-0 grid-cols-4 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]">
+      <nav className={`grid shrink-0 ${designer ? "grid-cols-3" : "grid-cols-4"} border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]`}>
         {tabs.map(([t, icon, label]) => (
           <button
             key={t}
@@ -443,6 +455,7 @@ export default function MobileEditor() {
       )}
 
       <PreviewHost />
+      {uiExport && <UiExportModal onClose={() => setUiExport(false)} />}
       {agent && (
         <div className="fixed inset-0 z-[58]">
           <AgentPanel mobile onClose={() => setAgent(false)} />

@@ -797,6 +797,22 @@ const uz: Record<string, string> = {
   "— choose —": "— tanlang —",
   "— none —": "— yo'q —",
   "✎ write code": "✎ kod yozing",
+  "Agent mode — just write what you want": "Agent rejimi — nima xohlasangiz yozing",
+  "Chat": "Chat",
+  "Copy code": "Kodni nusxalash",
+  "Download UI (.zip)": "UI ni yuklab olish (.zip)",
+  "Every screen becomes a normal Flutter widget. Copy the lib/flutsketch_ui folder into your project and use the screens like any widget — the README inside explains it.": "Har bir ekran oddiy Flutter widgetiga aylanadi. lib/flutsketch_ui papkasini loyihangizga ko'chiring va ekranlarni istalgan widget kabi ishlating — ichidagi README hammasini tushuntiradi.",
+  "Export UI": "UI eksport",
+  "Export UI to your project": "UI ni o'z loyihangizga eksport qilish",
+  "Generating…": "Yaratilmoqda…",
+  "Mode": "Rejim",
+  "Switching modes never deletes anything — you can switch back anytime.": "Rejimni almashtirish hech narsani o'chirmaydi — istalgan vaqt qaytishingiz mumkin.",
+  "Pro": "Pro",
+  "Agent": "Agent",
+  "Designer": "Designer",
+  "The full studio: design, logic blocks, code and the AI agent together.": "To'liq studiya: dizayn, mantiq bloklari, kod va AI agent birga.",
+  "Just describe the app — the AI agent builds everything. A simple screen anyone can use.": "Ilovani so'z bilan tasvirlang — AI agent hammasini quradi. Hamma tushunadigan oddiy ekran.",
+  "UI only, no logic: design Flutter screens and export them into your own project.": "Faqat UI, mantiqsiz: Flutter ekranlarini chizing va o'z loyihangizga eksport qiling.",
 };
 
 export default uz;
