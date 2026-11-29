@@ -5,7 +5,7 @@
 import { useState } from "react";
 
 import { t } from "@/lib/i18n";
-import { newId, walk, walkBlocks, type Project, type ScreenModel } from "@/lib/model";
+import { DEFAULT_TEXT_STYLES, newId, walk, walkBlocks, type Project, type ScreenModel, type TextStyleDef } from "@/lib/model";
 import { downloadBlob, pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
@@ -23,6 +23,7 @@ interface DesignSystemFile {
   radius?: number;
   theme?: Project["theme"];
   colorTokens: Record<string, string>;
+  textStyles?: Record<string, TextStyleDef>;
   components: ScreenModel[];
 }
 
@@ -61,6 +62,80 @@ function importComponents(p: Project, list: ScreenModel[]) {
   }
 }
 
+const WEIGHTS = ["w300", "w400", "w500", "w600", "w700", "w900"];
+
+/** Named text styles; text widgets linked to a style follow every change. */
+function TextStylesSection() {
+  const styles = useEditor((s) => s.project?.textStyles) ?? {};
+  const font = useEditor((s) => s.project?.fontFamily ?? "");
+  const mutate = useEditor((s) => s.mutate);
+  const [newName, setNewName] = useState("");
+  const set = (name: string, patch: TextStyleDef) => mutate((p) => void ((p.textStyles ??= {})[name] = { ...(p.textStyles?.[name] ?? {}), ...patch }), `tstyle.${name}`);
+  const used = (name: string) =>
+    useEditor.getState().project!.screens.reduce((a, s) => a + [...walk(s.root)].filter((n) => n.type === "text" && n.props.textStyle === name).length, 0);
+  const num = "field !h-8 !px-1.5 w-14 text-center";
+  return (
+    <section>
+      <div className="mb-2 flex items-center gap-2">
+        <h3 className="text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Text styles")}</h3>
+        {!Object.keys(styles).length && (
+          <button className="text-[12px] font-medium text-accent" onClick={() => mutate((p) => void (p.textStyles = { ...DEFAULT_TEXT_STYLES }))}>
+            + {t("Add the standard set (h1, h2, title, body, caption)")}
+          </button>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        {Object.entries(styles).map(([name, st]) => (
+          <div key={name} className="flex items-center gap-2 rounded-xl border border-line p-2">
+            <div className="min-w-0 flex-1 truncate" style={{ fontSize: Math.min(st.fontSize ?? 15, 26), fontWeight: Number((st.weight ?? "w400").slice(1)), color: st.color, fontStyle: st.italic ? "italic" : undefined, letterSpacing: st.letterSpacing, fontFamily: font && !font.startsWith("asset:") ? font : undefined }}>
+              {name}
+              <span className="ml-2 align-middle text-[11px] font-normal not-italic text-faint">
+                {t("{n} uses", { n: used(name) })}
+              </span>
+            </div>
+            <input type="number" className={num} title={t("Size")} value={st.fontSize ?? ""} onChange={(e) => set(name, { fontSize: e.target.value ? Number(e.target.value) : undefined })} />
+            <select className="field !h-8 !w-[70px] !px-1" title={t("Weight")} value={st.weight ?? "w400"} onChange={(e) => set(name, { weight: e.target.value })}>
+              {WEIGHTS.map((w) => (
+                <option key={w}>{w}</option>
+              ))}
+            </select>
+            <label className="relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md border border-line" style={{ background: st.color || "transparent" }} title={t("Color")}>
+              <input type="color" className="absolute inset-0 opacity-0" value={(st.color || "#111111").slice(0, 7)} onChange={(e) => set(name, { color: e.target.value.toUpperCase() })} />
+              {!st.color && <span className="grid h-full place-items-center text-[10px] text-faint">auto</span>}
+            </label>
+            <input type="number" step={0.1} className={num} title={t("Letter spacing")} value={st.letterSpacing ?? ""} onChange={(e) => set(name, { letterSpacing: e.target.value ? Number(e.target.value) : undefined })} />
+            <IconButton
+              icon="delete"
+              title={t("Delete")}
+              size={30}
+              onClick={() =>
+                mutate((p) => {
+                  const next = { ...(p.textStyles ?? {}) };
+                  delete next[name];
+                  p.textStyles = next;
+                })
+              }
+            />
+          </div>
+        ))}
+      </div>
+      <form
+        className="mt-2 flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = newName.trim().replace(/[^A-Za-z0-9_-]/g, "");
+          if (!n) return;
+          mutate((p) => void ((p.textStyles ??= {})[n] = { fontSize: 16, weight: "w400" }));
+          setNewName("");
+        }}
+      >
+        <input className="field !h-8 flex-1" placeholder={t("e.g. price")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <Button icon="add">{t("Add")}</Button>
+      </form>
+    </section>
+  );
+}
+
 export default function DesignSystemModal({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
   const mutate = useEditor((s) => s.mutate);
@@ -83,6 +158,7 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
       radius: project.radius,
       theme: project.theme,
       colorTokens: tokens,
+      textStyles: project.textStyles ?? {},
       components: project.screens.filter((s) => s.kind === "component"),
     };
     downloadBlob(`${project.name.replace(/\W+/g, "_")}.design-system.json`, new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
@@ -96,6 +172,7 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
       if (d.format !== "flutsketch-design-system") throw new Error("format");
       mutate((p) => {
         p.colorTokens = { ...(p.colorTokens ?? {}), ...d.colorTokens };
+        if (d.textStyles) p.textStyles = { ...(p.textStyles ?? {}), ...d.textStyles };
         if (d.theme) p.theme = { ...(p.theme ?? {}), ...d.theme };
         if (d.primaryColor) p.primaryColor = d.primaryColor;
         if (d.fontFamily) p.fontFamily = d.fontFamily;
@@ -172,6 +249,8 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
             <Button icon="add">{t("Add")}</Button>
           </form>
         </section>
+
+        <TextStylesSection />
 
         <section>
           <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Theme")}</h3>

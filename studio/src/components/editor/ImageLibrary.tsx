@@ -20,7 +20,7 @@ export default function ImageLibrary({ onPick, onClose }: { onPick: (url: string
   const avatars = AVATARS.flatMap((style) =>
     Array.from({ length: 3 }, (_, i) => `https://api.dicebear.com/9.x/${style}/png?seed=${encodeURIComponent(topic)}${page * 3 + i}&size=256`),
   );
-  const list = tab === "photos" ? photos : tab === "avatars" ? avatars : (assets ?? []).map((a) => a.data);
+  const list = tab === "photos" ? photos : tab === "avatars" ? avatars : (assets ?? []).filter((a) => a.data.startsWith("data:image")).map((a) => a.data);
   const pickValue = (u: string) => (tab === "mine" ? `asset:${(assets ?? []).find((a) => a.data === u)?.name}` : u);
   return (
     <Modal title={t("Image library")} onClose={onClose} width={680}>

@@ -68,3 +68,15 @@ export function pickFile(accept: string): Promise<File | null> {
     input.click();
   });
 }
+
+/** Several files at once (asset upload). */
+export function pickFiles(accept: string): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.multiple = true;
+    input.onchange = () => resolve([...(input.files ?? [])]);
+    input.click();
+  });
+}

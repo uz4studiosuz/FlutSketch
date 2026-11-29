@@ -1,6 +1,8 @@
 "use client";
 
 import { catalog } from "@/lib/catalog";
+import { pickFile } from "@/lib/storage";
+import { useEditor } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import type { ThemeOptions } from "@/lib/model";
 
@@ -96,6 +98,25 @@ export default function ThemeManager({ s, set }: { s: ThemeState; set: (p: Parti
   const fieldR = s.radius < 0 ? 4 : s.radius;
   const fg = s.dark ? "#ECECF1" : "#1C1B1F";
   const bg = o.surface || (s.dark ? "#141218" : "#FFFBFE");
+  const assets = useEditor((st) => st.project?.assets);
+  const assetFonts = (assets ?? []).filter((a) => /\.(ttf|otf)$/i.test(a.name)).map((a) => a.name);
+  /** Own font file (TTF/OTF) → asset manager → the app font (exported and declared in pubspec). */
+  const uploadFont = async () => {
+    const f = await pickFile(".ttf,.otf,font/ttf,font/otf");
+    if (!f) return;
+    const b64 = await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1] ?? "");
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(f);
+    });
+    const ext = /\.otf$/i.test(f.name) ? "otf" : "ttf";
+    const name = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "") + "." + ext;
+    useEditor.getState().mutate((p) => {
+      p.assets = [...(p.assets ?? []).filter((a) => a.name !== name), { name, data: `data:font/${ext};base64,${b64}`, size: f.size }];
+    });
+    set({ font: `asset:${name}` });
+  };
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
@@ -136,6 +157,11 @@ export default function ThemeManager({ s, set }: { s: ThemeState; set: (p: Parti
             <span className="field-label">{t("Font (Google Fonts)")}</span>
             <select className="field" value={s.font} onChange={(e) => set({ font: e.target.value })} style={{ fontFamily: s.font || undefined }}>
               <option value="">{t("Default (Roboto)")}</option>
+              {assetFonts.map((f) => (
+                <option key={f} value={`asset:${f}`}>
+                  ⬆ {f}
+                </option>
+              ))}
               {(catalog.fonts ?? []).map((f) => (
                 <option key={f} value={f}>
                   {f}
@@ -143,6 +169,9 @@ export default function ThemeManager({ s, set }: { s: ThemeState; set: (p: Parti
               ))}
             </select>
           </label>
+          <button type="button" className="-mt-1 text-[12px] font-medium text-accent" onClick={() => void uploadFont()}>
+            ⬆ {t("Upload your own font (TTF / OTF)")}
+          </button>
           <label className="block">
             <span className="field-label">
               {t("Text size")}: {Math.round((o.textScale ?? 1) * 100)}%

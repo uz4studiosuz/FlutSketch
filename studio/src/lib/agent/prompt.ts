@@ -146,6 +146,13 @@ Qoidalar:
      "calendar" — oy kalendari (value, marked — sanalar ro'yxati, changed hodisasi, get_value). "bubble" — chat xabari (text, mine, time).
      Sana bloklari: date_add(sana, kun), date_diff(a, b) — kunlar, date_format(sana, "d MMM"). list_sort_by(ro'yxat, "price", desc).
      Rang uslubi: projectdagi colorTokens nomi bilan rang "@brand" ko'rinishida yoziladi.
+     Matn uslubi: text widgetida textStyle="h1" (loyihadagi textStyles) — o'lcham/qalinlik/rang uslubdan olinadi.
+     FORMALAR: textfield da validate = required | email | phone | number | minlen (minLen=8, errorText="…").
+       Yuborish tugmasi: if form_valid(formKarta): data = form_data(formKarta) … form_clear(formKarta) — formKarta maydonlarni o'z ichiga olgan widget.
+       form_data → {maydonNomi: qiymat} JSON (list_add(data, kolleksiya) yoki http_request(POST, url, data)).
+     TILLAR: set_language("ru") tilni almashtiradi (tarjimalar Ma'lumotlar → Tarjimalar da), current_language — joriy til.
+     API MANBALARI (Ma'lumotlar → API manbalari): global ro'yxat ilova ochilganda URL dan yuklanadi; listview source shu nom;
+       refresh_source(nom) — qayta yuklash. Manba bo'lsa http_request + json_rows yozishga hojat yo'q.
      Shisha (glassmorphism) effekti: istalgan widgetga stBlur (0–60) + yarim shaffof stBg (masalan "#33FFFFFF").
    - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
      sb_select (jadval → list o'zgaruvchi; ro'yxat shablonida {item.ustun}), sb_insert (json), sb_update / sb_delete (where "id=eq.5"), sb_error.

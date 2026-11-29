@@ -514,6 +514,24 @@ function ListVariableField({ label, value, onChange }: { label: string; value: s
 }
 
 
+/** Linked text style (Design system → Text styles): its size, weight and color win over the widget's own. */
+function TextStyleField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const styles = useEditor((s) => s.project?.textStyles) ?? {};
+  const names = Object.keys(styles);
+  return (
+    <Field label={t("Text style")}>
+      <select className="field" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{names.length ? t("— none (own size and weight) —") : t("No text styles yet — Design system → Text styles")}</option>
+        {names.map((n) => (
+          <option key={n} value={n}>
+            {n} · {styles[n].fontSize ?? 16}px {styles[n].weight ?? "w400"}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
   const mutate = useEditor((s) => s.mutate);
   const value = node.props[spec.key];
@@ -530,6 +548,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
     case "text":
     case "multiline":
       if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) return <ImageUrlField label={spec.label} value={String(value ?? "")} onChange={set} />;
+      if (spec.key === "textStyle") return <TextStyleField value={String(value ?? "")} onChange={set} />;
       return (
         <Field label={spec.label}>
           <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />

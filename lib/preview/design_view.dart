@@ -42,6 +42,9 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   bool get design => true;
 
   @override
+  String? errorOf(WidgetNode n) => null;
+
+  @override
   String textOf(WidgetNode n, String template) => interpolate(template, (name) {
     final v = _state.project!.varFor(screen, name);
     return v == null ? missingVar : initialValue(v.type, v.initial);

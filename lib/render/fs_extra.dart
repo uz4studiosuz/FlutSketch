@@ -883,3 +883,58 @@ Route<void> fsRoute(Widget page, String kind) {
     },
   );
 }
+
+/// Splash screen: background, logo and title for [ms] milliseconds, then [next] (fade).
+class FsSplash extends StatefulWidget {
+  const FsSplash({super.key, required this.color, this.logo, this.title = '', this.titleColor, this.ms = 1500, required this.next});
+  final Color color;
+  final Widget? logo;
+  final String title;
+  final Color? titleColor;
+  final int ms;
+  final Widget next;
+
+  @override
+  State<FsSplash> createState() => _FsSplashState();
+}
+
+class _FsSplashState extends State<FsSplash> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(Duration(milliseconds: widget.ms.clamp(300, 10000)), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 450),
+          pageBuilder: (context, a, _) => FadeTransition(opacity: a, child: widget.next),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = widget.titleColor ?? (widget.color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white);
+    return Scaffold(
+      backgroundColor: widget.color,
+      body: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.85, end: 1),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutBack,
+          builder: (context, k, child) => Opacity(opacity: ((k - 0.85) / 0.15).clamp(0, 1), child: Transform.scale(scale: k, child: child)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.logo != null) SizedBox(width: 112, height: 112, child: widget.logo),
+              if (widget.logo != null && widget.title.isNotEmpty) const SizedBox(height: 20),
+              if (widget.title.isNotEmpty)
+                Text(widget.title, textAlign: TextAlign.center, style: TextStyle(color: fg, fontSize: 26, fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

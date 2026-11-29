@@ -5,12 +5,14 @@
 import { useState } from "react";
 
 import { t } from "@/lib/i18n";
-import { imageToDataUrl } from "@/lib/image";
-import { validateIdentifier, type Collection, type FieldType } from "@/lib/model";
-import { downloadBlob, pickFile } from "@/lib/storage";
+import { dataUrlBytes, optimizeImage, squareIcon } from "@/lib/image";
+import { validateIdentifier, type Collection, type DataSource, type FieldType } from "@/lib/model";
+import { downloadBlob, pickFile, pickFiles } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
 import { Button, Icon, IconButton } from "../ui";
+import { jsonRows, SourceEditor } from "./DataSources";
+import Localization from "./Localization";
 
 const TYPES: { v: FieldType; label: string; icon: string }[] = [
   { v: "text", label: "Text", icon: "title" },
@@ -26,6 +28,8 @@ const NO_ASSETS: { name: string; data: string; size: number }[] = [];
 
 const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
 
+const NO_SOURCES: DataSource[] = [];
+
 export default function DataManager() {
   const collections = useEditor((s) => s.project?.collections) ?? NO_COLLECTIONS;
   const [sel, setSel] = useState<string>(collections[0]?.name ?? "__assets");
@@ -33,6 +37,8 @@ export default function DataManager() {
   const [err, setErr] = useState<string | null>(null);
   const mutate = useEditor((s) => s.mutate);
   const current = collections.find((c) => c.name === sel);
+  const sources = useEditor((s) => s.project?.dataSources) ?? NO_SOURCES;
+  const source = sources.find((d) => `__src:${d.name}` === sel);
 
   const create = () => {
     const n = newName.trim();
@@ -74,6 +80,29 @@ export default function DataManager() {
             <IconButton icon="add" title={t("New collection")} size={32} onClick={create} />
           </form>
           {err && <p className="px-2 pt-1 text-[11.5px] text-danger">{err}</p>}
+          <div className="mt-5 px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("API sources (live)")}</div>
+          {sources.map((d) => (
+            <button
+              key={d.name}
+              onClick={() => setSel(`__src:${d.name}`)}
+              className={`flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] ${sel === `__src:${d.name}` ? "bg-accent-soft text-accent-ink" : "hover:bg-panel-3"}`}
+            >
+              <Icon name="cloud_sync" size={16} />
+              <span className="flex-1 truncate">{d.name}</span>
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              const p = useEditor.getState().project!;
+              let n = "apiData";
+              for (let i = 2; [...(p.dataSources ?? []), ...(p.collections ?? []), ...(p.globals ?? [])].some((x) => x.name === n); i++) n = `apiData${i}`;
+              mutate((pp) => void (pp.dataSources = [...(pp.dataSources ?? []), { name: n, url: "https://jsonplaceholder.typicode.com/users", path: "" }]));
+              setSel(`__src:${n}`);
+            }}
+            className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[12.5px] text-accent hover:bg-panel-3"
+          >
+            <Icon name="add" size={16} /> {t("New API source")}
+          </button>
           <div className="mt-5 px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("Files")}</div>
           <button
             onClick={() => setSel("__assets")}
@@ -81,9 +110,15 @@ export default function DataManager() {
           >
             <Icon name="perm_media" size={16} /> {t("Assets")}
           </button>
+          <button
+            onClick={() => setSel("__l10n")}
+            className={`flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] ${sel === "__l10n" ? "bg-accent-soft text-accent-ink" : "hover:bg-panel-3"}`}
+          >
+            <Icon name="translate" size={16} /> {t("Translations")}
+          </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-auto bg-bg">{sel === "__assets" ? <Assets /> : current ? <CollectionTable c={current} onRenamed={setSel} /> : <Empty />}</main>
+      <main className="min-w-0 flex-1 overflow-auto bg-bg">{sel === "__assets" ? <Assets /> : sel === "__l10n" ? <Localization /> : source ? <SourceEditor src={source} onRenamed={(n) => setSel(`__src:${n}`)} /> : current ? <CollectionTable c={current} onRenamed={setSel} /> : <Empty />}</main>
     </div>
   );
 }
@@ -98,6 +133,96 @@ function Empty() {
           {t("A collection becomes a list in the app with the same name: bind a list view to it and show {item.field} in its template.")}
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Rows added / removed / changed between two versions (compared by content). */
+function diff(a: Record<string, unknown>[], b: Record<string, unknown>[]) {
+  const key = (r: Record<string, unknown>) => JSON.stringify(r);
+  const sa = new Set(a.map(key));
+  const sb = new Set(b.map(key));
+  const added = b.filter((r) => !sa.has(key(r))).length;
+  const removed = a.filter((r) => !sb.has(key(r))).length;
+  const changed = Math.min(added, removed);
+  return { added: added - changed, removed: removed - changed, changed };
+}
+
+const when = (at: number) => new Date(at).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+
+/** Draft / published state of a collection, Publish, history with restore. */
+function VersionBar({ c }: { c: Collection }) {
+  const mutate = useEditor((s) => s.mutate);
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const pub = c.published;
+  const d = pub ? diff(pub.items, c.items) : null;
+  const dirty = !pub || d!.added + d!.removed + d!.changed > 0;
+  const edit = (fn: (x: Collection) => void) =>
+    mutate((p) => {
+      const x = (p.collections ?? []).find((y) => y.name === c.name);
+      if (x) fn(x);
+    });
+  const publish = () => {
+    edit((x) => {
+      if (x.published) x.history = [x.published, ...(x.history ?? [])].slice(0, 15);
+      x.published = { at: Date.now(), items: JSON.parse(JSON.stringify(x.items)) as Record<string, unknown>[], ...(note.trim() ? { note: note.trim() } : {}) };
+    });
+    setNote("");
+  };
+  const versions = [...(pub ? [{ ...pub, current: true }] : []), ...(c.history ?? []).map((h) => ({ ...h, current: false }))];
+  return (
+    <div className="mb-4 rounded-xl border border-line bg-panel">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-[12.5px]">
+        <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${dirty ? "bg-amber-500/15 text-amber-700" : "bg-emerald-500/15 text-emerald-700"}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${dirty ? "bg-amber-500" : "bg-emerald-500"}`} />
+          {!pub ? t("Draft — not published yet") : dirty ? t("Draft has changes") : t("Published")}
+        </span>
+        {pub && dirty && d && (
+          <span className="text-muted">
+            {t("+{a} new · −{r} removed · ~{c} changed", { a: d.added, r: d.removed, c: d.changed })}
+          </span>
+        )}
+        {pub && <span className="text-faint">{t("published {when}", { when: when(pub.at) })}</span>}
+        <div className="flex-1" />
+        <input className="field !h-8 !w-48 !text-[12px]" placeholder={t("Note (optional)")} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Button variant="primary" icon="publish" disabled={!dirty} onClick={publish}>
+          {t("Publish")}
+        </Button>
+        <Button icon="history" disabled={!versions.length} onClick={() => setOpen(!open)}>
+          {t("History")} {versions.length ? `(${versions.length})` : ""}
+        </Button>
+      </div>
+      <p className="border-t border-line px-3 py-1.5 text-[11.5px] text-muted">
+        {t("The studio preview and the Player show the draft. APK builds, exported code and web export use the published version.")}
+      </p>
+      {open && versions.length > 0 && (
+        <div className="max-h-64 overflow-auto border-t border-line">
+          {versions.map((v, i) => {
+            const vd = diff(v.items, c.items);
+            return (
+              <div key={`${v.at}-${i}`} className="flex items-center gap-2 border-b border-line px-3 py-2 text-[12.5px] last:border-b-0">
+                <Icon name={v.current ? "verified" : "schedule"} size={16} className={v.current ? "text-emerald-600" : "text-faint"} />
+                <span className="font-medium">{when(v.at)}</span>
+                {v.current && <span className="rounded bg-emerald-500/15 px-1.5 text-[11px] text-emerald-700">{t("live")}</span>}
+                <span className="text-muted">{t("{n} rows", { n: v.items.length })}</span>
+                {v.note && <span className="truncate italic text-muted">“{v.note}”</span>}
+                <div className="flex-1" />
+                <span className="text-[11.5px] text-faint">{t("vs draft: +{a} −{r} ~{c}", { a: vd.added, r: vd.removed, c: vd.changed })}</span>
+                <Button
+                  icon="restore"
+                  onClick={() => {
+                    if (!confirm(t("Replace the draft with this version? (The current draft is lost unless it was published.)"))) return;
+                    edit((x) => void (x.items = JSON.parse(JSON.stringify(v.items)) as Record<string, unknown>[]));
+                  }}
+                >
+                  {t("Restore to draft")}
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -202,6 +327,7 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
           }}
         />
       </div>
+      <VersionBar c={c} />
       {api && (
         <div className="mb-4 space-y-2 rounded-xl border border-line bg-panel p-3">
           <div className="flex flex-wrap gap-2">
@@ -334,16 +460,54 @@ function Assets() {
   const assets = useEditor((s) => s.project?.assets) ?? NO_ASSETS;
   const mutate = useEditor((s) => s.mutate);
   const [copied, setCopied] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const total = assets.reduce((a, x) => a + x.size, 0);
   const upload = async () => {
-    const f = await pickFile("image/*");
-    if (!f) return;
-    // Photos are resized (max 1600 px) so the project stays small; SVG / small images stay as they are.
-    const data = f.type === "image/svg+xml" || f.size < 150 * 1024 ? await readAsDataUrl(f) : await imageToDataUrl(f, 1600, 0.85);
-    const ext = data.startsWith("data:image/jpeg") ? "jpg" : (f.name.split(".").pop() ?? "png").toLowerCase();
-    let name = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() + "." + ext;
-    for (let i = 2; assets.some((a) => a.name === name); i++) name = name.replace(/(_\d+)?\.(\w+)$/, `_${i}.$2`);
-    mutate((p) => void (p.assets = [...(p.assets ?? []), { name, data, size: Math.round((data.length * 3) / 4) }]));
+    const files = await pickFiles("image/*");
+    if (!files.length) return;
+    setBusy(t("Optimizing…"));
+    const added: { name: string; data: string; size: number }[] = [];
+    let before = 0;
+    for (const f of files) {
+      // Photos: max 1600 px, WebP/JPEG (transparency kept); SVG / GIF stay as they are.
+      const data = f.type === "image/svg+xml" || f.type === "image/gif" ? await readAsDataUrl(f) : await optimizeImage(f, 1600);
+      before += f.size;
+      const ext = (/^data:image\/(\w+)/.exec(data)?.[1] ?? "png").replace("jpeg", "jpg").replace("svg+xml", "svg");
+      let name = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() + "." + ext;
+      for (let i = 2; [...assets, ...added].some((a) => a.name === name); i++) name = name.replace(/(_\d+)?\.(\w+)$/, `_${i}.$2`);
+      added.push({ name, data, size: dataUrlBytes(data) });
+    }
+    mutate((p) => void (p.assets = [...(p.assets ?? []), ...added]));
+    const after = added.reduce((a, x) => a + x.size, 0);
+    setBusy(null);
+    setNote(t("{n} image(s) added · {before} → {after}", { n: added.length, before: kb(before), after: kb(after) }));
+  };
+  /** Re-compresses every raster asset (keeps the names, so asset: links still work). */
+  const optimizeAll = async () => {
+    setBusy(t("Optimizing…"));
+    let saved = 0;
+    let count = 0;
+    const next = new Map<string, string>();
+    for (const a of assets) {
+      try {
+        const data = await optimizeImage(a.data, 1600);
+        const size = dataUrlBytes(data);
+        if (size < a.size) {
+          next.set(a.name, data);
+          saved += a.size - size;
+          count++;
+        }
+      } catch {}
+    }
+    if (next.size) mutate((p) => void (p.assets = (p.assets ?? []).map((a) => (next.has(a.name) ? { ...a, data: next.get(a.name)!, size: dataUrlBytes(next.get(a.name)!) } : a))));
+    setBusy(null);
+    setNote(count ? t("{n} image(s) optimized · {kb} saved", { n: count, kb: kb(saved) }) : t("All images are already optimal"));
+  };
+  const makeIcon = async (data: string) => {
+    const icon = await squareIcon(data);
+    mutate((p) => void (p.icon = icon));
+    setNote(t("App icon updated"));
   };
   return (
     <div className="p-5">
@@ -354,17 +518,31 @@ function Assets() {
           {assets.length} · {kb(total)}
         </span>
         <div className="flex-1" />
-        <Button variant="primary" icon="upload" onClick={upload}>
-          {t("Upload image")}
+        <Button icon="compress" disabled={!assets.length || !!busy} onClick={optimizeAll}>
+          {t("Optimize all")}
+        </Button>
+        <Button variant="primary" icon="upload" disabled={!!busy} onClick={upload}>
+          {t("Upload images")}
         </Button>
       </div>
+      {(busy || note) && (
+        <p className="mb-3 flex items-center gap-2 rounded-lg bg-accent/10 px-3 py-2 text-[12.5px] text-accent">
+          {busy ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" /> : <Icon name="check_circle" size={16} />}
+          {busy ?? note}
+        </p>
+      )}
+      <SplashCard assets={assets.map((a) => a.name)} />
       {total > 3 * 1024 * 1024 && <p className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] text-amber-600">{t("Large files make the project slow to save — keep assets small.")}</p>}
       {assets.length === 0 && <p className="text-[13px] text-muted">{t("Upload logos, photos and illustrations, then use them as asset:<name> in images (the image library shows them too).")}</p>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
         {assets.map((a) => (
           <div key={a.name} className="group overflow-hidden rounded-xl border border-line bg-panel">
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL preview */}
-            <img src={a.data} alt="" className="aspect-square w-full bg-panel-2 object-contain" />
+            {a.data.startsWith("data:font") ? (
+              <div className="grid aspect-square w-full place-items-center bg-panel-2 text-[44px] font-semibold text-muted">Aa</div>
+            ) : (
+              <img src={a.data} alt="" className="aspect-square w-full bg-panel-2 object-contain" />
+            )}
             <div className="flex items-center gap-1 px-2 py-1.5">
               <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={a.name}>
                 {a.name}
@@ -379,12 +557,63 @@ function Assets() {
                   setTimeout(() => setCopied(null), 1200);
                 }}
               />
+              {a.data.startsWith("data:image") && <IconButton icon="apps" title={t("Use as the app icon")} size={26} onClick={() => void makeIcon(a.data)} />}
               <IconButton icon="delete" title={t("Delete")} size={26} onClick={() => mutate((p) => void (p.assets = (p.assets ?? []).filter((x) => x.name !== a.name)))} />
             </div>
             <div className="px-2 pb-1.5 text-[10.5px] text-faint">{kb(a.size)}</div>
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Splash screen editor: color, logo, title and duration; shown before the first screen. */
+function SplashCard({ assets }: { assets: string[] }) {
+  const splash = useEditor((s) => s.project?.splash);
+  const name = useEditor((s) => s.project?.name ?? "");
+  const mutate = useEditor((s) => s.mutate);
+  const sp = splash ?? {};
+  const set = (patch: NonNullable<typeof splash>) => mutate((p) => void (p.splash = { ...(p.splash ?? {}), ...patch }));
+  const input = "h-8 w-full rounded-md border border-line bg-panel px-2 text-[12.5px]";
+  return (
+    <div className="mb-5 rounded-xl border border-line bg-panel-2 p-3">
+      <label className="flex items-center gap-2 text-[13px] font-semibold">
+        <input type="checkbox" checked={!!sp.enabled} onChange={(e) => set({ enabled: e.target.checked, text: sp.text ?? name, bg: sp.bg ?? "#4F46E5", ms: sp.ms ?? 1500 })} />
+        <Icon name="wallpaper" size={17} className="text-accent" /> {t("Splash screen")}
+        <span className="text-[11.5px] font-normal text-muted">{t("shown before the first screen (also in Run and in the APK)")}</span>
+      </label>
+      {sp.enabled && (
+        <div className="mt-3 grid grid-cols-[1fr_1fr_1fr_90px] items-end gap-2">
+          <label className="text-[11.5px] text-muted">
+            {t("Background")}
+            <div className="mt-1 flex items-center gap-1">
+              <input type="color" className="h-8 w-9 rounded border border-line" value={sp.bg ?? "#4F46E5"} onChange={(e) => set({ bg: e.target.value })} />
+              <input className={input} value={sp.bg ?? ""} onChange={(e) => set({ bg: e.target.value })} />
+            </div>
+          </label>
+          <label className="text-[11.5px] text-muted">
+            {t("Logo (asset or icon)")}
+            <input className={`${input} mt-1`} list="fs-splash-logo" placeholder="asset:logo.png / rocket_launch" value={sp.logo ?? ""} onChange={(e) => set({ logo: e.target.value })} />
+            <datalist id="fs-splash-logo">
+              {assets.map((a) => (
+                <option key={a} value={`asset:${a}`} />
+              ))}
+            </datalist>
+          </label>
+          <label className="text-[11.5px] text-muted">
+            {t("Title")}
+            <div className="mt-1 flex items-center gap-1">
+              <input className={input} value={sp.text ?? ""} onChange={(e) => set({ text: e.target.value })} />
+              <input type="color" className="h-8 w-9 shrink-0 rounded border border-line" title={t("Text color")} value={sp.textColor || "#ffffff"} onChange={(e) => set({ textColor: e.target.value })} />
+            </div>
+          </label>
+          <label className="text-[11.5px] text-muted">
+            {t("Duration (ms)")}
+            <input type="number" min={300} max={10000} step={100} className={`${input} mt-1`} value={sp.ms ?? 1500} onChange={(e) => set({ ms: Number(e.target.value) || 1500 })} />
+          </label>
+        </div>
+      )}
     </div>
   );
 }
@@ -398,18 +627,3 @@ function readAsDataUrl(f: Blob): Promise<string> {
   });
 }
 
-/** Same as fsJsonRows in the app: a list of objects, or column data ({a:[..], b:[..]}) → rows. */
-function jsonRows(json: unknown, path: string): Record<string, unknown>[] {
-  let cur: unknown = json;
-  for (const k of path.split(".").map((x) => x.trim()).filter(Boolean)) {
-    if (Array.isArray(cur)) cur = cur[Number(k)];
-    else if (cur && typeof cur === "object") cur = (cur as Record<string, unknown>)[k];
-    else return [];
-  }
-  if (Array.isArray(cur)) return cur.map((e) => (e && typeof e === "object" && !Array.isArray(e) ? (e as Record<string, unknown>) : { value: e }));
-  if (!cur || typeof cur !== "object") return [];
-  const cols = Object.entries(cur as Record<string, unknown>).filter(([, v]) => Array.isArray(v)) as [string, unknown[]][];
-  if (!cols.length) return [cur as Record<string, unknown>];
-  const n = Math.min(...cols.map(([, v]) => v.length));
-  return Array.from({ length: n }, (_, i) => Object.fromEntries(cols.map(([k, v]) => [k, v[i]])));
-}

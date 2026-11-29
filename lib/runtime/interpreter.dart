@@ -1,15 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../model/project.dart';
-import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue, numProp;
+import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue, kValueWidgets, numProp;
 import '../render/flutter_bits.dart' show parseHexColor;
 import 'net.dart';
 import 'supabase.dart';
-import 'runtime_screen.dart' show runtimeDark;
+import 'runtime_screen.dart' show loadRuntimeSource, runtimeDark, runtimeGlobals;
 import 'store.dart';
 import 'values.dart';
 
@@ -57,6 +58,9 @@ abstract class RuntimeScope {
 
   /// setEnabled bloki (yo'q — faol).
   Map<String, bool> get enabledOverride;
+
+  /// Form check errors under text fields (form_valid).
+  Map<String, String> get fieldErrors;
 
   /// setTitle bloki.
   set titleOverride(String? v);
@@ -117,6 +121,13 @@ class Interpreter {
     final v = s.vars[_var(b)];
     if (v is List) return v;
     throw RuntimeError('"${_var(b)}" ro\'yxat emas');
+  }
+
+  /// The widgets of a form: everything inside the chosen widget (or the whole screen).
+  Iterable<WidgetNode> _formFields(Block b) {
+    final id = b.fields['widget'] as String?;
+    final root = (id == null ? null : s.screen.findNode(id)) ?? s.screen.root;
+    return root.walk();
   }
 
   WidgetNode _widget(Block b) {
@@ -190,6 +201,19 @@ class Interpreter {
       return;
     }
     switch (b.type) {
+      case 'refresh_source':
+        final name = b.fields['var']?.toString() ?? '';
+        await loadRuntimeSource(s.project, name, onError: (e) => s.log(e, error: true));
+        if (s.project.globals.any((g) => g.name == name)) s.vars[name] = runtimeGlobals[name];
+      case 'set_language':
+        fsSetLang(input(b, 'lang', 'text'));
+        PreviewStore.set('fs.lang', fsLang);
+      case 'form_clear':
+        for (final n in _formFields(b)) {
+          if (n.type == 'textfield') s.controllerById(n.id).clear();
+          s.fieldErrors.remove(n.id);
+        }
+        s.refresh();
       case 'set_text':
         final n = _widget(b);
         final v = fsStr(input(b, 'value', 'text'));
@@ -533,6 +557,39 @@ class Interpreter {
       case 'get_switch':
         final n = _widget(b);
         return s.toggles[n.id] ?? (n.props['value'] == true);
+      case 'form_valid':
+        var ok = true;
+        for (final n in _formFields(b)) {
+          if (n.type != 'textfield') continue;
+          final e = fsValidate(
+            n.props['validate']?.toString() ?? 'none',
+            s.controllerById(n.id).text,
+            n.props['minLen'],
+            n.props['errorText']?.toString() ?? '',
+          );
+          if (e == null) {
+            s.fieldErrors.remove(n.id);
+          } else {
+            s.fieldErrors[n.id] = e;
+            ok = false;
+          }
+        }
+        s.refresh();
+        return ok;
+      case 'current_language':
+        return fsLang;
+      case 'form_data':
+        final data = <String, Object?>{};
+        for (final n in _formFields(b)) {
+          if (n.type == 'textfield') {
+            data[n.name] = s.controllerById(n.id).text;
+          } else if (n.type == 'switch' || n.type == 'checkbox') {
+            data[n.name] = s.toggles[n.id] ?? (n.props['value'] == true);
+          } else if (kValueWidgets.contains(n.type) && n.type != 'progress') {
+            data[n.name] = s.values.containsKey(n.id) ? s.values[n.id] : initialWidgetValue(n);
+          }
+        }
+        return jsonEncode(data);
       case 'list_get':
         return fsListGet(_list(b), input(b, 'index', 'num'));
       case 'list_length':

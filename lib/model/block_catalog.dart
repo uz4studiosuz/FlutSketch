@@ -159,6 +159,29 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field('widget', 'widget', filter: ['textfield']),
     BlockPart.label('getText'),
   ], output: 'text'),
+  BlockSpec('refresh_source', 'net', BlockShape.statement, [
+    BlockPart.label('refreshSource'),
+    BlockPart.field('var', 'var', filter: ['list']),
+  ], help: "Ma'lumot manbasini (Data → API manbalari) qayta yuklaydi va kutadi"),
+  BlockSpec('set_language', 'action', BlockShape.statement, [
+    BlockPart.label('setLanguage'),
+    BlockPart.input('lang', 'text', def: 'ru'),
+  ], help: "Ilova tilini almashtiradi (Tarjimalar: uz, ru, en …); tanlov saqlanadi"),
+  BlockSpec('current_language', 'action', BlockShape.reporter, [
+    BlockPart.label('currentLanguage'),
+  ], output: 'text', help: 'Joriy til kodi (uz, ru, en …)'),
+  BlockSpec('form_valid', 'view', BlockShape.boolean, [
+    BlockPart.field('widget', 'widget', filter: _anyWidget),
+    BlockPart.label('formValid'),
+  ], output: 'bool', help: "Ichidagi maydonlarni (Tekshiruv qoidasi bo'yicha) tekshiradi, xatolarni ko'rsatadi; hammasi to'g'ri bo'lsa true"),
+  BlockSpec('form_data', 'view', BlockShape.reporter, [
+    BlockPart.field('widget', 'widget', filter: _anyWidget),
+    BlockPart.label('formData'),
+  ], output: 'text', help: "Ichidagi maydonlar qiymatlari JSON obyekt sifatida: {maydonNomi: qiymat}"),
+  BlockSpec('form_clear', 'view', BlockShape.statement, [
+    BlockPart.field('widget', 'widget', filter: _anyWidget),
+    BlockPart.label('formClear'),
+  ], help: "Ichidagi kiritish maydonlarini va xatolarni tozalaydi"),
   BlockSpec('get_switch', 'view', BlockShape.boolean, [
     BlockPart.field('widget', 'widget', filter: _toggleWidgets),
     BlockPart.label('isChecked'),

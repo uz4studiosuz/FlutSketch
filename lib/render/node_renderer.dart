@@ -1,4 +1,8 @@
+import 'dart:convert' show base64Decode;
+import 'dart:typed_data' show ByteData;
 import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,7 +11,7 @@ import '../model/block_catalog.dart' show screenFabEvent;
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
-import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr, initialValue, interpolate;
+import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr, fsTr, initialValue, interpolate;
 import 'flutter_bits.dart';
 import 'fs_app_theme.dart';
 import 'fs_extra.dart';
@@ -75,9 +79,30 @@ abstract class RenderHost {
 
   /// Ro'yxat shablonidagi element bosilishidan oldin: "clicked item/position" bloklari uchun.
   void setListItem(WidgetNode list, int position, Object? item) {}
+
+  /// Form check message under a text field (form_valid block).
+  String? errorOf(WidgetNode n) => null;
 }
 
 
+
+final _loadedFonts = <String>{};
+
+/// Registers an uploaded font (asset manager, data URL) once; returns its family name.
+String? loadAssetFont(String fontFamily) {
+  final family = assetFontFamily(fontFamily);
+  final data = kAssets[fontFamily.substring(6).trim()];
+  if (family == null || data == null || !_loadedFonts.add(family)) return family;
+  final i = data.indexOf('base64,');
+  if (i < 0) return family;
+  try {
+    final bytes = base64Decode(data.substring(i + 7));
+    FontLoader(family)
+      ..addFont(Future.value(ByteData.sublistView(bytes)))
+      ..load();
+  } catch (_) {}
+  return family;
+}
 
 ThemeData projectTheme(Project p, {bool? dark}) {
   final t = p.theme;
@@ -86,7 +111,11 @@ ThemeData projectTheme(Project p, {bool? dark}) {
     seed: parseHexColor(p.primaryColor) ?? Colors.indigo,
     dark: dark ?? p.dark,
     radius: p.radius,
-    font: kFonts.contains(p.fontFamily) ? (t) => GoogleFonts.getTextTheme(p.fontFamily, t) : null,
+    font: kFonts.contains(p.fontFamily)
+        ? (t) => GoogleFonts.getTextTheme(p.fontFamily, t)
+        : assetFontFamily(p.fontFamily) != null
+        ? (t) => t.apply(fontFamily: loadAssetFont(p.fontFamily))
+        : null,
     secondary: parseHexColor(t['secondary']),
     tertiary: parseHexColor(t['tertiary']),
     surface: parseHexColor(t['surface']),
@@ -240,6 +269,7 @@ class NodeRenderer {
 
   /// Matn shabloni: avval ro'yxat elementi belgilari, keyin o'zgaruvchilar.
   String _text(WidgetNode n, String tpl) {
+    tpl = fsTr(tpl);
     final scope = _scope;
     if (scope != null && tpl.contains('{')) {
       tpl = tpl.replaceAllMapped(kItemToken, (m) {
@@ -380,7 +410,7 @@ class NodeRenderer {
   }
 
   Widget _core(WidgetNode n) {
-    final p = n.props;
+    final p = withTextStyle(n);
     final color = host.colorOf(n, parseHexColor(p['color']));
     switch (n.type) {
       case 'column':
@@ -524,8 +554,8 @@ class NodeRenderer {
         }
 
       case 'textfield':
-        final label = p['label']?.toString() ?? '';
-        final hint = p['hint']?.toString() ?? '';
+        final label = fsTr(p['label']?.toString() ?? '');
+        final hint = fsTr(p['hint']?.toString() ?? '');
         final obscure = p['obscure'] == true;
         final lines = obscure ? 1 : (numProp(p, 'lines')?.toInt() ?? 1).clamp(1, 20);
         final maxLength = numProp(p, 'maxLength')?.toInt();
@@ -557,6 +587,7 @@ class NodeRenderer {
           decoration: InputDecoration(
             labelText: label.isEmpty ? null : label,
             hintText: hint.isEmpty ? null : hint,
+            errorText: host.errorOf(n),
             prefixIcon: prefix == null ? null : Icon(prefix),
             filled: variant == 'filled' || fill != null ? true : null,
             fillColor: fill,
@@ -1340,7 +1371,7 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
     extendBodyBehindAppBar: edge,
     appBar: s.showAppBar
         ? AppBar(
-            title: Text(host.titleOf(s)),
+            title: Text(fsTr(host.titleOf(s))),
             automaticallyImplyLeading: !host.design || drawer.isNotEmpty,
             backgroundColor: edge ? Colors.transparent : null,
             elevation: edge ? 0 : null,
@@ -1364,7 +1395,7 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
                 ),
               ),
               for (final i in drawer)
-                NavigationDrawerDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: Text(i.label)),
+                NavigationDrawerDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: Text(fsTr(i.label))),
             ],
           ),
     body: SafeArea(child: NodeRenderer(s, host).buildBody()),
@@ -1381,7 +1412,7 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
               if (!host.design && nav[i].screen != s.id) host.navTo(nav[i].screen);
             },
             destinations: [
-              for (final i in nav) NavigationDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: i.label),
+              for (final i in nav) NavigationDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: fsTr(i.label)),
             ],
           ),
   );

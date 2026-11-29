@@ -238,6 +238,62 @@ String fsDateFormat(Object? date, Object? pattern) {
   };
 }
 
+/// App translations: source text → {language: text}. The default language shows the source text.
+final Map<String, Map<String, String>> fsL10n = {};
+String fsDefaultLang = '';
+String fsLang = '';
+
+/// Called after the language changes (the app rebuilds).
+void Function()? fsOnLangChanged;
+
+/// A text in the current language ({var} templates are translated before they are filled).
+String fsTr(String s) {
+  if (fsLang.isEmpty || fsLang == fsDefaultLang) return s;
+  final t = fsL10n[s]?[fsLang];
+  return t == null || t.isEmpty ? s : t;
+}
+
+/// Fills {name} placeholders of a (translated) template.
+String fsTpl(String template, Map<String, Object?> vars) =>
+    template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}'), (m) {
+      if (!vars.containsKey(m[1])) return m[0]!;
+      final v = vars[m[1]];
+      return v is List ? '${v.length}' : fsStr(v);
+    });
+
+void fsSetLang(Object? lang) {
+  final l = fsStr(lang).trim();
+  if (l.isEmpty || l == fsLang) return;
+  fsLang = l;
+  fsOnLangChanged?.call();
+}
+
+/// A JSON object from form values (form_data block).
+String fsJsonOf(Map<String, Object?> m) => jsonEncode(m);
+
+/// Form field check: null when the value passes [rule], else the message.
+/// Rules: none | required | email | phone | number | minlen.
+String? fsValidate(String rule, String value, Object? minLen, String message) {
+  final v = value.trim();
+  String? fail(String def) => message.isNotEmpty ? message : def;
+  switch (rule) {
+    case 'required':
+      return v.isEmpty ? fail("To'ldirish majburiy") : null;
+    case 'email':
+      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(v) ? null : fail("Email noto'g'ri");
+    case 'phone':
+      final digits = v.replaceAll(RegExp(r'[\s()+-]'), '');
+      return RegExp(r'^\d{9,15}$').hasMatch(digits) ? null : fail("Telefon raqami noto'g'ri");
+    case 'number':
+      return num.tryParse(v.replaceAll(',', '.')) == null ? fail('Raqam kiriting') : null;
+    case 'minlen':
+      final n = minLen is num ? minLen.toInt() : int.tryParse('$minLen') ?? 6;
+      return v.length < n ? fail('Kamida $n ta belgi') : null;
+    default:
+      return null;
+  }
+}
+
 /// Column-shaped JSON ({"time": [..], "temp": [..]}, e.g. open-meteo "hourly") → a list of
 /// row objects as JSON text: [{"time": .., "temp": ..}, ..]. A list of objects is returned as is.
 List<dynamic> fsJsonRows(Object? json, Object? path) {
@@ -649,6 +705,62 @@ String fsDateFormat(Object? date, Object? pattern) {
     'HH:mm' => '${two(d.hour)}:${two(d.minute)}',
     _ => _fsYmd(d),
   };
+}
+
+/// App translations: source text → {language: text}. The default language shows the source text.
+final Map<String, Map<String, String>> fsL10n = {};
+String fsDefaultLang = '';
+String fsLang = '';
+
+/// Called after the language changes (the app rebuilds).
+void Function()? fsOnLangChanged;
+
+/// A text in the current language ({var} templates are translated before they are filled).
+String fsTr(String s) {
+  if (fsLang.isEmpty || fsLang == fsDefaultLang) return s;
+  final t = fsL10n[s]?[fsLang];
+  return t == null || t.isEmpty ? s : t;
+}
+
+/// Fills {name} placeholders of a (translated) template.
+String fsTpl(String template, Map<String, Object?> vars) =>
+    template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}'), (m) {
+      if (!vars.containsKey(m[1])) return m[0]!;
+      final v = vars[m[1]];
+      return v is List ? '${v.length}' : fsStr(v);
+    });
+
+void fsSetLang(Object? lang) {
+  final l = fsStr(lang).trim();
+  if (l.isEmpty || l == fsLang) return;
+  fsLang = l;
+  fsOnLangChanged?.call();
+}
+
+/// A JSON object from form values (form_data block).
+String fsJsonOf(Map<String, Object?> m) => jsonEncode(m);
+
+/// Form field check: null when the value passes [rule], else the message.
+/// Rules: none | required | email | phone | number | minlen.
+String? fsValidate(String rule, String value, Object? minLen, String message) {
+  final v = value.trim();
+  String? fail(String def) => message.isNotEmpty ? message : def;
+  switch (rule) {
+    case 'required':
+      return v.isEmpty ? fail("To'ldirish majburiy") : null;
+    case 'email':
+      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(v) ? null : fail("Email noto'g'ri");
+    case 'phone':
+      final digits = v.replaceAll(RegExp(r'[\s()+-]'), '');
+      return RegExp(r'^\d{9,15}$').hasMatch(digits) ? null : fail("Telefon raqami noto'g'ri");
+    case 'number':
+      return num.tryParse(v.replaceAll(',', '.')) == null ? fail('Raqam kiriting') : null;
+    case 'minlen':
+      final n = minLen is num ? minLen.toInt() : int.tryParse('$minLen') ?? 6;
+      return v.length < n ? fail('Kamida $n ta belgi') : null;
+    default:
+      return null;
+  }
 }
 
 /// Column-shaped JSON ({"time": [..], "temp": [..]}, e.g. open-meteo "hourly") → a list of

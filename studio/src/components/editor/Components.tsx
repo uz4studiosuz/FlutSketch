@@ -12,6 +12,7 @@ import { execTool } from "@/lib/agent/tools";
 import { SECTIONS } from "@/lib/sections";
 import * as tree from "@/lib/tree";
 
+import { FormBuilderModal } from "./FormBuilder";
 import { Icon, IconButton } from "../ui";
 import { boardCommand } from "./PreviewHost";
 
@@ -345,6 +346,7 @@ export function ComponentParams() {
 /** Palette: ready-made UI sections (inserted into the selected container or the screen). */
 export function SectionPalette({ query, touch }: { query: string; touch: boolean }) {
   const [open, setOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const list = SECTIONS.filter((x) => !query || x.title.toLowerCase().includes(query.toLowerCase()));
   if (!list.length) return null;
   const insert = (script: string) => {
@@ -363,6 +365,18 @@ export function SectionPalette({ query, touch }: { query: string; touch: boolean
       </button>
       {(open || !!query) && (
         <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
+          {!query && (
+            <button
+              onClick={() => setFormOpen(true)}
+              title={t("Form builder")}
+              className="flex w-full flex-col items-center gap-2 rounded-xl bg-accent/10 px-2 pb-3 pt-3.5 text-center text-[12px] font-semibold text-accent transition hover:bg-accent/15"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-accent shadow-card ring-1 ring-line">
+                <Icon name="dynamic_form" size={20} />
+              </span>
+              <span className="w-full truncate">{t("Form builder")}</span>
+            </button>
+          )}
           {list.map((x) => (
             <button
               key={x.key}
@@ -378,6 +392,7 @@ export function SectionPalette({ query, touch }: { query: string; touch: boolean
           ))}
         </div>
       )}
+      {formOpen && <FormBuilderModal onClose={() => setFormOpen(false)} />}
     </div>
   );
 }

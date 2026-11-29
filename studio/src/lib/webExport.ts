@@ -1,5 +1,5 @@
 // Web eksport: Flutter preview engine + loyiha (app.json) = har qanday statik hostingda ishlaydigan sayt.
-import type { Project } from "./model";
+import { liveItems, type Project } from "./model";
 import { shareable } from "./share";
 
 export async function buildWebZip(p: Project, onProgress?: (done: number, total: number) => void): Promise<Blob> {
@@ -32,7 +32,7 @@ export async function buildWebZip(p: Project, onProgress?: (done: number, total:
     }
     onProgress?.(++done, files.length);
   }
-  root.file("app.json", JSON.stringify(shareable(p)));
+  root.file("app.json", JSON.stringify({ ...shareable(p), collections: (p.collections ?? []).map((c) => ({ ...c, items: liveItems(c), history: undefined })) }));
   // PWA files: manifest, icons and a simple offline cache.
   const icon = p.icon ? await (await fetch(p.icon)).arrayBuffer() : await (await fetch("/icon-512.png")).arrayBuffer();
   root.file("pwa-icon-512.png", icon);

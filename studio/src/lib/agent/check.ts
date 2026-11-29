@@ -20,7 +20,14 @@ function blocksOf(s: ScreenModel): Block[] {
 
 export function checkProject(p0: Project): Issue[] {
   // CMS collections are global lists in the app — check them like globals.
-  const p: Project = { ...p0, globals: [...(p0.globals ?? []), ...(p0.collections ?? []).filter((c) => !(p0.globals ?? []).some((g) => g.name === c.name)).map(collectionVar)] as VariableDef[] };
+  const p: Project = {
+    ...p0,
+    globals: [
+      ...(p0.globals ?? []),
+      ...(p0.collections ?? []).filter((c) => !(p0.globals ?? []).some((g) => g.name === c.name)).map(collectionVar),
+      ...(p0.dataSources ?? []).filter((d) => !(p0.globals ?? []).some((g) => g.name === d.name)).map((d) => ({ name: d.name, type: "list", initial: "[]" })),
+    ] as VariableDef[],
+  };
   const out: Issue[] = [];
   const all = p.screens.flatMap((s) => blocksOf(s).map((b) => ({ s, b })));
   const varsOf = (s: ScreenModel) => new Set([...s.variables, ...(p.globals ?? [])].map((v) => v.name));

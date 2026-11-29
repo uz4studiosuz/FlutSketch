@@ -8,10 +8,12 @@ import '../model/block_catalog.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../preview/preview_state.dart';
-import '../render/flutter_bits.dart' show parseHexColor;
-import '../render/fs_extra.dart' show fsRoute;
+import '../render/flutter_bits.dart' show fsImageProvider, kIcons, parseHexColor;
+import '../render/fs_extra.dart' show FsSplash, fsRoute;
 import '../render/node_renderer.dart';
 import 'interpreter.dart';
+import 'net.dart';
+import 'store.dart';
 import 'values.dart';
 
 /// Preview ichida ishlaydigan ilova: alohida MaterialApp (o'z Navigatori,
@@ -22,6 +24,22 @@ int _themeRunKey = -1;
 
 /// Global o'zgaruvchilar qiymatlari (barcha ekranlar uchun bitta). Qayta ishga tushirilganda tozalanadi.
 final Map<String, Object?> runtimeGlobals = {};
+
+/// Bumped when a live data source has loaded: screens redraw.
+final runtimeSources = ValueNotifier<int>(0);
+
+/// Loads one live data source (Data → API sources) into its global list.
+Future<void> loadRuntimeSource(Project p, String name, {void Function(String)? onError}) async {
+  final src = p.dataSources.where((d) => d['name'] == name).firstOrNull;
+  if (src == null) return;
+  final body = await fsHttp('GET', src['url'].toString(), '');
+  if (fsHttpStatus < 200 || fsHttpStatus >= 300) {
+    onError?.call('⚠ $name: HTTP $fsHttpStatus');
+    return;
+  }
+  runtimeGlobals[name] = fsJsonRows(body, src['path'] ?? '');
+  runtimeSources.value++;
+}
 
 /// Ekran o'zgaruvchilari: mahalliy nomlar ekranda, globallar [runtimeGlobals] da saqlanadi.
 class FsVars extends MapBase<String, Object?> {
@@ -67,6 +85,9 @@ class FsVars extends MapBase<String, Object?> {
   void clear() => local.clear();
 }
 
+/// Current app language in run mode (set_language block); the app rebuilds when it changes.
+final runtimeLang = ValueNotifier<String>('');
+
 class RunPreviewApp extends StatelessWidget {
   const RunPreviewApp({super.key, required this.state});
   final PreviewState state;
@@ -78,18 +99,47 @@ class RunPreviewApp extends StatelessWidget {
       _themeRunKey = state.runKey;
       runtimeDark.value = null;
       runtimeGlobals.clear();
+      // The language the user picked earlier in the app (set_language) comes back on start.
+      for (final d in project.dataSources) {
+        loadRuntimeSource(project, d['name'].toString(), onError: (e) => state.log(e, error: true));
+      }
+      final saved = PreviewStore.get('fs.lang');
+      if (project.languages.contains(saved)) fsLang = saved;
     }
-    return ValueListenableBuilder<bool?>(
-      valueListenable: runtimeDark,
-      builder: (context, dark, _) => MaterialApp(
-        key: ValueKey('run-${state.runKey}-${state.screenId}'),
-        debugShowCheckedModeBanner: false,
-        theme: projectTheme(project, dark: dark),
-        builder: applyDeviceInsets,
-        home: RuntimeScreen(screenId: state.screenId),
+    fsOnLangChanged = () => runtimeLang.value = fsLang;
+    return ValueListenableBuilder<String>(
+      valueListenable: runtimeLang,
+      builder: (context, lang, _) => ValueListenableBuilder<bool?>(
+        valueListenable: runtimeDark,
+        builder: (context, dark, _) => MaterialApp(
+          key: ValueKey('run-${state.runKey}-${state.screenId}-$lang'),
+          debugShowCheckedModeBanner: false,
+          theme: projectTheme(project, dark: dark),
+          builder: applyDeviceInsets,
+          home: _withSplash(project, RuntimeScreen(screenId: state.screenId)),
+        ),
       ),
     );
   }
+}
+
+/// The project's splash screen in front of its first screen (run mode).
+Widget _withSplash(Project p, Widget home) {
+  if (!p.hasSplash) return home;
+  final sp = p.splash;
+  final logo = sp['logo']?.toString() ?? '';
+  final img = logo.contains(':') || logo.contains('/') ? fsImageProvider(logo) : null;
+  final icon = kIcons[logo];
+  return FsSplash(
+    color: parseHexColor(sp['bg']) ?? Colors.white,
+    logo: img != null
+        ? Image(image: img, fit: BoxFit.contain)
+        : (icon != null ? FittedBox(child: Icon(icon, color: parseHexColor(sp['textColor']))) : null),
+    title: sp['text']?.toString() ?? '',
+    titleColor: parseHexColor(sp['textColor']),
+    ms: (sp['ms'] as num?)?.toInt() ?? 1500,
+    next: home,
+  );
 }
 
 class RuntimeScreen extends StatefulWidget {
@@ -109,6 +159,10 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   final Map<String, bool> visibleOverride = {};
   @override
   final Map<String, bool> toggles = {};
+  @override
+  final Map<String, String> fieldErrors = {};
+  @override
+  String? errorOf(WidgetNode n) => fieldErrors[n.id];
   @override
   final Map<String, Object?> values = {};
   @override
@@ -136,10 +190,16 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
       vars[v.name] = initialValue(v.type, v.initial);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _run(screenInitEvent));
+    runtimeSources.addListener(_onSources);
+  }
+
+  void _onSources() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    runtimeSources.removeListener(_onSources);
     for (final t in timers) {
       t.cancel();
     }
@@ -168,7 +228,12 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   @override
   TextEditingController controllerById(String nodeId) => _controllers.putIfAbsent(nodeId, () {
     final n = screen.findNode(nodeId);
-    return TextEditingController(text: n?.props['initial']?.toString() ?? '');
+    final c = TextEditingController(text: n?.props['initial']?.toString() ?? '');
+    // Typing in a field clears its form error (form_valid shows it again if still wrong).
+    c.addListener(() {
+      if (fieldErrors.remove(nodeId) != null && mounted) setState(() {});
+    });
+    return c;
   });
 
   @override
@@ -282,8 +347,7 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   }
 
   @override
-  Color? colorOf(WidgetNode n, Color? base) =>
-      colorOverride.containsKey(n.id) ? colorOverride[n.id] ?? base : base;
+  Color? colorOf(WidgetNode n, Color? base) => colorOverride.containsKey(n.id) ? colorOverride[n.id] ?? base : base;
 
   @override
   bool enabledOf(WidgetNode n) => enabledOverride[n.id] ?? true;

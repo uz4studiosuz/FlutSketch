@@ -327,7 +327,7 @@ class PreviewState extends ChangeNotifier {
       case 'generate':
         final p = project;
         if (p == null) return;
-        final r = DartGenerator(p).generate();
+        final r = DartGenerator(p, published: true).generate();
         bridge.send({
           'type': 'generated',
           'reqId': m['reqId'],

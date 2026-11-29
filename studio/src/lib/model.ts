@@ -100,6 +100,24 @@ export interface ThemeOptions {
   density?: "compact" | "standard" | "comfortable";
 }
 
+export interface TextStyleDef {
+  fontSize?: number;
+  weight?: string;
+  color?: string;
+  italic?: boolean;
+  letterSpacing?: number;
+  lineHeight?: number;
+}
+
+/** Ready text styles for a new design system. */
+export const DEFAULT_TEXT_STYLES: Record<string, TextStyleDef> = {
+  h1: { fontSize: 30, weight: "w700", letterSpacing: -0.5 },
+  h2: { fontSize: 22, weight: "w700" },
+  title: { fontSize: 18, weight: "w600" },
+  body: { fontSize: 15, lineHeight: 1.4 },
+  caption: { fontSize: 12, color: "#6B7280" },
+};
+
 /** Pastki navigatsiya elementi (loyiha darajasida). */
 export interface NavItem {
   label: string;
@@ -114,7 +132,25 @@ export type FieldType = "text" | "number" | "bool" | "image" | "date" | "color" 
 export interface Collection {
   name: string;
   fields: { name: string; type: FieldType }[];
+  /** The draft (what the studio preview shows). */
   items: Record<string, unknown>[];
+  /** Published version: the APK, the exported code and web export use it. */
+  published?: { at: number; items: Record<string, unknown>[]; note?: string };
+  /** Earlier published versions (newest first, up to 15). */
+  history?: { at: number; items: Record<string, unknown>[]; note?: string }[];
+}
+
+/** Items the published app shows (the draft until something is published). */
+export const liveItems = (c: Collection) => c.published?.items ?? c.items;
+
+/** A live API source: loaded when the app starts (and by the "refreshSource" block). */
+export interface DataSource {
+  name: string;
+  url: string;
+  /** Where the list is in the answer ("hourly", "data.items"); empty — the answer itself. */
+  path: string;
+  /** Fields seen in the last test (for {item.field} hints). */
+  fields?: string[];
 }
 
 /** A collection as the global list variable the app sees. */
@@ -187,6 +223,10 @@ export interface Project {
   components?: ComponentDef[];
   /** CMS: collections of records. In the app each is a global list (items as JSON) with the same name. */
   collections?: Collection[];
+  /** Splash screen before the first screen (logo: asset:name, an image URL or an icon name). */
+  splash?: { enabled?: boolean; bg?: string; logo?: string; text?: string; textColor?: string; ms?: number };
+  /** Live data sources: the app loads `url` on start into the global list `name` (path → json_rows). */
+  dataSources?: DataSource[];
   /** Asset manager: uploaded files (images: data URL). Use as "asset:<name>" in image URLs. */
   assets?: { name: string; data: string; size: number }[];
   /** Markdown rules the AI agent follows in this project (like AGENTS.md). */
@@ -195,6 +235,10 @@ export interface Project {
   agentRecipes?: { cmd: string; title: string; md: string }[];
   /** Review comments (studio only). */
   comments?: ProjectComment[];
+  /** Localization: languages, the source language and translations (source text → {lang: text}). */
+  l10n?: { langs: string[]; default: string; strings: Record<string, Record<string, string>>; preview?: string };
+  /** Text styles: a text widget with textStyle=name takes these values (linked, like Figma). */
+  textStyles?: Record<string, TextStyleDef>;
   /** Color styles: a color prop "@name" uses the token's current value. */
   colorTokens?: Record<string, string>;
   /** Studio mode (default "pro"). */
@@ -206,7 +250,11 @@ export interface Project {
 /** Ekranda ko'rinadigan o'zgaruvchilar: mahalliy + (shu nomli mahalliy bo'lmagan) globallar. */
 export function allVars(p: Project | null | undefined, s: ScreenModel): (VariableDef & { global?: boolean })[] {
   const local = new Set(s.variables.map((v) => v.name));
-  const globals = [...(p?.globals ?? []), ...(p?.collections ?? []).filter((c) => !(p?.globals ?? []).some((g) => g.name === c.name)).map(collectionVar)];
+  const globals = [
+    ...(p?.globals ?? []),
+    ...(p?.collections ?? []).filter((c) => !(p?.globals ?? []).some((g) => g.name === c.name)).map(collectionVar),
+    ...(p?.dataSources ?? []).filter((d) => !(p?.globals ?? []).some((g) => g.name === d.name)).map((d) => ({ name: d.name, type: "list" as const, initial: "[]" })),
+  ];
   return [...s.variables, ...globals.filter((g) => !local.has(g.name)).map((g) => ({ ...g, global: true }))];
 }
 

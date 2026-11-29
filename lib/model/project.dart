@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'dart:math';
 
+import '../runtime/values.dart' show fsDefaultLang, fsL10n, fsLang;
+
 final _rnd = Random();
 
 /// Qisqa, yetarlicha noyob identifikator.
@@ -380,6 +382,25 @@ final Map<String, String> kColorTokens = {};
 /// Uploaded files of the project being rendered (name -> data URL); images use `asset:name`.
 final Map<String, String> kAssets = {};
 
+/// Text styles of the project being rendered / generated (see [Project.textStyles]).
+final Map<String, Map<String, dynamic>> kTextStyles = {};
+
+/// Props of a text widget with its linked text style applied (the style wins over its own size, weight …).
+Map<String, dynamic> withTextStyle(WidgetNode n) {
+  if (n.type != 'text') return n.props;
+  final style = kTextStyles[n.props['textStyle']?.toString() ?? ''];
+  if (style == null) return n.props;
+  return {...n.props, for (final e in style.entries) if (e.value != null && e.value != '') e.key: e.value};
+}
+
+/// A font uploaded to the asset manager ("asset:Inter.ttf") → its family name ("Inter").
+String? assetFontFamily(String fontFamily) {
+  if (!fontFamily.startsWith('asset:')) return null;
+  final name = fontFamily.substring(6).trim();
+  final dot = name.lastIndexOf('.');
+  return (dot > 0 ? name.substring(0, dot) : name).replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '');
+}
+
 class Project {
   Project({
     required this.id,
@@ -398,6 +419,7 @@ class Project {
     this.drawerTitle = '',
     List<VariableDef>? globals,
     this.transition = 'material',
+    Map<String, dynamic>? splash,
     Map<String, dynamic>? theme,
     Map<String, String>? packages,
     this.fontFamily = '',
@@ -407,13 +429,22 @@ class Project {
     int? updatedAt,
     Map<String, String>? colorTokens,
     Map<String, String>? assets,
+    Map<String, Map<String, dynamic>>? textStyles,
+    Map<String, dynamic>? l10n,
+    List<Map<String, dynamic>>? dataSources,
+    Map<String, String>? publishedLists,
   }) : colorTokens = colorTokens ?? {},
+       publishedLists = publishedLists ?? {},
+       dataSources = dataSources ?? [],
+       l10n = l10n ?? {},
+       textStyles = textStyles ?? {},
        assets = assets ?? {},
        permissions = permissions ?? ['INTERNET'],
        navItems = navItems ?? [],
        drawerItems = drawerItems ?? [],
        globals = globals ?? [],
        customBlocks = customBlocks ?? [],
+       splash = splash ?? {},
        theme = theme ?? {},
        packages = packages ?? {},
        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch {
@@ -423,7 +454,40 @@ class Project {
     kAssets
       ..clear()
       ..addAll(this.assets);
+    kTextStyles
+      ..clear()
+      ..addAll(this.textStyles);
+    fsL10n
+      ..clear()
+      ..addAll(translations);
+    fsDefaultLang = defaultLang;
+    // Studio preview language (Localization manager), else the default one.
+    final preview = this.l10n['preview'] as String?;
+    fsLang = preview != null && languages.contains(preview) ? preview : defaultLang;
   }
+
+  /// CMS content versions: collection name → its published items (JSON). Exported apps use these;
+  /// the studio preview shows the draft.
+  final Map<String, String> publishedLists;
+
+  /// Live data sources: {name, url, path} — the app loads the URL on start into the global list [name].
+  final List<Map<String, dynamic>> dataSources;
+
+  /// Localization: {langs: [uz, ru, en], default: uz, strings: {source text: {ru: …, en: …}}, preview: ru}.
+  final Map<String, dynamic> l10n;
+
+  List<String> get languages => [for (final l in (l10n['langs'] as List?) ?? const []) '$l'];
+  String get defaultLang => l10n['default'] as String? ?? (languages.isEmpty ? '' : languages.first);
+
+  /// More than one language: texts with translations go through fsTr in the app.
+  bool get localized => languages.length > 1;
+  Map<String, Map<String, String>> get translations => {
+    for (final e in ((l10n['strings'] as Map?) ?? const {}).entries)
+      if (e.value is Map) '${e.key}': {for (final t in (e.value as Map).entries) '${t.key}': '${t.value}'},
+  };
+
+  /// Named text styles ("h1", "body" …): {fontSize, weight, color, italic, letterSpacing, lineHeight}.
+  final Map<String, Map<String, dynamic>> textStyles;
 
   /// Named colors ("color styles"): a color prop "@name" uses the token's current value.
   final Map<String, String> colorTokens;
@@ -463,6 +527,11 @@ class Project {
 
   /// Ekranlar orasidagi o'tish animatsiyasi: material | fade | slide | up | none.
   String transition;
+
+  /// Splash screen before the first screen: {enabled, bg, logo (asset:/url/icon), text, textColor, ms}.
+  Map<String, dynamic> splash;
+
+  bool get hasSplash => splash['enabled'] == true;
 
   /// Theme Manager options (secondary, surface, input, pillButtons, ...).
   Map<String, dynamic> theme;
@@ -554,12 +623,17 @@ class Project {
     drawerTitle: j['drawerTitle'] as String? ?? '',
     globals: [
       ..._list(j['globals']).map((e) => VariableDef.fromJson(_map(e))),
+      // Live data sources: a global list filled from the API when the app starts.
+      for (final d in _list(j['dataSources']))
+        if (d is Map && d['name'] is String && !_list(j['globals']).any((g) => g is Map && g['name'] == d['name']))
+          VariableDef(name: d['name'] as String, type: 'list', initial: '[]'),
       // CMS collections: each is a global list (items as JSON) named after the collection.
       for (final c in _list(j['collections']))
         if (c is Map && c['name'] is String && !_list(j['globals']).any((g) => g is Map && g['name'] == c['name']))
           VariableDef(name: c['name'] as String, type: 'list', initial: jsonEncode(_list(c['items']))),
     ],
     transition: j['transition'] as String? ?? 'material',
+    splash: j['splash'] is Map ? Map<String, dynamic>.from(j['splash'] as Map) : null,
     theme: j['theme'] is Map ? Map<String, dynamic>.from(j['theme'] as Map) : null,
     packages: j['packages'] is Map ? {for (final e in (j['packages'] as Map).entries) '${e.key}': '${e.value}'} : null,
     fontFamily: j['fontFamily'] as String? ?? '',
@@ -571,11 +645,30 @@ class Project {
         if (a is Map && a['name'] is String && a['data'] is String) a['name'] as String: a['data'] as String,
     },
     colorTokens: j['colorTokens'] is Map ? {for (final e in (j['colorTokens'] as Map).entries) '${e.key}': '${e.value}'} : null,
+    l10n: j['l10n'] is Map ? Map<String, dynamic>.from(j['l10n'] as Map) : null,
+    publishedLists: {
+      for (final c in _list(j['collections']))
+        if (c is Map && c['name'] is String && c['published'] is Map && (c['published'] as Map)['items'] is List)
+          c['name'] as String: jsonEncode((c['published'] as Map)['items']),
+    },
+    dataSources: [
+      for (final d in _list(j['dataSources']))
+        if (d is Map && d['name'] is String && d['url'] is String) Map<String, dynamic>.from(d),
+    ],
+    textStyles: j['textStyles'] is Map
+        ? {
+            for (final e in (j['textStyles'] as Map).entries)
+              if (e.value is Map) '${e.key}': Map<String, dynamic>.from(e.value as Map),
+          }
+        : null,
   );
 
   Map<String, dynamic> toJson() => {
     'format': 'flutsketch',
     if (colorTokens.isNotEmpty) 'colorTokens': colorTokens,
+    if (textStyles.isNotEmpty) 'textStyles': textStyles,
+    if (l10n.isNotEmpty) 'l10n': l10n,
+    if (dataSources.isNotEmpty) 'dataSources': dataSources,
     if (assets.isNotEmpty) 'assets': [for (final e in assets.entries) {'name': e.key, 'data': e.value}],
     'formatVersion': formatVersion,
     'id': id,
@@ -595,6 +688,7 @@ class Project {
     'drawerTitle': drawerTitle,
     'globals': globals.map((e) => e.toJson()).toList(),
     'transition': transition,
+    if (splash.isNotEmpty) 'splash': splash,
     if (theme.isNotEmpty) 'theme': theme,
     if (packages.isNotEmpty) 'packages': packages,
     'fontFamily': fontFamily,

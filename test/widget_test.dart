@@ -377,6 +377,174 @@ void main() {
     expect(main, contains("hours = fsJsonRows(resp, 'hourly');"));
   });
 
+  test('CMS versions: exported apps use the published items, the preview the draft', () {
+    final json = sampleCounterProject().toJson();
+    json['collections'] = [
+      {
+        'name': 'news',
+        'fields': [{'name': 'title', 'type': 'text'}],
+        'items': [{'title': 'Qoralama'}],
+        'published': {'at': 1, 'items': [{'title': 'Published'}]},
+      },
+    ];
+    final p = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+    expect(p.publishedLists['news'], contains('Published'));
+    final draft = DartGenerator(p).generate().files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content;
+    final pub = DartGenerator(p, published: true).generate().files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content;
+    expect(draft, contains('Qoralama'));
+    expect(pub, contains('Published'));
+    expect(pub, isNot(contains('Qoralama')));
+  });
+
+  test('Live data sources: a global list loaded from an API on start', () {
+    final json = sampleCounterProject().toJson();
+    json['dataSources'] = [
+      {'name': 'posts', 'url': 'https://jsonplaceholder.typicode.com/posts', 'path': ''},
+    ];
+    final p = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+    expect(p.globals.any((g) => g.name == 'posts' && g.type == 'list'), isTrue);
+    final s = p.screens.first;
+    s.root.children.add(
+      WidgetNode(id: 'pl', type: 'listview', name: 'postList', props: {'source': 'posts'}, children: [
+        WidgetNode(id: 'pt', type: 'text', name: 'postTitle', props: {'text': '{item.title}'}),
+      ]),
+    );
+    s.events['${s.root.walk().firstWhere((n) => n.type == 'button').id}:pressed'] = [
+      Block(id: 'r1', type: 'refresh_source', fields: {'var': 'posts'}),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('sources', result);
+    final g = result.files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content;
+    expect(g, contains("Future<void> fsLoadSource(String name) async {"));
+    expect(g, contains("posts = fsJsonRows(body, '');"));
+    final main = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(main, contains('fsLoadSources();'));
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('fsSources.addListener(_fsOnSources);'));
+    expect(screen, contains("await fsLoadSource('posts');"));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('http:'));
+  });
+
+  test('Localization: translations, set_language and the generated app', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    final greet = s.root.walk().firstWhere((n) => n.type == 'text');
+    final tpl = greet.props['text'] as String;
+    p.l10n.addAll({
+      'langs': ['uz', 'ru'],
+      'default': 'uz',
+      'strings': {
+        tpl: {'ru': tpl.replaceFirst('Hisob', 'Счёт')},
+        s.title: {'ru': 'Счётчик'},
+      },
+    });
+    final again = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(again.localized, isTrue);
+    expect(fsTr(tpl), tpl);
+    fsSetLang('ru');
+    expect(fsTr(tpl), startsWith('Счёт'));
+    expect(fsTr('no translation'), 'no translation');
+    fsLang = 'uz';
+    s.events['${s.root.walk().firstWhere((n) => n.type == 'button').id}:pressed'] = [
+      Block(id: 'l1', type: 'set_language', fields: {'lang': 'ru'}),
+    ];
+    final result = DartGenerator(Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>)).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('l10n', result);
+    final l10n = result.files.firstWhere((f) => f.path == 'lib/fs_l10n.dart').content;
+    expect(l10n, contains("const fsLanguages = <String>['uz', 'ru'];"));
+    expect(l10n, contains("'Счётчик'"));
+    final main = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(main, contains('await fsInitL10n();'));
+    expect(main, contains('valueListenable: fsLangNotifier'));
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains("fsTpl(fsTr("));
+    expect(screen, contains("title: Text(fsTr('Hisoblagich'))"));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('shared_preferences'));
+  });
+
+  test('Text styles (linked) and an uploaded font', () {
+    final p = sampleCounterProject();
+    p.textStyles['h1'] = {'fontSize': 32, 'weight': 'w900', 'color': '#111827', 'letterSpacing': -0.5};
+    p.assets['Inter.ttf'] = 'data:font/ttf;base64,AAEAAA==';
+    p.fontFamily = 'asset:Inter.ttf';
+    final title = WidgetNode(id: 'h', type: 'text', name: 'title', props: {'text': 'Salom', 'fontSize': 14, 'textStyle': 'h1'});
+    p.screens.first.root.children.add(title);
+    final again = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(again.textStyles['h1']?['fontSize'], 32);
+    expect(withTextStyle(title)['fontSize'], 32);
+    expect(assetFontFamily('asset:Inter.ttf'), 'Inter');
+    final result = DartGenerator(again).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('textstyles', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('fontSize: 32'));
+    expect(main, contains('FontWeight.w900'));
+    final app = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(app, contains("font: (t) => t.apply(fontFamily: 'Inter')"));
+    final pub = result.files.firstWhere((f) => f.path == 'pubspec.yaml').content;
+    expect(pub, contains('    - family: Inter\n      fonts:\n        - asset: assets/Inter.ttf'));
+  });
+
+  test('Splash screen in front of the first screen (preview model + export)', () {
+    final p = sampleCounterProject();
+    p.assets['logo.png'] = 'data:image/png;base64,iVBORw0KGgo=';
+    p.splash.addAll({'enabled': true, 'bg': '#4F46E5', 'logo': 'asset:logo.png', 'text': 'Hisoblagich', 'textColor': '#FFFFFF', 'ms': 1200});
+    final again = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(again.hasSplash, isTrue);
+    expect(again.splash['ms'], 1200);
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('splash', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(main, contains("import 'fs_extra.dart';"));
+    expect(main, contains("home: FsSplash(color: Color(0xFF4F46E5), logo: Image.asset('assets/logo.png', fit: BoxFit.contain), title: 'Hisoblagich', titleColor: Color(0xFFFFFFFF), ms: 1200, next: const MainScreen())"));
+    expect(result.files.any((f) => f.path == 'lib/fs_extra.dart'), isTrue);
+  });
+
+  test('Forms: validation rules, form_valid / form_data / form_clear', () {
+    expect(fsValidate('required', '  ', 6, ''), "To'ldirish majburiy");
+    expect(fsValidate('email', 'a@b.uz', 6, ''), isNull);
+    expect(fsValidate('email', 'ab.uz', 6, 'Xato!'), 'Xato!');
+    expect(fsValidate('phone', '+998 90 123-45-67', 6, ''), isNull);
+    expect(fsValidate('number', '12,5', 6, ''), isNull);
+    expect(fsValidate('minlen', 'abc', 6, ''), 'Kamida 6 ta belgi');
+    expect(fsValidate('none', '', 6, ''), isNull);
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.variables.add(VariableDef(name: 'payload', type: 'text'));
+    s.root.children.add(
+      WidgetNode(id: 'form', type: 'column', name: 'signupForm', children: [
+        WidgetNode(id: 'f1', type: 'textfield', name: 'emailField', props: {'label': 'Email', 'validate': 'email'}),
+        WidgetNode(id: 'f2', type: 'textfield', name: 'passField', props: {'label': 'Parol', 'validate': 'minlen', 'minLen': 8, 'errorText': 'Parol qisqa'}),
+        WidgetNode(id: 'f3', type: 'switch', name: 'agree', props: {'label': 'Roziman'}),
+        WidgetNode(id: 'f4', type: 'button', name: 'sendBtn', props: {'text': 'Yuborish'}),
+      ]),
+    );
+    s.events['f4:pressed'] = [
+      Block(id: 'b1', type: 'if', inputs: {'cond': Block(id: 'b2', type: 'form_valid', fields: {'widget': 'form'})}, stacks: {
+        'do': [
+          Block(id: 'b3', type: 'set_var', fields: {'var': 'payload'}, inputs: {'value': Block(id: 'b4', type: 'form_data', fields: {'widget': 'form'})}),
+          Block(id: 'b5', type: 'form_clear', fields: {'widget': 'form'}),
+        ],
+      }),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('form', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    for (final c in [
+      'final Map<String, String?> _fsErrors = {};',
+      "_fsFormValid([('emailField', emailField, 'email', 6, ''), ('passField', passField, 'minlen', 8, 'Parol qisqa')])",
+      "fsJsonOf({'emailField': emailField.text, 'passField': passField.text, 'agree': agree})",
+      'emailField.clear();',
+      "errorText: _fsErrors['emailField']",
+    ]) {
+      expect(main, contains(c), reason: c);
+    }
+  });
+
   test('Dates, sort by field, calendar and chat bubble', () {
     expect(fsDateAdd('2026-11-29', 3), '2026-12-02');
     expect(fsDateDiff('2026-11-29', '2026-12-31'), 32);
