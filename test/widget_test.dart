@@ -245,9 +245,7 @@ void main() {
       expect(pubspec, contains(d), reason: d);
     }
     expect(result.files.any((f) => f.path == 'lib/fs_video.dart'), isTrue);
-    expect(fsVideoSource.trim(), File('lib/render/fs_video.dart').readAsStringSync().replaceAll('
-', '
-').trim());
+    expect(fsVideoSource.trim(), File('lib/render/fs_video.dart').readAsStringSync().replaceAll('\r\n', '\n').trim());
     expect(result.files.any((f) => f.path == 'lib/fs_webview.dart'), isTrue);
     // A project without media widgets gets none of those packages.
     final plain = DartGenerator(sampleCounterProject()).generate().files.firstWhere((f) => f.path == 'pubspec.yaml').content;
