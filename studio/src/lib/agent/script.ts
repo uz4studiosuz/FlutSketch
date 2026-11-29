@@ -255,10 +255,12 @@ class Parser {
         filled.add(lf.name);
       } else rest.push(a);
     }
-    // 2) Remaining bare names fill name fields; everything else goes to the free slots in order.
+    // 2) Remaining bare names fill name fields; other values take the next free slot in order
+    //    (choice fields like text_func's "lower" included), skipping name fields.
+    const isName = (x: BlockPart) => x.kind === "field" && ["var", "widget", "screen"].includes(x.fieldKind);
     for (const a of rest) {
       const nf = nameFields()[0];
-      const part = a.bare && nf ? nf : free().find((x) => x.kind === "input") ?? free()[0];
+      const part = a.bare && nf ? nf : (free().find((x) => !isName(x) && (x.kind === "input" || a.raw !== undefined)) ?? free().find((x) => x.kind === "input") ?? free()[0]);
       if (!part) throw new ScriptError(`${this.line}-qator: ${name} ${slots.length} ta argument oladi (${slots.map((x) => x.name).join(", ")})`);
       this.assign(b, part, a);
       filled.add(part.name);

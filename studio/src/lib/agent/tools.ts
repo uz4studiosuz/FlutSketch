@@ -186,6 +186,13 @@ export const TOOLS: ToolDef[] = [
       required: ["script"],
     },
   },
+  {
+    name: "add_collection",
+    description:
+      "CMS kolleksiya (ma'lumotlar jadvali) yaratish yoki to'ldirish. Ilovada u SHU NOMDAGI global ro'yxat bo'ladi: listview source=nom, shablonda {item.maydon}, bloklarda for x in nom. " +
+      "fields: \"title:text, price:number, image:image, done:bool\" (turlar: text longtext number bool image date color). items_json — qatorlar massivi. mode append — mavjudiga qo'shish.",
+    parameters: { type: "object", properties: { name: str, fields: str, items_json: str, mode: { type: "string", enum: ["replace", "append"] } }, required: ["name"] },
+  },
   // ---- Designer (Figma-like) tools
   {
     name: "add_frame",
@@ -455,6 +462,12 @@ const STACK_ALIASES: Record<string, string[]> = {
  */
 function fixDefaults(node: WidgetNode, given: Record<string, unknown>, warn: string[]) {
   if (node.type === "textfield" && !("label" in given)) node.props.label = "";
+  // A container styled with stBg / stPad / stRad: its own default color, padding and radius would draw over the style.
+  if (node.type === "container") {
+    if ("stBg" in given && !("color" in given)) node.props.color = "";
+    if (Object.keys(given).some((k) => k.startsWith("stPad")) && !("padding" in given)) node.props.padding = 0;
+    if (Object.keys(given).some((k) => k.startsWith("stRad")) && !("radius" in given)) node.props.radius = 0;
+  }
   if (node.type === "button" && node.props.icon && /^[^\p{L}\p{N}]{1,3}$/u.test(String(node.props.text ?? "").trim())) {
     warn.push(`button "${node.name}": the text "${node.props.text}" only repeated the icon — removed`);
     node.props.text = "";
@@ -707,6 +720,10 @@ export function screenState(p: Project, s: ScreenModel): unknown {
       ...(s.statusBar && s.statusBar !== "auto" ? { statusBar: s.statusBar } : {}),
       variables: s.variables,
       globals: p.globals ?? [],
+      ...(p.collections?.length
+        ? { collections: p.collections.map((c) => ({ name: c.name, fields: c.fields.map((f) => `${f.name}:${f.type}`).join(", "), rows: c.items.length, sample: c.items[0] })) }
+        : {}),
+      ...(p.assets?.length ? { assets: p.assets.map((a) => `asset:${a.name}`) } : {}),
       tree: nodeOut(s.root),
       events,
     },
@@ -995,6 +1012,38 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           }
           out = { events: done, blocks: total };
           summary = done.length > 1 ? `⚡ ${done.length} ta hodisa: ${total} blok` : `⚡ ${done[0]}: ${total} blok`;
+          break;
+        }
+        case "add_collection": {
+          const cname = String(args.name ?? "").trim();
+          const e = validateIdentifier(cname);
+          if (e) throw new ToolError(`kolleksiya nomi: ${e}`);
+          if ((p.globals ?? []).some((g) => g.name === cname)) throw new ToolError(`"${cname}" — global o'zgaruvchi nomi band`);
+          const cols = (p.collections ??= []);
+          let c = cols.find((x) => x.name === cname);
+          if (!c) {
+            c = { name: cname, fields: [], items: [] };
+            cols.push(c);
+          }
+          const TYPES = ["text", "longtext", "number", "bool", "image", "date", "color"];
+          for (const part of String(args.fields ?? "").split(",").map((x) => x.trim()).filter(Boolean)) {
+            const [fname, ftype = "text"] = part.split(":").map((x) => x.trim());
+            if (validateIdentifier(fname)) {
+              warn.push(`maydon "${fname}" o'tkazib yuborildi (nom noto'g'ri)`);
+              continue;
+            }
+            if (!c.fields.some((f) => f.name === fname)) c.fields.push({ name: fname, type: (TYPES.includes(ftype) ? ftype : "text") as never });
+          }
+          if (args.items_json !== undefined) {
+            const rows = parseJson<unknown>(args.items_json, "items_json");
+            if (!Array.isArray(rows)) throw new ToolError("items_json — massiv bo'lsin: [{...}, {...}]");
+            const clean = rows.filter((r) => r && typeof r === "object") as Record<string, unknown>[];
+            for (const r of clean) for (const k of Object.keys(r)) if (!c.fields.some((f) => f.name === k) && !validateIdentifier(k)) c.fields.push({ name: k, type: typeof r[k] === "number" ? "number" : typeof r[k] === "boolean" ? "bool" : "text" });
+            c.items = args.mode === "append" ? [...c.items, ...clean] : clean;
+          }
+          if (!c.fields.length) c.fields.push({ name: "title", type: "text" });
+          out = { collection: cname, fields: c.fields.map((f) => `${f.name}:${f.type}`), rows: c.items.length, use: `listview source="${cname}", text "{item.${c.fields[0].name}}"` };
+          summary = `▦ ${cname}: ${c.items.length} qator`;
           break;
         }
         case "add_frame": {

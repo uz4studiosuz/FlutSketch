@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import { t } from "@/lib/i18n";
+import { useEditor } from "@/lib/store";
 
 import { Button, Icon, Modal } from "../ui";
 
@@ -11,14 +12,16 @@ const TOPICS = ["food", "city", "nature", "travel", "tech", "people", "sport", "
 const AVATARS = ["avataaars", "lorelei", "notionists", "adventurer", "micah", "personas", "thumbs", "shapes"];
 
 export default function ImageLibrary({ onPick, onClose }: { onPick: (url: string) => void; onClose: () => void }) {
-  const [tab, setTab] = useState<"photos" | "avatars">("photos");
+  const assets = useEditor((s) => s.project?.assets);
+  const [tab, setTab] = useState<"photos" | "avatars" | "mine">(assets?.length ? "mine" : "photos");
   const [topic, setTopic] = useState("food");
   const [page, setPage] = useState(0);
   const photos = Array.from({ length: 12 }, (_, i) => `https://picsum.photos/seed/${encodeURIComponent(topic)}${page * 12 + i}/800/600`);
   const avatars = AVATARS.flatMap((style) =>
     Array.from({ length: 3 }, (_, i) => `https://api.dicebear.com/9.x/${style}/png?seed=${encodeURIComponent(topic)}${page * 3 + i}&size=256`),
   );
-  const list = tab === "photos" ? photos : avatars;
+  const list = tab === "photos" ? photos : tab === "avatars" ? avatars : (assets ?? []).map((a) => a.data);
+  const pickValue = (u: string) => (tab === "mine" ? `asset:${(assets ?? []).find((a) => a.data === u)?.name}` : u);
   return (
     <Modal title={t("Image library")} onClose={onClose} width={680}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -26,6 +29,7 @@ export default function ImageLibrary({ onPick, onClose }: { onPick: (url: string
           [
             ["photos", "photo_library", t("Photos")],
             ["avatars", "face", t("Avatars")],
+            ["mine", "perm_media", t("My files")],
           ] as const
         ).map(([k, icon, label]) => (
           <button
@@ -63,12 +67,13 @@ export default function ImageLibrary({ onPick, onClose }: { onPick: (url: string
           </button>
         ))}
       </div>
+      {tab === "mine" && !assets?.length && <p className="text-[13px] text-muted">{t("No files yet — upload them in Data & assets → Assets.")}</p>}
       <div className={`grid max-h-[55vh] gap-2 overflow-auto ${tab === "photos" ? "grid-cols-3" : "grid-cols-6"}`}>
         {list.map((u) => (
           <button
             key={u}
             onClick={() => {
-              onPick(u);
+              onPick(pickValue(u));
               onClose();
             }}
             className="overflow-hidden rounded-lg border border-line bg-panel-2 transition hover:ring-2 hover:ring-accent"

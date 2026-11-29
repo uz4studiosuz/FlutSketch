@@ -11,6 +11,8 @@ import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 
 import { Button, Icon, IconButton } from "../ui";
+import AgentRulesModal from "./AgentRules";
+import { recipesOf } from "@/lib/agent/recipes";
 
 import { t } from "@/lib/i18n";
 const SUGGESTIONS = [
@@ -56,6 +58,7 @@ export default function AgentPanel({ onClose, mobile = false, embedded = false }
   const { msgs, steps, busy, error, changed, open, send, stop, reset } = useAgent();
   const [cfg, setCfg] = useState<AgentConfig | null>(null);
   const [settings, setSettings] = useState(false);
+  const [rules, setRules] = useState(false);
 
   useEffect(() => open(project.id), [project.id, open]);
   useEffect(() => {
@@ -79,10 +82,12 @@ export default function AgentPanel({ onClose, mobile = false, embedded = false }
           </div>
         </button>
         {!settings && msgs.length > 0 && <IconButton icon="edit_square" title={t("New chat")} onClick={reset} disabled={busy} />}
+        <IconButton icon="menu_book" title={t("Agent rules & commands")} onClick={() => setRules(true)} />
         <IconButton icon="tune" title={t("Settings")} onClick={() => setSettings(!settings)} active={settings} />
         {!embedded && <IconButton icon={mobile ? "close" : "right_panel_close"} title={t("Close")} onClick={onClose} />}
       </header>
 
+      {rules && <AgentRulesModal onClose={() => setRules(false)} />}
       {settings ? (
         <AgentSettings
           cfg={cfg}
@@ -136,6 +141,9 @@ function Chat({
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [msgs, steps, busy, error]);
 
+  const project = useEditor((s) => s.project);
+  // "/" at the start lists commands (built-in recipes and the project's own).
+  const slash = /^\/[a-z0-9_-]*$/i.test(text.trim()) ? recipesOf(project).filter((r) => r.cmd.startsWith(text.trim().slice(1).toLowerCase())).slice(0, 12) : [];
   const submit = (t = text) => {
     if ((!t.trim() && images.length === 0) || busy) return;
     onSend(t, images.length ? images : undefined);
@@ -183,7 +191,7 @@ function Chat({
                         ))}
                       </div>
                     ) : null}
-                    <RichText text={m.text} />
+                    <RichText text={m.shown ?? m.text} />
                   </div>
                 </div>
               ) : m.role === "assistant" ? (
@@ -262,6 +270,24 @@ function Chat({
                   <Icon name="close" size={12} />
                 </button>
               </div>
+            ))}
+          </div>
+        )}
+        {slash.length > 0 && (
+          <div className="mb-2 max-h-56 overflow-auto rounded-xl border border-line bg-panel p-1 shadow-pop">
+            {slash.map((r) => (
+              <button
+                key={r.cmd}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setText(`/${r.cmd} `);
+                  area.current?.focus();
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-panel-3"
+              >
+                <code className="rounded bg-panel-3 px-1.5 text-[12px] text-accent">/{r.cmd}</code>
+                <span className="truncate text-muted">{r.title}</span>
+              </button>
             ))}
           </div>
         )}

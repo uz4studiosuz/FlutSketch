@@ -19,6 +19,7 @@ import MobileEditor from "./MobileEditor";
 import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
 import MultiBar from "./MultiBar";
+import DataManager from "./DataManager";
 import CommentsPanel from "./Comments";
 import DesignSystemModal from "./DesignSystem";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
@@ -126,6 +127,7 @@ export default function Editor() {
       { id: "tab:code", label: t("Code"), group: t("Go to"), icon: "code", run: () => setTab("code") },
       { id: "tab:map", label: t("Screen map"), group: t("Go to"), icon: "account_tree", run: () => setTab("map") },
       { id: "tab:tasks", label: t("Tasks"), group: t("Go to"), icon: "view_kanban", run: () => setTab("tasks") },
+      { id: "tab:data", label: t("Data & assets"), group: t("Go to"), icon: "database", run: () => setTab("data") },
       { id: "tab:settings", label: t("App Settings"), group: t("Go to"), icon: "settings", run: () => setTab("settings") },
       { id: "run", label: t("Run"), group: t("Actions"), icon: "play_arrow", hint: "F5", run: () => (setTab("design"), setRunning(true)) },
       { id: "apk", label: t("Build APK"), group: t("Actions"), icon: "android", run: () => setBuilding(true) },
@@ -159,6 +161,7 @@ export default function Editor() {
       ["design", "design_services", t("Design")],
       ["logic", "extension", t("Logic")],
       ["code", "code", t("Code")],
+      ["data", "database", t("Data & assets")],
       ["map", "account_tree", t("Screen map")],
       ["tasks", "view_kanban", t("Tasks")],
     ] as [Tab, string, string][]
@@ -341,6 +344,7 @@ export default function Editor() {
             {tab === "code" && <CodeView />}
             {tab === "map" && <ScreenMap />}
             {tab === "tasks" && <TasksBoard />}
+            {tab === "data" && <DataManager />}
             {tab === "settings" && (
               <div className="min-w-0 flex-1">
                 <ProjectSettingsModal page onClose={() => setTab("design")} onBuild={() => setBuilding(true)} />

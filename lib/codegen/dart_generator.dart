@@ -167,8 +167,9 @@ class FsFillH extends StatelessWidget {
   );
 }
 
-/// Rasm manbasi: `data:` URL yoki internet manzili.
+/// Rasm manbasi: `asset:` (ilova fayli), `data:` URL yoki internet manzili.
 ImageProvider fsImageProvider(String url) {
+  if (url.startsWith('asset:')) return AssetImage('assets/${url.substring(6).trim()}');
   if (url.startsWith('data:')) {
     final i = url.indexOf('base64,');
     return MemoryImage(base64Decode(i < 0 ? '' : url.substring(i + 7)));
@@ -336,7 +337,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-''';
+${project.assets.isEmpty ? '' : '  assets:\n    - assets/\n'}''';
 
   String _main() {
     final first = project.screens.firstWhere((s) => !s.isComponent, orElse: () => project.screens.first);
@@ -711,7 +712,7 @@ class _ScreenGen {
       imports.add("import '../fs_widgets.dart';");
     }
     if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
-    if (p.globals.isNotEmpty) imports.add("import '../fs_globals.dart';");
+    if (p.globals.any((g) => RegExp(r'\b' + RegExp.escape(g.name) + r'\b').hasMatch(code))) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
     if (code.contains('FsVideo(')) imports.add("import '../fs_video.dart';");
@@ -911,6 +912,11 @@ class _ScreenGen {
         final op = b.fields['op']?.toString() ?? '==';
         final a = _in(b, 'a', 'any');
         final c = _in(b, 'b', 'any');
+        // list.length == 0 → isEmpty (cleaner code, no prefer_is_empty lint).
+        final lenOf = RegExp(r'^([A-Za-z_]\w*)\.length$').firstMatch(a.code);
+        if (lenOf != null && c.code == '0' && (op == '==' || op == '!=' || op == '>')) {
+          return _E('${lenOf[1]}.${op == '==' ? 'isEmpty' : 'isNotEmpty'}', 'bool');
+        }
         if (op == '==' || op == '!=') {
           final eq = (a.type == c.type && a.type != 'any' && a.type != 'list')
               ? '${a.code} == ${c.code}'
@@ -2069,8 +2075,8 @@ class _ScreenGen {
         if (url.isEmpty && !dynamicUrl) {
           img = broken;
         } else {
-          img = _call('Image.network', [
-            urlExpr,
+          img = _call(url.startsWith('asset:') || dynamicUrl ? 'Image' : 'Image.network', [
+            url.startsWith('asset:') || dynamicUrl ? 'image: fsImageProvider($urlExpr)' : urlExpr,
             if (w != null) 'width: $w',
             if (h != null) 'height: $h',
             'fit: BoxFit.${p['fit'] ?? 'cover'}',
@@ -2596,7 +2602,9 @@ class _ScreenGen {
           'radius: ${_n(n, 'radius') ?? '28'}',
           if (color.isNotEmpty) 'backgroundColor: $color',
           if (url.isNotEmpty)
-            _inItem || url.contains('{') ? 'backgroundImage: NetworkImage(${_template(url)})' : 'backgroundImage: const NetworkImage(${dartStr(url)})',
+            url.startsWith('asset:') || _inItem || url.contains('{')
+                ? 'backgroundImage: fsImageProvider(${_template(url)})'
+                : 'backgroundImage: const NetworkImage(${dartStr(url)})',
           if (url.isEmpty)
             'child: Padding(padding: EdgeInsets.all(${((numProp(p, 'radius') ?? 28) * 0.3).toStringAsFixed(1)}), '
                 'child: FittedBox(fit: BoxFit.scaleDown, child: Text(${_template(p['text']?.toString() ?? '')}, maxLines: 1, softWrap: false)))',

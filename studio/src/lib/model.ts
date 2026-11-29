@@ -108,6 +108,20 @@ export interface NavItem {
   screen: string;
 }
 
+export type FieldType = "text" | "number" | "bool" | "image" | "date" | "color" | "longtext";
+
+/** A CMS collection (Framer-style): typed fields and rows. */
+export interface Collection {
+  name: string;
+  fields: { name: string; type: FieldType }[];
+  items: Record<string, unknown>[];
+}
+
+/** A collection as the global list variable the app sees. */
+export function collectionVar(c: Collection): VariableDef {
+  return { name: c.name, type: "list", initial: JSON.stringify(c.items) };
+}
+
 /** A note pinned to a screen or a widget (team review). */
 export interface ProjectComment {
   id: string;
@@ -171,6 +185,14 @@ export interface Project {
   supabaseKey?: string;
   /** Komponentlarim: palitradan istalgan ekranga qo'shiladi. */
   components?: ComponentDef[];
+  /** CMS: collections of records. In the app each is a global list (items as JSON) with the same name. */
+  collections?: Collection[];
+  /** Asset manager: uploaded files (images: data URL). Use as "asset:<name>" in image URLs. */
+  assets?: { name: string; data: string; size: number }[];
+  /** Markdown rules the AI agent follows in this project (like AGENTS.md). */
+  agentRules?: string;
+  /** Custom "/" commands for the agent: markdown instructions, {arg} = text after the command. */
+  agentRecipes?: { cmd: string; title: string; md: string }[];
   /** Review comments (studio only). */
   comments?: ProjectComment[];
   /** Color styles: a color prop "@name" uses the token's current value. */
@@ -184,7 +206,8 @@ export interface Project {
 /** Ekranda ko'rinadigan o'zgaruvchilar: mahalliy + (shu nomli mahalliy bo'lmagan) globallar. */
 export function allVars(p: Project | null | undefined, s: ScreenModel): (VariableDef & { global?: boolean })[] {
   const local = new Set(s.variables.map((v) => v.name));
-  return [...s.variables, ...(p?.globals ?? []).filter((g) => !local.has(g.name)).map((g) => ({ ...g, global: true }))];
+  const globals = [...(p?.globals ?? []), ...(p?.collections ?? []).filter((c) => !(p?.globals ?? []).some((g) => g.name === c.name)).map(collectionVar)];
+  return [...s.variables, ...globals.filter((g) => !local.has(g.name)).map((g) => ({ ...g, global: true }))];
 }
 
 /** O'zgaruvchini o'chiradi va unga murojaat qilgan bloklar maydonini tozalaydi. */

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { catalog } from "@/lib/catalog";
+import { TEMPLATES } from "@/lib/templates";
 import { clone, createProject, modeOf, isValidPackageId, newId, walk, walkBlocks, type Project, type ProjectMode } from "@/lib/model";
 import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from "@/lib/storage";
 
@@ -31,8 +32,9 @@ export default function Dashboard() {
     router.push(`/editor/${p.id}`);
   };
 
+  const samples = [...TEMPLATES, ...catalog.samples];
   const openSample = (key = "counter") => {
-    const sample = catalog.samples.find((x) => x.key === key) ?? catalog.samples[0];
+    const sample = samples.find((x) => x.key === key) ?? catalog.samples[0];
     const p = clone(sample.project);
     p.id = newId();
     open(p);
@@ -170,7 +172,7 @@ export default function Dashboard() {
             <span className="text-[12px] text-muted">{t("Open in one click and make it yours")}</span>
           </div>
           <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {catalog.samples.map((x, i) => (
+            {samples.map((x, i) => (
               <button
                 key={x.key}
                 onClick={() => openSample(x.key)}
@@ -184,6 +186,7 @@ export default function Dashboard() {
                 <div className="p-3.5">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">
                     {x.title}
+                    {"isNew" in x && x.isNew === true && <span className="rounded-full bg-accent-soft px-1.5 text-[10px] font-semibold uppercase text-accent">{t("New")}</span>}
                     <Icon name="arrow_forward" size={15} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
                   </div>
                   <div className="mt-1 line-clamp-2 text-[12px] leading-snug text-muted">{x.description}</div>

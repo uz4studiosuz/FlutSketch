@@ -96,6 +96,8 @@ Qoidalar:
      MUHIM: ma'lumotdan (ro'yxat o'zgaruvchisidan) kartochkalar uchun "grid" EMAS, listview (source + columns) ishlating — grid faqat qo'lda qo'yilgan bolalar uchun.
      itemTap va shablon ichidagi tugma hodisasida bosilgan element: list_tapped (yoki get_var "item"/"index" — avtomatik list_tapped bo'ladi).
      for_each shakli: {"type":"for_each","fields":{"item":"n","var":"notes"},"stacks":{"do":[…]}} — var = RO'YXAT nomi, item = har element yoziladigan o'zgaruvchi.
+     Ma'lumotlar ro'yxati (mahsulotlar, maqolalar, kontaktlar …) uchun add_collection (CMS) eng qulay: jadval studiyada tahrirlanadi,
+     ilovada shu nomli global ro'yxat — listview source=nom, {item.maydon}. Rasmlar: "asset:fayl.png" (loyiha fayllari) yoki URL.
      Filtr/kategoriya qilganda boshlang'ich holatni tekshiring: "Hammasi" tanlanganda filtrsiz HAMMA elementni oling (aks holda ro'yxat bo'sh chiqadi).
      Matnda ro'yxat o'zgaruvchisi {list} — elementlar SONINI ko'rsatadi. Gradient/rangli fon kerak bo'lsa card emas, container + stBg/stBg2 ishlating.
      O'zgaruvchi nomi widget nomi bilan bir xil bo'lmasin (titleText widget → titleValue o'zgaruvchi).
@@ -199,7 +201,7 @@ ${catalog.blocks.map(blockSig).join("\n")}${custom.length ? `\n${custom.map(bloc
 ## Ikonkalar
 ${catalog.icons.join(", ")}
 
-${modeNote(p)}## Joriy holat
+${modeNote(p)}${p.agentRules?.trim() ? `## Loyiha qoidalari (foydalanuvchi yozgan — doim amal qiling)\n${p.agentRules.trim()}\n\n` : ""}## Joriy holat
 Joriy ekran: ${s.name}.${sel ? ` Foydalanuvchi tanlagan widget: ${sel.name} (${sel.type}, id ${sel.id}).` : ""}
 ${JSON.stringify(screenState(p, s))}`;
 }

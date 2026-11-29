@@ -586,8 +586,10 @@ class NodeRenderer {
           borderRadius: BorderRadius.circular(numProp(p, 'radius') ?? 0),
           child: url.isEmpty
               ? broken()
-              : Image.network(
-                  url,
+              : fsImageProvider(url) == null
+              ? broken()
+              : Image(
+                  image: fsImageProvider(url)!,
                   width: w,
                   height: h,
                   fit: fitOf(p['fit']),
@@ -734,7 +736,7 @@ class NodeRenderer {
           child: CircleAvatar(
             radius: radius,
             backgroundColor: color,
-            backgroundImage: url.isEmpty ? null : NetworkImage(url),
+            backgroundImage: fsImageProvider(url),
             // Long text (e.g. a whole name) shrinks to fit inside the circle instead of spilling out.
             child: url.isEmpty
                 ? Padding(

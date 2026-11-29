@@ -20,6 +20,7 @@ import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import { ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
+import DataManager from "./DataManager";
 import CommentsPanel from "./Comments";
 import DesignSystemModal from "./DesignSystem";
 import PropsPanel from "./PropsPanel";
@@ -246,6 +247,7 @@ export default function MobileEditor() {
                       : ["android", t("Build APK"), () => setBuilding(true)],
                     ["settings", t("Project settings"), () => setSettings(true)],
                     ["forum", t("Comments"), () => setComments(true)],
+                    ["database", t("Data & assets"), () => setTab("data")],
                     ["palette", t("Design system"), () => setSystem(true)],
                     ["history", t("Version history"), () => setTool("history")],
                     ["share", t("Share via link"), () => setTool("share")],
@@ -333,6 +335,19 @@ export default function MobileEditor() {
         )}
 
         {tab === "code" && <CodeView compact />}
+        {tab === "data" && (
+          <div className="flex h-full flex-col">
+            <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3 text-[14px] font-semibold">
+              <button onClick={() => setTab("design")} className="grid h-8 w-8 place-items-center rounded-lg">
+                <Icon name="arrow_back" size={19} />
+              </button>
+              {t("Data & assets")}
+            </div>
+            <div className="flex min-h-0 flex-1">
+              <DataManager />
+            </div>
+          </div>
+        )}
         {tab === "settings" && (
           <div className="absolute inset-0 overflow-hidden">
             <ProjectSettingsModal page onClose={() => setTab("design")} onBuild={() => setBuilding(true)} />

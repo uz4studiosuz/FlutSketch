@@ -68,6 +68,10 @@ export async function buildProjectZip(p: Project, files: GeneratedFile[]): Promi
     for (const [d, b64] of Object.entries(await launcherIcons(p.icon))) zip.file(`${root}/fsicon/${d}.png`, b64, { base64: true });
     zip.file(`${root}/assets/app_icon.png`, p.icon.split(",")[1], { base64: true });
   }
+  for (const a of p.assets ?? []) {
+    const i = a.data.indexOf("base64,");
+    if (i >= 0) zip.file(`${root}/assets/${a.name}`, a.data.slice(i + 7), { base64: true });
+  }
   zip.file(`${root}/.gitignore`, ".dart_tool/\nbuild/\n.flutter-plugins*\n*.iml\n.idea/\n");
   const { blockly: _editorState, ...clean } = p;
   void _editorState;

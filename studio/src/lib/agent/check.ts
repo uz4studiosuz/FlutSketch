@@ -3,7 +3,7 @@
 // unknown variables, buttons that do nothing, empty screens …
 
 import { specOf } from "../catalog";
-import { walk, walkBlocks, type Block, type Project, type ScreenModel } from "../model";
+import { collectionVar, walk, walkBlocks, type Block, type Project, type ScreenModel, type VariableDef } from "../model";
 
 export interface Issue {
   level: "error" | "warn";
@@ -18,7 +18,9 @@ function blocksOf(s: ScreenModel): Block[] {
   return Object.values(s.events).flatMap((st) => st.flatMap((b) => [...walkBlocks(b)]));
 }
 
-export function checkProject(p: Project): Issue[] {
+export function checkProject(p0: Project): Issue[] {
+  // CMS collections are global lists in the app — check them like globals.
+  const p: Project = { ...p0, globals: [...(p0.globals ?? []), ...(p0.collections ?? []).filter((c) => !(p0.globals ?? []).some((g) => g.name === c.name)).map(collectionVar)] as VariableDef[] };
   const out: Issue[] = [];
   const all = p.screens.flatMap((s) => blocksOf(s).map((b) => ({ s, b })));
   const varsOf = (s: ScreenModel) => new Set([...s.variables, ...(p.globals ?? [])].map((v) => v.name));

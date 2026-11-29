@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../model/project.dart' show kAssets;
+
 import '../model/widget_catalog.dart';
 import 'icon_map.dart';
 
@@ -39,6 +41,11 @@ class FsFillH extends StatelessWidget {
 /// Rasm manbasi: `data:` URL (yuklangan fayl) yoki internet manzili.
 ImageProvider? fsImageProvider(String url) {
   if (url.isEmpty) return null;
+  // "asset:logo.png" — a file from the project's asset manager.
+  if (url.startsWith('asset:')) {
+    final data = kAssets[url.substring(6).trim()];
+    return data == null ? null : fsImageProvider(data);
+  }
   if (url.startsWith('data:')) {
     final i = url.indexOf('base64,');
     if (i < 0) return null;

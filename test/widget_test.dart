@@ -308,6 +308,54 @@ void main() {
     expect(mirrors.single.$2.width, 834);
   });
 
+  test('CMS collections become global lists; asset images use AssetImage and pubspec assets', () {
+    final base = sampleCounterProject();
+    base.screens.first.root.children.addAll([
+      WidgetNode(id: 'lv', type: 'listview', name: 'productList', props: {'source': 'products'}, children: [
+        WidgetNode(id: 'lt', type: 'text', name: 'productName', props: {'text': '{item.name}'}),
+      ]),
+      WidgetNode(id: 'im', type: 'image', name: 'logo', props: {'url': 'asset:logo.png', 'height': 40}),
+    ]);
+    final j = base.toJson()
+      ..['collections'] = [
+        {
+          'name': 'products',
+          'fields': [
+            {'name': 'name', 'type': 'text'},
+          ],
+          'items': [
+            {'name': 'Olma'},
+            {'name': 'Nok'},
+          ],
+        },
+      ]
+      ..['assets'] = [
+        {'name': 'logo.png', 'data': 'data:image/png;base64,iVBORw0KGgo='},
+      ];
+    final p = Project.fromJson(jsonDecode(jsonEncode(j)) as Map<String, dynamic>);
+    expect(p.globals.single.name, 'products');
+    expect(p.globals.single.type, 'list');
+    expect(p.assets.keys, ['logo.png']);
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('cms', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains("fsImageProvider('asset:logo.png')"));
+    final globals = result.files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content;
+    expect(globals, contains('Olma'));
+    final pubspec = result.files.firstWhere((f) => f.path == 'pubspec.yaml').content;
+    expect(pubspec, contains('    - assets/'));
+  });
+
+  test('Studio templates (built with FlutScript) generate clean code', () {
+    for (final name in ['expenses', 'shop']) {
+      final j = jsonDecode(File('studio/src/lib/templates/$name.json').readAsStringSync()) as Map<String, dynamic>;
+      final result = DartGenerator(Project.fromJson(j)).generate();
+      expect(result.warnings, isEmpty, reason: name);
+      writeOut('tpl_$name', result);
+    }
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();

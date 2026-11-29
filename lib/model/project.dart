@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'dart:math';
 
 final _rnd = Random();
@@ -375,6 +377,9 @@ class CustomBlockDef {
 /// Color tokens of the project being rendered / generated (see [Project.colorTokens]).
 final Map<String, String> kColorTokens = {};
 
+/// Uploaded files of the project being rendered (name -> data URL); images use `asset:name`.
+final Map<String, String> kAssets = {};
+
 class Project {
   Project({
     required this.id,
@@ -401,7 +406,9 @@ class Project {
     this.supabaseKey = '',
     int? updatedAt,
     Map<String, String>? colorTokens,
+    Map<String, String>? assets,
   }) : colorTokens = colorTokens ?? {},
+       assets = assets ?? {},
        permissions = permissions ?? ['INTERNET'],
        navItems = navItems ?? [],
        drawerItems = drawerItems ?? [],
@@ -413,10 +420,16 @@ class Project {
     kColorTokens
       ..clear()
       ..addAll(this.colorTokens);
+    kAssets
+      ..clear()
+      ..addAll(this.assets);
   }
 
   /// Named colors ("color styles"): a color prop "@name" uses the token's current value.
   final Map<String, String> colorTokens;
+
+  /// Asset manager: file name -> data URL (exported into the app's assets/ folder).
+  final Map<String, String> assets;
 
   static const formatVersion = 1;
 
@@ -539,7 +552,13 @@ class Project {
     navItems: _list(j['navItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
     drawerItems: _list(j['drawerItems']).map((e) => NavItem.fromJson(_map(e))).toList(),
     drawerTitle: j['drawerTitle'] as String? ?? '',
-    globals: _list(j['globals']).map((e) => VariableDef.fromJson(_map(e))).toList(),
+    globals: [
+      ..._list(j['globals']).map((e) => VariableDef.fromJson(_map(e))),
+      // CMS collections: each is a global list (items as JSON) named after the collection.
+      for (final c in _list(j['collections']))
+        if (c is Map && c['name'] is String && !_list(j['globals']).any((g) => g is Map && g['name'] == c['name']))
+          VariableDef(name: c['name'] as String, type: 'list', initial: jsonEncode(_list(c['items']))),
+    ],
     transition: j['transition'] as String? ?? 'material',
     theme: j['theme'] is Map ? Map<String, dynamic>.from(j['theme'] as Map) : null,
     packages: j['packages'] is Map ? {for (final e in (j['packages'] as Map).entries) '${e.key}': '${e.value}'} : null,
@@ -547,12 +566,17 @@ class Project {
     radius: (j['radius'] as num?)?.toInt() ?? -1,
     supabaseUrl: j['supabaseUrl'] as String? ?? '',
     supabaseKey: j['supabaseKey'] as String? ?? '',
+    assets: {
+      for (final a in _list(j['assets']))
+        if (a is Map && a['name'] is String && a['data'] is String) a['name'] as String: a['data'] as String,
+    },
     colorTokens: j['colorTokens'] is Map ? {for (final e in (j['colorTokens'] as Map).entries) '${e.key}': '${e.value}'} : null,
   );
 
   Map<String, dynamic> toJson() => {
     'format': 'flutsketch',
     if (colorTokens.isNotEmpty) 'colorTokens': colorTokens,
+    if (assets.isNotEmpty) 'assets': [for (final e in assets.entries) {'name': e.key, 'data': e.value}],
     'formatVersion': formatVersion,
     'id': id,
     'name': name,

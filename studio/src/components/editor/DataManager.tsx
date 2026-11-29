@@ -1,0 +1,355 @@
+"use client";
+
+// Data: CMS collections (Framer-style tables) and the asset manager (uploaded files).
+// A collection is a global list in the app (same name); images use "asset:<name>".
+import { useState } from "react";
+
+import { t } from "@/lib/i18n";
+import { imageToDataUrl } from "@/lib/image";
+import { validateIdentifier, type Collection, type FieldType } from "@/lib/model";
+import { downloadBlob, pickFile } from "@/lib/storage";
+import { useEditor } from "@/lib/store";
+
+import { Button, Icon, IconButton } from "../ui";
+
+const TYPES: { v: FieldType; label: string; icon: string }[] = [
+  { v: "text", label: "Text", icon: "title" },
+  { v: "longtext", label: "Long text", icon: "notes" },
+  { v: "number", label: "Number", icon: "tag" },
+  { v: "bool", label: "Yes / no", icon: "toggle_on" },
+  { v: "image", label: "Image", icon: "image" },
+  { v: "date", label: "Date", icon: "event" },
+  { v: "color", label: "Color", icon: "palette" },
+];
+const NO_COLLECTIONS: Collection[] = [];
+const NO_ASSETS: { name: string; data: string; size: number }[] = [];
+
+const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+
+export default function DataManager() {
+  const collections = useEditor((s) => s.project?.collections) ?? NO_COLLECTIONS;
+  const [sel, setSel] = useState<string>(collections[0]?.name ?? "__assets");
+  const [newName, setNewName] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const mutate = useEditor((s) => s.mutate);
+  const current = collections.find((c) => c.name === sel);
+
+  const create = () => {
+    const n = newName.trim();
+    const p = useEditor.getState().project!;
+    const e =
+      validateIdentifier(n) ??
+      ((p.collections ?? []).some((c) => c.name === n) || (p.globals ?? []).some((g) => g.name === n) ? t("This name is taken") : null);
+    setErr(e);
+    if (e) return;
+    mutate((pp) => void (pp.collections = [...(pp.collections ?? []), { name: n, fields: [{ name: "title", type: "text" }], items: [] }]));
+    setSel(n);
+    setNewName("");
+  };
+
+  return (
+    <div className="flex min-w-0 flex-1">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-panel max-md:w-44">
+        <div className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("Collections (CMS)")}</div>
+        <div className="min-h-0 flex-1 overflow-auto px-2">
+          {collections.map((c) => (
+            <button
+              key={c.name}
+              onClick={() => setSel(c.name)}
+              className={`flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] ${sel === c.name ? "bg-accent-soft text-accent-ink" : "hover:bg-panel-3"}`}
+            >
+              <Icon name="table_chart" size={16} />
+              <span className="flex-1 truncate">{c.name}</span>
+              <span className="text-[11px] text-faint">{c.items.length}</span>
+            </button>
+          ))}
+          <form
+            className="mt-2 flex gap-1.5 px-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              create();
+            }}
+          >
+            <input className="field !h-8 min-w-0 flex-1" placeholder={t("e.g. products")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <IconButton icon="add" title={t("New collection")} size={32} onClick={create} />
+          </form>
+          {err && <p className="px-2 pt-1 text-[11.5px] text-danger">{err}</p>}
+          <div className="mt-5 px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("Files")}</div>
+          <button
+            onClick={() => setSel("__assets")}
+            className={`flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] ${sel === "__assets" ? "bg-accent-soft text-accent-ink" : "hover:bg-panel-3"}`}
+          >
+            <Icon name="perm_media" size={16} /> {t("Assets")}
+          </button>
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 overflow-auto bg-bg">{sel === "__assets" ? <Assets /> : current ? <CollectionTable c={current} onRenamed={setSel} /> : <Empty />}</main>
+    </div>
+  );
+}
+
+function Empty() {
+  return (
+    <div className="grid h-full place-items-center p-8 text-center">
+      <div className="max-w-sm">
+        <Icon name="table_chart" size={40} className="text-faint" />
+        <p className="mt-3 text-[14px] font-semibold">{t("Your app's data, like a spreadsheet")}</p>
+        <p className="mt-1 text-[13px] text-muted">
+          {t("A collection becomes a list in the app with the same name: bind a list view to it and show {item.field} in its template.")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: string) => void }) {
+  const mutate = useEditor((s) => s.mutate);
+  const assets = useEditor((s) => s.project?.assets) ?? NO_ASSETS;
+  const [field, setField] = useState("");
+  const [ftype, setFtype] = useState<FieldType>("text");
+  const edit = (fn: (x: Collection) => void, key?: string) =>
+    mutate((p) => {
+      const x = (p.collections ?? []).find((y) => y.name === c.name);
+      if (x) fn(x);
+    }, key);
+
+  const addField = () => {
+    const n = field.trim();
+    if (validateIdentifier(n) || c.fields.some((f) => f.name === n)) return;
+    edit((x) => void x.fields.push({ name: n, type: ftype }));
+    setField("");
+  };
+  const blank = (type: FieldType) => (type === "number" ? 0 : type === "bool" ? false : "");
+
+  const exportJson = () => downloadBlob(`${c.name}.json`, new Blob([JSON.stringify(c.items, null, 2)], { type: "application/json" }));
+  const importJson = async () => {
+    const f = await pickFile(".json,.csv,application/json,text/csv");
+    if (!f) return;
+    const text = await f.text();
+    let rows: Record<string, unknown>[] = [];
+    if (f.name.endsWith(".csv")) {
+      const [head, ...lines] = text.split(/\r?\n/).filter(Boolean);
+      const cols = head.split(",").map((x) => x.trim());
+      rows = lines.map((l) => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v.trim()])));
+    } else {
+      const j = JSON.parse(text);
+      rows = Array.isArray(j) ? j : [];
+    }
+    edit((x) => {
+      for (const r of rows) for (const k of Object.keys(r)) if (!x.fields.some((f) => f.name === k) && !validateIdentifier(k)) x.fields.push({ name: k, type: typeof r[k] === "number" ? "number" : "text" });
+      x.items.push(...rows);
+    });
+  };
+
+  return (
+    <div className="p-5">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Icon name="table_chart" size={20} className="text-accent" />
+        <input
+          className="field !h-9 !w-48 font-semibold"
+          defaultValue={c.name}
+          onBlur={(e) => {
+            const n = e.target.value.trim();
+            if (!n || n === c.name || validateIdentifier(n)) return;
+            edit((x) => void (x.name = n));
+            onRenamed(n);
+          }}
+        />
+        <span className="text-[12px] text-muted">{t("{n} rows · use as list \"{name}\"", { n: c.items.length, name: c.name })}</span>
+        <div className="flex-1" />
+        <Button icon="upload_file" onClick={importJson}>
+          {t("Import JSON / CSV")}
+        </Button>
+        <Button icon="download" onClick={exportJson}>
+          JSON
+        </Button>
+        <IconButton
+          icon="delete"
+          title={t("Delete collection")}
+          onClick={() => {
+            if (!confirm(t("Delete the collection \"{name}\" and all its rows?", { name: c.name }))) return;
+            mutate((p) => void (p.collections = (p.collections ?? []).filter((x) => x.name !== c.name)));
+          }}
+        />
+      </div>
+      <div className="overflow-auto rounded-xl border border-line bg-panel">
+        <table className="w-full border-collapse text-[13px]">
+          <thead>
+            <tr className="bg-panel-2 text-left">
+              <th className="w-10 border-b border-line px-2 py-2 text-[11px] text-faint">#</th>
+              {c.fields.map((f) => (
+                <th key={f.name} className="min-w-[140px] border-b border-l border-line px-2 py-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Icon name={TYPES.find((x) => x.v === f.type)?.icon ?? "title"} size={14} className="text-faint" />
+                    <span className="flex-1 font-mono text-[12px]">{f.name}</span>
+                    <button
+                      title={t("Delete field")}
+                      className="text-faint hover:text-danger"
+                      onClick={() =>
+                        edit((x) => {
+                          x.fields = x.fields.filter((y) => y.name !== f.name);
+                          for (const it of x.items) delete it[f.name];
+                        })
+                      }
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  </div>
+                </th>
+              ))}
+              <th className="w-10 border-b border-l border-line" />
+            </tr>
+          </thead>
+          <tbody>
+            {c.items.map((it, r) => (
+              <tr key={r} className="group">
+                <td className="border-b border-line px-2 text-[11px] text-faint">{r + 1}</td>
+                {c.fields.map((f) => (
+                  <td key={f.name} className="border-b border-l border-line p-0">
+                    <Cell
+                      type={f.type}
+                      value={it[f.name]}
+                      assets={assets.map((a) => a.name)}
+                      onChange={(v) => edit((x) => void (x.items[r][f.name] = v), `${c.name}.${r}.${f.name}`)}
+                    />
+                  </td>
+                ))}
+                <td className="border-b border-l border-line text-center">
+                  <button className="text-faint opacity-0 hover:text-danger group-hover:opacity-100" onClick={() => edit((x) => void x.items.splice(r, 1))}>
+                    <Icon name="delete" size={15} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button
+          className="flex h-9 w-full items-center gap-1.5 px-3 text-[13px] text-accent hover:bg-panel-2"
+          onClick={() => edit((x) => void x.items.push(Object.fromEntries(x.fields.map((f) => [f.name, blank(f.type)]))))}
+        >
+          <Icon name="add" size={16} /> {t("Add row")}
+        </button>
+      </div>
+      <form
+        className="mt-3 flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          addField();
+        }}
+      >
+        <input className="field !h-8 !w-44 font-mono" placeholder={t("new field, e.g. price")} value={field} onChange={(e) => setField(e.target.value)} />
+        <select className="field !h-8 !w-36" value={ftype} onChange={(e) => setFtype(e.target.value as FieldType)}>
+          {TYPES.map((x) => (
+            <option key={x.v} value={x.v}>
+              {t(x.label)}
+            </option>
+          ))}
+        </select>
+        <Button icon="add">{t("Add field")}</Button>
+      </form>
+      <p className="mt-4 rounded-lg bg-accent-soft px-3 py-2 text-[12px] leading-relaxed text-accent-ink">
+        {t("In the app: list view → source")} <b>{c.name}</b>, {t("template text")} <code>{`{item.${c.fields[0]?.name ?? "title"}}`}</code>.{" "}
+        {t("Blocks see it as a global list too (filter, add, count).")}
+      </p>
+    </div>
+  );
+}
+
+function Cell({ type, value, onChange, assets }: { type: FieldType; value: unknown; onChange: (v: unknown) => void; assets: string[] }) {
+  const base = "h-9 w-full bg-transparent px-2 outline-none focus:bg-accent-soft/40";
+  if (type === "bool")
+    return (
+      <label className="flex h-9 items-center px-2">
+        <input type="checkbox" checked={value === true || value === "true"} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+    );
+  if (type === "number") return <input type="number" className={base} value={String(value ?? "")} onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))} />;
+  if (type === "date") return <input type="date" className={base} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
+  if (type === "color")
+    return (
+      <div className="flex items-center gap-1.5 px-2">
+        <input type="color" value={String(value || "#6366F1").slice(0, 7)} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-6 w-8" />
+        <span className="font-mono text-[11px] text-muted">{String(value ?? "")}</span>
+      </div>
+    );
+  if (type === "image")
+    return (
+      <div className="flex items-center gap-1">
+        <input className={base} placeholder="https://… / asset:…" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} list="fs-assets" />
+        <datalist id="fs-assets">
+          {assets.map((a) => (
+            <option key={a} value={`asset:${a}`} />
+          ))}
+        </datalist>
+      </div>
+    );
+  return <input className={base} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function Assets() {
+  const assets = useEditor((s) => s.project?.assets) ?? NO_ASSETS;
+  const mutate = useEditor((s) => s.mutate);
+  const [copied, setCopied] = useState<string | null>(null);
+  const total = assets.reduce((a, x) => a + x.size, 0);
+  const upload = async () => {
+    const f = await pickFile("image/*");
+    if (!f) return;
+    // Photos are resized (max 1600 px) so the project stays small; SVG / small images stay as they are.
+    const data = f.type === "image/svg+xml" || f.size < 150 * 1024 ? await readAsDataUrl(f) : await imageToDataUrl(f, 1600, 0.85);
+    const ext = data.startsWith("data:image/jpeg") ? "jpg" : (f.name.split(".").pop() ?? "png").toLowerCase();
+    let name = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() + "." + ext;
+    for (let i = 2; assets.some((a) => a.name === name); i++) name = name.replace(/(_\d+)?\.(\w+)$/, `_${i}.$2`);
+    mutate((p) => void (p.assets = [...(p.assets ?? []), { name, data, size: Math.round((data.length * 3) / 4) }]));
+  };
+  return (
+    <div className="p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <Icon name="perm_media" size={20} className="text-accent" />
+        <span className="text-[15px] font-semibold">{t("Assets")}</span>
+        <span className="text-[12px] text-muted">
+          {assets.length} · {kb(total)}
+        </span>
+        <div className="flex-1" />
+        <Button variant="primary" icon="upload" onClick={upload}>
+          {t("Upload image")}
+        </Button>
+      </div>
+      {total > 3 * 1024 * 1024 && <p className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] text-amber-600">{t("Large files make the project slow to save — keep assets small.")}</p>}
+      {assets.length === 0 && <p className="text-[13px] text-muted">{t("Upload logos, photos and illustrations, then use them as asset:<name> in images (the image library shows them too).")}</p>}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+        {assets.map((a) => (
+          <div key={a.name} className="group overflow-hidden rounded-xl border border-line bg-panel">
+            {/* eslint-disable-next-line @next/next/no-img-element -- data URL preview */}
+            <img src={a.data} alt="" className="aspect-square w-full bg-panel-2 object-contain" />
+            <div className="flex items-center gap-1 px-2 py-1.5">
+              <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={a.name}>
+                {a.name}
+              </span>
+              <IconButton
+                icon={copied === a.name ? "check" : "content_copy"}
+                title={t("Copy reference")}
+                size={26}
+                onClick={() => {
+                  void navigator.clipboard.writeText(`asset:${a.name}`);
+                  setCopied(a.name);
+                  setTimeout(() => setCopied(null), 1200);
+                }}
+              />
+              <IconButton icon="delete" title={t("Delete")} size={26} onClick={() => mutate((p) => void (p.assets = (p.assets ?? []).filter((x) => x.name !== a.name)))} />
+            </div>
+            <div className="px-2 pb-1.5 text-[10.5px] text-faint">{kb(a.size)}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function readAsDataUrl(f: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(f);
+  });
+}

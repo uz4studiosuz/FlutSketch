@@ -2,6 +2,7 @@
 import { useEditor } from "../store";
 import { systemPrompt } from "./prompt";
 import { checkProject, issuesText } from "./check";
+import { expandCommand } from "./recipes";
 import { callModel, type AgentConfig, type Msg, type RunStats } from "./providers";
 import { TOOLS, execTool } from "./tools";
 
@@ -45,7 +46,11 @@ export async function runAgent(opts: {
     return last?.role === "assistant" ? [...list.slice(0, -1), { ...last, stats: { ...stats } }] : list;
   };
   const coalesce = `agent:${Date.now().toString(36)}`;
-  let msgs: Msg[] = [...opts.history, { role: "user", text: opts.text, ...(opts.images?.length ? { images: opts.images } : {}) }];
+  const expanded = expandCommand(opts.text, useEditor.getState().project);
+  let msgs: Msg[] = [
+    ...opts.history,
+    { role: "user", text: expanded, ...(expanded !== opts.text ? { shown: opts.text } : {}), ...(opts.images?.length ? { images: opts.images } : {}) },
+  ];
   opts.onMessages(msgs);
 
   // Loop guard: the same failing call again and again (e.g. a cut-off add_widget_tree) ends the run.
