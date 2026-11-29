@@ -12,6 +12,8 @@ import { imageToDataUrl } from "@/lib/image";
 import { pickFile } from "@/lib/storage";
 
 import { addComponentFrame, nextFrameX } from "./Components";
+import { bridge } from "@/lib/bridge";
+import { downloadBlob } from "@/lib/storage";
 import { boardCommand, useBoard } from "./PreviewHost";
 
 export const FRAME_W = 393;
@@ -48,6 +50,38 @@ export function addFrame(w: number, h: number) {
 /** Floating controls over the board. */
 export function BoardToolbar({ compact = false }: { compact?: boolean }) {
   const zoom = useBoard((s) => s.zoom);
+  const [exp, setExp] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const flash = (m: string) => {
+    setNote(m);
+    setTimeout(() => setNote(null), 2500);
+  };
+  const png = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const exportCurrent = async (copy: boolean) => {
+    const st = useEditor.getState();
+    const s = st.project!.screens.find((x) => x.id === st.screenId)!;
+    const data = await bridge.captureFrame(s.id, 2);
+    if (!data) return flash(t("Could not render the frame"));
+    const blob = new Blob([png(data)], { type: "image/png" });
+    if (copy) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        flash(t("Copied — paste it in Figma (Ctrl+V)"));
+      } catch {
+        downloadBlob(`${s.name}.png`, blob);
+      }
+    } else downloadBlob(`${s.name}@2x.png`, blob);
+  };
+  const exportAll = async () => {
+    const st = useEditor.getState();
+    const { default: JSZip } = await import("jszip");
+    const z = new JSZip();
+    for (const s of st.project!.screens) {
+      const data = await bridge.captureFrame(s.id, 2);
+      if (data) z.file(`${s.kind === "component" ? "components/" : ""}${s.name}@2x.png`, data, { base64: true });
+    }
+    downloadBlob(`${st.project!.name.replace(/\W+/g, "_")}_frames.zip`, await z.generateAsync({ type: "blob" }));
+  };
   const links = useBoard((s) => s.links);
   const [menu, setMenu] = useState(false);
   const btn = "grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-3 hover:text-text";
@@ -73,6 +107,38 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
         >
           <Icon name="conversion_path" size={18} />
         </button>
+        <div className="relative">
+          <button className={btn} title={t("Export frames")} onClick={() => setExp(!exp)}>
+            <Icon name="ios_share" size={18} />
+          </button>
+          {exp && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setExp(false)} />
+              <div className={`absolute bottom-11 z-40 w-64 rounded-xl border border-line bg-panel p-1 shadow-pop ${compact ? "left-0" : "-left-24"}`}>
+                {(
+                  [
+                    ["content_copy", t("Copy frame for Figma (image)"), () => exportCurrent(true)],
+                    ["image", t("Download frame (PNG @2x)"), () => exportCurrent(false)],
+                    ["folder_zip", t("All frames (ZIP of PNG)"), exportAll],
+                  ] as [string, string, () => void][]
+                ).map(([icon, label, fn]) => (
+                  <button
+                    key={label}
+                    onClick={() => {
+                      setExp(false);
+                      fn();
+                    }}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] hover:bg-panel-3"
+                  >
+                    <Icon name={icon} size={17} className="text-muted" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        {note && <span className="px-2 text-[12px] text-accent">{note}</span>}
         <span className="mx-1 h-5 w-px bg-line" />
         <button
           className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium hover:bg-panel-3"

@@ -419,7 +419,10 @@ class _BoardViewState extends State<BoardView> {
                   viewPadding: EdgeInsets.zero,
                   viewInsets: EdgeInsets.zero,
                 ),
-                child: DesignView(key: ValueKey(s.id), screenId: s.id),
+                child: RepaintBoundary(
+                  key: _state.frameKeys.putIfAbsent(s.id, GlobalKey.new),
+                  child: DesignView(key: ValueKey(s.id), screenId: s.id),
+                ),
               ),
             ),
           ),

@@ -144,6 +144,10 @@ Qoidalar:
 function modeNote(p: Project): string {
   if (p.mode === "designer")
     return `## Rejim: DESIGNER (faqat UI)
+Figma kabi canvas: add_frame (ekran yoki komponent frame, o'lchami bilan), set_frame (o'lcham, joy, boshqa o'lchamda ko'rish — mirrors),
+make_component / add_component_instance / add_variant (qayta ishlatiladigan komponentlar va ularning holatlari),
+set_link (bosilganda boshqa ekranga o'tish — prototip), add_color_style (rang uslubi; widgetlarda "@nom").
+Takrorlanadigan kartochka/tugmani komponent qiling; "planshet versiyasi" so'ralsa — yangi frame (834x1194) va moslashgan layout.
 Bu loyiha Designer rejimida: foydalanuvchi faqat Flutter UI chizadi va uni o'z loyihasiga eksport qiladi.
 MANTIQ QO'SHMANG: set_event_blocks, define_function, add_variable ishlatmang (faqat ro'yxat/grafik namunaviy ma'lumoti uchun qisqa initial bo'lsa mumkin).
 Ekranlar, layout, uslub, ranglar, ikonkalar, matnlar va namunaviy kontentga e'tibor bering — chiroyli, toza, production darajadagi dizayn.

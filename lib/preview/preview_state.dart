@@ -115,10 +115,10 @@ class PreviewState extends ChangeNotifier {
   /// Wraps the whole preview — used to render store screenshots.
   static final captureKey = GlobalKey();
 
-  Future<void> _capture(Map<String, dynamic> m) async {
+  Future<void> _capture(Map<String, dynamic> m, {GlobalKey? key}) async {
     try {
       await WidgetsBinding.instance.endOfFrame;
-      final boundary = captureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary = (key ?? captureKey).currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) throw 'not ready';
       final ratio = (m['ratio'] as num?)?.toDouble() ?? 3;
       final image = await boundary.toImage(pixelRatio: ratio);
@@ -214,6 +214,9 @@ class PreviewState extends ChangeNotifier {
   /// Board: show prototype link arrows.
   bool boardLinks = true;
 
+  /// Board frames (RepaintBoundary) for PNG export of a single frame.
+  final Map<String, GlobalKey> frameKeys = {};
+
   /// Widgets with a prototype link (measured on the board to draw arrows).
   final Map<String, GlobalKey> linkKeys = {};
 
@@ -277,6 +280,8 @@ class PreviewState extends ChangeNotifier {
         boardCommand.value = (m['action'] as String? ?? '', m['screenId'] as String?, v.$3 + 1);
       case 'capture':
         _capture(m);
+      case 'captureFrame':
+        _capture(m, key: frameKeys[m['screenId']] ?? GlobalKey());
       case 'debug':
         debugging = m['enabled'] == true;
         stepMode = m['step'] == true;

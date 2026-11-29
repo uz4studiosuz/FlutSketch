@@ -20,6 +20,8 @@ import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import { ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
+import CommentsPanel from "./Comments";
+import DesignSystemModal from "./DesignSystem";
 import PropsPanel from "./PropsPanel";
 import WidgetCodeHost from "./WidgetCode";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
@@ -133,6 +135,8 @@ export default function MobileEditor() {
   const [settings, setSettings] = useState(false);
   const [tool, setTool] = useState<null | "history" | "share" | "web" | "phone">(null);
   const [uiExport, setUiExport] = useState(false);
+  const [system, setSystem] = useState(false);
+  const [comments, setComments] = useState(false);
   const [agent, setAgent] = useState(false);
   useEffect(() => {
     const phone = () => setTool("phone");
@@ -241,6 +245,8 @@ export default function MobileEditor() {
                       ? ["ios_share", t("Export UI"), () => setUiExport(true)]
                       : ["android", t("Build APK"), () => setBuilding(true)],
                     ["settings", t("Project settings"), () => setSettings(true)],
+                    ["forum", t("Comments"), () => setComments(true)],
+                    ["palette", t("Design system"), () => setSystem(true)],
                     ["history", t("Version history"), () => setTool("history")],
                     ["share", t("Share via link"), () => setTool("share")],
                     ["language", t("Web export"), () => setTool("web")],
@@ -468,6 +474,12 @@ export default function MobileEditor() {
       <PreviewHost />
       <WidgetCodeHost />
       {uiExport && <UiExportModal onClose={() => setUiExport(false)} />}
+      {system && <DesignSystemModal onClose={() => setSystem(false)} />}
+      {comments && (
+        <div className="fixed inset-0 z-[70] pt-[env(safe-area-inset-top)]">
+          <CommentsPanel onClose={() => setComments(false)} />
+        </div>
+      )}
       {agent && (
         <div className="fixed inset-0 z-[58]">
           <AgentPanel mobile onClose={() => setAgent(false)} />

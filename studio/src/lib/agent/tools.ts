@@ -165,7 +165,101 @@ export const TOOLS: ToolDef[] = [
       },
     },
   },
+  // ---- Designer (Figma-like) tools
+  {
+    name: "add_frame",
+    description:
+      "Designer canvas: new frame. kind 'screen' (a page) or 'component' (reusable widget; its text/number/bool variables are parameters, used in texts as {name}). " +
+      "width/height — frame size (phone 393x852, tablet 834x1194, desktop 1440x900, component e.g. 360x200).",
+    parameters: {
+      type: "object",
+      properties: { name: str, title: str, kind: { type: "string", enum: ["screen", "component"] }, width: { type: "number" }, height: { type: "number" } },
+      required: ["name"],
+    },
+  },
+  {
+    name: "set_frame",
+    description: "Designer canvas: frame size and position (width, height, x, y) of a screen; mirrors — also show it at: phone | tablet | desktop.",
+    parameters: {
+      type: "object",
+      properties: {
+        screen: str,
+        width: { type: "number" },
+        height: { type: "number" },
+        x: { type: "number" },
+        y: { type: "number" },
+        mirrors: { type: "array", items: { type: "string", enum: ["phone", "tablet", "desktop"] } },
+      },
+    },
+  },
+  {
+    name: "make_component",
+    description: "Turns a widget into a reusable component (new component frame); the widget is replaced by an instance of it.",
+    parameters: { type: "object", properties: { screen: str, widget: str, name: str }, required: ["widget"] },
+  },
+  {
+    name: "add_component_instance",
+    description: "Adds an instance of a component to a screen. params_json — parameter values, e.g. {\"title\":\"Nok\",\"price\":\"15000\"}; variant — variant name.",
+    parameters: { type: "object", properties: { screen: str, parent: str, component: str, params_json: str, variant: str }, required: ["component"] },
+  },
+  {
+    name: "add_variant",
+    description: "Adds a variant (Hover, Disabled, Dark …) of a component: a copy you can then restyle with update_widget.",
+    parameters: { type: "object", properties: { component: str, name: str }, required: ["component", "name"] },
+  },
+  {
+    name: "set_link",
+    description: "Prototype link: tapping the widget opens a screen (no blocks needed). Empty screen removes the link.",
+    parameters: { type: "object", properties: { screen: str, widget: str, target: str }, required: ["widget"] },
+  },
+  {
+    name: "add_color_style",
+    description: "Project color style (token). Widgets then use the color as \"@name\"; changing the style updates all of them.",
+    parameters: { type: "object", properties: { name: str, color: str }, required: ["name", "color"] },
+  },
 ];
+
+const FRAME_SIZES: Record<string, { w: number; h: number }> = {
+  phone: { w: 393, h: 852 },
+  tablet: { w: 834, h: 1194 },
+  desktop: { w: 1440, h: 900 },
+};
+
+/** Next free x on the designer board (same rule as lib/preview/board_view.dart). */
+function boardNextX(p: Project): number {
+  let x = 0;
+  for (const s of p.screens) {
+    const w = s.board?.w ?? (s.kind === "component" ? 360 : 393);
+    const extra = (s.board?.mirrors ?? []).reduce((a, m) => a + m.w + 60, 0);
+    x = Math.max(x, (s.board?.x ?? x) + w + extra + 120);
+  }
+  return x;
+}
+
+function freshIds(s: ScreenModel) {
+  const ids = new Map<string, string>();
+  for (const n of walk(s.root)) {
+    const id = newId();
+    ids.set(n.id, id);
+    n.id = id;
+  }
+  s.events = Object.fromEntries(
+    Object.entries(s.events).map(([k, stack]) => {
+      const [nid, ev] = k.split(":");
+      return [ids.has(nid) ? `${ids.get(nid)}:${ev}` : k, stack];
+    }),
+  );
+}
+
+function componentOf(p: Project, ref: unknown): ScreenModel {
+  const r = String(ref ?? "").trim();
+  const c = p.screens.find((s) => s.kind === "component" && !s.variantOf && (s.name === r || s.id === r));
+  if (!c) {
+    const all = p.screens.filter((s) => s.kind === "component" && !s.variantOf).map((s) => s.name);
+    throw new ToolError(`"${r}" komponenti yo'q. Mavjud: ${all.join(", ") || "(hali yo'q — add_frame kind=component yoki make_component)"}`);
+  }
+  return c;
+}
 
 // ---------------------------------------------------------------- yordamchilar
 
@@ -771,6 +865,129 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           }
           out = { events: done, blocks: total };
           summary = done.length > 1 ? `⚡ ${done.length} ta hodisa: ${total} blok` : `⚡ ${done[0]}: ${total} blok`;
+          break;
+        }
+        case "add_frame": {
+          const fname = String(args.name ?? "").trim();
+          const e = validateIdentifier(fname) ?? (p.screens.some((x) => x.name === fname) ? "band" : null);
+          if (e) throw new ToolError(`frame nomi: ${e}`);
+          const comp = args.kind === "component";
+          const s = createScreen(fname, comp ? "" : String(args.title ?? fname));
+          if (comp) {
+            s.kind = "component";
+            s.showAppBar = false;
+            s.scrollable = false;
+            s.root.props = { padding: 16, spacing: 8, crossAxis: "start" };
+          }
+          const w = typeof args.width === "number" ? args.width : comp ? 360 : 393;
+          const h = typeof args.height === "number" ? args.height : comp ? 240 : 852;
+          s.board = { w: Math.max(40, Math.min(4000, w)), h: Math.max(40, Math.min(4000, h)), x: boardNextX(p), y: 0 };
+          p.screens.push(s);
+          if (p.mode !== "designer") warn.push("Frames show on the canvas in Designer mode; in other modes this is a normal screen.");
+          out = { name: fname, kind: comp ? "component" : "screen" };
+          summary = `${comp ? "◆" : "▣"} Frame: ${fname} ${s.board.w}×${s.board.h}`;
+          break;
+        }
+        case "set_frame": {
+          const s = screenOf(p, args.screen);
+          const b = { ...s.board };
+          for (const [k, key] of [["width", "w"], ["height", "h"], ["x", "x"], ["y", "y"]] as const) {
+            if (typeof args[k] === "number") b[key] = Math.round(args[k] as number);
+          }
+          if (Array.isArray(args.mirrors)) b.mirrors = (args.mirrors as string[]).map((m) => FRAME_SIZES[m]).filter(Boolean);
+          s.board = b;
+          out = { screen: s.name, board: b };
+          summary = `▣ ${s.name}: ${b.w ?? 393}×${b.h ?? 852}`;
+          break;
+        }
+        case "make_component": {
+          const s = screenOf(p, args.screen);
+          const n = nodeOf(s, args.widget);
+          const parent = parentOf(s, n.id);
+          if (!parent) throw new ToolError("ekran ildizini komponentga aylantirib bo'lmaydi");
+          let cname = String(args.name ?? n.name).replace(/[^A-Za-z0-9_]/g, "") || "component";
+          if (!/^[a-z]/.test(cname)) cname = `c${cname}`;
+          for (let i = 2; p.screens.some((x) => x.name === cname); i++) cname = `${cname.replace(/\d+$/, "")}${i}`;
+          const c = createScreen(cname, "");
+          c.kind = "component";
+          c.showAppBar = false;
+          c.scrollable = false;
+          c.root.props = { padding: 0, spacing: 0, crossAxis: "stretch" };
+          c.root.children = [structuredClone(n)];
+          freshIds(c);
+          c.board = { w: 360, h: 240, x: boardNextX(p), y: 0 };
+          p.screens.push(c);
+          const inst: WidgetNode = { id: newId(), type: "component", name: tree.uniqueName(s, `${cname}Instance`), props: { ref: c.id }, children: [] };
+          parent.children[parent.children.indexOf(n)] = inst;
+          out = { component: cname, instance: inst.name, note: "Add parameters with add_variable on the component screen and use {name} in its texts." };
+          summary = `◆ Komponent: ${cname}`;
+          break;
+        }
+        case "add_component_instance": {
+          const s = screenOf(p, args.screen);
+          const c = componentOf(p, args.component);
+          if (c.id === s.id) throw new ToolError("komponent o'zini o'z ichiga ola olmaydi");
+          const parent = nodeOf(s, args.parent, true);
+          const props: Record<string, unknown> = { ref: c.id };
+          if (args.params_json) {
+            for (const [k, v] of Object.entries(parseJson(args.params_json, "params_json") as Record<string, unknown>)) {
+              if (!c.variables.some((x) => x.name === k)) warn.push(`"${k}" — ${c.name} parametri emas`);
+              else props[`p_${k}`] = String(v);
+            }
+          }
+          if (typeof args.variant === "string" && args.variant.trim()) {
+            const v = p.screens.find((x) => x.variantOf === c.id && (x.variantName === args.variant || x.name === args.variant));
+            if (v) props.variant = v.id;
+            else warn.push(`"${args.variant}" varianti yo'q`);
+          }
+          const inst: WidgetNode = { id: newId(), type: "component", name: tree.uniqueName(s, `${c.name}Instance`), props, children: [] };
+          if (!tree.hasRoom(parent)) throw new ToolError(`"${parent.name}" ichiga joy yo'q`);
+          parent.children.push(inst);
+          out = { instance: inst.name };
+          summary = `◆ ${c.name} → ${s.name}`;
+          break;
+        }
+        case "add_variant": {
+          const c = componentOf(p, args.component);
+          const label = String(args.name ?? "").trim() || "Variant";
+          const v: ScreenModel = structuredClone(c);
+          freshIds(v);
+          v.id = newId();
+          let vname = `${c.name}${label.replace(/[^A-Za-z0-9]/g, "").replace(/^./, (x) => x.toUpperCase())}`;
+          for (let i = 2; p.screens.some((x) => x.name === vname); i++) vname = `${vname.replace(/\d+$/, "")}${i}`;
+          v.name = vname;
+          v.variantOf = c.id;
+          v.variantName = label;
+          const sibs = p.screens.filter((x) => x.variantOf === c.id);
+          const h = (x: ScreenModel) => x.board?.h ?? 240;
+          v.board = { ...c.board, y: (c.board?.y ?? 0) + h(c) + 80 + sibs.reduce((a, x) => a + h(x) + 80, 0) };
+          p.screens.push(v);
+          out = { variant: vname, note: `Restyle it: update_widget with screen="${vname}".` };
+          summary = `◆ ${c.name} / ${label}`;
+          break;
+        }
+        case "set_link": {
+          const s = screenOf(p, args.screen);
+          const n = nodeOf(s, args.widget);
+          const target = String(args.target ?? "").trim();
+          if (!target) delete n.props.stLink;
+          else {
+            const t2 = p.screens.find((x) => (x.name === target || x.id === target) && x.kind !== "component");
+            if (!t2) throw new ToolError(`"${target}" ekrani yo'q`);
+            n.props.stLink = t2.id;
+          }
+          out = { widget: n.name, target };
+          summary = `→ ${n.name} ${target ? `→ ${target}` : "(havolasiz)"}`;
+          break;
+        }
+        case "add_color_style": {
+          const cname = String(args.name ?? "").trim().replace(/[^A-Za-z0-9_-]/g, "");
+          const color = String(args.color ?? "").toUpperCase();
+          if (!cname) throw new ToolError("nom kerak");
+          if (!HEX.test(color)) throw new ToolError("color: #RRGGBB kerak");
+          p.colorTokens = { ...(p.colorTokens ?? {}), [cname]: color };
+          out = { use: `@${cname}` };
+          summary = `◆ Rang uslubi: ${cname}`;
           break;
         }
         case "add_screen": {

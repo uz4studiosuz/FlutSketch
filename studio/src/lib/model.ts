@@ -108,6 +108,18 @@ export interface NavItem {
   screen: string;
 }
 
+/** A note pinned to a screen or a widget (team review). */
+export interface ProjectComment {
+  id: string;
+  screenId: string;
+  nodeId?: string;
+  author: string;
+  text: string;
+  at: number;
+  resolved?: boolean;
+  replies: { author: string; text: string; at: number }[];
+}
+
 /** pro — full studio + agent; agent — everything through the AI agent (simple UI); designer — UI only (beta). */
 export type ProjectMode = "pro" | "agent" | "designer";
 
@@ -159,6 +171,8 @@ export interface Project {
   supabaseKey?: string;
   /** Komponentlarim: palitradan istalgan ekranga qo'shiladi. */
   components?: ComponentDef[];
+  /** Review comments (studio only). */
+  comments?: ProjectComment[];
   /** Color styles: a color prop "@name" uses the token's current value. */
   colorTokens?: Record<string, string>;
   /** Studio mode (default "pro"). */

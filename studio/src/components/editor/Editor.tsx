@@ -19,6 +19,8 @@ import MobileEditor from "./MobileEditor";
 import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
 import MultiBar from "./MultiBar";
+import CommentsPanel from "./Comments";
+import DesignSystemModal from "./DesignSystem";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
@@ -39,7 +41,7 @@ const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 const TREE_KEY = "fs.ui.tree";
-type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "uiExport";
+type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "uiExport" | "system";
 
 /** Ask the AI agent from anywhere (e.g. "Fix with AI" in the console). */
 export const askAgent = (text: string, images?: string[]) =>
@@ -61,6 +63,8 @@ export default function Editor() {
     setBuildingState(v);
   };
   const [agent, setAgent] = useState(false);
+  const [comments, setComments] = useState(false);
+  const openComments = useEditor((s) => (s.project?.comments ?? []).filter((c) => !c.resolved).length);
   const [palette, setPalette] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
   const [left, setLeft] = usePanelWidth("fs.ui.left", 288, 220, 460);
@@ -133,6 +137,8 @@ export default function Editor() {
       { id: "share", label: t("Share via link"), group: t("Actions"), icon: "share", run: () => setTool("share") },
       { id: "web", label: t("Export as web app"), group: t("Actions"), icon: "language", run: () => setTool("web") },
       { id: "devices", label: t("Device preview"), group: t("Actions"), icon: "devices", run: () => setTool("devices") },
+      { id: "system", label: t("Design system"), group: t("Actions"), icon: "palette", run: () => setTool("system") },
+      { id: "comments", label: t("Comments"), group: t("Actions"), icon: "forum", run: () => setComments(true) },
     ],
     [setTab, setRunning],
   );
@@ -171,6 +177,15 @@ export default function Editor() {
           ))}
           <div className="my-1 h-px w-7 bg-line" />
           <ActivityButton icon="auto_awesome" label="SketchAgent" active={agent} onClick={() => setAgent(!agent)} />
+          <div className="relative">
+            <ActivityButton icon="forum" label={t("Comments")} active={comments} onClick={() => setComments(!comments)} />
+            {openComments > 0 && (
+              <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+                {openComments}
+              </span>
+            )}
+          </div>
+          {designer && <ActivityButton icon="palette" label={t("Design system")} active={tool === "system"} onClick={() => setTool("system")} />}
           <div className="flex-1" />
           <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
           <PrefsMenu placement="right-end" />
@@ -211,7 +226,7 @@ export default function Editor() {
                     <div className="fixed inset-0 z-30" onClick={() => setMore(false)} />
                     <div className="absolute right-0 top-10 z-40 w-64 rounded-xl border border-line bg-panel p-1 shadow-pop">
                       {commands
-                        .filter((c) => ["figma", "store", "history", "share", "web", "devices"].includes(c.id))
+                        .filter((c) => ["system", "figma", "store", "history", "share", "web", "devices"].includes(c.id))
                         .map((c) => (
                           <button
                             key={c.id}
@@ -344,6 +359,12 @@ export default function Editor() {
           <AgentPanel onClose={() => setAgent(false)} />
         </aside>
       )}
+      {comments && !agent && (
+        <aside className="fixed inset-y-0 right-0 z-[55] w-[360px] max-w-full border-l border-line shadow-pop">
+          <CommentsPanel onClose={() => setComments(false)} />
+        </aside>
+      )}
+      {tool === "system" && <DesignSystemModal onClose={() => setTool(null)} />}
       {buildOpened && <BuildModal hidden={!building} onClose={() => setBuilding(false)} />}
       {buildOpened && !building && <BuildPill onOpen={() => setBuilding(true)} />}
       {tool === "history" && <HistoryModal onClose={() => setTool(null)} />}

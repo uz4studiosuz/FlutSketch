@@ -78,6 +78,18 @@ class PreviewBridge {
     });
   }
 
+  /** Renders one designer board frame (a screen) to a PNG (base64). */
+  captureFrame(screenId: string, ratio = 2): Promise<string | null> {
+    const reqId = ++this.reqId;
+    return new Promise((resolve) => {
+      this.pendingCapture.set(reqId, resolve);
+      this.send({ type: "captureFrame", reqId, ratio, screenId });
+      setTimeout(() => {
+        if (this.pendingCapture.delete(reqId)) resolve(null);
+      }, 15000);
+    });
+  }
+
   /** Renders the current preview to a PNG (base64, no data: prefix). */
   capture(ratio = 3): Promise<string | null> {
     const reqId = ++this.reqId;
