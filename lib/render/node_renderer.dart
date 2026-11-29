@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -164,6 +166,17 @@ Widget applyFsStyle(FsStyle st, Widget w) {
             )
           : null,
       child: w,
+    );
+  }
+  if (st.blur > 0) {
+    w = ClipRRect(
+      borderRadius: BorderRadius.only(
+        topLeft: Radius.circular(st.radTL),
+        topRight: Radius.circular(st.radTR),
+        bottomRight: Radius.circular(st.radBR),
+        bottomLeft: Radius.circular(st.radBL),
+      ),
+      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: st.blur, sigmaY: st.blur), child: w),
     );
   }
   if (st.opacity < 100) w = Opacity(opacity: st.opacity / 100, child: w);
@@ -481,6 +494,18 @@ class NodeRenderer {
         final radius = BorderRadius.circular(r ?? 4);
         final fill = parseHexColor(p['fillColor']);
         final prefix = _icon(p['prefixIcon']);
+        if (variant == 'search') {
+          return SearchBar(
+            controller: host.controllerOf(n),
+            enabled: host.enabledOf(n),
+            hintText: hint.isNotEmpty ? hint : (label.isEmpty ? null : label),
+            leading: Icon(prefix ?? Icons.search),
+            elevation: const WidgetStatePropertyAll(0),
+            backgroundColor: fill == null ? null : WidgetStatePropertyAll(fill),
+            onChanged: (_) => host.fire(n, 'changed'),
+            onSubmitted: (_) => host.fire(n, 'submitted'),
+          );
+        }
         return TextField(
           controller: host.controllerOf(n),
           enabled: host.enabledOf(n),
@@ -858,6 +883,73 @@ class NodeRenderer {
           line: p['kind'] == 'line',
           height: numProp(p, 'height') ?? 180,
           color: color,
+        );
+
+      case 'richtext':
+        return FsRichText(
+          _text(n, p['text']?.toString() ?? ''),
+          align: textAlignOf(p['align']),
+          style: TextStyle(fontSize: numProp(p, 'fontSize') ?? 16, color: color),
+        );
+
+      case 'choicechips':
+        return FsChoiceChips(
+          options: dropdownOptions(n),
+          value: host.valueOf(n) as String?,
+          color: color,
+          onChanged: (v) {
+            if (host.design) return;
+            host.setValue(n, v);
+            host.fire(n, 'changed');
+          },
+        );
+
+      case 'datefield':
+        return FsDateField(
+          value: host.valueOf(n) as String?,
+          label: p['label']?.toString() ?? '',
+          enabled: host.enabledOf(n) && !host.design,
+          onChanged: (v) {
+            host.setValue(n, v);
+            host.fire(n, 'changed');
+          },
+        );
+
+      case 'skeleton':
+        return FsSkeleton(
+          lines: (numProp(p, 'lines') ?? 3).toInt().clamp(1, 20),
+          height: numProp(p, 'height') ?? 14,
+          width: numProp(p, 'width'),
+          radius: numProp(p, 'radius') ?? 8,
+        );
+
+      case 'tooltip':
+        return Tooltip(message: _text(n, p['message']?.toString() ?? ''), child: _single(n));
+
+      case 'table':
+        final rowsSrc = host.listOf(n);
+        final cols = fsTableColumns(p['columns']?.toString() ?? '');
+        final sample = host.design && rowsSrc.isEmpty;
+        return FsTable(
+          columns: [for (final c in cols) c.$1],
+          rows: sample
+              ? [for (var r = 1; r <= 3; r++) [for (final c in cols) '${c.$1} $r']]
+              : [for (final it in rowsSrc) [for (final c in cols) fsStr(c.$2.isEmpty ? it : fsJsonGet(it, c.$2))]],
+          striped: p['striped'] != false,
+          color: color,
+        );
+
+      case 'carousel':
+        final kids = _children(n);
+        final r = numProp(p, 'radius') ?? 20;
+        return SizedBox(
+          height: numProp(p, 'height') ?? 200,
+          child: CarouselView(
+            itemExtent: numProp(p, 'itemWidth') ?? 280,
+            shrinkExtent: 120,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+            children: kids,
+          ),
         );
 
       case 'heatmap':

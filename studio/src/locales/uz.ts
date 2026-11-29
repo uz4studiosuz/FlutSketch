@@ -813,6 +813,7 @@ const uz: Record<string, string> = {
   "The full studio: design, logic blocks, code and the AI agent together.": "To'liq studiya: dizayn, mantiq bloklari, kod va AI agent birga.",
   "Just describe the app — the AI agent builds everything. A simple screen anyone can use.": "Ilovani so'z bilan tasvirlang — AI agent hammasini quradi. Hamma tushunadigan oddiy ekran.",
   "UI only, no logic: design Flutter screens and export them into your own project.": "Faqat UI, mantiqsiz: Flutter ekranlarini chizing va o'z loyihangizga eksport qiling.",
+  "Background blur (glass)": "Fon xiraligi (shisha effekti)",
 };
 
 export default uz;

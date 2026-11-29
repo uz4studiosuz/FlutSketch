@@ -16,7 +16,7 @@ export const STYLE_KEYS = [
   "stMarT", "stMarR", "stMarB", "stMarL",
   "stBg", "stBg2", "stGrad",
   "stRadTL", "stRadTR", "stRadBR", "stRadBL",
-  "stBorderW", "stBorderC", "stShadow", "stOpacity", "stAnim", "stAnimMs", "stAnimDelay",
+  "stBorderW", "stBorderC", "stShadow", "stOpacity", "stBlur", "stAnim", "stAnimMs", "stAnimDelay",
   "stWMode", "stW", "stHMode", "stH", "stAlign", "stX", "stY", "stRot",
 ] as const;
 
@@ -504,6 +504,29 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               value={num(p.stOpacity) ?? 100}
               max={100}
               onChange={(v) => patch({ stOpacity: v === null || v >= 100 ? null : v }, `${node.id}.stOpacity`)}
+            />
+          </div>
+        </div>
+        <div>
+          <span className="field-label">{t("Background blur (glass)")}</span>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={0}
+              max={40}
+              value={num(p.stBlur) ?? 0}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                patch({ stBlur: v <= 0 ? null : v }, `${node.id}.stBlur`);
+              }}
+              className="h-1.5 flex-1 accent-[var(--color-accent,#1f6feb)]"
+            />
+            <NumField
+              className="w-[76px]"
+              label="px"
+              value={num(p.stBlur) ?? 0}
+              max={60}
+              onChange={(v) => patch({ stBlur: v === null || v <= 0 ? null : v }, `${node.id}.stBlur`)}
             />
           </div>
         </div>

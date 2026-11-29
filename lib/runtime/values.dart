@@ -661,6 +661,13 @@ Object? initialValue(String type, String initial) {
     case 'list':
       final t = initial.trim();
       if (t.isEmpty) return <dynamic>[];
+      // A JSON array ("[{...}, ...]"): objects stay JSON text, like json_set produces.
+      if (t.startsWith('[') && t.endsWith(']')) {
+        try {
+          final items = jsonDecode(t);
+          if (items is List) return [for (final e in items) e is Map || e is List ? jsonEncode(e) : e];
+        } catch (_) {}
+      }
       return t.split(',').map((e) {
         final s = e.trim();
         return num.tryParse(s) ?? s;

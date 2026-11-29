@@ -108,6 +108,12 @@ Qoidalar:
      "heatmap" — GitHub uslubidagi aktivlik xaritasi (har kun uchun 0–100 foiz; source — list o'zgaruvchi, valueKey/labelKey JSON elementlar uchun,
      katakni bosganda sana va foiz chiqadi). Ma'lumotini ekran ochilganda bloklar bilan to'ldiring (for_range + list_add), initial ga yozmang,
      "rating" — yulduzcha baho, "radio" — variant tanlash. Qiymatlari get_value/set_value bilan (pageview — sahifa raqami 1 dan).
+     "richtext" — bitta matnda turli uslub: **qalin**, _kursiv_, ~~chizilgan~~, {#E53935}rangli{/}. "choicechips" — chip tanlov (options, get_value).
+     "datefield" — sana tanlash (kalendar; qiymat "yyyy-mm-dd", get_value/set_value). "skeleton" — yuklanish skeleti (lines, height).
+     "tooltip" — bolasiga maslahat (message). "table" — jadval (source list, columns "Nomi:name, Narx:price").
+     List initial JSON massiv ham bo'lishi mumkin (qisqa namunalar uchun): [{"name":"Olma","price":12000}].
+     "carousel" — zamonaviy karusel (bolalar — kartochkalar, height, itemWidth). Qidiruv maydoni: textfield variant "search".
+     Shisha (glassmorphism) effekti: istalgan widgetga stBlur (0–60) + yarim shaffof stBg (masalan "#33FFFFFF").
    - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
      sb_select (jadval → list o'zgaruvchi; ro'yxat shablonida {item.ustun}), sb_insert (json), sb_update / sb_delete (where "id=eq.5"), sb_error.
      Ulanish (URL va anon kalit) foydalanuvchi tomonidan Loyiha sozlamalari → Supabase da kiritiladi — buni javobda eslating; jadvalni supabase.com da yaratishni ayting.

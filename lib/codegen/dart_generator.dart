@@ -3,6 +3,7 @@ import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
 import '../render/fs_app_theme_source.dart';
+import '../render/fs_extra.dart' show fsTableColumns;
 import '../render/fs_extra_source.dart';
 import '../runtime/net_source.dart';
 import '../runtime/supabase_source.dart';
@@ -526,6 +527,10 @@ class _ScreenGen {
         fields.add('double ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
       }
       if (n.type == 'pageview') fields.add('int ${n.name} = 1;');
+      if (n.type == 'datefield') {
+        final v = initialWidgetValue(n) as String?;
+        fields.add('String? ${n.name}${v == null ? '' : ' = ${dartStr(v)}'};');
+      }
       if (n.type == 'rating') fields.add('num ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
       if (kChoiceWidgets.contains(n.type)) {
         final v = initialWidgetValue(n) as String?;
@@ -637,11 +642,12 @@ class _ScreenGen {
     if (p.globals.isNotEmpty) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
-    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
+    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsRichText|FsSkeleton|FsTable|FsDateField|FsChoiceChips|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
     if (code.contains('launchUrl(')) sb.writeln("import 'package:url_launcher/url_launcher.dart';");
+    if (code.contains('ImageFilter.')) sb.writeln("import 'dart:ui' show ImageFilter;");
     for (final i in customImports) {
       if (i.contains('package:flutter/material.dart')) continue;
       if (i.contains('package:flutter/services.dart') &&
@@ -878,7 +884,7 @@ class _ScreenGen {
       case 'get_value':
         final n = _widget(b);
         if (n?.type == 'slider') return _E(n!.name, 'num');
-        if (kChoiceWidgets.contains(n?.type)) return _E("(${n!.name} ?? '')", 'text');
+        if (kChoiceWidgets.contains(n?.type) || n?.type == 'datefield') return _E("(${n!.name} ?? '')", 'text');
         if (n?.type == 'pageview' || n?.type == 'rating') return _E(n!.name, 'num');
         if (n?.type == 'progress') {
           if (progressState.contains(n!.id)) return _E('(_${n.name}Value ?? 0)', 'num');
@@ -1136,6 +1142,10 @@ class _ScreenGen {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.toInt().clamp(1, ${n.children.isEmpty ? 1 : n.children.length});');
         } else if (n.type == 'rating') {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, ${(numProp(n.props, 'max') ?? 5).toInt().clamp(1, 10)});');
+        } else if (n.type == 'datefield') {
+          final k = ++_tmp;
+          w('final dateValue$k = ${_as(_in(b, 'value', 'any'), 'text')}.trim();');
+          w('${n.name} = DateTime.tryParse(dateValue$k) == null ? null : dateValue$k;');
         } else if (kChoiceWidgets.contains(n.type)) {
           final k = ++_tmp;
           w('final dropdownValue$k = ${_as(_in(b, 'value', 'any'), 'text')};');
@@ -1697,6 +1707,12 @@ class _ScreenGen {
       args.add('child: ${_shift(code)}');
       code = _call('Container', args, ind);
     }
+    if (st.blur > 0) {
+      code = _call('ClipRRect', [
+        'borderRadius: ${st.hasRadius ? _radiusLit(st) : 'BorderRadius.zero'}',
+        'child: ${_shift(_call('BackdropFilter', ['filter: ImageFilter.blur(sigmaX: ${numLit(st.blur)}, sigmaY: ${numLit(st.blur)})', 'child: ${_shift(code)}'], ind))}',
+      ], ind);
+    }
     if (st.opacity < 100) code = _call('Opacity', ['opacity: ${numLit(st.opacity / 100)}', 'child: ${_shift(code)}'], ind);
     return code;
   }
@@ -1894,6 +1910,19 @@ class _ScreenGen {
         final r = numLit(numProp(p, 'radius') ?? 4);
         final fill = _colorLit(p['fillColor']);
         final prefix = _iconLit(p['prefixIcon']);
+        if (variant == 'search') {
+          final sHint = hint.isNotEmpty ? hint : label;
+          return _call('SearchBar', [
+            'controller: ${n.name}',
+            if (enabledOverride.contains(n.id)) 'enabled: _${n.name}Enabled',
+            if (sHint.isNotEmpty) 'hintText: ${dartStr(sHint)}',
+            'leading: const Icon(${prefix.isEmpty ? 'Icons.search' : prefix})',
+            'elevation: const WidgetStatePropertyAll(0)',
+            if (fill.isNotEmpty) 'backgroundColor: const WidgetStatePropertyAll($fill)',
+            if (_hasEvent(n, 'changed')) 'onChanged: (_) => ${_handler(n, 'changed')}()',
+            if (_hasEvent(n, 'submitted')) 'onSubmitted: (_) => ${_handler(n, 'submitted')}()',
+          ], ind);
+        }
         final deco = <String>[
           if (label.isNotEmpty) 'labelText: ${dartStr(label)}',
           if (hint.isNotEmpty) 'hintText: ${dartStr(hint)}',
@@ -2153,6 +2182,75 @@ class _ScreenGen {
           'line: ${p['kind'] == 'line'}',
           'height: ${_n(n, 'height') ?? '180'}',
           if (color.isNotEmpty) 'color: $color',
+        ], ind);
+
+      case 'richtext':
+        return _call('FsRichText', [
+          _template(p['text']?.toString() ?? ''),
+          if ((p['align']?.toString() ?? 'start') != 'start') 'align: TextAlign.${p['align']}',
+          'style: TextStyle(fontSize: ${_n(n, 'fontSize') ?? '16'}${color.isEmpty ? '' : ', color: $color'})',
+        ], ind);
+
+      case 'choicechips':
+        final change = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        return _call('FsChoiceChips', [
+          'options: ${_ddLiteral(n)}',
+          'value: ${n.name}',
+          if (color.isNotEmpty) 'color: $color',
+          'onChanged: $change',
+        ], ind);
+
+      case 'datefield':
+        final dchange = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        final dlabel = p['label']?.toString() ?? '';
+        return _call('FsDateField', [
+          'value: ${n.name}',
+          if (dlabel.isNotEmpty) 'label: ${dartStr(dlabel)}',
+          if (enabledOverride.contains(n.id)) 'enabled: _${n.name}Enabled',
+          'onChanged: $dchange',
+        ], ind);
+
+      case 'skeleton':
+        return _call('FsSkeleton', [
+          'lines: ${(numProp(p, 'lines') ?? 3).toInt().clamp(1, 20)}',
+          'height: ${_n(n, 'height') ?? '14'}',
+          if (_n(n, 'width') != null) 'width: ${_n(n, 'width')}',
+          'radius: ${_n(n, 'radius') ?? '8'}',
+        ], ind);
+
+      case 'tooltip':
+        return _call('Tooltip', [
+          'message: ${_template(p['message']?.toString() ?? '')}',
+          if (_single(n, ind + 1) != null) 'child: ${_single(n, ind + 1)}',
+        ], ind);
+
+      case 'table':
+        final tsrc = this.p.varFor(s, p['source']?.toString() ?? '');
+        if (tsrc == null || tsrc.type != 'list') {
+          _warn('"${n.name}" jadval uchun ro\'yxat o\'zgaruvchisi tanlanmagan');
+          return 'const SizedBox.shrink()';
+        }
+        final tcols = fsTableColumns(p['columns']?.toString() ?? '');
+        return _call('FsTable', [
+          'columns: const [${tcols.map((c) => dartStr(c.$1)).join(', ')}]',
+          'rows: [for (final it in ${tsrc.name}) [${tcols.map((c) => c.$2.isEmpty ? 'fsStr(it)' : 'fsStr(fsJsonGet(it, ${dartStr(c.$2)}))').join(', ')}]]',
+          if (p['striped'] == false) 'striped: false',
+          if (color.isNotEmpty) 'color: $color',
+        ], ind);
+
+      case 'carousel':
+        return _call('SizedBox', [
+          'height: ${_n(n, 'height') ?? '200'}',
+          'child: ${_shift(_call('CarouselView', [
+            'itemExtent: ${_n(n, 'itemWidth') ?? '280'}',
+            'shrinkExtent: 120',
+            'shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(${_n(n, 'radius') ?? '20'}))',
+            _kids(n, ind),
+          ], ind))}',
         ], ind);
 
       case 'heatmap':

@@ -217,6 +217,195 @@ class FsHeatmap extends StatelessWidget {
   }
 }
 
+/// Boy matn: **qalin**, _kursiv_, ~~o'chirilgan~~, {#RRGGBB}rangli{/}.
+class FsRichText extends StatelessWidget {
+  const FsRichText(this.text, {super.key, this.style, this.align = TextAlign.start});
+  final String text;
+  final TextStyle? style;
+  final TextAlign align;
+
+  static final RegExp _re = RegExp(r'\*\*(.+?)\*\*|_(.+?)_|~~(.+?)~~|\{#([0-9a-fA-F]{6,8})\}(.+?)\{/\}');
+
+  static List<TextSpan> spans(String text) {
+    final out = <TextSpan>[];
+    var i = 0;
+    for (final m in _re.allMatches(text)) {
+      if (m.start > i) out.add(TextSpan(text: text.substring(i, m.start)));
+      if (m[1] != null) {
+        out.add(TextSpan(text: m[1], style: const TextStyle(fontWeight: FontWeight.w700)));
+      } else if (m[2] != null) {
+        out.add(TextSpan(text: m[2], style: const TextStyle(fontStyle: FontStyle.italic)));
+      } else if (m[3] != null) {
+        out.add(TextSpan(text: m[3], style: const TextStyle(decoration: TextDecoration.lineThrough)));
+      } else {
+        var h = m[4]!;
+        if (h.length == 6) h = 'FF$h';
+        out.add(TextSpan(text: m[5], style: TextStyle(color: Color(int.parse(h, radix: 16)))));
+      }
+      i = m.end;
+    }
+    if (i < text.length) out.add(TextSpan(text: text.substring(i)));
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) => Text.rich(TextSpan(style: style, children: spans(text)), textAlign: align);
+}
+
+/// Yuklanish skeleti: miltillab turadigan kulrang bloklar.
+class FsSkeleton extends StatefulWidget {
+  const FsSkeleton({super.key, this.width, this.height = 16, this.radius = 8, this.lines = 1, this.gap = 8});
+  final double? width;
+  final double height;
+  final double radius;
+  final int lines;
+  final double gap;
+
+  @override
+  State<FsSkeleton> createState() => _FsSkeletonState();
+}
+
+class _FsSkeletonState extends State<FsSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context).colorScheme.onSurface;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final color = base.withValues(alpha: 0.06 + 0.08 * _c.value);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < widget.lines; i++)
+              Padding(
+                padding: EdgeInsets.only(bottom: i == widget.lines - 1 ? 0 : widget.gap),
+                child: FractionallySizedBox(
+                  widthFactor: widget.width == null && widget.lines > 1 && i == widget.lines - 1 ? 0.6 : 1,
+                  child: Container(
+                    width: widget.width,
+                    height: widget.height,
+                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(widget.radius)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Ro'yxatdan jadval: columns — "Sarlavha:kalit, ..." (kalitsiz — element o'zi).
+class FsTable extends StatelessWidget {
+  const FsTable({super.key, required this.columns, required this.rows, this.color, this.striped = true});
+  final List<String> columns;
+  final List<List<String>> rows;
+  final Color? color;
+  final bool striped;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final head = color ?? theme.colorScheme.primary;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        headingRowColor: WidgetStatePropertyAll(head.withValues(alpha: 0.1)),
+        headingTextStyle: TextStyle(fontWeight: FontWeight.w700, color: head),
+        columns: [for (final c in columns) DataColumn(label: Text(c))],
+        rows: [
+          for (var i = 0; i < rows.length; i++)
+            DataRow(
+              color: striped && i.isOdd ? WidgetStatePropertyAll(theme.colorScheme.onSurface.withValues(alpha: 0.03)) : null,
+              cells: [for (var c = 0; c < columns.length; c++) DataCell(Text(c < rows[i].length ? rows[i][c] : ''))],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Sarlavha:kalit" juftlari.
+List<(String, String)> fsTableColumns(String spec) => [
+  for (final part in spec.split(','))
+    if (part.trim().isNotEmpty)
+      part.contains(':') ? (part.split(':').first.trim(), part.split(':').skip(1).join(':').trim()) : (part.trim(), ''),
+];
+
+/// Sana tanlash maydoni: bosilganda kalendar ochiladi, qiymat "yyyy-mm-dd".
+class FsDateField extends StatelessWidget {
+  const FsDateField({super.key, required this.value, required this.onChanged, this.label = '', this.icon = Icons.calendar_today_outlined, this.enabled = true});
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final String label;
+  final IconData icon;
+  final bool enabled;
+
+  static String fmt(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value ?? '';
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: !enabled
+          ? null
+          : () async {
+              final now = DateTime.now();
+              final d = await showDatePicker(
+                context: context,
+                initialDate: DateTime.tryParse(v) ?? now,
+                firstDate: DateTime(1900),
+                lastDate: DateTime(2200),
+              );
+              if (d != null) onChanged(fmt(d));
+            },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label.isEmpty ? null : label,
+          suffixIcon: Icon(icon),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(v.isEmpty ? '—' : v),
+      ),
+    );
+  }
+}
+
+/// Chip tanlov: Wrap ichidagi ChoiceChip'lar.
+class FsChoiceChips extends StatelessWidget {
+  const FsChoiceChips({super.key, required this.options, required this.value, required this.onChanged, this.color});
+  final List<String> options;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final o in options)
+        ChoiceChip(
+          label: Text(o),
+          selected: o == value,
+          selectedColor: color?.withValues(alpha: 0.2),
+          onSelected: (s) => onChanged(s ? o : null),
+        ),
+    ],
+  );
+}
+
 /// Ustunli yoki chiziqli grafik.
 class FsChart extends StatelessWidget {
   const FsChart({super.key, required this.values, required this.labels, required this.line, required this.height, this.color});

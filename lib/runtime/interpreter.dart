@@ -279,6 +279,9 @@ class Interpreter {
           s.values[n.id] = fsNum(v).toInt().clamp(1, n.children.isEmpty ? 1 : n.children.length);
         } else if (n.type == 'rating') {
           s.values[n.id] = fsNum(v).clamp(0, (numProp(n.props, 'max') ?? 5).clamp(1, 10));
+        } else if (n.type == 'datefield') {
+          final str = fsStr(v).trim();
+          s.values[n.id] = DateTime.tryParse(str) == null ? null : str;
         } else {
           final str = fsStr(v);
           s.values[n.id] = dropdownOptions(n).contains(str) ? str : null;

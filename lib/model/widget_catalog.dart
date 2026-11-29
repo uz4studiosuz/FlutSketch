@@ -340,8 +340,8 @@ final List<WidgetSpec> widgetCatalog = [
         'Ko\'rinish',
         PropType.choice,
         def: 'outlined',
-        choices: ['outlined', 'filled', 'underline'],
-        choiceLabels: ['Chegarali', 'To\'ldirilgan', 'Ost chiziq'],
+        choices: ['outlined', 'filled', 'underline', 'search'],
+        choiceLabels: ['Chegarali', 'To\'ldirilgan', 'Ost chiziq', 'Qidiruv (SearchBar)'],
       ),
       PropSpec('radius', 'Burchak radiusi', PropType.number, def: 12),
       PropSpec('fillColor', 'Fon rangi', PropType.color, def: ''),
@@ -745,6 +745,102 @@ final List<WidgetSpec> widgetCatalog = [
     ],
   ),
   const WidgetSpec(
+    type: 'richtext',
+    label: 'Boy matn (RichText)',
+    icon: 'format_color_text',
+    category: 'Asosiy',
+    namePrefix: 'rich',
+    props: [
+      PropSpec('text', 'Matn: **qalin**, _kursiv_, ~~chizilgan~~, {#E53935}rangli{/}', PropType.text,
+          def: 'Bu **muhim** va {#E53935}qizil{/} so\'z'),
+      PropSpec('fontSize', 'Shrift o\'lchami', PropType.number, def: 16),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      PropSpec('align', 'Tekislash', PropType.choice, def: 'start', choices: ['start', 'center', 'end'], choiceLabels: ['Chap', 'Markaz', 'O\'ng']),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'choicechips',
+    label: 'Chip tanlov (ChoiceChip)',
+    icon: 'label_outline',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'chips',
+    props: [
+      PropSpec('options', 'Variantlar (vergul bilan)', PropType.text, def: 'Hammasi, Yangi, Mashhur'),
+      PropSpec('value', 'Boshlang\'ich qiymat', PropType.text, def: ''),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'O\'zgarganda')],
+  ),
+  const WidgetSpec(
+    type: 'datefield',
+    label: 'Sana tanlash',
+    icon: 'event',
+    category: 'Asosiy',
+    namePrefix: 'date',
+    props: [
+      PropSpec('label', 'Yorliq', PropType.text, def: 'Sana'),
+      PropSpec('value', 'Boshlang\'ich sana (yyyy-mm-dd)', PropType.text, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'Sana tanlanganda')],
+  ),
+  const WidgetSpec(
+    type: 'skeleton',
+    label: 'Skeleton (yuklanish)',
+    icon: 'view_day',
+    category: 'Asosiy',
+    namePrefix: 'skeleton',
+    props: [
+      PropSpec('lines', 'Qatorlar soni', PropType.number, def: 3),
+      PropSpec('height', 'Qator balandligi', PropType.number, def: 14),
+      PropSpec('width', 'Kenglik (bo\'sh — to\'liq)', PropType.number),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 8),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'tooltip',
+    label: 'Maslahat (Tooltip)',
+    icon: 'info_outline',
+    category: 'Joylashuv',
+    namePrefix: 'tooltip',
+    maxChildren: 1,
+    props: [
+      PropSpec('message', 'Maslahat matni', PropType.text, def: 'Maslahat'),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'table',
+    label: 'Jadval (DataTable)',
+    icon: 'table_chart',
+    category: 'Ro\'yxat va tanlov',
+    namePrefix: 'table',
+    props: [
+      PropSpec('source', 'Ma\'lumot (ro\'yxat o\'zgaruvchisi)', PropType.variable, def: ''),
+      PropSpec('columns', 'Ustunlar: "Sarlavha:kalit" vergul bilan', PropType.text, def: 'Nomi:name, Narx:price'),
+      PropSpec('striped', 'Yo\'l-yo\'l qatorlar', PropType.boolean, def: true),
+      PropSpec('color', 'Sarlavha rangi', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'carousel',
+    label: 'Karusel (CarouselView)',
+    icon: 'view_carousel',
+    category: 'Joylashuv',
+    namePrefix: 'carousel',
+    maxChildren: -1,
+    props: [
+      PropSpec('height', 'Balandlik', PropType.number, def: 200),
+      PropSpec('itemWidth', 'Element kengligi', PropType.number, def: 280),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 20),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
     type: 'heatmap',
     label: 'Aktivlik xaritasi (Heatmap)',
     icon: 'grid_on',
@@ -814,7 +910,7 @@ const kStyleKeys = [
   'stBorderW', 'stBorderC', 'stShadow', 'stOpacity',
   'stWMode', 'stW', 'stHMode', 'stH', 'stAlign',
   'stAnim', 'stAnimMs', 'stAnimDelay',
-  'stX', 'stY', 'stRot',
+  'stX', 'stY', 'stRot', 'stBlur',
 ];
 
 /// Uslub qo'llanmaydigan widgetlar (Flex bolasi yoki bo'shliq).
@@ -882,6 +978,9 @@ class FsStyle {
 
   double get opacity => (numProp(p, 'stOpacity') ?? 100).clamp(0, 100).toDouble();
 
+  /// Background blur (frosted glass) sigma, 0 — none.
+  double get blur => (numProp(p, 'stBlur') ?? 0).clamp(0, 60).toDouble();
+
   /// Position inside a free canvas (px) and rotation (degrees).
   double get x => (numProp(p, 'stX') ?? 0).toDouble();
   double get y => (numProp(p, 'stY') ?? 0).toDouble();
@@ -902,7 +1001,7 @@ class FsStyle {
   bool get hasDecoration => bg != null || borderW > 0 || shadow != null || hasRadius;
   bool get needsContainer =>
       hasPadding || hasMargin || hasDecoration || width != null || height != null || align != null;
-  bool get isEmpty => !needsContainer && opacity >= 100 && !fill && !fillH && anim.isEmpty;
+  bool get isEmpty => !needsContainer && opacity >= 100 && !fill && !fillH && anim.isEmpty && blur == 0;
 }
 
 final Map<String, WidgetSpec> _byType = {for (final s in widgetCatalog) s.type: s};
@@ -1039,6 +1138,12 @@ Object? initialWidgetValue(WidgetNode n) {
       return opts.contains(v) ? v : (opts.isEmpty || n.type == 'radio' ? null : opts.first);
     case 'pageview':
       return 1;
+    case 'choicechips':
+      final v = n.props['value']?.toString() ?? '';
+      return dropdownOptions(n).contains(v) ? v : null;
+    case 'datefield':
+      final v = n.props['value']?.toString().trim() ?? '';
+      return DateTime.tryParse(v) == null ? null : v;
     case 'rating':
       final max = (numProp(n.props, 'max') ?? 5).clamp(1, 10);
       return (numProp(n.props, 'value') ?? 0).clamp(0, max);
@@ -1047,10 +1152,10 @@ Object? initialWidgetValue(WidgetNode n) {
 }
 
 /// Qiymatli widgetlar (getValue/setValue bloklari).
-const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating'];
+const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating', 'choicechips', 'datefield'];
 
 /// Qiymati matn (variantlardan biri) bo'lgan widgetlar.
-const kChoiceWidgets = ['dropdown', 'segmented', 'tabs', 'radio'];
+const kChoiceWidgets = ['dropdown', 'segmented', 'tabs', 'radio', 'choicechips'];
 
 /// Faol/nofaol qilinadigan widgetlar (setEnabled bloki).
 const kEnableWidgets = ['button', 'iconbutton', 'textfield', 'switch', 'checkbox', 'slider'];

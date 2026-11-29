@@ -101,6 +101,37 @@ void main() {
     expect(main, contains('clipBehavior: Clip.antiAlias'));
   });
 
+  test('Phase 1 widgets: rich text, chips, date, skeleton, tooltip, table, carousel, search, blur', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.variables.add(VariableDef(name: 'rows', type: 'list', initial: ''));
+    s.root.children.addAll([
+      WidgetNode(id: 'w1', type: 'richtext', name: 'rich', props: {'text': 'A **b** {#E53935}c{/}', 'align': 'center'}),
+      WidgetNode(id: 'w2', type: 'choicechips', name: 'chips', props: {'options': 'A, B', 'value': 'B'}),
+      WidgetNode(id: 'w3', type: 'datefield', name: 'date', props: {'label': 'Sana', 'value': '2026-01-02'}),
+      WidgetNode(id: 'w4', type: 'skeleton', name: 'sk', props: {'lines': 2}),
+      WidgetNode(id: 'w5', type: 'tooltip', name: 'tip', props: {'message': 'Hi'}, children: [
+        WidgetNode(id: 'w5a', type: 'icon', name: 'tipIcon', props: {'icon': 'info_outline'}),
+      ]),
+      WidgetNode(id: 'w6', type: 'table', name: 'tbl', props: {'source': 'rows', 'columns': 'Nomi:name, Narx:price'}),
+      WidgetNode(id: 'w7', type: 'carousel', name: 'car', props: {'height': 160}, children: [
+        WidgetNode(id: 'w7a', type: 'container', name: 'slide1', props: {'color': '#FF0000'}),
+      ]),
+      WidgetNode(id: 'w8', type: 'textfield', name: 'search', props: {'variant': 'search', 'hint': 'Qidirish'}),
+      WidgetNode(id: 'w9', type: 'container', name: 'glass', props: {'stBlur': 12, 'stRadTL': 16, 'stRadTR': 16, 'stRadBR': 16, 'stRadBL': 16, 'stBg': '#33FFFFFF'}),
+    ]);
+    s.events['w2:changed'] = [
+      Block(id: 'b1', type: 'set_value', fields: {'widget': 'w3', 'value': '2026-05-06'}),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('phase1', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    for (final c in ['FsRichText(', 'FsChoiceChips(', 'FsDateField(', 'FsSkeleton(', 'Tooltip(', 'FsTable(', 'CarouselView(', 'SearchBar(', 'ImageFilter.blur', "import 'dart:ui' show ImageFilter;"]) {
+      expect(main, contains(c), reason: c);
+    }
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();

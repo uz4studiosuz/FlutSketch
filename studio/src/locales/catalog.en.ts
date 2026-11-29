@@ -43,6 +43,13 @@ const catalogEn: Record<string, string> = {
   "Reyting (yulduzcha)": "Rating (stars)",
   "Radio tanlov": "Radio group",
   "Erkin kanvas (Canvas)": "Free canvas",
+  "Boy matn (RichText)": "Rich text",
+  "Chip tanlov (ChoiceChip)": "Choice chips",
+  "Sana tanlash": "Date picker",
+  "Skeleton (yuklanish)": "Skeleton (loading)",
+  "Maslahat (Tooltip)": "Tooltip",
+  "Jadval (DataTable)": "Table (DataTable)",
+  "Karusel (CarouselView)": "Carousel (CarouselView)",
 
   // Widget categories
   "Joylashuv": "Layout",
@@ -265,6 +272,18 @@ const catalogEn: Record<string, string> = {
   "Ob-havo (API)": "Weather (API)",
   "HTTP so'rov, JSON va jonli ma'lumot": "An HTTP request, JSON and live data",
   "TabBar, karusel, grafik, reyting, radio, animatsiya va shrift": "Tabs, carousel, chart, rating, radio, animation and fonts",
+  // Phase 1 widget props
+  "Matn: **qalin**, _kursiv_, ~~chizilgan~~, {#E53935}rangli{/}": "Text: **bold**, _italic_, ~~strike~~, {#E53935}colored{/}",
+  "Boshlang'ich sana (yyyy-mm-dd)": "Initial date (yyyy-mm-dd)",
+  "Sana tanlanganda": "On date picked",
+  "Qator balandligi": "Line height",
+  "Kenglik (bo'sh — to'liq)": "Width (empty — full)",
+  "Maslahat matni": "Tooltip text",
+  "Ustunlar: \"Sarlavha:kalit\" vergul bilan": "Columns: \"Title:key\", comma separated",
+  "Yo'l-yo'l qatorlar": "Striped rows",
+  "Sarlavha rangi": "Header color",
+  "Element kengligi": "Item width",
+  "Qidiruv (SearchBar)": "Search (SearchBar)",
 };
 
 export default catalogEn;
