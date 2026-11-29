@@ -66,7 +66,14 @@ class PreviewState extends ChangeNotifier {
   String screenId = '';
   String mode = 'design';
   String? selectedId;
+
+  /// Extra selected widgets (Shift + click) for multi-selection actions.
+  Set<String> multi = {};
   DropTarget? hover;
+
+  /// Free-canvas drag: live offsets and snap guides (canvas id -> guides in canvas coordinates).
+  final Map<String, Offset> canvasDrag = {};
+  (String, List<double>, List<double>)? guides;
   int runKey = 0;
 
   /// Qurilma xavfsiz zonasi (iPhone: status bar va home indicator).
@@ -152,12 +159,32 @@ class PreviewState extends ChangeNotifier {
 
   static Object? _show(Object? v) => v is num || v is bool || v is String || v == null ? v : v.toString();
 
-  void select(String? id, {String? inScreen}) {
+  void select(String? id, {String? inScreen, bool add = false}) {
+    if (add && id != null) {
+      // Shift + click: toggle the widget in the multi-selection.
+      if (!multi.remove(id)) multi.add(id);
+      notifyListeners();
+      bridge.send({'type': 'select', 'nodeId': id, 'screenId': ?inScreen, 'add': true});
+      return;
+    }
     selectedId = id;
+    multi = {};
     if (inScreen != null) screenId = inScreen;
     notifyListeners();
     bridge.send({'type': 'select', 'nodeId': id, 'screenId': ?inScreen});
   }
+
+  /// A free-canvas child was dragged to (x, y).
+  void canvasMoved(List<(String, Offset)> moves) => bridge.send({
+    'type': 'canvasMove',
+    'moves': [
+      for (final (id, o) in moves) {'id': id, 'x': o.dx.round(), 'y': o.dy.round()},
+    ],
+  });
+
+  /// Measures free-canvas children (registered by the design view) for align commands.
+  final Map<String, GlobalKey> canvasKeys = {};
+  void Function(String how, List<String> ids)? onAlign;
 
   void dropIntent(DropTarget t, {String? newType, String? moveId}) {
     bridge.send({
@@ -229,12 +256,15 @@ class PreviewState extends ChangeNotifier {
         screenId = m['screenId'] as String? ?? screenId;
         mode = m['mode'] as String? ?? mode;
         selectedId = m['selectedId'] as String?;
+        multi = {...?(m['multi'] as List?)?.cast<String>()};
         runKey = (m['runKey'] as num?)?.toInt() ?? runKey;
         safeTop = (m['safeTop'] as num?)?.toDouble() ?? safeTop;
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
         boardDark = m['boardDark'] as bool? ?? boardDark;
         notifyListeners();
+      case 'align':
+        onAlign?.call(m['how'] as String? ?? 'left', [...?(m['ids'] as List?)?.cast<String>()]);
       case 'board':
         final v = boardCommand.value;
         boardCommand.value = (m['action'] as String? ?? '', m['screenId'] as String?, v.$3 + 1);

@@ -388,7 +388,7 @@ function TreeRow({
   onDropped: (id: string, pos: tree.DropPos) => void;
 }) {
   const screen = useScreen();
-  const selected = useEditor((s) => s.selectedId === node.id);
+  const selected = useEditor((s) => s.selectedId === node.id || s.multi.includes(node.id));
   const spec = specOf(node.type);
   const container = spec.maxChildren !== 0;
   const hasLogic = Object.entries(screen.events).some(([k, v]) => k.startsWith(`${node.id}:`) && v.length > 0);
@@ -447,7 +447,7 @@ function TreeRow({
           onDropped(node.id, pos);
         }
       }}
-      onClick={() => useEditor.getState().select(node.id)}
+      onClick={(e) => (e.shiftKey || e.metaKey || e.ctrlKey ? useEditor.getState().toggleMulti(node.id) : useEditor.getState().select(node.id))}
       className={`group relative flex h-8 cursor-pointer items-center gap-1.5 rounded-lg pr-2 text-[13px] transition-colors ${
         hover === "inside"
           ? "bg-accent-soft ring-1 ring-accent"

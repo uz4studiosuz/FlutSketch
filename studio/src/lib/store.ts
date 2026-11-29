@@ -36,6 +36,8 @@ interface EditorState {
   project: Project | null;
   screenId: string;
   selectedId: string | null;
+  /** Extra selected widgets (Shift + click). */
+  multi: string[];
   eventKey: string;
   tab: Tab;
   running: boolean;
@@ -64,6 +66,8 @@ interface EditorState {
   undo(): void;
   redo(): void;
   select(id: string | null): void;
+  /** Shift + click: add / remove a widget from the multi-selection. */
+  toggleMulti(id: string): void;
   setTab(t: Tab): void;
   setRunning(v: boolean): void;
   restart(): void;
@@ -103,6 +107,7 @@ export const useEditor = create<EditorState>((set, get) => {
     project: null,
     screenId: "",
     selectedId: null,
+    multi: [],
     eventKey: SCREEN_INIT,
     tab: "design",
     running: false,
@@ -174,8 +179,14 @@ export const useEditor = create<EditorState>((set, get) => {
     select: (id) => {
       const { project, screenId } = get();
       const s = project && screenById(project, screenId);
-      set({ selectedId: s && findNode(s, id) ? id : null });
+      set({ selectedId: s && findNode(s, id) ? id : null, multi: [] });
     },
+    toggleMulti: (id) =>
+      set((st) => {
+        if (!st.selectedId) return { selectedId: id, multi: [] };
+        if (id === st.selectedId) return st.multi.length ? { selectedId: st.multi[0], multi: st.multi.slice(1) } : { selectedId: null };
+        return { multi: st.multi.includes(id) ? st.multi.filter((x) => x !== id) : [...st.multi, id] };
+      }),
 
     setTab: (tab) => set({ tab }),
     setRunning: (running) => set((st) => ({ running, runKey: st.runKey + 1, console: running ? [] : st.console })),
@@ -189,7 +200,7 @@ export const useEditor = create<EditorState>((set, get) => {
       set({ frameless });
     },
     setKeyboard: (keyboard) => set({ keyboard }),
-    openScreen: (id) => set({ screenId: id, selectedId: null, eventKey: SCREEN_INIT }),
+    openScreen: (id) => set({ screenId: id, selectedId: null, multi: [], eventKey: SCREEN_INIT }),
     openEvent: (key) => set((st) => ({ eventKey: key, tab: "logic", eventOpenSeq: st.eventOpenSeq + 1 })),
     log: (text, error = false) =>
       set((st) => ({ console: [...st.console.slice(-299), { text, error, time: Date.now() }] })),

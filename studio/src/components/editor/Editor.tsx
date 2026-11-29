@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DEVICES, GROUP_ICON, deviceOf, type DeviceGroup } from "@/lib/devices";
 import { t } from "@/lib/i18n";
-import { modeOf, walk } from "@/lib/model";
+import { findNode, modeOf, walk } from "@/lib/model";
 import { useEditor, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -18,6 +18,7 @@ import ContextMenu from "./ContextMenu";
 import MobileEditor from "./MobileEditor";
 import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
+import MultiBar from "./MultiBar";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
@@ -281,10 +282,14 @@ export default function Editor() {
                   <main className="pointer-events-none relative z-[11] flex min-w-0 flex-1 flex-col">
                     <PreviewSlot board className="flex-1" />
                     <BoardToolbar />
+                    <MultiBar />
                   </main>
                 ) : (
-                  <main className="dots flex min-w-0 flex-1 flex-col">
+                  <main className="dots relative flex min-w-0 flex-1 flex-col">
                     <PreviewSlot className="flex-1" />
+                    <div className="pointer-events-none absolute inset-0 z-[11]">
+                      <MultiBar />
+                    </div>
                   </main>
                 )}
                 <Resizer width={right} sign={-1} onChange={setRight} />
@@ -554,6 +559,11 @@ function useShortcuts(togglePalette: () => void) {
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
         st.redo();
+      } else if (st.tab === "design" && st.selectedId && st.multi.length && (e.key === "Delete" || e.key === "Backspace")) {
+        e.preventDefault();
+        const ids = [st.selectedId, ...st.multi];
+        st.mutate((_, s) => void ids.forEach((id) => findNode(s, id) && tree.deleteNode(s, id)));
+        st.select(null);
       } else if (st.tab === "design" && st.selectedId && (e.key === "Delete" || e.key === "Backspace")) {
         e.preventDefault();
         const id = st.selectedId;

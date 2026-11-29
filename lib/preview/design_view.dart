@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../model/project.dart';
 import '../model/tree_ops.dart';
@@ -116,7 +117,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) {
     final isRoot = n.id == screen.root.id;
-    final selected = _state.selectedId == n.id;
+    final selected = _state.selectedId == n.id || _state.multi.contains(n.id);
     final hover = _state.hover?.id == n.id ? _state.hover : null;
     final horizontal = isHorizontalParent(parent?.type);
     final Widget content = specOf(n.type).isContainer ? w : IgnorePointer(child: w);
@@ -158,10 +159,48 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
     inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _state.select(n.id, inScreen: widget.screenId),
+      onTap: () => _state.select(
+        n.id,
+        inScreen: widget.screenId,
+        add: HardwareKeyboard.instance.isShiftPressed && !isRoot,
+      ),
       onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition, inScreen: widget.screenId),
       child: inner,
     );
+    // Children of a free canvas move by dragging (with snapping), not through the tree.
+    if (parent?.type == 'canvas' && !_state.touch) {
+      final key = _state.canvasKeys.putIfAbsent(n.id, GlobalKey.new);
+      return MetaData(
+        metaData: NodeMeta(n.id, widget.screenId),
+        behavior: HitTestBehavior.translucent,
+        child: KeyedSubtree(
+          key: key,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.move,
+            child: GestureDetector(
+              onPanStart: (_) {
+                _state.select(n.id, inScreen: widget.screenId);
+                _dragStart = Offset((numProp(n.props, 'stX') ?? 0).toDouble(), (numProp(n.props, 'stY') ?? 0).toDouble());
+                _dragDelta = Offset.zero;
+              },
+              onPanUpdate: (d) {
+                _dragDelta += d.delta;
+                final snapped = _snap(n, parent!, _dragStart + _dragDelta);
+                _state.canvasDrag[n.id] = snapped - _dragStart;
+                setState(() {});
+              },
+              onPanEnd: (_) {
+                final o = _state.canvasDrag.remove(n.id) ?? Offset.zero;
+                _state.guides = null;
+                setState(() {});
+                if (o != Offset.zero) _state.canvasMoved([(n.id, _dragStart + o)]);
+              },
+              child: inner,
+            ),
+          ),
+        ),
+      );
+    }
     if (!isRoot) {
       final feedback = Material(
         elevation: 6,
@@ -202,6 +241,107 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     return MetaData(metaData: NodeMeta(n.id, widget.screenId), behavior: HitTestBehavior.translucent, child: inner);
   }
 
+  Offset _dragStart = Offset.zero;
+  Offset _dragDelta = Offset.zero;
+
+  @override
+  Offset canvasOffset(WidgetNode child) => _state.canvasDrag[child.id] ?? Offset.zero;
+
+  Size _sizeOf(String id) => (_state.canvasKeys[id]?.currentContext?.findRenderObject() as RenderBox?)?.size ?? Size.zero;
+
+  Offset _posOf(WidgetNode c) => Offset((numProp(c.props, 'stX') ?? 0).toDouble(), (numProp(c.props, 'stY') ?? 0).toDouble());
+
+  /// Snaps a dragged child's top-left to the canvas and sibling edges / centers (6 px), else to a 4 px grid.
+  Offset _snap(WidgetNode n, WidgetNode canvas, Offset raw) {
+    const t = 6.0;
+    final size = _sizeOf(n.id);
+    final cw = (numProp(canvas.props, 'width') ?? 320).toDouble();
+    final ch = (numProp(canvas.props, 'height') ?? 200).toDouble();
+    final xs = <double>[0, cw / 2, cw];
+    final ys = <double>[0, ch / 2, ch];
+    for (final c in canvas.children) {
+      if (c.id == n.id) continue;
+      final p = _posOf(c);
+      final s = _sizeOf(c.id);
+      xs.addAll([p.dx, p.dx + s.width / 2, p.dx + s.width]);
+      ys.addAll([p.dy, p.dy + s.height / 2, p.dy + s.height]);
+    }
+    double? best(List<double> lines, List<double> mine, List<double> hit) {
+      double? off;
+      var dist = t;
+      for (final l in lines) {
+        for (final m in mine) {
+          if ((l - m).abs() < dist) {
+            dist = (l - m).abs();
+            off = l - m;
+            hit
+              ..clear()
+              ..add(l);
+          }
+        }
+      }
+      return off;
+    }
+
+    final gv = <double>[];
+    final gh = <double>[];
+    final dx = best(xs, [raw.dx, raw.dx + size.width / 2, raw.dx + size.width], gv);
+    final dy = best(ys, [raw.dy, raw.dy + size.height / 2, raw.dy + size.height], gh);
+    _state.guides = (canvas.id, gv, gh);
+    return Offset(
+      dx == null ? (raw.dx / 4).round() * 4 : raw.dx + dx,
+      dy == null ? (raw.dy / 4).round() * 4 : raw.dy + dy,
+    );
+  }
+
+  @override
+  Widget? canvasOverlay(WidgetNode canvas) {
+    final g = _state.guides;
+    if (g == null || g.$1 != canvas.id) return null;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: CustomPaint(painter: _GuidePainter(g.$2, g.$3, _accent)),
+      ),
+    );
+  }
+
+  /// Align / distribute the given free-canvas children (studio multi-select bar).
+  void _align(String how, List<String> ids) {
+    final nodes = [for (final id in ids) screen.findNode(id)].whereType<WidgetNode>().toList();
+    if (nodes.length < 2) return;
+    final parent = screen.parentOf(nodes.first.id);
+    if (parent == null || parent.type != 'canvas' || nodes.any((x) => screen.parentOf(x.id)?.id != parent.id)) return;
+    final rects = {for (final x in nodes) x.id: _posOf(x) & _sizeOf(x.id)};
+    final all = rects.values.reduce((a, b) => a.expandToInclude(b));
+    final moves = <(String, Offset)>[];
+    if (how == 'hdist' || how == 'vdist') {
+      final h = how == 'hdist';
+      final sorted = [...nodes]..sort((a, b) => h ? rects[a.id]!.left.compareTo(rects[b.id]!.left) : rects[a.id]!.top.compareTo(rects[b.id]!.top));
+      final total = sorted.fold<double>(0, (s, x) => s + (h ? rects[x.id]!.width : rects[x.id]!.height));
+      final gap = ((h ? all.width : all.height) - total) / (sorted.length - 1);
+      var cur = h ? all.left : all.top;
+      for (final x in sorted) {
+        final r = rects[x.id]!;
+        moves.add((x.id, h ? Offset(cur, r.top) : Offset(r.left, cur)));
+        cur += (h ? r.width : r.height) + gap;
+      }
+    } else {
+      for (final x in nodes) {
+        final r = rects[x.id]!;
+        final o = switch (how) {
+          'hcenter' => Offset(all.center.dx - r.width / 2, r.top),
+          'right' => Offset(all.right - r.width, r.top),
+          'top' => Offset(r.left, all.top),
+          'vcenter' => Offset(r.left, all.center.dy - r.height / 2),
+          'bottom' => Offset(r.left, all.bottom - r.height),
+          _ => Offset(all.left, r.top),
+        };
+        moves.add((x.id, o));
+      }
+    }
+    _state.canvasMoved(moves);
+  }
+
   /// "Shu yerga tushadi" chizig'i: oldida/keyinida, Row ichida vertikal.
   Widget _insertLine(bool before, bool horizontal) {
     const t = 3.0;
@@ -236,6 +376,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
+    if (widget.screenId == null || widget.screenId == _state.screenId) _state.onAlign = _align;
     if (_state.screen == null) return const SizedBox.shrink();
     // A component is drawn as itself (no Scaffold / AppBar), top-left in its frame.
     if (screen.isComponent) {
@@ -249,4 +390,27 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     }
     return buildScreenScaffold(screen, this, _state.project!);
   }
+}
+
+class _GuidePainter extends CustomPainter {
+  _GuidePainter(this.v, this.h, this.color);
+  final List<double> v;
+  final List<double> h;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (final x in v) {
+      canvas.drawLine(Offset(x, -8), Offset(x, size.height + 8), p);
+    }
+    for (final y in h) {
+      canvas.drawLine(Offset(-8, y), Offset(size.width + 8, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GuidePainter old) => true;
 }

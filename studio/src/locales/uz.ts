@@ -844,6 +844,11 @@ const uz: Record<string, string> = {
   "Save as color style": "Rang uslubi sifatida saqlash",
   "Update style “{name}”": "“{name}” uslubini yangilash",
   "e.g. brand": "masalan brand",
+  "{n} selected": "{n} ta tanlandi",
+  "Align centers horizontally": "Gorizontal markazlash",
+  "Align centers vertically": "Vertikal markazlash",
+  "Distribute horizontally": "Gorizontal teng taqsimlash",
+  "Distribute vertically": "Vertikal teng taqsimlash",
 };
 
 export default uz;

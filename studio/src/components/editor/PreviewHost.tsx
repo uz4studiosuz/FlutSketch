@@ -7,6 +7,7 @@ import { bridge } from "@/lib/bridge";
 import { handleDebugMessage, useDebug } from "@/lib/debug";
 import { haptic, type HapticKind } from "@/lib/haptics";
 import { deviceOf, keyboardHeight, type DeviceSpec } from "@/lib/devices";
+import { findNode } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 import { useDark } from "@/lib/theme";
 
@@ -140,9 +141,25 @@ export default function PreviewHost() {
           useDebug.getState().push();
           break;
         case "select":
+          if (m.add === true && typeof m.nodeId === "string") {
+            st.toggleMulti(m.nodeId);
+            break;
+          }
           if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
           st.select((m.nodeId as string) ?? null);
           break;
+        case "canvasMove": {
+          const moves = (m.moves as { id: string; x: number; y: number }[]) ?? [];
+          st.mutate((_, s) => {
+            for (const mv of moves) {
+              const n = findNode(s, mv.id);
+              if (!n) continue;
+              n.props.stX = mv.x;
+              n.props.stY = mv.y;
+            }
+          });
+          break;
+        }
         case "frameMoved": {
           const id = m.screenId as string;
           st.mutate((p) => {
@@ -195,6 +212,7 @@ export default function PreviewHost() {
           s.project !== prev.project ||
           s.screenId !== prev.screenId ||
           s.selectedId !== prev.selectedId ||
+          s.multi !== prev.multi ||
           s.runKey !== prev.runKey ||
           s.tab !== prev.tab ||
           s.running !== prev.running ||
@@ -378,6 +396,7 @@ function sync(withProject = true) {
     screenId: s.screenId,
     mode,
     selectedId: s.selectedId,
+    multi: s.multi,
     runKey: s.runKey,
     ...(boardMode
       ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark") }

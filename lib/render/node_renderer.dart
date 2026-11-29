@@ -64,6 +64,12 @@ abstract class RenderHost {
   /// Looks up a screen (component instances render their component).
   ScreenModel? screenById(String id) => null;
 
+  /// Live offset of a free-canvas child being dragged in the designer.
+  Offset canvasOffset(WidgetNode child) => Offset.zero;
+
+  /// Designer overlay over a free canvas (snap guides while dragging).
+  Widget? canvasOverlay(WidgetNode canvas) => null;
+
   /// Ro'yxat shablonidagi element bosilishidan oldin: "clicked item/position" bloklari uchun.
   void setListItem(WidgetNode list, int position, Object? item) {}
 }
@@ -733,11 +739,12 @@ class NodeRenderer {
             children: [
               for (final c in n.children)
                 Positioned(
-                  left: (numProp(c.props, 'stX') ?? 0).toDouble(),
-                  top: (numProp(c.props, 'stY') ?? 0).toDouble(),
+                  left: (numProp(c.props, 'stX') ?? 0).toDouble() + host.canvasOffset(c).dx,
+                  top: (numProp(c.props, 'stY') ?? 0).toDouble() + host.canvasOffset(c).dy,
                   child: _rotated(c, build(c, n)),
                 ),
               if (host.design && n.children.isEmpty) Positioned.fill(child: _placeholder(n)),
+              ?host.canvasOverlay(n),
             ],
           ),
         );
