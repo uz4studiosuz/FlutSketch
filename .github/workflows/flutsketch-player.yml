@@ -1,0 +1,59 @@
+# FlutSketch Player: the Android app that runs studio projects natively (live QR test).
+# Built from the same engine (lib/) as the studio preview, so it is rebuilt whenever
+# the engine changes, and published as the `player` release: flutsketch-player.apk
+name: FlutSketch Player
+
+on:
+  push:
+    branches: [main]
+    paths: ["lib/**", "pubspec.yaml", "pubspec.lock", "assets/**", "player/**", ".github/workflows/flutsketch-player.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android loyihasi
+        run: |
+          mkdir pb
+          cp -r lib assets pubspec.yaml pubspec.lock player pb/
+          cd pb
+          flutter create --org uz.flutsketch --project-name flutsketch --platforms android .
+          python3 player/android_setup.py
+
+      - name: APK
+        working-directory: pb
+        run: |
+          flutter pub get
+          flutter build apk --release --no-tree-shake-icons -t lib/player/player_main.dart --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk ../flutsketch-player.apk
+
+      - name: Release (player)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view player >/dev/null 2>&1; then
+            gh release create player --title "FlutSketch Player" \
+              --notes "Studiyadagi loyihalarni telefonda jonli sinash uchun ilova. Studiya → Telefonda sinash → Player." --latest=false
+          fi
+          gh release upload player flutsketch-player.apk --clobber

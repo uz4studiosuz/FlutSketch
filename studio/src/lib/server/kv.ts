@@ -36,5 +36,18 @@ export function kv() {
       const v = await cmd(["GET", key]);
       return typeof v === "string" ? v : null;
     },
+    /** Appends to a capped list (live phone console). */
+    push: async (key: string, values: string[]) => {
+      if (!values.length) return true;
+      const ok = (await cmd(["RPUSH", key, ...values])) !== null;
+      await cmd(["LTRIM", key, -300, -1]);
+      await cmd(["EXPIRE", key, 3600]);
+      return ok;
+    },
+    /** Takes everything from a list. */
+    drain: async (key: string) => {
+      const v = await cmd(["LPOP", key, 300]);
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    },
   };
 }

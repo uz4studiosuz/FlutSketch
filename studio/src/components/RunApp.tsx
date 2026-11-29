@@ -10,13 +10,43 @@ import { decodeProject, loadShort } from "@/lib/share";
  * Phone test (QR): runs a project from the link full-screen, like an installed app.
  * The project is inside the URL hash — it never reaches a server.
  */
-export default function RunApp({ shortId }: { shortId?: string } = {}) {
+export default function RunApp({ shortId, liveId }: { shortId?: string; liveId?: string } = {}) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [runKey, setRunKey] = useState(1);
+
+  // Live session from the studio: poll the version, restart on every change.
+  useEffect(() => {
+    if (!liveId) return;
+    let v = "";
+    let alive = true;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/api/live/${liveId}?v=${encodeURIComponent(v)}`, { cache: "no-store" });
+        if (r.status === 404) return setErr(t("The live session has ended — open “Test on your phone” in the studio again"));
+        const j = (await r.json()) as { v?: string; code?: string };
+        if (!alive || !j.v || j.v === v) return;
+        v = j.v;
+        if (j.code) {
+          const p = await decodeProject(j.code);
+          if (!alive) return;
+          setProject(p);
+          setRunKey((k) => k + 1);
+        }
+      } catch {}
+    };
+    void tick();
+    const id = setInterval(tick, 1200);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [liveId]);
 
   useEffect(() => {
+    if (liveId) return;
     if (shortId) {
       loadShort(shortId).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
       return;
@@ -28,7 +58,7 @@ export default function RunApp({ shortId }: { shortId?: string } = {}) {
       return;
     }
     decodeProject(code).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
-  }, [shortId]);
+  }, [shortId, liveId]);
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
@@ -46,11 +76,11 @@ export default function RunApp({ shortId }: { shortId?: string } = {}) {
     if (!ready || !project) return;
     const send = () =>
       ref.current?.contentWindow?.postMessage(
-        JSON.stringify({ type: "sync", fs: true, project, screenId: project.screens[0]?.id, mode: "run", selectedId: null, runKey: 1, safeTop: 0, safeBottom: 0, touch: true }),
+        JSON.stringify({ type: "sync", fs: true, project, screenId: project.screens[0]?.id, mode: "run", selectedId: null, runKey, safeTop: 0, safeBottom: 0, touch: true }),
         window.location.origin,
       );
     send();
-  }, [ready, project]);
+  }, [ready, project, runKey]);
 
   if (err) return <div className="grid h-full place-items-center p-6 text-center text-[14px] text-danger">{err}</div>;
   return (

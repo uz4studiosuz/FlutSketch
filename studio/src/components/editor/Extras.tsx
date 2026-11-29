@@ -4,13 +4,158 @@ import { useEffect, useState } from "react";
 
 import { fileKeyOf, importFrames, listFrames, type FrameInfo } from "@/lib/figma";
 import { t } from "@/lib/i18n";
+import { liveUrl, PLAYER_APK_URL, restartLive, startLive, stopLive, useLive } from "@/lib/live";
 import { encodeProject, shortId } from "@/lib/share";
 import { useEditor } from "@/lib/store";
 
 import { Button, Icon, Modal } from "../ui";
 
 /** QR code that opens the app (run mode) on a phone — no install, no account. */
+async function qrImage(text: string, width = 320): Promise<string> {
+  const QR = await import("qrcode");
+  const dark = document.documentElement.classList.contains("dark");
+  return QR.toDataURL(text, { errorCorrectionLevel: text.length < 200 ? "M" : "L", margin: 1, width, color: { dark: dark ? "#f2f2f5" : "#111111", light: "#00000000" } });
+}
+
+const liveErrors: Record<string, string> = {
+  too_big: "The project is too big for live sync (over 4 MB) — make the images in Assets smaller.",
+};
+
+/** Live test in the FlutSketch Player app: QR → the phone runs the project natively and follows every edit. */
+function PlayerPanel() {
+  const live = useLive();
+  const [qr, setQr] = useState("");
+  const [apkQr, setApkQr] = useState("");
+  const [showApk, setShowApk] = useState(false);
+  const local = typeof window !== "undefined" && /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
+
+  useEffect(() => {
+    void startLive();
+  }, []);
+
+  useEffect(() => {
+    if (!live.id || !live.host) return;
+    let alive = true;
+    void qrImage(liveUrl(live.host, live.id)).then((img) => alive && setQr(img));
+    return () => {
+      alive = false;
+    };
+  }, [live.id, live.host]);
+
+  useEffect(() => {
+    if (!showApk || apkQr) return;
+    void qrImage(PLAYER_APK_URL, 260).then(setApkQr);
+  }, [showApk, apkQr]);
+
+  const sent = live.sentAt ? new Date(live.sentAt).toLocaleTimeString() : "";
+  return (
+    <div className="space-y-3">
+      <p className="text-[12.5px] leading-relaxed text-muted">
+        {t("Scan with the phone camera and tap “Open in FlutSketch Player”. The app runs natively, and every edit here restarts it on the phone within a second. Its console lines appear in the studio console (📱).")}
+      </p>
+      <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-line bg-panel-2 p-4">
+        <div className="grid h-44 w-44 place-items-center">
+          {qr ? (
+            // eslint-disable-next-line @next/next/no-img-element -- generated QR data URL
+            <img src={qr} alt="QR" width={176} height={176} className="h-44 w-44" />
+          ) : (
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+          )}
+        </div>
+        <div className="min-w-0 space-y-2">
+          <div className="text-[11px] uppercase tracking-wide text-muted">{t("Code")}</div>
+          <div className="font-mono text-[26px] font-bold tracking-[0.2em]">{live.id ?? "······"}</div>
+          <div className="flex items-center gap-1.5 text-[12px]">
+            <span className={`h-2 w-2 rounded-full ${live.status === "error" ? "bg-danger" : live.status === "live" || live.status === "sending" ? "bg-emerald-500" : "bg-amber-400"}`} />
+            {live.status === "error"
+              ? t(liveErrors[live.error ?? ""] ?? "Live sync failed ({e})", { e: live.error ?? "" })
+              : live.status === "sending"
+                ? t("Sending…")
+                : live.id
+                  ? t("Live · sent {time}", { time: sent })
+                  : t("Starting…")}
+          </div>
+          {live.phoneSeen && <div className="text-[12px] text-emerald-600">📱 {t("The phone is connected")}</div>}
+          <div className="truncate text-[11.5px] text-muted">{live.host.replace(/^https?:\/\//, "")}</div>
+        </div>
+      </div>
+      {local && (
+        <div className="space-y-1.5 rounded-lg bg-amber-50 p-2.5 text-[12px] text-amber-800">
+          <p>{t("The studio runs on this computer — the phone must be on the same Wi-Fi and reach it by IP (allow the port in the firewall).")}</p>
+          {live.lan.length > 1 && (
+            <select className="w-full rounded border border-amber-300 bg-white px-2 py-1" value={live.host} onChange={(e) => live.setHost(e.target.value)}>
+              {live.lan.map((ip) => {
+                const h = `${window.location.protocol}//${ip}${window.location.port ? `:${window.location.port}` : ""}`;
+                return (
+                  <option key={ip} value={h}>
+                    {h}
+                  </option>
+                );
+              })}
+            </select>
+          )}
+        </div>
+      )}
+      {!live.shared && !local && (
+        <p className="rounded-lg bg-amber-50 p-2.5 text-[12px] text-amber-800">{t("This server has no KV store — live sync works only when the site runs as a single server.")}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button icon="restart_alt" disabled={!live.id} onClick={restartLive}>
+          {t("Restart on the phone")}
+        </Button>
+        <Button icon="android" onClick={() => setShowApk((v) => !v)}>
+          {t("Get the Player app")}
+        </Button>
+        {live.id && (
+          <Button icon="link_off" onClick={stopLive}>
+            {t("Stop")}
+          </Button>
+        )}
+      </div>
+      {showApk && (
+        <div className="flex items-center gap-4 rounded-2xl border border-line p-3">
+          {apkQr && (
+            // eslint-disable-next-line @next/next/no-img-element -- generated QR data URL
+            <img src={apkQr} alt="APK QR" width={120} height={120} className="h-[120px] w-[120px]" />
+          )}
+          <div className="space-y-1.5 text-[12.5px]">
+            <p className="text-muted">{t("Install once (Android 7+). Scan, download the APK and allow installing from the browser.")}</p>
+            <a href={PLAYER_APK_URL} className="inline-flex items-center gap-1 font-medium text-accent">
+              <Icon name="download" size={16} /> flutsketch-player.apk
+            </a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PhoneTestModal({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<"player" | "web">("player");
+  const tabs = [
+    ["player", "bolt", t("Player app (live)")],
+    ["web", "language", t("Browser")],
+  ] as const;
+  return (
+    <Modal title={t("Test on your phone")} onClose={onClose} width={500}>
+      <div className="flex gap-1 rounded-lg bg-panel-2 p-1">
+        {tabs.map(([k, icon, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setTab(k)}
+            className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-[12.5px] font-medium ${tab === k ? "bg-panel shadow-sm" : "text-muted"}`}
+          >
+            <Icon name={icon} size={16} /> {label}
+          </button>
+        ))}
+      </div>
+      {tab === "player" ? <PlayerPanel /> : <WebPhonePanel />}
+    </Modal>
+  );
+}
+
+function WebPhonePanel() {
   const project = useEditor((s) => s.project)!;
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
@@ -28,9 +173,7 @@ export function PhoneTestModal({ onClose }: { onClose: () => void }) {
       if (!alive) return;
       setUrl(u);
       if (u.length <= 2900) {
-        const QR = await import("qrcode");
-        const dark = document.documentElement.classList.contains("dark");
-        const img = await QR.toDataURL(u, { errorCorrectionLevel: u.length < 200 ? "M" : "L", margin: 1, width: 320, color: { dark: dark ? "#f2f2f5" : "#111111", light: "#00000000" } });
+        const img = await qrImage(u);
         if (alive) setQr(img);
       }
     })();
@@ -40,7 +183,7 @@ export function PhoneTestModal({ onClose }: { onClose: () => void }) {
   }, [project]);
 
   return (
-    <Modal title={t("Test on your phone")} onClose={onClose} width={460}>
+    <div className="space-y-3">
       <p className="text-[12.5px] leading-relaxed text-muted">
         {t("Scan with the phone camera — the app opens in the browser and runs with your blocks. Nothing to install.")}
       </p>
@@ -77,7 +220,7 @@ export function PhoneTestModal({ onClose }: { onClose: () => void }) {
           <Icon name="open_in_new" size={17} /> {t("Open here")}
         </a>
       </div>
-    </Modal>
+    </div>
   );
 }
 
