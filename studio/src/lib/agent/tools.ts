@@ -428,7 +428,76 @@ const STACK_ALIASES: Record<string, string[]> = {
   no: ["if_no", "cancel", "else", "on_no"],
 };
 
+/**
+ * Catalog defaults that look wrong when the model did not set them (seen in DeepSeek runs):
+ * a text field keeps the label "Ism" next to its hint; a button repeats its icon as a "−" / "+" text.
+ */
+function fixDefaults(node: WidgetNode, given: Record<string, unknown>, warn: string[]) {
+  if (node.type === "textfield" && !("label" in given)) node.props.label = "";
+  if (node.type === "button" && node.props.icon && /^[^\p{L}\p{N}]{1,3}$/u.test(String(node.props.text ?? "").trim())) {
+    warn.push(`button "${node.name}": the text "${node.props.text}" only repeated the icon — removed`);
+    node.props.text = "";
+  }
+}
+
+/** The list (listview) whose item the current event belongs to — "item" / "index" map to it. */
+let eventList: WidgetNode | null = null;
+
+/**
+ * Fixes shapes models often send (seen in DeepSeek runs) before the strict conversion:
+ * for_each with the list as an input, "type" repeated inside inputs, set_var to [],
+ * get_var "item" / "index" inside a list item event.
+ */
+function normalizeBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[]): AgentBlock {
+  if (!j || typeof j !== "object") return j;
+  const x = { ...j, fields: { ...(j.fields ?? {}) }, inputs: { ...(j.inputs ?? {}) } } as AgentBlock & { fields: Record<string, unknown>; inputs: Record<string, unknown> };
+  const ins = x.inputs;
+  if (typeof ins.type === "string" && (ins.type === x.type || !blockSpecOf(String(x.type))?.parts.some((pt) => pt.name === "type"))) delete ins.type;
+  const varName = (v: unknown) =>
+    typeof v === "string" ? v : v && typeof v === "object" && (v as AgentBlock).type === "get_var" ? String((v as AgentBlock).fields?.var ?? "") : "";
+  if (x.type === "for_each") {
+    if (!x.fields.var) {
+      const lv = varName(ins.var) || varName(ins.list) || varName(x.fields.list);
+      if (lv) {
+        x.fields.var = lv;
+        delete ins.var;
+        delete ins.list;
+        delete x.fields.list;
+      }
+    }
+    if (!x.fields.item && typeof ins.item === "string") {
+      x.fields.item = ins.item;
+      delete ins.item;
+    }
+  }
+  // "fields" put inside "inputs" (seen for math / compare blocks).
+  if (ins.fields && typeof ins.fields === "object" && !Array.isArray(ins.fields)) {
+    Object.assign(x.fields, ins.fields as Record<string, unknown>);
+    delete ins.fields;
+  }
+  if ((x.type === "set_var" || x.type === "change_var") && Array.isArray(ins.value)) {
+    const v = ins.value as unknown[];
+    if (v.length === 0 && x.type === "set_var") return { type: "list_clear", fields: { var: x.fields.var } } as AgentBlock;
+    const isBlock = (e: unknown) => !!e && typeof e === "object" && typeof (e as AgentBlock).type === "string" && !!blockSpecOf(String((e as AgentBlock).type));
+    if (v.length === 1 && isBlock(v[0])) ins.value = v[0];
+    else if (x.type === "set_var" && !v.some(isBlock)) {
+      // A literal list ([1, 2] or [{"label": …}]) — parse it from JSON text.
+      ins.value = { type: "json_get", inputs: { json: JSON.stringify(v), path: "" } };
+      warn.push("a literal list in set_var was turned into json_get(JSON text)");
+    }
+  }
+  if (x.type === "get_var" && eventList) {
+    const name = String(x.fields.var ?? ins.var ?? "");
+    if ((name === "item" || name === "index" || name === "position") && !allVars(p, s).some((v) => v.name === name)) {
+      warn.push(`get_var "${name}" → list_tapped(${eventList.name}) (the tapped list item)`);
+      return { type: "list_tapped", fields: { widget: eventList.name, what: name === "item" ? "item" : "position" } } as AgentBlock;
+    }
+  }
+  return x;
+}
+
 function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path: string): Block {
+  j = normalizeBlock(j, s, p, warn);
   const type = String(j?.type ?? "");
   const spec = blockSpecOf(type);
   if (!spec) throw new ToolError(`${path}: "${type}" bloki yo'q`);
@@ -459,7 +528,11 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
             `${path}.${type}: "${sv}" (${n.type}) mos emas, kerak: ${part.filter.join("/")}` +
               (n.type === "icon" || n.type === "iconbutton"
                 ? ". Ikonkani bloklar bilan almashtirib bo'lmaydi: ikkita icon/iconbutton qo'yib set_visible bilan birini ko'rsating, yoki matnli button ishlating."
-                : ""),
+                : n.type === "grid" && part.filter.includes("listview")
+                  ? ". grid — faqat qo'lda qo'yilgan bolalar uchun. Ma'lumotdan kartochkalar uchun listview (source + columns: 2 + bitta shablon bola) ishlating."
+                  : n.type === "textfield" && type === "set_color"
+                    ? ". Maydon rangi o'zgarmaydi: ostiga xato matni (text, set_visible/set_text) qo'ying yoki maydonni container ichiga o'rab container rangini o'zgartiring."
+                    : ""),
           );
         b.fields[part.name] = n.id;
         break;
@@ -694,7 +767,11 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             if (e) warn.push(`nom "${want}": ${e} — "${node.name}" ishlatildi`);
             else node.name = want;
           }
-          applyProps(node, parseJson(args.props_json, "props_json"), warn);
+          {
+            const given = parseJson(args.props_json, "props_json") as Record<string, unknown>;
+            applyProps(node, given, warn);
+            fixDefaults(node, given ?? {}, warn);
+          }
           const idx = typeof args.index === "number" ? Math.max(0, Math.min(args.index, parent.children.length)) : parent.children.length;
           parent.children.splice(idx, 0, node);
           out = { id: node.id, name: node.name, parent: parent.name };
@@ -722,7 +799,11 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
               if (e) warn.push(`nom "${want}": ${e} — "${node.name}" ishlatildi`);
               else node.name = want;
             }
-            applyProps(node, parseJson(o.props, `${path}.props`), warn);
+            {
+              const given = parseJson(o.props, `${path}.props`) as Record<string, unknown>;
+              applyProps(node, given, warn);
+              fixDefaults(node, given ?? {}, warn);
+            }
             parent.children.push(node);
             made.push(node.name);
             if (Array.isArray(o.children)) o.children.forEach((c, i) => build(node, c, `${path}.children[${i}]`));
@@ -832,6 +913,7 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             let key: string;
             let label: string;
             let node: WidgetNode | null = null;
+            eventList = null;
             if (wref === "screen") {
               key = SCREEN_INIT;
               label = "Ekran ochilganda";
@@ -841,6 +923,12 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
               label = "FAB bosilganda";
             } else {
               node = nodeOf(s, wref);
+              // Item events of a list (and widgets inside its template) can say "item" / "index".
+              {
+                let a: WidgetNode | null = node;
+                while (a && a.type !== "listview") a = parentOf(s, a.id);
+                eventList = a;
+              }
               const ev = String(args.event ?? "").trim();
               const events = specOf(node.type).events.map((e) => e.key);
               if (!events.includes(ev))
@@ -872,6 +960,23 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
           const e = validateIdentifier(fname) ?? (p.screens.some((x) => x.name === fname) ? "band" : null);
           if (e) throw new ToolError(`frame nomi: ${e}`);
           const comp = args.kind === "component";
+          // The untouched starter screen of a new project is reused (no empty "main" frame left behind).
+          const starter = !comp
+            ? p.screens.find((x) => x.kind !== "component" && !x.board?.w && x.root.children.length === 0 && !Object.keys(x.events).length && !x.variables.length)
+            : undefined;
+          if (starter && p.screens.length === 1) {
+            starter.name = fname;
+            starter.title = String(args.title ?? fname);
+            starter.board = {
+              w: Math.max(40, Math.min(4000, typeof args.width === "number" ? args.width : 393)),
+              h: Math.max(40, Math.min(4000, typeof args.height === "number" ? args.height : 852)),
+              x: 0,
+              y: 0,
+            };
+            out = { name: fname, kind: "screen", note: "the empty starter screen was reused for this frame" };
+            summary = `▣ Frame: ${fname} ${starter.board.w}×${starter.board.h}`;
+            break;
+          }
           const s = createScreen(fname, comp ? "" : String(args.title ?? fname));
           if (comp) {
             s.kind = "component";

@@ -426,9 +426,11 @@ class NodeRenderer {
       case 'card':
         final pad = numProp(p, 'padding') ?? 0;
         final r = numProp(p, 'radius');
+        final styledBg = p['stBg'] is String && (p['stBg'] as String).isNotEmpty;
         return Card(
-          elevation: numProp(p, 'elevation') ?? 1,
-          color: color,
+          elevation: styledBg ? 0 : numProp(p, 'elevation') ?? 1,
+          color: styledBg ? Colors.transparent : color,
+          margin: styledBg ? EdgeInsets.zero : null,
           shape: r == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
           child: Padding(padding: EdgeInsets.all(pad), child: _single(n)),
         );

@@ -77,6 +77,12 @@ Qoidalar:
    - Ro'yxat SHABLONI (kartochkalar ro'yxati): listview ichiga BITTA bola (card/container/row) qo'ying — u har element uchun takrorlanadi.
      Shablon matnlarida {item} (element o'zi), {item.name} (JSON/obyekt maydoni), {index} (1 dan). image url ham "{item.image}" bo'lishi mumkin.
      columns: 2 — ikki ustunli grid. Element bosilsa listview itemTap; ichidagi tugma bosilganda list_tapped (item/position) shu elementni beradi.
+     MUHIM: ma'lumotdan (ro'yxat o'zgaruvchisidan) kartochkalar uchun "grid" EMAS, listview (source + columns) ishlating — grid faqat qo'lda qo'yilgan bolalar uchun.
+     itemTap va shablon ichidagi tugma hodisasida bosilgan element: list_tapped (yoki get_var "item"/"index" — avtomatik list_tapped bo'ladi).
+     for_each shakli: {"type":"for_each","fields":{"item":"n","var":"notes"},"stacks":{"do":[…]}} — var = RO'YXAT nomi, item = har element yoziladigan o'zgaruvchi.
+     Filtr/kategoriya qilganda boshlang'ich holatni tekshiring: "Hammasi" tanlanganda filtrsiz HAMMA elementni oling (aks holda ro'yxat bo'sh chiqadi).
+     Matnda ro'yxat o'zgaruvchisi {list} — elementlar SONINI ko'rsatadi. Gradient/rangli fon kerak bo'lsa card emas, container + stBg/stBg2 ishlating.
+     O'zgaruvchi nomi widget nomi bilan bir xil bo'lmasin (titleText widget → titleValue o'zgaruvchi).
      Obyektlar ro'yxati: set_var list = json_get(<JSON massiv matni yoki HTTP javobi>, "") yoki "data.items".
 7. Ma'lumot saqlanishi kerak bo'lsa SharedPreferences bloklarini ishlating (save_data / load_data, ekran init da yuklash).
 8. Dizayn: toza, zamonaviy. Umumiy bezak (har qanday widget uchun) kalitlari:

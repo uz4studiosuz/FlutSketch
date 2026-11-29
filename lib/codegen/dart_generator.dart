@@ -1648,7 +1648,9 @@ class _ScreenGen {
     final re = RegExp(_inItem ? r'\{(item(?:\.[A-Za-z0-9_.]+)?|[a-zA-Z][a-zA-Z0-9_]*)\}' : r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
     // Matn butunlay bitta o'zgaruvchi bo'lsa — interpolatsiyasiz.
     final whole = RegExp(r'^\{([a-zA-Z][a-zA-Z0-9_]*)\}$').firstMatch(t);
-    if (whole != null && p.varFor(s, whole[1]!) != null) return 'fsStr(${whole[1]})';
+    if (whole != null && p.varFor(s, whole[1]!) != null) {
+      return p.varFor(s, whole[1]!)!.type == 'list' ? "'\${${whole[1]}.length}'" : 'fsStr(${whole[1]})';
+    }
     if (_inItem) {
       final it = RegExp(r'^\{(item(?:\.[A-Za-z0-9_.]+)?|index)\}$').firstMatch(t);
       if (it != null) {
@@ -1666,7 +1668,7 @@ class _ScreenGen {
       } else if (_inItem && name.startsWith('item.')) {
         sb.write("\${fsStr(fsJsonGet(item, '${name.substring(5)}'))}");
       } else if (p.varFor(s, name) != null) {
-        sb.write('\${fsStr($name)}');
+        sb.write(p.varFor(s, name)!.type == 'list' ? '\${$name.length}' : '\${fsStr($name)}');
       } else {
         sb.write(_esc(m[0]!));
       }
@@ -1904,8 +1906,14 @@ class _ScreenGen {
 
       case 'card':
         final args = <String>[];
-        args.add('elevation: ${_n(n, 'elevation') ?? '1'}');
-        if (color.isNotEmpty) args.add('color: $color');
+        final styledBg = p['stBg'] is String && (p['stBg'] as String).isNotEmpty;
+        args.add('elevation: ${styledBg ? '0' : _n(n, 'elevation') ?? '1'}');
+        if (styledBg) {
+          args.add('color: Colors.transparent');
+          args.add('margin: EdgeInsets.zero');
+        } else if (color.isNotEmpty) {
+          args.add('color: $color');
+        }
         final cr = _n(n, 'radius');
         if (cr != null) {
           args.add('shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular($cr)))');

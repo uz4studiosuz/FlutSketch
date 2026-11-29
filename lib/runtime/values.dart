@@ -681,6 +681,7 @@ Object? initialValue(String type, String initial) {
 String interpolate(String template, Object? Function(String name) lookup) {
   return template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}'), (m) {
     final v = lookup(m[1]!);
+    if (v is List) return '${v.length}';
     return v == _missing ? m[0]! : fsStr(v);
   });
 }

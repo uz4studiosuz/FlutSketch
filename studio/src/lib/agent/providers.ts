@@ -187,19 +187,90 @@ export function repairJson(text: string): string | null {
   return out;
 }
 
+/**
+ * Second repair pass for deeply nested blocks (seen with DeepSeek): a run of closing brackets
+ * has too many / too few closers. The text after the run tells where we must be:
+ * `, {` → inside the nearest array (next list item), `, "` → inside the nearest object (next key).
+ * The run is rewritten with exactly the closers needed.
+ */
+export function repairClosingRuns(text: string): string | null {
+  let out = "";
+  const stack: string[] = [];
+  let inStr = false;
+  let esc = false;
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (inStr) {
+      out += ch;
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      out += ch;
+      i++;
+    } else if (ch === "{" || ch === "[") {
+      stack.push(ch === "{" ? "}" : "]");
+      out += ch;
+      i++;
+    } else if (ch === "}" || ch === "]") {
+      // Read the whole run of closers.
+      let j = i;
+      while (j < text.length && /[\]}\s]/.test(text[j])) j++;
+      const rest = text.slice(j).trimStart();
+      out = out.replace(/,\s*$/, "");
+      const closers = text.slice(i, j).replace(/\s/g, "");
+      const after = rest.startsWith(",") ? rest.slice(1).trimStart()[0] : "";
+      if (after === "{" || after === "[") {
+        // Next item of a list: we must end up inside the nearest array.
+        const target = stack.lastIndexOf("]");
+        const original = [...stack];
+        let consistent = true;
+        for (const c of closers) {
+          if (original[original.length - 1] === c) original.pop();
+          else consistent = false;
+        }
+        if (consistent && original.length && original[original.length - 1] === "]") {
+          for (let k = 0; k < closers.length; k++) out += stack.pop();
+        } else if (target >= 0) {
+          while (stack.length - 1 > target) out += stack.pop();
+        } else {
+          for (const c of closers) if (stack[stack.length - 1] === c) out += stack.pop();
+        }
+      } else if (!rest) {
+        while (stack.length) out += stack.pop();
+      } else {
+        // Keep the closers that match; drop stray ones.
+        for (const c of closers) if (stack[stack.length - 1] === c) out += stack.pop();
+      }
+      i = j;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  if (inStr || stack.length) return null;
+  return out;
+}
+
 function parseArgs(v: unknown): Record<string, unknown> {
   if (v && typeof v === "object") return v as Record<string, unknown>;
   if (typeof v === "string" && v.trim()) {
     try {
       return JSON.parse(v) as Record<string, unknown>;
     } catch {
-      const fixed = repairJson(v);
-      if (fixed)
+      for (const fixed of [repairJson(v), repairClosingRuns(v)]) {
+        if (!fixed) continue;
         try {
           return { ...(JSON.parse(fixed) as Record<string, unknown>), _repaired: true };
         } catch {
-          // fall through
+          // try the next repair
         }
+      }
       // Broken / cut-off JSON: keep only a short head so the history stays small.
       return { _raw: v.length > 240 ? `${v.slice(0, 240)}…` : v, _rawLength: v.length };
     }
@@ -343,6 +414,7 @@ function errorText(status: number, j: unknown): string {
   const msg = typeof e?.error === "string" ? e.error : (e?.error?.message ?? e?.message ?? "");
   if (status === 401 || status === 403) return t("Invalid API key or no access ({status}).", { status }) + ` ${msg}`;
   if (status === 429) return t("Rate limit reached or out of credit (429).") + ` ${msg}`;
+  if (status === 402) return t("Your API account is out of credit (402). Top it up on the provider's site or switch to another provider in the agent settings (⚙).");
   if (status === 404) return t("Model not found (404). Check the model name.") + ` ${msg}`;
   return `${t("Error")} ${status}: ${msg || t("unknown")}`;
 }
