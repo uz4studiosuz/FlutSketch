@@ -745,6 +745,17 @@ final List<WidgetSpec> widgetCatalog = [
     ],
   ),
   const WidgetSpec(
+    type: 'component',
+    label: 'Komponent nusxasi',
+    icon: 'widgets',
+    category: 'Asosiy',
+    namePrefix: 'instance',
+    props: [
+      PropSpec('ref', 'Komponent', PropType.text, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
     type: 'code',
     label: 'Dart kod widgeti',
     icon: 'code',
@@ -1186,3 +1197,13 @@ const kFonts = [
 
 /// Ro'yxat shablonidagi `{item}`, `{item.title}`, `{index}` belgilari.
 final RegExp kItemToken = RegExp(r'\{(item(?:\.[A-Za-z0-9_.]+)?|index)\}');
+
+/// Component parameters: the component screen's text / number / bool variables.
+List<VariableDef> componentParams(ScreenModel c) =>
+    c.variables.where((v) => v.type == 'text' || v.type == 'number' || v.type == 'bool').toList();
+
+/// An instance's value for a parameter (prop `p_<name>`), or null — the component's default.
+String? instanceParam(WidgetNode n, String name) {
+  final v = n.props['p_$name'];
+  return v == null || '$v'.isEmpty ? null : '$v';
+}

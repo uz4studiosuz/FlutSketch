@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ComponentPalette } from "./Components";
 
 import { bridge } from "@/lib/bridge";
 import { haptic } from "@/lib/haptics";
@@ -136,6 +137,8 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
   const setDragType = useEditor((s) => s.setDragType);
   const groups = new Map<string, typeof catalog.widgets>();
   for (const w of catalog.widgets) {
+    // Instances are added from the Components section.
+    if (w.type === "component") continue;
     if (query && !w.label.toLowerCase().includes(query.toLowerCase())) continue;
     groups.set(w.category, [...(groups.get(w.category) ?? []), w]);
   }
@@ -175,6 +178,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
+        <ComponentPalette query={query} touch={!!touch} />
         {shownComponents.length > 0 && (
           <div className="mb-4">
             <SectionTitle>{t("My components")}</SectionTitle>

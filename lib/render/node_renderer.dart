@@ -7,7 +7,7 @@ import '../model/block_catalog.dart' show screenFabEvent;
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
-import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr;
+import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr, initialValue, interpolate;
 import 'flutter_bits.dart';
 import 'fs_app_theme.dart';
 import 'fs_extra.dart';
@@ -54,6 +54,9 @@ abstract class RenderHost {
 
   /// Pastki navigatsiya: boshqa ekranga (orqaga qaytmasdan) o'tish.
   void navTo(String screenId) {}
+
+  /// Looks up a screen (component instances render their component).
+  ScreenModel? screenById(String id) => null;
 
   /// Ro'yxat shablonidagi element bosilishidan oldin: "clicked item/position" bloklari uchun.
   void setListItem(WidgetNode list, int position, Object? item) {}
@@ -214,6 +217,9 @@ class NodeRenderer {
   final ScreenModel screen;
   final RenderHost host;
 
+  /// Nesting of component instances (guards against a component containing itself).
+  int _depth = 0;
+
   /// Ro'yxat shablonini chizish paytida: joriy element va o'rni (1 dan).
   (Object?, int)? _scope;
 
@@ -259,7 +265,8 @@ class NodeRenderer {
     final spec = specOf(n.type);
     Widget w = _core(n);
 
-    final st = n.id == screen.root.id ? null : FsStyle.of(n);
+    // A component's root is styleable (its card background, padding, radius ...).
+    final st = n.id == screen.root.id && !screen.isComponent ? null : FsStyle.of(n);
     final fillRow = st != null && st.fill && parent?.type == 'row';
     if (st != null) {
       // ListTile to'lqin effekti fon ustida ko'rinishi uchun shaffof Material kerak.
@@ -885,6 +892,14 @@ class NodeRenderer {
           color: color,
         );
 
+      case 'component':
+        final c = host.screenById(p['ref']?.toString() ?? '');
+        if (c == null || !c.isComponent || _depth > 6) {
+          return host.design ? _placeholder(n) : const SizedBox.shrink();
+        }
+        final inner = NodeRenderer(c, InstanceHost(host, c, n)).._depth = _depth + 1;
+        return inner.build(c.root, null);
+
       case 'code':
         final orig = n.children.isEmpty ? null : build(n.children.first, n);
         final src = (p['code']?.toString() ?? '').trim();
@@ -1163,4 +1178,61 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
     ),
     child: scaffold,
   );
+}
+
+/// Renders a component instance: parameters come from the instance, the rest from the
+/// outer host. Inside an instance nothing is selectable and blocks do not run.
+class InstanceHost extends RenderHost {
+  InstanceHost(this.outer, this.component, this.instance);
+  final RenderHost outer;
+  final ScreenModel component;
+  final WidgetNode instance;
+
+  @override
+  bool get design => outer.design;
+
+  Object? _param(String name) {
+    for (final v in component.variables) {
+      if (v.name != name) continue;
+      final o = instanceParam(instance, name);
+      return initialValue(v.type, o == null ? v.initial : outer.textOf(instance, o));
+    }
+    return null;
+  }
+
+  @override
+  String textOf(WidgetNode n, String template) => interpolate(template, (name) => _param(name) ?? '{$name}');
+
+  @override
+  bool visibleOf(WidgetNode n) => n.props['visible'] != false;
+
+  @override
+  TextEditingController controllerOf(WidgetNode n) => outer.controllerOf(n);
+
+  @override
+  bool toggleOf(WidgetNode n) => n.props['value'] == true;
+
+  @override
+  void setToggle(WidgetNode n, bool v) {}
+
+  @override
+  bool hasEvent(WidgetNode n, String event) => false;
+
+  @override
+  void fire(WidgetNode n, String event) {}
+
+  @override
+  List<dynamic> listOf(WidgetNode n) {
+    final name = n.props['source']?.toString() ?? '';
+    for (final v in component.variables) {
+      if (v.name == name) {
+        final init = initialValue(v.type, v.initial);
+        if (init is List) return init;
+      }
+    }
+    return const [];
+  }
+
+  @override
+  ScreenModel? screenById(String id) => outer.screenById(id);
 }

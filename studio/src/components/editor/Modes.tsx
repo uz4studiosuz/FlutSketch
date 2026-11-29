@@ -276,12 +276,12 @@ export function uiKitFiles(p: Project, files: GeneratedFile[]): GeneratedFile[] 
   const pubspec = files.find((f) => f.path === "pubspec.yaml")?.content ?? "";
   const deps = [...pubspec.matchAll(/^ {2}([a-z_]+): (\^[\d.]+)$/gm)].map((m) => `  ${m[1]}: ${m[2]}`);
   const screens = out.filter((f) => f.path.includes("/screens/"));
-  const classes = screens.flatMap((f) => [...f.content.matchAll(/^class (\w+Screen) extends/gm)].map((m) => m[1]));
+  const classes = screens.map((f) => f.content.match(/^class (\w+) extends StatefulWidget/m)?.[1]);
   const readme = `# ${p.name} — Flutter UI (FlutterSketch Designer)
 
 Copy the \`lib/flutsketch_ui\` folder into your Flutter project's \`lib/\` folder.
 ${deps.length ? `\nAdd these packages to your pubspec.yaml (dependencies):\n\n\`\`\`yaml\n${deps.join("\n")}\n\`\`\`\n` : ""}
-Screens (each is a normal widget):
+Screens and components (each is a normal widget; components take their parameters as named arguments):
 
 ${screens.map((f, i) => `- \`${classes[i] ?? "?"}\` — \`import 'flutsketch_ui/screens/${f.path.split("/").pop()}';\``).join("\n")}
 

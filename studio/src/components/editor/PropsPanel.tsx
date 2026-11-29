@@ -14,6 +14,7 @@ import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
+import { ComponentParams, InstanceProps, convertToComponent } from "./Components";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 import { t } from "@/lib/i18n";
@@ -93,6 +94,14 @@ function ScreenProps() {
   return (
     <div className="flex h-full flex-col">
       <Header icon="smartphone" title={screen.title || screen.name} subtitle={t("Screen · {name}", { name: screen.name })} />
+      {screen.kind === "component" && (
+        <div className="border-b border-line px-4 pb-4">
+          <SectionTitle>◆ {t("Parameters")}</SectionTitle>
+          <div className="mt-2.5">
+            <ComponentParams />
+          </div>
+        </div>
+      )}
       {designer && (
         <div className="border-b border-line px-4 pb-4">
           <SectionTitle>{t("Frame size")}</SectionTitle>
@@ -332,6 +341,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
           icon="widgets"
           title={t("Save as component (reuse from the palette)")}
           onClick={() => {
+            if (designer) return convertToComponent(node.id);
             mutate((p) => void (p.components ??= []).push({ id: newId(), name: node.name, node: structuredClone(node) }));
             useEditor.getState().log(t("\"{name}\" saved to components — add it to any screen from \"My components\" in the palette", { name: node.name }));
           }}
@@ -385,13 +395,17 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 {nameErr && <span className="mt-1.5 block text-[12px] text-danger">{nameErr}</span>}
               </Field>
             </Group>
-            <Group title={t("Properties")}>
-              {spec.props
-                .filter((p) => p.group !== "text")
-                .map((p) => (
-                  <PropEditor key={p.key} node={node} spec={p} />
-                ))}
-            </Group>
+            {node.type === "component" ? (
+              <InstanceProps node={node} />
+            ) : (
+              <Group title={t("Properties")}>
+                {spec.props
+                  .filter((p) => p.group !== "text")
+                  .map((p) => (
+                    <PropEditor key={p.key} node={node} spec={p} />
+                  ))}
+              </Group>
+            )}
             {spec.props.some((p) => p.group === "text") && (
               <Group title={t("Text style")}>
                 {spec.props

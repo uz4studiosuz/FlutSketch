@@ -177,6 +177,43 @@ void main() {
     expect(frames[2].$2.left, 1280 + 120);
   });
 
+  test('Components: parameters, instances with overrides, own widget class', () {
+    final p = sampleCounterProject();
+    final card = ScreenModel.create('productCard', '')
+      ..kind = 'component'
+      ..variables.addAll([
+        VariableDef(name: 'title', type: 'text', initial: 'Olma'),
+        VariableDef(name: 'price', type: 'number', initial: '12000'),
+      ]);
+    card.root.props.addAll({'stBg': '#FFFFFF', 'stRadTL': 16, 'stRadTR': 16, 'stRadBR': 16, 'stRadBL': 16});
+    card.root.children.addAll([
+      WidgetNode(id: 'ct', type: 'text', name: 'cardTitle', props: {'text': '{title}'}),
+      WidgetNode(id: 'cp', type: 'text', name: 'cardPrice', props: {'text': "{price} so'm"}),
+    ]);
+    p.screens.add(card);
+    p.screens.first.root.children.addAll([
+      WidgetNode(id: 'i1', type: 'component', name: 'pear', props: {'ref': card.id, 'p_title': 'Nok', 'p_price': '15000'}),
+      WidgetNode(id: 'i2', type: 'component', name: 'apple', props: {'ref': card.id}),
+    ]);
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.screenById(card.id)!.isComponent, isTrue);
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('components', result);
+    final comp = result.files.firstWhere((f) => f.path == 'lib/screens/product_card_component.dart').content;
+    expect(comp, contains('class ProductCard extends StatefulWidget'));
+    expect(comp, contains("this.title = 'Olma'"));
+    expect(comp, contains('late String title = widget.title;'));
+    expect(comp, contains('borderRadius'));
+    expect(comp, isNot(contains('Scaffold(')));
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains("import 'product_card_component.dart';"));
+    expect(main, contains("const ProductCard(title: 'Nok', price: 15000)"));
+    expect(main, contains('const ProductCard()'));
+    final app = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(app, contains('MainScreen()'));
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();

@@ -286,6 +286,8 @@ const catalogEn: Record<string, string> = {
   "Qidiruv (SearchBar)": "Search (SearchBar)",
   "Dart kod widgeti": "Dart code widget",
   "Dart kodi (widget ifodasi)": "Dart code (a widget expression)",
+  "Komponent nusxasi": "Component instance",
+  "Komponent": "Component",
 };
 
 export default catalogEn;

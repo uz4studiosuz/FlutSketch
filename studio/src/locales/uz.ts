@@ -827,6 +827,18 @@ const uz: Record<string, string> = {
   "Custom size": "O'z o'lchamim",
   "Rotate": "Aylantirish",
   "Frame size": "Frame o'lchami",
+  "\"{name}\" is now a component — edit it on its own frame; every instance updates.": "\"{name}\" endi komponent — uni o'z frame'ida tahrirlang, barcha nusxalar yangilanadi.",
+  ". Every instance can set its own value.": " ko'rinishida yozing. Har bir nusxa o'z qiymatini bera oladi.",
+  "Add parameter": "Parametr qo'shish",
+  "Component": "Komponent",
+  "Default": "Standart",
+  "Default ({value})": "Standart ({value})",
+  "Edit the component": "Komponentni tahrirlash",
+  "New component": "Yangi komponent",
+  "Parameters": "Parametrlar",
+  "This component has no parameters. Add them on the component's frame (Screen properties → Parameters).": "Bu komponentda parametr yo'q. Ularni komponent frame'ida qo'shing (Ekran xususiyatlari → Parametrlar).",
+  "Use a parameter in any text as": "Parametrni istalgan matnda",
+  "e.g. title": "masalan title",
 };
 
 export default uz;

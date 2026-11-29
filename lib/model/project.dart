@@ -179,12 +179,17 @@ class ScreenModel {
     List<VariableDef>? variables,
     Map<String, List<Block>>? events,
     Map<String, dynamic>? board,
+    this.kind = 'screen',
   }) : variables = variables ?? [],
        events = events ?? {},
        board = board ?? {};
 
   /// Designer board frame: w, h (frame size) and x, y (position on the infinite canvas).
   Map<String, dynamic> board;
+
+  /// 'screen' or 'component' (a reusable widget: its variables are its parameters).
+  String kind;
+  bool get isComponent => kind == 'component';
 
   String id;
 
@@ -247,6 +252,7 @@ class ScreenModel {
       j['events'],
     ).map((k, v) => MapEntry(k, _list(v).map((e) => Block.fromJson(_map(e))).toList())),
     board: _map(j['board']),
+    kind: j['kind'] == 'component' ? 'component' : 'screen',
   );
 
   Map<String, dynamic> toJson() => {
@@ -254,6 +260,7 @@ class ScreenModel {
     'name': name,
     'title': title,
     if (board.isNotEmpty) 'board': board,
+    if (isComponent) 'kind': kind,
     'showAppBar': showAppBar,
     'scrollable': scrollable,
     'bgColor': bgColor,

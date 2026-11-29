@@ -44,6 +44,8 @@ export interface ScreenModel {
   statusBar?: "auto" | "light" | "dark";
   /** Designer board frame: size (w, h) and position (x, y) on the infinite canvas. */
   board?: { w?: number; h?: number; x?: number; y?: number };
+  /** "component": a reusable widget (its text / number / bool variables are parameters). */
+  kind?: "component";
   root: WidgetNode;
   variables: VariableDef[];
   /** `screen:init` yoki `<nodeId>:<event>` */

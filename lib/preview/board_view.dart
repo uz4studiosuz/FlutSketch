@@ -20,8 +20,8 @@ List<(ScreenModel, Rect)> boardFrames(Project p) {
   var autoX = 0.0;
   for (final s in p.screens) {
     final b = s.board;
-    final w = (b['w'] as num?)?.toDouble().clamp(120, 4000) ?? kFrameW;
-    final h = (b['h'] as num?)?.toDouble().clamp(120, 4000) ?? kFrameH;
+    final w = (b['w'] as num?)?.toDouble().clamp(40, 4000) ?? (s.isComponent ? 360 : kFrameW);
+    final h = (b['h'] as num?)?.toDouble().clamp(40, 4000) ?? (s.isComponent ? 240 : kFrameH);
     final x = (b['x'] as num?)?.toDouble() ?? autoX;
     final y = (b['y'] as num?)?.toDouble() ?? 0;
     out.add((s, Rect.fromLTWH(x, y, w.toDouble(), h.toDouble())));
@@ -260,12 +260,12 @@ class _BoardViewState extends State<BoardView> {
         child: Padding(
           padding: EdgeInsets.only(bottom: 6 * inv),
           child: Text(
-            '${s.name}  ${r.width.round()}×${r.height.round()}',
+            '${s.isComponent ? '◆ ' : ''}${s.name}  ${r.width.round()}×${r.height.round()}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12 * inv,
-              color: current ? _accent : ink,
+              color: current || s.isComponent ? _accent : ink,
               fontWeight: FontWeight.w600,
             ),
           ),

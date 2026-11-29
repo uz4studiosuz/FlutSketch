@@ -4,10 +4,11 @@
 import { useState } from "react";
 
 import { t } from "@/lib/i18n";
-import { createScreen, type Project, type ScreenModel } from "@/lib/model";
+import { createScreen, type ScreenModel } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 
 import { Icon } from "../ui";
+import { addComponentFrame, nextFrameX } from "./Components";
 import { boardCommand, useBoard } from "./PreviewHost";
 
 export const FRAME_W = 393;
@@ -24,28 +25,18 @@ export const FRAME_PRESETS: { key: string; label: string; icon: string; w: numbe
   { key: "square", label: "Post 1:1", icon: "crop_square", w: 1080, h: 1080 },
 ];
 
-/** Same placement rule as `boardFrames` in lib/preview/board_view.dart. */
-function nextFrameX(p: Project): number {
-  let x = 0;
-  for (const s of p.screens) {
-    const w = s.board?.w ?? FRAME_W;
-    x = Math.max(x, (s.board?.x ?? x) + w + 120);
-  }
-  return x;
-}
-
-function uniqueScreenName(p: Project): string {
-  for (let i = p.screens.length + 1; ; i++) {
+function uniqueScreenName(screens: ScreenModel[]): string {
+  for (let i = screens.length + 1; ; i++) {
     const n = `screen${i}`;
-    if (!p.screens.some((s) => s.name === n)) return n;
+    if (!screens.some((s) => s.name === n)) return n;
   }
 }
 
 export function addFrame(w: number, h: number) {
   const st = useEditor.getState();
   const p = st.project!;
-  const s: ScreenModel = createScreen(uniqueScreenName(p), t("New frame"));
-  s.board = { w, h, x: nextFrameX(p), y: 0 };
+  const s: ScreenModel = createScreen(uniqueScreenName(p.screens), t("New frame"));
+  s.board = { w, h, x: nextFrameX(p.screens), y: 0 };
   st.mutate((pp) => void pp.screens.push(s));
   st.openScreen(s.id);
   setTimeout(() => boardCommand("focus", s.id), 400);
@@ -82,6 +73,17 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
           <>
             <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
             <div className={`absolute bottom-11 z-40 w-60 ${compact ? "left-0" : "right-0"} rounded-xl border border-line bg-panel p-1 shadow-pop`}>
+              <button
+                onClick={() => {
+                  setMenu(false);
+                  addComponentFrame();
+                }}
+                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-accent hover:bg-panel-3"
+              >
+                <span className="w-[17px] text-center">◆</span>
+                <span className="flex-1">{t("New component")}</span>
+              </button>
+              <div className="my-1 h-px bg-line" />
               <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("New frame")}</div>
               {FRAME_PRESETS.map((f) => (
                 <button
@@ -111,8 +113,9 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
 export function FrameSizeFields() {
   const screen = useScreen();
   const mutate = useEditor((s) => s.mutate);
-  const w = screen.board?.w ?? FRAME_W;
-  const h = screen.board?.h ?? FRAME_H;
+  const comp = screen.kind === "component";
+  const w = screen.board?.w ?? (comp ? 360 : FRAME_W);
+  const h = screen.board?.h ?? (comp ? 240 : FRAME_H);
   const set = (patch: { w?: number; h?: number }) =>
     mutate((_, s) => void (s.board = { ...s.board, ...patch }), `${screen.id}.board`);
   const preset = FRAME_PRESETS.find((f) => f.w === w && f.h === h)?.key ?? "custom";
@@ -144,13 +147,13 @@ export function FrameSizeFields() {
             <span className="text-faint">{label}</span>
             <input
               type="number"
-              min={120}
+              min={40}
               max={4000}
               className="w-full bg-transparent outline-none"
               value={v}
               onChange={(e) => {
                 const n = Number(e.target.value);
-                if (n >= 120 && n <= 4000) fn(n);
+                if (n >= 40 && n <= 4000) fn(n);
               }}
             />
           </label>

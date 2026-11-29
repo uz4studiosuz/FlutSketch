@@ -301,6 +301,9 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   void screenEvent(String key) => _run(key);
 
   @override
+  ScreenModel? screenById(String id) => project.screenById(id);
+
+  @override
   void navTo(String screenId) {
     // Pastki navigatsiya: tab kabi — animatsiyasiz, orqaga qaytish stekisiz.
     Navigator.of(context).pushReplacement(
