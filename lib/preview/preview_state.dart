@@ -211,6 +211,12 @@ class PreviewState extends ChangeNotifier {
   /// Board canvas colors follow the studio theme.
   bool boardDark = false;
 
+  /// Board: show prototype link arrows.
+  bool boardLinks = true;
+
+  /// Widgets with a prototype link (measured on the board to draw arrows).
+  final Map<String, GlobalKey> linkKeys = {};
+
   /// Board view commands from the studio (zoom in/out/fit, focus a frame).
   final boardCommand = ValueNotifier<(String, String?, int)>(('', null, 0));
 
@@ -262,6 +268,7 @@ class PreviewState extends ChangeNotifier {
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
         boardDark = m['boardDark'] as bool? ?? boardDark;
+        boardLinks = m['boardLinks'] as bool? ?? boardLinks;
         notifyListeners();
       case 'align':
         onAlign?.call(m['how'] as String? ?? 'left', [...?(m['ids'] as List?)?.cast<String>()]);

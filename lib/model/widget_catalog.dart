@@ -1343,3 +1343,9 @@ String? instanceParam(WidgetNode n, String name) {
   final v = n.props['p_$name'];
   return v == null || '$v'.isEmpty ? null : '$v';
 }
+
+/// The component screen an instance shows: its chosen variant, else the base component.
+String instanceTarget(WidgetNode n) {
+  final v = n.props['variant']?.toString() ?? '';
+  return v.isNotEmpty ? v : n.props['ref']?.toString() ?? '';
+}

@@ -5,7 +5,7 @@
 import { useState } from "react";
 
 import { t } from "@/lib/i18n";
-import { createScreen, findNode, newId, parentOf, validateIdentifier, type ScreenModel, type VariableDef, type WidgetNode } from "@/lib/model";
+import { createScreen, findNode, newId, parentOf, walk, walkBlocks, validateIdentifier, type ScreenModel, type VariableDef, type WidgetNode } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -39,6 +39,85 @@ function newComponentScreen(screens: ScreenModel[], name: string, w = 360, h = 2
   s.root.props = { padding: 16, spacing: 8, crossAxis: "start" };
   s.board = { w, h, x: nextFrameX(screens), y: 0 };
   return s;
+}
+
+/** Copies a component as a new variant (fresh ids), placed under the base and its other variants. */
+export function addVariant(baseId: string, variantName: string): string | null {
+  const st = useEditor.getState();
+  const p = st.project!;
+  const base = p.screens.find((s) => s.id === baseId);
+  if (!base) return null;
+  const label = variantName.trim() || "Variant";
+  const pascal = label.replace(/[^A-Za-z0-9]/g, "").replace(/^./, (c) => c.toUpperCase()) || "Variant";
+  const v: ScreenModel = structuredClone(base);
+  const ids = new Map<string, string>();
+  for (const n of walk(v.root)) {
+    const id = newId();
+    ids.set(n.id, id);
+    n.id = id;
+  }
+  v.events = Object.fromEntries(
+    Object.entries(v.events).map(([k, stack]) => {
+      for (const b of stack) for (const x of walkBlocks(b)) if (typeof x.fields.widget === "string" && ids.has(x.fields.widget)) x.fields.widget = ids.get(x.fields.widget)!;
+      const [nid, ev] = k.split(":");
+      return [ids.has(nid) ? `${ids.get(nid)}:${ev}` : k, stack];
+    }),
+  );
+  v.id = newId();
+  v.name = uniqueComponentName(p.screens, `${base.name}${pascal}`);
+  v.variantOf = base.id;
+  v.variantName = label;
+  const siblings = p.screens.filter((s) => s.variantOf === base.id);
+  const h = (s: ScreenModel) => s.board?.h ?? 240;
+  const y = (base.board?.y ?? 0) + h(base) + 80 + siblings.reduce((a, s) => a + h(s) + 80, 0);
+  v.board = { ...base.board, x: base.board?.x ?? nextFrameX(p.screens), y };
+  st.mutate((pp) => void pp.screens.push(v));
+  st.openScreen(v.id);
+  setTimeout(() => boardCommand("focus", v.id), 400);
+  return v.id;
+}
+
+/** Variants of the current base component (screen properties). */
+export function ComponentVariants() {
+  const screen = useScreen();
+  const screens = useEditor((s) => s.project?.screens ?? []);
+  const [name, setName] = useState("");
+  const base = screen.variantOf ? screens.find((s) => s.id === screen.variantOf) : screen;
+  if (!base) return null;
+  const variants = screens.filter((s) => s.variantOf === base.id);
+  return (
+    <div className="space-y-2">
+      {screen.variantOf && (
+        <p className="text-[12px] text-muted">
+          {t("Variant “{name}” of", { name: screen.variantName ?? "" })} <b>◆ {base.name}</b>
+        </p>
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        {[base, ...variants].map((s) => (
+          <button
+            key={s.id}
+            onClick={() => {
+              useEditor.getState().openScreen(s.id);
+              setTimeout(() => boardCommand("focus", s.id), 200);
+            }}
+            className={`rounded-full border px-2.5 py-1 text-[12px] ${s.id === screen.id ? "border-accent bg-accent-soft text-accent-ink" : "border-line hover:border-line-strong"}`}
+          >
+            {s.variantName || t("Default")}
+          </button>
+        ))}
+      </div>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (addVariant(base.id, name)) setName("");
+        }}
+      >
+        <input className="field !h-8 flex-1" placeholder={t("e.g. Hover, Disabled, Dark")} value={name} onChange={(e) => setName(e.target.value)} />
+        <IconButton icon="add" title={t("Add variant")} size={30} onClick={() => addVariant(base.id, name) && setName("")} />
+      </form>
+    </div>
+  );
 }
 
 /** A new, empty component frame on the board. */
@@ -78,7 +157,7 @@ export function convertToComponent(nodeId: string) {
 export function ComponentPalette({ query, touch }: { query: string; touch: boolean }) {
   const screens = useEditor((s) => s.project?.screens);
   const current = useEditor((s) => s.screenId);
-  const comps = (screens ?? []).filter((s) => s.kind === "component" && s.id !== current && (!query || s.name.toLowerCase().includes(query.toLowerCase())));
+  const comps = (screens ?? []).filter((s) => s.kind === "component" && !s.variantOf && s.id !== current && (!query || s.name.toLowerCase().includes(query.toLowerCase())));
   if (!comps.length) return null;
   const add = (c: ScreenModel) => {
     const st = useEditor.getState();
@@ -133,7 +212,7 @@ export function InstanceProps({ node }: { node: WidgetNode }) {
         <select className="field" value={comp?.id ?? ""} onChange={(e) => set({ ref: e.target.value })}>
           <option value="">—</option>
           {screens
-            .filter((s) => s.kind === "component" && s.id !== current)
+            .filter((s) => s.kind === "component" && !s.variantOf && s.id !== current)
             .map((s) => (
               <option key={s.id} value={s.id}>
                 ◆ {s.name}
@@ -141,6 +220,21 @@ export function InstanceProps({ node }: { node: WidgetNode }) {
             ))}
         </select>
       </label>
+      {comp && screens.some((s) => s.variantOf === comp.id) && (
+        <label className="block">
+          <span className="field-label">{t("Variant")}</span>
+          <select className="field" value={String(node.props.variant ?? "")} onChange={(e) => set({ variant: e.target.value || null })}>
+            <option value="">{t("Default")}</option>
+            {screens
+              .filter((s) => s.variantOf === comp.id)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.variantName}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
       {comp && (
         <>
           {comp.variables.filter(isParam).length === 0 && (

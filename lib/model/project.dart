@@ -180,6 +180,8 @@ class ScreenModel {
     Map<String, List<Block>>? events,
     Map<String, dynamic>? board,
     this.kind = 'screen',
+    this.variantOf = '',
+    this.variantName = '',
   }) : variables = variables ?? [],
        events = events ?? {},
        board = board ?? {};
@@ -190,6 +192,10 @@ class ScreenModel {
   /// 'screen' or 'component' (a reusable widget: its variables are its parameters).
   String kind;
   bool get isComponent => kind == 'component';
+
+  /// A component variant: id of the base component and the variant's name (Hover, Disabled ...).
+  String variantOf;
+  String variantName;
 
   String id;
 
@@ -253,6 +259,8 @@ class ScreenModel {
     ).map((k, v) => MapEntry(k, _list(v).map((e) => Block.fromJson(_map(e))).toList())),
     board: _map(j['board']),
     kind: j['kind'] == 'component' ? 'component' : 'screen',
+    variantOf: j['variantOf'] as String? ?? '',
+    variantName: j['variantName'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -261,6 +269,8 @@ class ScreenModel {
     'title': title,
     if (board.isNotEmpty) 'board': board,
     if (isComponent) 'kind': kind,
+    if (variantOf.isNotEmpty) 'variantOf': variantOf,
+    if (variantName.isNotEmpty) 'variantName': variantName,
     'showAppBar': showAppBar,
     'scrollable': scrollable,
     'bgColor': bgColor,

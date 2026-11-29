@@ -50,7 +50,7 @@ const useSlot = create<{ el: HTMLElement | null; bare: boolean; board: boolean; 
 let boardMode = false;
 
 /** Board zoom (percent) reported by the preview, and commands to it. */
-export const useBoard = create<{ zoom: number }>(() => ({ zoom: 100 }));
+export const useBoard = create<{ zoom: number; links: boolean }>(() => ({ zoom: 100, links: true }));
 export const boardCommand = (action: "in" | "out" | "fit" | "reset" | "focus", screenId?: string) =>
   bridge.send({ type: "board", action, ...(screenId ? { screenId } : {}) });
 
@@ -105,9 +105,10 @@ export default function PreviewHost() {
   const [statusLight, setStatusLight] = useState<boolean | null>(null);
   const now = useClock();
   const darkUi = useDark();
+  const boardLinks = useBoard((s) => s.links);
   useEffect(() => {
     if (boardMode) sync(false);
-  }, [darkUi]);
+  }, [darkUi, boardLinks]);
 
   // Slot o'lchamini kuzatish
   useEffect(() => {
@@ -399,7 +400,7 @@ function sync(withProject = true) {
     multi: s.multi,
     runKey: s.runKey,
     ...(boardMode
-      ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark") }
+      ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark"), boardLinks: useBoard.getState().links }
       : bareMode
       ? { safeTop: BARE_STATUS, safeBottom: 0 }
       : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),

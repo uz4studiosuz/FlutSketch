@@ -14,7 +14,7 @@ import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
-import { ComponentParams, InstanceProps, convertToComponent } from "./Components";
+import { ComponentParams, ComponentVariants, InstanceProps, convertToComponent } from "./Components";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 import { t } from "@/lib/i18n";
@@ -99,6 +99,12 @@ function ScreenProps() {
           <SectionTitle>◆ {t("Parameters")}</SectionTitle>
           <div className="mt-2.5">
             <ComponentParams />
+          </div>
+          <div className="mt-4">
+            <SectionTitle>{t("Variants")}</SectionTitle>
+            <div className="mt-2.5">
+              <ComponentVariants />
+            </div>
           </div>
         </div>
       )}
@@ -406,6 +412,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                   ))}
               </Group>
             )}
+            <PrototypeLink node={node} />
             {spec.props.some((p) => p.group === "text") && (
               <Group title={t("Text style")}>
                 {spec.props
@@ -601,4 +608,39 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
         </div>
       );
   }
+}
+
+/** Prototype: tapping the widget opens a screen (no blocks needed). */
+function PrototypeLink({ node }: { node: WidgetNode }) {
+  const screens = useEditor((s) => s.project?.screens ?? []);
+  const current = useEditor((s) => s.screenId);
+  const mutate = useEditor((s) => s.mutate);
+  const value = String(node.props.stLink ?? "");
+  return (
+    <Group title={t("Prototype")}>
+      <Field label={t("On tap, open screen")}>
+        <select
+          className="field"
+          value={value}
+          onChange={(e) =>
+            mutate((_, s) => {
+              const n = findNode(s, node.id);
+              if (!n) return;
+              if (e.target.value) n.props.stLink = e.target.value;
+              else delete n.props.stLink;
+            })
+          }
+        >
+          <option value="">—</option>
+          {screens
+            .filter((s) => s.kind !== "component" && s.id !== current)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                → {s.title || s.name} ({s.name})
+              </option>
+            ))}
+        </select>
+      </Field>
+    </Group>
+  );
 }

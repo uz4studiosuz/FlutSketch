@@ -70,6 +70,9 @@ abstract class RenderHost {
   /// Designer overlay over a free canvas (snap guides while dragging).
   Widget? canvasOverlay(WidgetNode canvas) => null;
 
+  /// Prototype link: opens a screen (pushes it).
+  void openScreen(String screenId) {}
+
   /// Ro'yxat shablonidagi element bosilishidan oldin: "clicked item/position" bloklari uchun.
   void setListItem(WidgetNode list, int position, Object? item) {}
 }
@@ -301,6 +304,10 @@ class NodeRenderer {
 
     if (!host.design && n.type != 'listtile' && spec.events.any((e) => e.key == 'tap') && host.hasEvent(n, 'tap')) {
       w = GestureDetector(onTap: () => host.fire(n, 'tap'), child: w);
+    }
+    final link = p0(n, 'stLink');
+    if (!host.design && link.isNotEmpty) {
+      w = GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => host.openScreen(link), child: w);
     }
 
     w = host.decorate(n, w, parent);
@@ -1076,7 +1083,7 @@ class NodeRenderer {
         );
 
       case 'component':
-        final c = host.screenById(p['ref']?.toString() ?? '');
+        final c = host.screenById(instanceTarget(n)) ?? host.screenById(p['ref']?.toString() ?? '');
         if (c == null || !c.isComponent || _depth > 6) {
           return host.design ? _placeholder(n) : const SizedBox.shrink();
         }
@@ -1419,3 +1426,5 @@ class InstanceHost extends RenderHost {
   @override
   ScreenModel? screenById(String id) => outer.screenById(id);
 }
+
+String p0(WidgetNode n, String k) => n.props[k]?.toString() ?? '';

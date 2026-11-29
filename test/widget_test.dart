@@ -261,6 +261,33 @@ void main() {
     expect(main, contains('Color(0xFFE53935)'));
   });
 
+  test('Component variants and prototype links', () {
+    final p = sampleCounterProject();
+    final btn = ScreenModel.create('pill', '')..kind = 'component';
+    btn.root.children.add(WidgetNode(id: 'pt', type: 'text', name: 'pillText', props: {'text': 'Default'}));
+    final hover = ScreenModel.create('pillHover', '')
+      ..kind = 'component'
+      ..variantOf = btn.id
+      ..variantName = 'Hover';
+    hover.root.children.add(WidgetNode(id: 'ph', type: 'text', name: 'pillTextHover', props: {'text': 'Hovered'}));
+    final details = ScreenModel.create('details', 'Details');
+    p.screens.addAll([btn, hover, details]);
+    p.screens.first.root.children.addAll([
+      WidgetNode(id: 'v1', type: 'component', name: 'hoverPill', props: {'ref': btn.id, 'variant': hover.id}),
+      WidgetNode(id: 'l1', type: 'text', name: 'goText', props: {'text': 'Go', 'stLink': details.id}),
+    ]);
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.screenById(hover.id)!.variantOf, btn.id);
+    final result = DartGenerator(back).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('variants', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('const PillHover()'));
+    expect(main, contains("import 'pill_hover_component.dart';"));
+    expect(main, contains('const DetailsScreen()'));
+    expect(main, contains("import 'details_screen.dart';"));
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();

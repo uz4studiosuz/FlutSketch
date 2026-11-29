@@ -849,6 +849,14 @@ const uz: Record<string, string> = {
   "Align centers vertically": "Vertikal markazlash",
   "Distribute horizontally": "Gorizontal teng taqsimlash",
   "Distribute vertically": "Vertikal teng taqsimlash",
+  "Variant “{name}” of": "“{name}” varianti:",
+  "e.g. Hover, Disabled, Dark": "masalan Hover, Disabled, Dark",
+  "Add variant": "Variant qo'shish",
+  "Variant": "Variant",
+  "Variants": "Variantlar",
+  "Prototype links": "Prototip havolalari",
+  "Prototype": "Prototip",
+  "On tap, open screen": "Bosilganda ochiladigan ekran",
 };
 
 export default uz;

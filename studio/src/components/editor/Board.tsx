@@ -45,6 +45,7 @@ export function addFrame(w: number, h: number) {
 /** Floating controls over the board. */
 export function BoardToolbar({ compact = false }: { compact?: boolean }) {
   const zoom = useBoard((s) => s.zoom);
+  const links = useBoard((s) => s.links);
   const [menu, setMenu] = useState(false);
   const btn = "grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-3 hover:text-text";
   return (
@@ -61,6 +62,13 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
         </button>
         <button className={btn} title={t("Fit all frames")} onClick={() => boardCommand("fit")}>
           <Icon name="fit_screen" size={18} />
+        </button>
+        <button
+          className={`${btn} ${links ? "!text-accent" : ""}`}
+          title={t("Prototype links")}
+          onClick={() => useBoard.setState({ links: !links })}
+        >
+          <Icon name="conversion_path" size={18} />
         </button>
         <span className="mx-1 h-5 w-px bg-line" />
         <button

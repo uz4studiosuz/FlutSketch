@@ -238,11 +238,17 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
               child: inner,
             );
     }
+    if (widget.screenId != null && (n.props['stLink']?.toString() ?? '').isNotEmpty) {
+      inner = KeyedSubtree(key: _state.linkKeys.putIfAbsent(n.id, GlobalKey.new), child: inner);
+    }
     return MetaData(metaData: NodeMeta(n.id, widget.screenId), behavior: HitTestBehavior.translucent, child: inner);
   }
 
   Offset _dragStart = Offset.zero;
   Offset _dragDelta = Offset.zero;
+
+  @override
+  void openScreen(String screenId) {}
 
   @override
   Offset canvasOffset(WidgetNode child) => _state.canvasDrag[child.id] ?? Offset.zero;

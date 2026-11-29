@@ -49,6 +49,31 @@ class _BoardViewState extends State<BoardView> {
   bool _fitted = false;
   int _lastCmd = 0;
 
+  final _sceneKey = GlobalKey();
+
+  /// Prototype arrows in scene coordinates: from a widget to the target frame.
+  List<(Rect, Rect)> _links = const [];
+
+  void _measureLinks(Project p, List<(ScreenModel, Rect)> frames) {
+    if (!mounted) return;
+    final scene = _sceneKey.currentContext?.findRenderObject() as RenderBox?;
+    if (scene == null) return;
+    final rects = {for (final (s, r) in frames) s.id: r.shift(const Offset(_origin, _origin))};
+    final out = <(Rect, Rect)>[];
+    for (final s in p.screens) {
+      for (final n in s.root.walk()) {
+        final target = n.props['stLink']?.toString() ?? '';
+        final to = rects[target];
+        final box = _state.linkKeys[n.id]?.currentContext?.findRenderObject() as RenderBox?;
+        if (to == null || box == null || !box.attached || !box.hasSize) continue;
+        final from = box.localToGlobal(Offset.zero, ancestor: scene) & box.size;
+        out.add((from, to));
+      }
+    }
+    final changed = out.length != _links.length || [for (var i = 0; i < out.length; i++) out[i] != _links[i]].any((x) => x);
+    if (changed) setState(() => _links = out);
+  }
+
   /// Live position of a frame while its title is dragged.
   final Map<String, Offset> _moving = {};
 
@@ -162,13 +187,19 @@ class _BoardViewState extends State<BoardView> {
           _fitted = true;
           WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
         }
+        if (_state.boardLinks) WidgetsBinding.instance.addPostFrameCallback((_) => _measureLinks(p, frames));
         // A big, finite scene (origin in the middle) so frames anywhere are hit-testable.
         final scene = SizedBox(
+          key: _sceneKey,
           width: _origin * 2,
           height: _origin * 2,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              if (_state.boardLinks && _links.isNotEmpty)
+                Positioned.fill(
+                  child: IgnorePointer(child: CustomPaint(painter: _LinkPainter(_links, 1 / _zoom))),
+                ),
               for (final (s, r0) in frames)
                 _frame(
                   p,
@@ -260,7 +291,7 @@ class _BoardViewState extends State<BoardView> {
         child: Padding(
           padding: EdgeInsets.only(bottom: 6 * inv),
           child: Text(
-            '${s.isComponent ? '◆ ' : ''}${s.name}  ${r.width.round()}×${r.height.round()}',
+            '${s.isComponent ? '◆ ' : ''}${s.variantOf.isNotEmpty ? '${p.screenById(s.variantOf)?.name ?? ''} / ${s.variantName}' : s.name}  ${r.width.round()}×${r.height.round()}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -360,4 +391,42 @@ class _Dots extends CustomPainter {
   @override
   bool shouldRepaint(_Dots old) =>
       old.pan != pan || old.zoom != zoom || old.color != color;
+}
+
+/// Prototype link arrows: a curve from the widget's right edge to the target frame's left edge.
+class _LinkPainter extends CustomPainter {
+  _LinkPainter(this.links, this.inv);
+  final List<(Rect, Rect)> links;
+  final double inv;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const color = Color(0xFF2F80ED);
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * inv;
+    final dot = Paint()..color = color;
+    for (final (from, to) in links) {
+      final backwards = to.left < from.right;
+      final a = backwards ? from.centerLeft : from.centerRight;
+      final b = backwards ? Offset(to.right, to.top + 40 * inv) : Offset(to.left, to.top + 40 * inv);
+      final bend = math.max(60 * inv, (b.dx - a.dx).abs() / 2) * (backwards ? -1 : 1);
+      final path = Path()
+        ..moveTo(a.dx, a.dy)
+        ..cubicTo(a.dx + bend, a.dy, b.dx - bend, b.dy, b.dx, b.dy);
+      canvas.drawPath(path, line);
+      canvas.drawCircle(a, 4 * inv, dot);
+      final dir = backwards ? 1.0 : -1.0;
+      final head = Path()
+        ..moveTo(b.dx, b.dy)
+        ..lineTo(b.dx + dir * 10 * inv, b.dy - 6 * inv)
+        ..lineTo(b.dx + dir * 10 * inv, b.dy + 6 * inv)
+        ..close();
+      canvas.drawPath(head, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LinkPainter old) => old.links != links || old.inv != inv;
 }

@@ -304,6 +304,11 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   ScreenModel? screenById(String id) => project.screenById(id);
 
   @override
+  void openScreen(String screenId) {
+    if (project.screenById(screenId) != null) navigate(screenId);
+  }
+
+  @override
   Offset canvasOffset(WidgetNode child) => Offset.zero;
 
   @override

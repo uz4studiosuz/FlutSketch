@@ -519,8 +519,10 @@ class _ScreenGen {
       navTargets.add(i.screen);
     }
     for (final n in s.root.walk()) {
+      final link = p.screenById(n.props['stLink']?.toString() ?? '');
+      if (link != null && !link.isComponent) navTargets.add(link.id);
       if (n.type != 'component') continue;
-      final c = p.screenById(n.props['ref']?.toString() ?? '');
+      final c = p.screenById(instanceTarget(n)) ?? p.screenById(n.props['ref']?.toString() ?? '');
       if (c != null && c.isComponent) navTargets.add(c.id);
     }
     for (final stack in s.events.values) {
@@ -1718,6 +1720,13 @@ class _ScreenGen {
         code = _call('Visibility', ['visible: false', 'child: ${_shift(code)}'], ind);
       }
     }
+    final link = p.screenById(n.props['stLink']?.toString() ?? '');
+    if (link != null && !link.isComponent) {
+      final go = p.transition == 'material'
+          ? 'Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ${screenClass(link)}()))'
+          : "Navigator.of(context).push(fsRoute(const ${screenClass(link)}(), '${p.transition}'))";
+      code = _call('GestureDetector', ['onTap: () => $go', 'child: ${_shift(code)}'], ind);
+    }
     if (n.type != 'listtile' && spec.events.any((e) => e.key == 'tap') && _hasEvent(n, 'tap')) {
       code = _call('GestureDetector', ['onTap: ${_handler(n, 'tap')}', 'child: ${_shift(code)}'], ind);
     }
@@ -2388,7 +2397,7 @@ class _ScreenGen {
         ], ind);
 
       case 'component':
-        final comp = this.p.screenById(p['ref']?.toString() ?? '');
+        final comp = this.p.screenById(instanceTarget(n)) ?? this.p.screenById(p['ref']?.toString() ?? '');
         if (comp == null || !comp.isComponent) {
           _warn('"${n.name}": komponent tanlanmagan');
           return 'const SizedBox.shrink()';

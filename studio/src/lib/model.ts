@@ -46,6 +46,9 @@ export interface ScreenModel {
   board?: { w?: number; h?: number; x?: number; y?: number };
   /** "component": a reusable widget (its text / number / bool variables are parameters). */
   kind?: "component";
+  /** Component variant: the base component's id and this variant's name (Hover, Disabled …). */
+  variantOf?: string;
+  variantName?: string;
   root: WidgetNode;
   variables: VariableDef[];
   /** `screen:init` yoki `<nodeId>:<event>` */
