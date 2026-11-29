@@ -857,6 +857,19 @@ const uz: Record<string, string> = {
   "Prototype links": "Prototip havolalari",
   "Prototype": "Prototip",
   "On tap, open screen": "Bosilganda ochiladigan ekran",
+  "Image library": "Rasm kutubxonasi",
+  "Photos": "Fotosuratlar",
+  "Avatars": "Avatarlar",
+  "Topic": "Mavzu",
+  "Photos: Lorem Picsum (Unsplash). Avatars: DiceBear. Free to use.": "Fotosuratlar: Lorem Picsum (Unsplash). Avatarlar: DiceBear. Bepul foydalanish mumkin.",
+  "Also show at": "Yana shu o'lchamlarda ko'rsatish",
+  "Responsive": "Moslashuvchan (responsive)",
+  "Hide on": "Yashirish",
+  "Phone (< 600)": "Telefonda (< 600)",
+  "Tablet (600–1024)": "Planshetda (600–1024)",
+  "Desktop (≥ 1024)": "Desktopda (≥ 1024)",
+  "Recreate the design in this image as a NEW screen (a new frame): same layout, colors, texts, icons and spacing, as close as possible. UI only.": "Shu rasmdagi dizaynni YANGI ekran (yangi frame) sifatida qayta qur: joylashuv, ranglar, matnlar, ikonkalar va oraliqlar imkon qadar bir xil bo'lsin. Faqat UI.",
+  "Frame from an image (AI)": "Rasmdan frame (AI)",
 };
 
 export default uz;

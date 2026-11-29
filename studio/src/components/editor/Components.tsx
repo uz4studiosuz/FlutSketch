@@ -26,7 +26,8 @@ export function nextFrameX(screens: ScreenModel[]): number {
   let x = 0;
   for (const s of screens) {
     const w = s.board?.w ?? (s.kind === "component" ? 360 : 393);
-    x = Math.max(x, (s.board?.x ?? x) + w + 120);
+    const extra = (s.board?.mirrors ?? []).reduce((a, m) => a + m.w + 60, 0);
+    x = Math.max(x, (s.board?.x ?? x) + w + extra + 120);
   }
   return x;
 }

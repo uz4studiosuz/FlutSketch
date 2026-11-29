@@ -133,10 +133,17 @@ export default function MobileEditor() {
   const [settings, setSettings] = useState(false);
   const [tool, setTool] = useState<null | "history" | "share" | "web" | "phone">(null);
   const [uiExport, setUiExport] = useState(false);
+  const [agent, setAgent] = useState(false);
   useEffect(() => {
     const phone = () => setTool("phone");
+    // Requests for the agent (Editor sends them) open the agent sheet here.
+    const agentOpen = () => setAgent(true);
     window.addEventListener("fs:phoneTest", phone);
-    return () => window.removeEventListener("fs:phoneTest", phone);
+    window.addEventListener("fs:agent", agentOpen);
+    return () => {
+      window.removeEventListener("fs:phoneTest", phone);
+      window.removeEventListener("fs:agent", agentOpen);
+    };
   }, []);
   const [building, setBuildingState] = useState(false);
   const [buildOpened, setBuildOpened] = useState(false);
@@ -144,7 +151,6 @@ export default function MobileEditor() {
     if (v) setBuildOpened(true);
     setBuildingState(v);
   };
-  const [agent, setAgent] = useState(false);
   // Mantiq: hodisalar ro'yxati yoki tanlangan hodisaning bloklar muharriri.
   const [logicOpen, setLogicOpen] = useState(false);
   const eventOpenSeq = useEditor((s) => s.eventOpenSeq);

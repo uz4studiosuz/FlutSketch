@@ -12,7 +12,10 @@ import 'preview_state.dart';
 /// Dizayn rejimi: tanlash, ramka, ichki drag & drop. O'zgarishlarni o'zi
 /// qilmaydi — studiyaga "niyat" yuboradi, studiya loyihani yangilaydi.
 class DesignView extends StatefulWidget {
-  const DesignView({super.key, this.screenId});
+  const DesignView({super.key, this.screenId, this.mirror = false});
+
+  /// A read-only copy of a frame at another size (board responsive check).
+  final bool mirror;
 
   /// Board frames draw a given screen; null — the studio's current screen.
   final String? screenId;
@@ -116,6 +119,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   @override
   Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) {
+    if (widget.mirror) return w;
     final isRoot = n.id == screen.root.id;
     final selected = _state.selectedId == n.id || _state.multi.contains(n.id);
     final hover = _state.hover?.id == n.id ? _state.hover : null;
@@ -382,7 +386,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
-    if (widget.screenId == null || widget.screenId == _state.screenId) _state.onAlign = _align;
+    if (!widget.mirror && (widget.screenId == null || widget.screenId == _state.screenId)) _state.onAlign = _align;
     if (_state.screen == null) return const SizedBox.shrink();
     // A component is drawn as itself (no Scaffold / AppBar), top-left in its frame.
     if (screen.isComponent) {

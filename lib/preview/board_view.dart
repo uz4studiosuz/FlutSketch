@@ -14,6 +14,24 @@ const kFrameH = 852.0;
 const _gap = 120.0;
 const _origin = 50000.0;
 
+/// Extra read-only frames showing a screen at other sizes (responsive check), right of the frame.
+List<(ScreenModel, Rect)> boardMirrors(Project p, List<(ScreenModel, Rect)> frames) {
+  final out = <(ScreenModel, Rect)>[];
+  for (final (s, r) in frames) {
+    final list = s.board['mirrors'];
+    if (list is! List) continue;
+    var x = r.right + 60;
+    for (final m in list) {
+      if (m is! Map) continue;
+      final w = (m['w'] as num?)?.toDouble().clamp(120, 4000) ?? kFrameW;
+      final h = (m['h'] as num?)?.toDouble().clamp(120, 4000) ?? kFrameH;
+      out.add((s, Rect.fromLTWH(x, r.top, w.toDouble(), h.toDouble())));
+      x += w + 60;
+    }
+  }
+  return out;
+}
+
 /// Frame geometry of every screen on the board: auto-placed left to right unless moved.
 List<(ScreenModel, Rect)> boardFrames(Project p) {
   final out = <(ScreenModel, Rect)>[];
@@ -25,7 +43,15 @@ List<(ScreenModel, Rect)> boardFrames(Project p) {
     final x = (b['x'] as num?)?.toDouble() ?? autoX;
     final y = (b['y'] as num?)?.toDouble() ?? 0;
     out.add((s, Rect.fromLTWH(x, y, w.toDouble(), h.toDouble())));
-    autoX = math.max(autoX, x + w + _gap);
+    // Mirrors take room to the right of the frame.
+    var extra = 0.0;
+    final mirrors = b['mirrors'];
+    if (mirrors is List) {
+      for (final m in mirrors) {
+        if (m is Map) extra += ((m['w'] as num?)?.toDouble() ?? kFrameW) + 60;
+      }
+    }
+    autoX = math.max(autoX, x + w + extra + _gap);
   }
   return out;
 }
@@ -116,7 +142,8 @@ class _BoardViewState extends State<BoardView> {
     if (p == null || _viewport.isEmpty) return;
     Rect? box = only;
     if (box == null) {
-      for (final (_, r) in boardFrames(p)) {
+      final frames = boardFrames(p);
+      for (final (_, r) in [...frames, ...boardMirrors(p, frames)]) {
         box = box == null ? r : box.expandToInclude(r);
       }
     }
@@ -207,6 +234,10 @@ class _BoardViewState extends State<BoardView> {
                   _moving[s.id] == null ? r0 : _moving[s.id]! & r0.size,
                   label,
                 ),
+              for (final (s, r) in boardMirrors(p, [
+                for (final (s, r0) in frames) (s, _moving[s.id] == null ? r0 : _moving[s.id]! & r0.size),
+              ]))
+                _mirror(s, r, label),
             ],
           ),
         );
@@ -267,6 +298,53 @@ class _BoardViewState extends State<BoardView> {
           ),
         );
       },
+    );
+  }
+
+  /// The same screen at another size (read-only): checks responsive layouts side by side.
+  Widget _mirror(ScreenModel s, Rect r, Color ink) {
+    final inv = 1 / _zoom;
+    final mq = MediaQuery.of(context);
+    return Positioned(
+      left: _origin + r.left,
+      top: _origin + r.top - 24 * inv,
+      width: r.width,
+      height: r.height + 24 * inv,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 24 * inv,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 6 * inv),
+                child: Text(
+                  '⧉ ${s.name}  ${r.width.round()}×${r.height.round()}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12 * inv, color: ink.withValues(alpha: 0.7)),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: r.width,
+            height: r.height,
+            decoration: BoxDecoration(
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24 * inv, offset: Offset(0, 8 * inv))],
+            ),
+            child: ClipRect(
+              child: IgnorePointer(
+                child: MediaQuery(
+                  data: mq.copyWith(size: r.size, padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero, viewInsets: EdgeInsets.zero),
+                  child: DesignView(key: ValueKey('${s.id}@${r.width}x${r.height}'), screenId: s.id, mirror: true),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

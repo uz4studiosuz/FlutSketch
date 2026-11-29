@@ -42,7 +42,8 @@ const TREE_KEY = "fs.ui.tree";
 type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "uiExport";
 
 /** Ask the AI agent from anywhere (e.g. "Fix with AI" in the console). */
-export const askAgent = (text: string) => window.dispatchEvent(new CustomEvent("fs:agent", { detail: text }));
+export const askAgent = (text: string, images?: string[]) =>
+  window.dispatchEvent(new CustomEvent("fs:agent", { detail: images?.length ? { text, images } : text }));
 
 export default function Editor() {
   const project = useEditor((s) => s.project)!;
@@ -87,8 +88,10 @@ export default function Editor() {
   useEffect(() => {
     const on = (e: Event) => {
       setAgent(true);
-      const text = (e as CustomEvent<string>).detail;
-      import("@/lib/agent/store").then(({ useAgent }) => setTimeout(() => useAgent.getState().send(text), 300));
+      const d = (e as CustomEvent<string | { text: string; images: string[] }>).detail;
+      const text = typeof d === "string" ? d : d.text;
+      const images = typeof d === "string" ? undefined : d.images;
+      import("@/lib/agent/store").then(({ useAgent }) => setTimeout(() => useAgent.getState().send(text, images), 300));
     };
     const phone = () => setTool("phone");
     window.addEventListener("fs:agent", on);

@@ -17,7 +17,7 @@ export const STYLE_KEYS = [
   "stBg", "stBg2", "stGrad",
   "stRadTL", "stRadTR", "stRadBR", "stRadBL",
   "stBorderW", "stBorderC", "stShadow", "stOpacity", "stBlur", "stAnim", "stAnimMs", "stAnimDelay",
-  "stWMode", "stW", "stHMode", "stH", "stAlign", "stX", "stY", "stRot",
+  "stWMode", "stW", "stHMode", "stH", "stAlign", "stX", "stY", "stRot", "stHideOn",
 ] as const;
 
 export const ALIGNMENTS = [
@@ -529,6 +529,34 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               onChange={(v) => patch({ stBlur: v === null || v <= 0 ? null : v }, `${node.id}.stBlur`)}
             />
           </div>
+        </div>
+      </Section>
+      <Section title={t("Responsive")}>
+        <span className="field-label">{t("Hide on")}</span>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["mobile", "smartphone", "Phone (< 600)"],
+              ["tablet", "tablet_mac", "Tablet (600–1024)"],
+              ["desktop", "desktop_windows", "Desktop (≥ 1024)"],
+            ] as const
+          ).map(([k, icon, label]) => {
+            const set = new Set(String(p.stHideOn ?? "").split(",").filter(Boolean));
+            const on = set.has(k);
+            return (
+              <button
+                key={k}
+                onClick={() => {
+                  if (on) set.delete(k);
+                  else set.add(k);
+                  patch({ stHideOn: set.size ? [...set].join(",") : null });
+                }}
+                className={`flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12px] ${on ? "border-accent bg-accent-soft text-accent-ink" : "border-line hover:border-line-strong"}`}
+              >
+                <Icon name={icon} size={14} /> {t(label)}
+              </button>
+            );
+          })}
         </div>
       </Section>
       <Section title={t("Animation")}>

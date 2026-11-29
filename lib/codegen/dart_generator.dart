@@ -1720,6 +1720,17 @@ class _ScreenGen {
         code = _call('Visibility', ['visible: false', 'child: ${_shift(code)}'], ind);
       }
     }
+    final hide = hiddenOn(n);
+    if (hide.isNotEmpty) {
+      final conds = [
+        if (hide.contains('mobile')) 'w < 600',
+        if (hide.contains('tablet')) '(w >= 600 && w < 1024)',
+        if (hide.contains('desktop')) 'w >= 1024',
+      ].join(' || ');
+      final pad1 = '  ' * (ind + 1);
+      code = 'Builder(\n${pad1}builder: (context) {\n$pad1  final w = MediaQuery.sizeOf(context).width;\n'
+          '$pad1  return $conds ? const SizedBox.shrink() : ${_shift(_shift(code))};\n$pad1},\n${'  ' * ind})';
+    }
     final link = p.screenById(n.props['stLink']?.toString() ?? '');
     if (link != null && !link.isComponent) {
       final go = p.transition == 'material'

@@ -8,6 +8,9 @@ import { createScreen, type ScreenModel } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 
 import { Icon } from "../ui";
+import { imageToDataUrl } from "@/lib/image";
+import { pickFile } from "@/lib/storage";
+
 import { addComponentFrame, nextFrameX } from "./Components";
 import { boardCommand, useBoard } from "./PreviewHost";
 
@@ -91,6 +94,19 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
                 <span className="w-[17px] text-center">◆</span>
                 <span className="flex-1">{t("New component")}</span>
               </button>
+              <button
+                onClick={async () => {
+                  setMenu(false);
+                  const f = await pickFile("image/*");
+                  if (!f) return;
+                  const url = await imageToDataUrl(f, 1280, 0.8);
+                  window.dispatchEvent(new CustomEvent("fs:agent", { detail: { images: [url], text: t("Recreate the design in this image as a NEW screen (a new frame): same layout, colors, texts, icons and spacing, as close as possible. UI only.") } }));
+                }}
+                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium hover:bg-panel-3"
+              >
+                <Icon name="image_search" size={17} className="text-accent" />
+                <span className="flex-1">{t("Frame from an image (AI)")}</span>
+              </button>
               <div className="my-1 h-px bg-line" />
               <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("New frame")}</div>
               {FRAME_PRESETS.map((f) => (
@@ -173,6 +189,48 @@ export function FrameSizeFields() {
       >
         <Icon name="screen_rotation" size={15} /> {t("Rotate")}
       </button>
+      {!comp && <MirrorToggles />}
+    </div>
+  );
+}
+
+const MIRRORS = [
+  { label: "Phone", icon: "smartphone", w: 393, h: 852 },
+  { label: "Tablet", icon: "tablet_mac", w: 834, h: 1194 },
+  { label: "Desktop", icon: "desktop_windows", w: 1440, h: 900 },
+];
+
+/** Shows the frame at other sizes next to it (read-only copies) to check the responsive layout. */
+function MirrorToggles() {
+  const screen = useScreen();
+  const mutate = useEditor((s) => s.mutate);
+  const mirrors = screen.board?.mirrors ?? [];
+  const own = { w: screen.board?.w ?? FRAME_W, h: screen.board?.h ?? FRAME_H };
+  return (
+    <div className="pt-1">
+      <span className="field-label">{t("Also show at")}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {MIRRORS.filter((m) => m.w !== own.w).map((m) => {
+          const on = mirrors.some((x) => x.w === m.w && x.h === m.h);
+          return (
+            <button
+              key={m.label}
+              onClick={() =>
+                mutate(
+                  (_, s) =>
+                    void (s.board = {
+                      ...s.board,
+                      mirrors: on ? mirrors.filter((x) => !(x.w === m.w && x.h === m.h)) : [...mirrors, { w: m.w, h: m.h }],
+                    }),
+                )
+              }
+              className={`flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12px] ${on ? "border-accent bg-accent-soft text-accent-ink" : "border-line hover:border-line-strong"}`}
+            >
+              <Icon name={m.icon} size={14} /> {t(m.label)}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

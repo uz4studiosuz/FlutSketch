@@ -288,6 +288,26 @@ void main() {
     expect(main, contains("import 'details_screen.dart';"));
   });
 
+  test('Responsive: hide on size classes, board mirrors', () {
+    final p = sampleCounterProject();
+    p.screens.first.board['mirrors'] = [
+      {'w': 834, 'h': 1194},
+    ];
+    p.screens.first.root.children.add(
+      WidgetNode(id: 'hd', type: 'text', name: 'wideOnly', props: {'text': 'Wide', 'stHideOn': 'mobile'}),
+    );
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('responsive', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('final w = MediaQuery.sizeOf(context).width;'));
+    expect(main, contains('return w < 600 ? const SizedBox.shrink()'));
+    final frames = boardFrames(p);
+    final mirrors = boardMirrors(p, frames);
+    expect(mirrors.single.$2.left, frames.first.$2.right + 60);
+    expect(mirrors.single.$2.width, 834);
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();

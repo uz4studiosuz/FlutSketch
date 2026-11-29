@@ -305,6 +305,18 @@ class NodeRenderer {
     if (!host.design && n.type != 'listtile' && spec.events.any((e) => e.key == 'tap') && host.hasEvent(n, 'tap')) {
       w = GestureDetector(onTap: () => host.fire(n, 'tap'), child: w);
     }
+    final hide = hiddenOn(n);
+    if (hide.isNotEmpty) {
+      final inner = w;
+      w = Builder(
+        builder: (context) {
+          final hidden = hide.contains(sizeClassOf(MediaQuery.sizeOf(context).width));
+          if (!hidden) return inner;
+          // The designer keeps it faintly visible (still selectable); the app hides it.
+          return host.design ? Opacity(opacity: 0.2, child: inner) : const SizedBox.shrink();
+        },
+      );
+    }
     final link = p0(n, 'stLink');
     if (!host.design && link.isNotEmpty) {
       w = GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => host.openScreen(link), child: w);

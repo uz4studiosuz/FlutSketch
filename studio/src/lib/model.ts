@@ -43,7 +43,7 @@ export interface ScreenModel {
   /** Status bar ikonkalari: auto | light (oq) | dark (qora). */
   statusBar?: "auto" | "light" | "dark";
   /** Designer board frame: size (w, h) and position (x, y) on the infinite canvas. */
-  board?: { w?: number; h?: number; x?: number; y?: number };
+  board?: { w?: number; h?: number; x?: number; y?: number; mirrors?: { w: number; h: number }[] };
   /** "component": a reusable widget (its text / number / bool variables are parameters). */
   kind?: "component";
   /** Component variant: the base component's id and this variant's name (Hover, Disabled …). */

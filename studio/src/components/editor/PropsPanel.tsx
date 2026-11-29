@@ -14,6 +14,7 @@ import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
+import ImageLibrary from "./ImageLibrary";
 import { ComponentParams, ComponentVariants, InstanceProps, convertToComponent } from "./Components";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
@@ -528,6 +529,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
   switch (spec.type) {
     case "text":
     case "multiline":
+      if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) return <ImageUrlField label={spec.label} value={String(value ?? "")} onChange={set} />;
       return (
         <Field label={spec.label}>
           <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />
@@ -642,5 +644,21 @@ function PrototypeLink({ node }: { node: WidgetNode }) {
         </select>
       </Field>
     </Group>
+  );
+}
+
+/** Image URL with a free image library picker. */
+function ImageUrlField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [lib, setLib] = useState(false);
+  return (
+    <Field label={label}>
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <TextInput value={value} onChange={onChange} />
+        </div>
+        <IconButton icon="photo_library" title={t("Image library")} onClick={() => setLib(true)} />
+      </div>
+      {lib && <ImageLibrary onPick={onChange} onClose={() => setLib(false)} />}
+    </Field>
   );
 }

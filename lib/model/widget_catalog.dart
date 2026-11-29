@@ -1349,3 +1349,10 @@ String instanceTarget(WidgetNode n) {
   final v = n.props['variant']?.toString() ?? '';
   return v.isNotEmpty ? v : n.props['ref']?.toString() ?? '';
 }
+
+/// Responsive rule: the size classes a widget is hidden on ("mobile", "tablet", "desktop").
+/// Breakpoints: mobile < 600, tablet < 1024, desktop >= 1024 logical pixels.
+Set<String> hiddenOn(WidgetNode n) =>
+    (n.props['stHideOn']?.toString() ?? '').split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+
+String sizeClassOf(double width) => width < 600 ? 'mobile' : (width < 1024 ? 'tablet' : 'desktop');
