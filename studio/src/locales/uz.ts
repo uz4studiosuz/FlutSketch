@@ -897,6 +897,7 @@ const uz: Record<string, string> = {
   "Download frame (PNG @2x)": "Frame'ni yuklab olish (PNG @2x)",
   "All frames (ZIP of PNG)": "Barcha frame'lar (PNG, ZIP)",
   "Your API account is out of credit (402). Top it up on the provider's site or switch to another provider in the agent settings (⚙).": "API hisobingizda mablag' tugadi (402). Provayder saytida hisobni to'ldiring yoki agent sozlamalarida (⚙) boshqa provayderga o'ting.",
+  "Self-check: {n} problems \u2014 fixing": "O‘zini tekshirish: {n} ta muammo — tuzatilmoqda",
 };
 
 export default uz;

@@ -24,25 +24,18 @@ function widgetCatalog(): string {
 }
 
 function blockSig(b: BlockSpec): string {
-  const parts = b.parts
-    .map((p) => {
-      switch (p.kind) {
-        case "label":
-          return `"${p.text}"`;
-        case "input":
-          return `${p.name}:input(${p.valueKind})`;
-        case "field":
-          if (p.fieldKind === "choice") return `${p.name}:field(${p.options.join("|")})`;
-          if (p.fieldKind === "widget") return `${p.name}:widget${p.filter.length ? `(${p.filter.join("|")})` : ""}`;
-          if (p.fieldKind === "var") return `${p.name}:var${p.filter.length ? `(${p.filter.join("|")})` : ""}`;
-          return `${p.name}:${p.fieldKind}`;
-        case "stack":
-          return `${p.name}:stack`;
-      }
-    })
-    .join(" ");
+  const args: string[] = [];
+  const stacks: string[] = [];
+  for (const p of b.parts) {
+    if (p.kind === "input") args.push(`${p.name}:${p.valueKind}`);
+    else if (p.kind === "field") {
+      if (p.fieldKind === "choice") args.push(`${p.name}:${p.options.join("|")}`);
+      else args.push(`${p.name}:${p.fieldKind}${p.filter.length ? `(${p.filter.join("|")})` : ""}`);
+    } else if (p.kind === "stack") stacks.push(p.name);
+  }
+  const label = b.parts.filter((p) => p.kind === "label").map((p) => p.text).join(" ");
   const out = b.shape === "statement" || b.shape === "cblock" ? "" : ` → ${b.output}`;
-  return `- ${b.type} (${b.category}, ${b.shape}): ${parts}${out}`;
+  return `- ${b.type}(${args.join(", ")})${stacks.length ? `: ${stacks.join("/")}` : ""}${out}  # ${label}`;
 }
 
 const RULES = `Sen — SketchAgent, FlutterSketch (Sketchware uslubidagi vizual Flutter muharriri) ichidagi yordamchisan.
@@ -53,7 +46,30 @@ Qoidalar:
 2. Ekran ildizi — "root" (Column). Widgetlar daraxt: konteynerlar (column, row, container, card, stack, grid ...) ichiga parent orqali qo'ying.
 3. Widgetlarga ma'noli camelCase nom bering (titleText, saveButton, taskInput). Bloklarda widget va o'zgaruvchiga NOMI bilan murojaat qiling.
 4. Matnda o'zgaruvchini {nom} bilan ko'rsatish mumkin: "Hisob: {count}" — o'zgaruvchi o'zgarsa matn o'zi yangilanadi.
-5. Bloklar JSON: {"type":"...","fields":{...},"inputs":{...},"stacks":{"do":[...]}}.
+5. MANTIQNI set_event_script BILAN YOZING (qisqa skript; JSON bloklar shart emas). Loyiha holatidagi "events" ham shu skriptda ko'rsatiladi.
+   Qoidalar: har qator bitta amal, ichki qism 2 bo'shliq chekinish bilan, ":" bilan ochiladi.
+     count = count + 1            # set_var          total += price      # change_var
+     if text_is_empty(get_text(nameInput)):
+       snackbar("Ism kiriting")
+     elif age < 18:
+       snackbar("Yosh kichik")
+     else:
+       greet = "Salom, " + get_text(nameInput)
+       set_text(greetText, greet)
+       navigate(profile)
+     filtered = []                # ro'yxatni tozalash
+     for t in tasks:              # for_each (t — har element)
+       if cat == "Hammasi" or t.category == cat:
+         list_add(filtered, t)    # t.category = json_get(t, "category")
+     for i in range(1, 10): / repeat 3: / while x < 5:
+     confirm("O'chirish?", "Ishonchingiz komilmi?"):
+     yes:
+       list_remove_at(tasks, index)
+   - Har qanday blok: nomi(argumentlar) — quyidagi "Bloklar" ro'yxatidagi imzo bo'yicha. Nomlar (o'zgaruvchi, widget, ekran) qo'shtirnoqsiz,
+     matnlar qo'shtirnoqda. Ro'yxat/widget nomini istalgan tartibda bersangiz bo'ladi: list_add(tasks, x) = list_add(x, tasks).
+   - Ro'yxat elementi bosilganda (itemTap yoki shablon ichidagi tugma): item, item.title, index.
+   - Skript xatosi qator raqami bilan qaytadi — o'sha qatorni tuzating. Eski usul (set_event_blocks + JSON) ham ishlaydi.
+5b. JSON bloklar (faqat kerak bo'lsa): {"type":"...","fields":{...},"inputs":{...},"stacks":{"do":[...]}}.
    - input ga oddiy qiymat ("Salom", 5, true) yoki ichki blok ({"type":"get_var","fields":{"var":"count"}}) qo'yiladi.
    - field: widget/var/screen — nomi; choice — variantlardan biri.
    - Misol: [{"type":"set_var","fields":{"var":"count"},"inputs":{"value":{"type":"math","fields":{"op":"+"},"inputs":{"a":{"type":"get_var","fields":{"var":"count"}},"b":1}}}}]

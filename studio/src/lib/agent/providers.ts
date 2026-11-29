@@ -114,7 +114,7 @@ export interface ToolCall {
 }
 
 export type Msg =
-  | { role: "user"; text: string; images?: string[] }
+  | { role: "user"; text: string; images?: string[]; /** Sent by the studio (self-check), not shown as a user bubble. */ auto?: boolean }
   | { role: "assistant"; text: string; calls: ToolCall[]; raw?: unknown; stats?: RunStats }
   | { role: "tool"; results: { id: string; name: string; result: string }[] };
 

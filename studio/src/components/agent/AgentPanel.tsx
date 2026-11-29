@@ -144,7 +144,7 @@ function Chat({
     if (area.current) area.current.style.height = "";
   };
 
-  const visible = msgs.filter((m) => m.role !== "tool");
+  const visible = msgs.filter((m) => m.role !== "tool" && !(m.role === "user" && m.auto));
 
   return (
     <>

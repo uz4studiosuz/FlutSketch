@@ -1,6 +1,7 @@
 // SketchAgent sikli: model -> asboblar -> natijalar -> model ... yakuniy javobgacha.
 import { useEditor } from "../store";
 import { systemPrompt } from "./prompt";
+import { checkProject, issuesText } from "./check";
 import { callModel, type AgentConfig, type Msg, type RunStats } from "./providers";
 import { TOOLS, execTool } from "./tools";
 
@@ -52,6 +53,7 @@ export async function runAgent(opts: {
   // The same call (same tool + same arguments) sent again and again — even if it "works".
   const seen = new Map<string, number>();
   let stuck = false;
+  let reviewed = false;
   for (let i = 0; i < MAX_STEPS; i++) {
     if (opts.signal.aborted) break;
     const st = useEditor.getState();
@@ -66,6 +68,25 @@ export async function runAgent(opts: {
     msgs = [...msgs, { role: "assistant", text: reply.text, calls: reply.calls, raw: reply.raw }];
     opts.onMessages(msgs);
     if (!reply.calls.length) {
+      // Self-review once before finishing: if the project has logic that cannot work, let the model fix it.
+      if (!reviewed && !opts.signal.aborted) {
+        reviewed = true;
+        const errs = checkProject(useEditor.getState().project!).filter((x) => x.level === "error");
+        if (errs.length) {
+          opts.onStep({ callId: "review", ok: true, summary: `🔎 ${t("Self-check: {n} problems — fixing", { n: errs.length })}` });
+          msgs = [
+            ...msgs,
+            {
+              role: "user",
+              auto: true,
+              text: `[AVTOMATIK TEKSHIRUV — foydalanuvchi yozmagan] Loyihada ishlamaydigan joylar topildi, tuzating (javobni qisqa yozing):
+${issuesText(errs, 12)}`,
+            },
+          ];
+          opts.onMessages(msgs);
+          continue;
+        }
+      }
       msgs = finish(msgs);
       opts.onMessages(msgs);
       return msgs;

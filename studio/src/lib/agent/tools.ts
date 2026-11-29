@@ -21,6 +21,8 @@ import {
 import { useEditor } from "../store";
 import * as tree from "../tree";
 import type { ToolDef } from "./providers";
+import { ScriptError, blocksToScript, compileScript } from "./script";
+import { checkProject, issuesText } from "./check";
 
 const STYLE_KEYS = [
   "stPadT", "stPadR", "stPadB", "stPadL", "stMarT", "stMarR", "stMarB", "stMarL",
@@ -163,6 +165,25 @@ export const TOOLS: ToolDef[] = [
         radius: { type: "number" },
         transition: { type: "string", enum: ["material", "fade", "slide", "up", "none"] },
       },
+    },
+  },
+  {
+    name: "check_project",
+    description: "O'zini tekshirish: loyihani tahlil qiladi va ishlamaydigan joylarni qaytaradi (to'ldirilmaydigan ro'yxatlar, yo'q o'zgaruvchilar, hech narsa qilmaydigan tugmalar …). Ish oxirida chaqiring va XATOlarni tuzating.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "set_event_script",
+    description:
+      "ENG QULAY usul: hodisa mantiqini qisqa skript bilan yozish (JSON bloklar o'rniga). Qatorlar, chekinish 2 bo'shliq. " +
+      "x = ifoda (set_var), x += 1 (change_var), if/elif/else:, for item in listVar:, for i in range(1, 10):, repeat 3:, while cond:, " +
+      "har qanday blok: blok_nomi(arg1, arg2, nom=qiymat) — argumentlar blok qismlari tartibida (fields/inputs). Sub-steklar: else:, yes:, no:. " +
+      "Ifoda: 12, \"matn\", true, o'zgaruvchi, item.title (json_get), + - * / %, == != < > <= >=, and or not, (). Matn + matn = join. " +
+      "Misol: if text_is_empty(get_text(emailInput)):\n  snackbar(\"Email kiriting\")\nelse:\n  user = get_text(emailInput)\n  navigate(home)",
+    parameters: {
+      type: "object",
+      properties: { screen: str, widget: str, event: str, script: str, mode: { type: "string", enum: ["replace", "append"] } },
+      required: ["script"],
     },
   },
   // ---- Designer (Figma-like) tools
@@ -658,7 +679,8 @@ export function screenState(p: Project, s: ScreenModel): unknown {
     if (!list.length) continue;
     const [id, ev] = k.split(":");
     const label = k === SCREEN_INIT ? "screen.init" : k === SCREEN_FAB ? "fab.pressed" : `${findNode(s, id)?.name ?? id}.${ev}`;
-    events[label] = list.map((b) => blockOut(b, s));
+    // Logic is shown as FlutScript: much shorter than block JSON and the same form the agent writes.
+    events[label] = blocksToScript(list, (id, kind) => (kind === "screen" ? p.screens.find((x) => x.id === id)?.name : findNode(s, id)?.name) ?? id);
   }
   return {
     project: {
@@ -706,6 +728,26 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
   const st = useEditor.getState();
   const warn: string[] = [];
   try {
+    // FlutScript → the same block objects set_event_blocks takes.
+    if (name === "set_event_script") {
+      try {
+        const sp = st.project!;
+        const ss = screenOf(sp, args.screen);
+        const blocks = compileScript(String(args.script ?? ""), (n) => allVars(sp, ss).some((v) => v.name === n && v.type === "list"));
+        if (!blocks.length) throw new ScriptError("skript bo'sh");
+        args = { ...args, blocks };
+        delete args.script;
+        name = "set_event_blocks";
+      } catch (e) {
+        if (!(e instanceof ScriptError)) throw e;
+        return { ok: false, result: JSON.stringify({ error: e.message + ". Qatorni tuzating va qayta yuboring." }), summary: `✕ skript: ${e.message}` };
+      }
+    }
+    if (name === "check_project") {
+      const issues = checkProject(st.project!);
+      const errors = issues.filter((i) => i.level === "error").length;
+      return { ok: true, result: issuesText(issues), summary: `🔎 Tekshiruv: ${errors} xato, ${issues.length - errors} ogohlantirish` };
+    }
     if (name === "get_project") {
       const p = st.project!;
       const s = screenOf(p, args.screen);
