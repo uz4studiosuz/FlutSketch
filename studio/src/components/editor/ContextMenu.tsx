@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { specOf, symbolName } from "@/lib/catalog";
 import { findNode, newId, parentOf } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
+import { openWidgetCode } from "@/lib/widgetCode";
 import * as tree from "@/lib/tree";
 
 import { Icon } from "../ui";
@@ -70,6 +71,8 @@ export default function ContextMenu() {
           (e): Item => ({ kind: "item", icon: "bolt", label: t("{name} (logic)", { name: e.label }), run: () => st.openEvent(`${node.id}:${e.key}`) }),
         ),
         ...(spec.events.length ? [{ kind: "sep" } as Item] : []),
+        { kind: "item", icon: "code", label: t("Edit code"), run: () => openWidgetCode(node.id) },
+        { kind: "sep" } as Item,
         {
           kind: "item",
           icon: horizontal ? "arrow_back" : "arrow_upward",

@@ -814,6 +814,12 @@ const uz: Record<string, string> = {
   "Just describe the app — the AI agent builds everything. A simple screen anyone can use.": "Ilovani so'z bilan tasvirlang — AI agent hammasini quradi. Hamma tushunadigan oddiy ekran.",
   "UI only, no logic: design Flutter screens and export them into your own project.": "Faqat UI, mantiqsiz: Flutter ekranlarini chizing va o'z loyihangizga eksport qiling.",
   "Background blur (glass)": "Fon xiraligi (shisha effekti)",
+  "\"{name}\" now uses your Dart code (shown with </> on the canvas). The preview shows the original look.": "\"{name}\" endi sizning Dart kodingizdan foydalanadi (kanvasda </> belgisi bilan). Preview asl ko'rinishni ko'rsatadi.",
+  "\"{name}\" updated from code": "\"{name}\" koddan yangilandi",
+  "Back to visual": "Vizual holatga qaytarish",
+  "Change values (text, numbers, colors, icons) and they update the widget. Bigger changes turn it into a Dart code widget.": "Qiymatlarni (matn, son, rang, ikonka) o'zgartirsangiz — widget yangilanadi. Kattaroq o'zgarish uni Dart kod widgetiga aylantiradi.",
+  "Edit code": "Kodni tahrirlash",
+  "This widget is your own Dart code. It goes into the exported app exactly as written.": "Bu widget — sizning Dart kodingiz. Eksport qilingan ilovaga aynan shunday yoziladi.",
 };
 
 export default uz;

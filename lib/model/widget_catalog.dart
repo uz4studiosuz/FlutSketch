@@ -745,6 +745,17 @@ final List<WidgetSpec> widgetCatalog = [
     ],
   ),
   const WidgetSpec(
+    type: 'code',
+    label: 'Dart kod widgeti',
+    icon: 'code',
+    category: 'Asosiy',
+    namePrefix: 'code',
+    maxChildren: 1,
+    props: [
+      PropSpec('code', 'Dart kodi (widget ifodasi)', PropType.text, def: "const Text('Salom')"),
+    ],
+  ),
+  const WidgetSpec(
     type: 'richtext',
     label: 'Boy matn (RichText)',
     icon: 'format_color_text',

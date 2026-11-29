@@ -132,6 +132,34 @@ void main() {
     }
   });
 
+  test('Widget code: one widget snippet, props override, custom Dart code widget', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.root.children.addAll([
+      WidgetNode(id: 'h1', type: 'text', name: 'hello', props: {'text': 'Salom', 'fontSize': 18}),
+      WidgetNode(id: 'c1', type: 'code', name: 'helloCode', props: {
+        'code': "Row(\n  children: const [Icon(Icons.star), Text('Custom')],\n),",
+      }, children: [
+        WidgetNode(id: 'c1a', type: 'text', name: 'orig', props: {'text': 'Orig'}),
+      ]),
+    ]);
+    final g = DartGenerator(p);
+    final one = g.widgetCode(s.id, 'h1').files.single.content;
+    expect(one, contains("'Salom'"));
+    expect(one, contains('18'));
+    final edited = g.widgetCode(s.id, 'h1', props: {'text': 'Hi', 'fontSize': 20}).files.single.content;
+    expect(edited, contains("'Hi'"));
+    expect(edited, contains('20'));
+    // The override must not change the project.
+    expect(s.findNode('h1')!.props['text'], 'Salom');
+    final result = g.generate();
+    expect(result.warnings, isEmpty);
+    writeOut('codewidget', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains("Text('Custom')"));
+    expect(main, isNot(contains("'Orig'")));
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();

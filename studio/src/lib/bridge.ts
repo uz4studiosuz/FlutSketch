@@ -19,6 +19,7 @@ class PreviewBridge {
   private reqId = 0;
   private pending = new Map<number, (v: { files: GeneratedFile[]; warnings: string[] }) => void>();
   private pendingEvent = new Map<number, (v: { code: string; warnings: string[] }) => void>();
+  private pendingWidget = new Map<number, (v: { code: string; warnings: string[] }) => void>();
   private pendingCapture = new Map<number, (png: string | null) => void>();
   private bound = false;
 
@@ -44,7 +45,7 @@ class PreviewBridge {
     if (!this.ready || !this.frame?.contentWindow) {
       // sync xabarlaridan faqat oxirgisi kerak.
       if (m.type === "sync") this.queue = this.queue.filter((q) => q.type !== "sync");
-      if (m.type === "sync" || m.type === "generate" || m.type === "generateEvent") this.queue.push(m);
+      if (m.type === "sync" || m.type === "generate" || m.type === "generateEvent" || m.type === "generateWidget") this.queue.push(m);
       return;
     }
     this.frame.contentWindow.postMessage(JSON.stringify({ ...m, fs: true }), window.location.origin);
@@ -65,6 +66,15 @@ class PreviewBridge {
     return new Promise((resolve) => {
       this.pendingEvent.set(reqId, resolve);
       this.send({ type: "generateEvent", reqId, screenId, eventKey });
+    });
+  }
+
+  /** One widget's Dart code; `props` previews an edit without changing the project. */
+  generateWidget(screenId: string, nodeId: string, props?: Record<string, unknown>): Promise<{ code: string; warnings: string[] }> {
+    const reqId = ++this.reqId;
+    return new Promise((resolve) => {
+      this.pendingWidget.set(reqId, resolve);
+      this.send({ type: "generateWidget", reqId, screenId, nodeId, ...(props ? { props } : {}) });
     });
   }
 
@@ -106,6 +116,11 @@ class PreviewBridge {
       const resolve = this.pending.get(m.reqId as number);
       this.pending.delete(m.reqId as number);
       resolve?.({ files: m.files as GeneratedFile[], warnings: m.warnings as string[] });
+    }
+    if (m.type === "generatedWidget") {
+      const resolve = this.pendingWidget.get(m.reqId as number);
+      this.pendingWidget.delete(m.reqId as number);
+      resolve?.({ code: m.code as string, warnings: m.warnings as string[] });
     }
     if (m.type === "generatedEvent") {
       const resolve = this.pendingEvent.get(m.reqId as number);

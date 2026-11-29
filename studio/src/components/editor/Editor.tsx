@@ -20,6 +20,7 @@ import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
+import WidgetCodeHost from "./WidgetCode";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { DevicesView, GROUP_LABEL, HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 import RunPanel from "./RunPanel";
@@ -320,6 +321,7 @@ export default function Editor() {
       <StatusBar onPalette={() => setPalette(true)} />
 
       <PreviewHost />
+      <WidgetCodeHost />
       {agent && (
         <aside className="fixed inset-y-0 right-0 z-[55] w-[420px] max-w-full border-l border-line shadow-pop">
           <AgentPanel onClose={() => setAgent(false)} />

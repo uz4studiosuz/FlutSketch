@@ -10,6 +10,7 @@ import { findNode, modeOf, parentOf } from "@/lib/model";
 import { haptic, isSoundOn, setSoundOn } from "@/lib/haptics";
 import { useEditor, useScreen, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
+import { openWidgetCode } from "@/lib/widgetCode";
 
 import { Icon, IconButton } from "../ui";
 import BuildModal, { BuildPill } from "./BuildModal";
@@ -19,6 +20,7 @@ import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import { ModeMenu, UiExportModal } from "./Modes";
 import PropsPanel from "./PropsPanel";
+import WidgetCodeHost from "./WidgetCode";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 
@@ -347,7 +349,7 @@ export default function MobileEditor() {
               </div>
               <IconButton icon="close" title={t("Clear selection")} onClick={() => select(null)} size={34} />
             </div>
-            <div className="grid grid-cols-6 gap-1">
+            <div className="grid grid-flow-col gap-1" style={{ gridAutoColumns: "minmax(0, 1fr)" }}>
               {(
                 [
                   ["tune", t("Configure"), () => setSheet("props")],
@@ -362,6 +364,7 @@ export default function MobileEditor() {
                       ] as [string, string, () => void][])),
                   [horizontal ? "arrow_back" : "arrow_upward", horizontal ? t("Left") : t("Up"), () => act((s) => tree.moveNode(s, selected.id, -1))],
                   [horizontal ? "arrow_forward" : "arrow_downward", horizontal ? t("Right") : t("Down"), () => act((s) => tree.moveNode(s, selected.id, 1))],
+                  ["code", t("Code"), () => openWidgetCode(selected.id)],
                   ["content_copy", t("Copy"), () => act((s) => tree.duplicateNode(s, selected.id))],
                   ["delete", t("Delete"), () => act((s) => tree.deleteNode(s, selected.id))],
                 ] as [string, string, () => void][]
@@ -455,6 +458,7 @@ export default function MobileEditor() {
       )}
 
       <PreviewHost />
+      <WidgetCodeHost />
       {uiExport && <UiExportModal onClose={() => setUiExport(false)} />}
       {agent && (
         <div className="fixed inset-0 z-[58]">

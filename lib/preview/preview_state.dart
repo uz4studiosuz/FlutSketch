@@ -223,6 +223,21 @@ class PreviewState extends ChangeNotifier {
         if (t != null) dropIntent(t, newType: m['newType'] as String?, moveId: m['moveId'] as String?);
       case 'dragLeave':
         _setHover(null);
+      case 'generateWidget':
+        final p = project;
+        if (p == null) return;
+        final props = m['props'];
+        final r = DartGenerator(p).widgetCode(
+          m['screenId'] as String? ?? screenId,
+          m['nodeId'] as String? ?? '',
+          props: props is Map ? Map<String, dynamic>.from(props) : null,
+        );
+        bridge.send({
+          'type': 'generatedWidget',
+          'reqId': m['reqId'],
+          'code': r.files.isEmpty ? '' : r.files.first.content,
+          'warnings': r.warnings,
+        });
       case 'generateEvent':
         final p = project;
         if (p == null) return;

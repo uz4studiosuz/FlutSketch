@@ -284,6 +284,8 @@ const catalogEn: Record<string, string> = {
   "Sarlavha rangi": "Header color",
   "Element kengligi": "Item width",
   "Qidiruv (SearchBar)": "Search (SearchBar)",
+  "Dart kod widgeti": "Dart code widget",
+  "Dart kodi (widget ifodasi)": "Dart code (a widget expression)",
 };
 
 export default catalogEn;

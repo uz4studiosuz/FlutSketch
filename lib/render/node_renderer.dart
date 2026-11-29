@@ -885,6 +885,43 @@ class NodeRenderer {
           color: color,
         );
 
+      case 'code':
+        final orig = n.children.isEmpty ? null : build(n.children.first, n);
+        final src = (p['code']?.toString() ?? '').trim();
+        if (orig != null) {
+          if (!host.design) return orig;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              orig,
+              Positioned(
+                top: -6,
+                right: -6,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(color: const Color(0xFF1F6FEB), borderRadius: BorderRadius.circular(6)),
+                    child: const Text('</>', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0D1117),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            src.isEmpty ? '</> Dart' : src,
+            maxLines: 6,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: Color(0xFFE6EDF3)),
+          ),
+        );
+
       case 'richtext':
         return FsRichText(
           _text(n, p['text']?.toString() ?? ''),

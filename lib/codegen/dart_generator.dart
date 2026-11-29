@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../model/block_catalog.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
@@ -180,6 +182,24 @@ class FsFill extends StatelessWidget {
       sb.writeln('${_dartType(v.type)} ${v.name} = ${g._initLit(v)};');
     }
     return sb.toString();
+  }
+
+  /// One widget's Dart code (the "</> Code" editor). [props] replaces the node's props first.
+  GenerationResult widgetCode(String screenId, String nodeId, {Map<String, dynamic>? props}) {
+    final warnings = <String>[];
+    var proj = project;
+    if (props != null) proj = Project.fromJson(jsonDecode(jsonEncode(project.toJson())) as Map<String, dynamic>);
+    final s = proj.screenById(screenId);
+    final n = s?.findNode(nodeId);
+    if (s == null || n == null) return GenerationResult(const [], const ['Widget topilmadi']);
+    if (props != null) {
+      n.props
+        ..clear()
+        ..addAll(props);
+    }
+    final g = _ScreenGen(proj, s, warnings)..analyze();
+    final code = g._w(n, s.parentOf(nodeId), 0);
+    return GenerationResult([GeneratedFile('${screenFile(s)}#${n.name}', code)], warnings.toSet().toList());
   }
 
   /// Bitta hodisaning Dart kodi (Mantiq muharriridagi "Kod" paneli uchun).
@@ -2183,6 +2203,15 @@ class _ScreenGen {
           'height: ${_n(n, 'height') ?? '180'}',
           if (color.isNotEmpty) 'color: $color',
         ], ind);
+
+      case 'code':
+        var src = (p['code']?.toString() ?? '').trim();
+        while (src.endsWith(',') || src.endsWith(';')) {
+          src = src.substring(0, src.length - 1).trimRight();
+        }
+        if (src.isEmpty) return 'const SizedBox.shrink()';
+        final cpad = '  ' * ind;
+        return src.split('\n').asMap().entries.map((e) => e.key == 0 ? e.value : '$cpad${e.value}').join('\n');
 
       case 'richtext':
         return _call('FsRichText', [

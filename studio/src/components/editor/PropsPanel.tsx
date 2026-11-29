@@ -7,6 +7,7 @@ import { allVars, findNode, modeOf, newId, parentOf, validateIdentifier, type Wi
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
+import { openWidgetCode } from "@/lib/widgetCode";
 
 import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
@@ -318,6 +319,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
           onClick={() => act((s) => tree.moveNode(s, node.id, 1))}
         />
         <span className="mx-1 h-5 w-px bg-line" />
+        <IconButton icon="code" title={t("Edit code")} onClick={() => openWidgetCode(node.id)} />
         <IconButton icon="content_copy" title={t("Duplicate (Ctrl+D)")} onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
         <IconButton
           icon="widgets"

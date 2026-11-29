@@ -338,6 +338,33 @@ select,
 [contenteditable="true"],
 pre,
 code,
+
+/* "</> Code" editor: a transparent textarea over Shiki-highlighted code (same metrics). */
+.code-edit,
+.code-edit pre {
+  margin: 0;
+  padding: 16px 18px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 12.5px;
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre;
+  word-wrap: normal;
+  letter-spacing: 0;
+}
+.code-edit pre {
+  padding: 0;
+  background: transparent !important;
+}
+/* The highlight layer itself must not keep the whitespace around Shiki's <pre>. */
+div.code-edit {
+  white-space: normal;
+}
+textarea.code-edit {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .code-view,
 .selectable,
 .blocklyHtmlInput {
