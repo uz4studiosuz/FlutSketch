@@ -767,6 +767,34 @@ final List<WidgetSpec> widgetCatalog = [
     ],
   ),
   const WidgetSpec(
+    type: 'calendar',
+    label: 'Kalendar (oy)',
+    icon: 'calendar_month',
+    category: 'Asosiy',
+    namePrefix: 'calendar',
+    props: [
+      PropSpec('value', 'Tanlangan sana (yyyy-mm-dd)', PropType.text, def: ''),
+      PropSpec('marked', 'Belgilangan kunlar (sanalar ro\'yxati)', PropType.variable, def: ''),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+    events: [EventSpec('changed', 'Kun tanlanganda')],
+  ),
+  const WidgetSpec(
+    type: 'bubble',
+    label: 'Chat pufakchasi',
+    icon: 'chat_bubble',
+    category: 'Asosiy',
+    namePrefix: 'bubble',
+    props: [
+      PropSpec('text', 'Xabar', PropType.text, def: 'Salom! Qalaysiz?'),
+      PropSpec('mine', 'Mening xabarim (o\'ngda)', PropType.boolean, def: false),
+      PropSpec('time', 'Vaqt', PropType.text, def: ''),
+      PropSpec('color', 'Rang', PropType.color, def: ''),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
     type: 'stepper',
     label: 'Qadamlar (Stepper)',
     icon: 'format_list_numbered',
@@ -1300,6 +1328,7 @@ Object? initialWidgetValue(WidgetNode n) {
       final v = n.props['value']?.toString() ?? '';
       return dropdownOptions(n).contains(v) ? v : null;
     case 'datefield':
+    case 'calendar':
       final v = n.props['value']?.toString().trim() ?? '';
       return DateTime.tryParse(v) == null ? null : v;
     case 'rating':
@@ -1310,7 +1339,7 @@ Object? initialWidgetValue(WidgetNode n) {
 }
 
 /// Qiymatli widgetlar (getValue/setValue bloklari).
-const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating', 'choicechips', 'datefield', 'stepper', 'ring', 'pinfield'];
+const kValueWidgets = ['slider', 'dropdown', 'segmented', 'progress', 'tabs', 'radio', 'pageview', 'rating', 'choicechips', 'datefield', 'stepper', 'ring', 'pinfield', 'calendar'];
 
 /// Qiymati matn (variantlardan biri) bo'lgan widgetlar.
 const kChoiceWidgets = ['dropdown', 'segmented', 'tabs', 'radio', 'choicechips'];

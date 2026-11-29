@@ -286,7 +286,7 @@ class Interpreter {
           s.values[n.id] = fsNum(v).clamp(0, 100);
         } else if (n.type == 'pinfield') {
           s.values[n.id] = fsStr(v);
-        } else if (n.type == 'datefield') {
+        } else if (n.type == 'datefield' || n.type == 'calendar') {
           final str = fsStr(v).trim();
           s.values[n.id] = DateTime.tryParse(str) == null ? null : str;
         } else {
@@ -296,6 +296,8 @@ class Interpreter {
       case 'set_color':
         final str = fsStr(input(b, 'value', 'text')).trim();
         s.colorOverride[_widget(b).id] = str.isEmpty ? null : parseHexColor(str);
+      case 'list_sort_by':
+        fsListSortBy(_list(b), input(b, 'key', 'text'), b.fields['order'] == 'desc');
       case 'list_set':
         fsListSet(_list(b), input(b, 'index', 'num'), input(b, 'value', 'any'));
       case 'for_each':
@@ -652,6 +654,14 @@ class Interpreter {
         return fsJsonGet(input(b, 'json', 'any'), input(b, 'path', 'text'));
       case 'json_encode':
         return fsJsonEncode(input(b, 'value', 'any'));
+      case 'date_add':
+        return fsDateAdd(input(b, 'date', 'text'), input(b, 'days', 'num'));
+      case 'date_diff':
+        return fsDateDiff(input(b, 'a', 'text'), input(b, 'b', 'text'));
+      case 'date_format':
+        return fsDateFormat(input(b, 'date', 'text'), b.fields['pattern']);
+      case 'json_rows':
+        return fsJsonRows(input(b, 'json', 'any'), input(b, 'path', 'text'));
       case 'json_set':
         return fsJsonSet(input(b, 'json', 'text'), input(b, 'key', 'text'), input(b, 'value', 'any'));
       case 'list_is_empty':

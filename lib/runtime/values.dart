@@ -183,6 +183,92 @@ String fsJsonEncode(Object? v) {
 
 /// JSON obyektga kalit qo'yadi va yangi JSON matn qaytaradi ("{}" dan boshlang).
 /// Qiymat JSON obyekt/ro'yxat matni bo'lsa — ichma-ich joylanadi.
+/// Sorts a list of JSON objects (or plain values) by a field; numbers compare as numbers.
+void fsListSortBy(List<dynamic> list, Object? key, bool desc) {
+  final k = fsStr(key).trim();
+  Object? field(Object? e) => k.isEmpty ? e : fsJsonGet(e, k);
+  int cmp(Object? a, Object? b) {
+    final x = field(a);
+    final y = field(b);
+    final nx = num.tryParse(fsStr(x));
+    final ny = num.tryParse(fsStr(y));
+    final r = nx != null && ny != null ? nx.compareTo(ny) : fsStr(x).toLowerCase().compareTo(fsStr(y).toLowerCase());
+    return desc ? -r : r;
+  }
+
+  list.sort(cmp);
+}
+
+DateTime? _fsDate(Object? v) => DateTime.tryParse(fsStr(v).trim());
+
+String _fsYmd(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// "2026-11-29" + days → "2026-12-04" (empty date = today).
+String fsDateAdd(Object? date, Object? days) {
+  final d = fsStr(date).trim().isEmpty ? DateTime.now() : _fsDate(date);
+  if (d == null) return '';
+  return _fsYmd(DateTime(d.year, d.month, d.day + fsNum(days).round()));
+}
+
+/// Whole days from a to b (b − a); an empty date means today.
+num fsDateDiff(Object? a, Object? b) {
+  final now = DateTime.now();
+  final x = fsStr(a).trim().isEmpty ? now : _fsDate(a);
+  final y = fsStr(b).trim().isEmpty ? now : _fsDate(b);
+  if (x == null || y == null) return 0;
+  return DateTime(y.year, y.month, y.day).difference(DateTime(x.year, x.month, x.day)).inDays;
+}
+
+const _fsMonths = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+const _fsWeekdays = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+
+/// Formats a date: "dd.MM.yyyy", "d MMM", "d MMM yyyy", "EEE, d MMM", "HH:mm", "yyyy-MM-dd".
+String fsDateFormat(Object? date, Object? pattern) {
+  final d = fsStr(date).trim().isEmpty ? DateTime.now() : _fsDate(date);
+  if (d == null) return fsStr(date);
+  String two(int v) => v.toString().padLeft(2, '0');
+  return switch (fsStr(pattern)) {
+    'dd.MM.yyyy' => '${two(d.day)}.${two(d.month)}.${d.year}',
+    'd MMM' => '${d.day} ${_fsMonths[d.month - 1]}',
+    'd MMM yyyy' => '${d.day} ${_fsMonths[d.month - 1]} ${d.year}',
+    'EEE, d MMM' => '${_fsWeekdays[d.weekday - 1]}, ${d.day} ${_fsMonths[d.month - 1]}',
+    'HH:mm' => '${two(d.hour)}:${two(d.minute)}',
+    _ => _fsYmd(d),
+  };
+}
+
+/// Column-shaped JSON ({"time": [..], "temp": [..]}, e.g. open-meteo "hourly") → a list of
+/// row objects as JSON text: [{"time": .., "temp": ..}, ..]. A list of objects is returned as is.
+List<dynamic> fsJsonRows(Object? json, Object? path) {
+  Object? cur = json;
+  if (cur is String) {
+    try {
+      cur = jsonDecode(cur);
+    } catch (_) {
+      return [];
+    }
+  }
+  for (final k in fsStr(path).split('.').where((e) => e.trim().isNotEmpty)) {
+    if (cur is Map) {
+      cur = cur[k.trim()];
+    } else if (cur is List) {
+      final i = int.tryParse(k.trim());
+      cur = i != null && i >= 0 && i < cur.length ? cur[i] : null;
+    } else {
+      return [];
+    }
+  }
+  if (cur is List) return [for (final e in cur) e is Map || e is List ? jsonEncode(e) : e];
+  if (cur is! Map) return [];
+  final cols = cur.entries.where((e) => e.value is List).toList();
+  if (cols.isEmpty) return [jsonEncode(cur)];
+  final n = cols.map((e) => (e.value as List).length).reduce((a, b) => a < b ? a : b);
+  return [
+    for (var i = 0; i < n; i++) jsonEncode({for (final c in cols) '${c.key}': (c.value as List)[i]}),
+  ];
+}
+
 String fsJsonSet(Object? json, Object? key, Object? value) {
   Object? cur = json;
   if (cur is String) {
@@ -510,6 +596,92 @@ String fsJsonEncode(Object? v) {
 
 /// JSON obyektga kalit qo'yadi va yangi JSON matn qaytaradi ("{}" dan boshlang).
 /// Qiymat JSON obyekt/ro'yxat matni bo'lsa — ichma-ich joylanadi.
+/// Sorts a list of JSON objects (or plain values) by a field; numbers compare as numbers.
+void fsListSortBy(List<dynamic> list, Object? key, bool desc) {
+  final k = fsStr(key).trim();
+  Object? field(Object? e) => k.isEmpty ? e : fsJsonGet(e, k);
+  int cmp(Object? a, Object? b) {
+    final x = field(a);
+    final y = field(b);
+    final nx = num.tryParse(fsStr(x));
+    final ny = num.tryParse(fsStr(y));
+    final r = nx != null && ny != null ? nx.compareTo(ny) : fsStr(x).toLowerCase().compareTo(fsStr(y).toLowerCase());
+    return desc ? -r : r;
+  }
+
+  list.sort(cmp);
+}
+
+DateTime? _fsDate(Object? v) => DateTime.tryParse(fsStr(v).trim());
+
+String _fsYmd(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// "2026-11-29" + days → "2026-12-04" (empty date = today).
+String fsDateAdd(Object? date, Object? days) {
+  final d = fsStr(date).trim().isEmpty ? DateTime.now() : _fsDate(date);
+  if (d == null) return '';
+  return _fsYmd(DateTime(d.year, d.month, d.day + fsNum(days).round()));
+}
+
+/// Whole days from a to b (b − a); an empty date means today.
+num fsDateDiff(Object? a, Object? b) {
+  final now = DateTime.now();
+  final x = fsStr(a).trim().isEmpty ? now : _fsDate(a);
+  final y = fsStr(b).trim().isEmpty ? now : _fsDate(b);
+  if (x == null || y == null) return 0;
+  return DateTime(y.year, y.month, y.day).difference(DateTime(x.year, x.month, x.day)).inDays;
+}
+
+const _fsMonths = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+const _fsWeekdays = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+
+/// Formats a date: "dd.MM.yyyy", "d MMM", "d MMM yyyy", "EEE, d MMM", "HH:mm", "yyyy-MM-dd".
+String fsDateFormat(Object? date, Object? pattern) {
+  final d = fsStr(date).trim().isEmpty ? DateTime.now() : _fsDate(date);
+  if (d == null) return fsStr(date);
+  String two(int v) => v.toString().padLeft(2, '0');
+  return switch (fsStr(pattern)) {
+    'dd.MM.yyyy' => '${two(d.day)}.${two(d.month)}.${d.year}',
+    'd MMM' => '${d.day} ${_fsMonths[d.month - 1]}',
+    'd MMM yyyy' => '${d.day} ${_fsMonths[d.month - 1]} ${d.year}',
+    'EEE, d MMM' => '${_fsWeekdays[d.weekday - 1]}, ${d.day} ${_fsMonths[d.month - 1]}',
+    'HH:mm' => '${two(d.hour)}:${two(d.minute)}',
+    _ => _fsYmd(d),
+  };
+}
+
+/// Column-shaped JSON ({"time": [..], "temp": [..]}, e.g. open-meteo "hourly") → a list of
+/// row objects as JSON text: [{"time": .., "temp": ..}, ..]. A list of objects is returned as is.
+List<dynamic> fsJsonRows(Object? json, Object? path) {
+  Object? cur = json;
+  if (cur is String) {
+    try {
+      cur = jsonDecode(cur);
+    } catch (_) {
+      return [];
+    }
+  }
+  for (final k in fsStr(path).split('.').where((e) => e.trim().isNotEmpty)) {
+    if (cur is Map) {
+      cur = cur[k.trim()];
+    } else if (cur is List) {
+      final i = int.tryParse(k.trim());
+      cur = i != null && i >= 0 && i < cur.length ? cur[i] : null;
+    } else {
+      return [];
+    }
+  }
+  if (cur is List) return [for (final e in cur) e is Map || e is List ? jsonEncode(e) : e];
+  if (cur is! Map) return [];
+  final cols = cur.entries.where((e) => e.value is List).toList();
+  if (cols.isEmpty) return [jsonEncode(cur)];
+  final n = cols.map((e) => (e.value as List).length).reduce((a, b) => a < b ? a : b);
+  return [
+    for (var i = 0; i < n; i++) jsonEncode({for (final c in cols) '${c.key}': (c.value as List)[i]}),
+  ];
+}
+
 String fsJsonSet(Object? json, Object? key, Object? value) {
   Object? cur = json;
   if (cur is String) {

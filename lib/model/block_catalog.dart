@@ -757,6 +757,36 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('get'),
     BlockPart.input('path', 'text', def: 'name'),
   ], help: 'JSON dan qiymat: "name", "data.items.0.title" (indeks 0 dan). Ro\'yxat qaytsa ListView manbasi bo\'la oladi'),
+  BlockSpec('list_sort_by', 'list', BlockShape.statement, [
+    BlockPart.label('sort'),
+    BlockPart.field('var', 'var', filter: ['list']),
+    BlockPart.label('by'),
+    BlockPart.input('key', 'text', def: 'price'),
+    BlockPart.field('order', 'choice', options: ['asc', 'desc'], optionLabels: ['o\'sish', 'kamayish']),
+  ], help: 'JSON elementlar ro\'yxatini maydon bo\'yicha saralaydi (sonlar son sifatida)'),
+  BlockSpec('date_add', 'operator', BlockShape.reporter, [
+    BlockPart.label('date'),
+    BlockPart.input('date', 'text', def: ''),
+    BlockPart.label('+ days'),
+    BlockPart.input('days', 'num', def: '7'),
+  ], output: 'text', help: 'Sanaga kun qo\'shadi ("yyyy-mm-dd"; bo\'sh — bugun)'),
+  BlockSpec('date_diff', 'operator', BlockShape.reporter, [
+    BlockPart.label('days from'),
+    BlockPart.input('a', 'text', def: ''),
+    BlockPart.label('to'),
+    BlockPart.input('b', 'text', def: '2026-12-31'),
+  ], output: 'num', help: 'Ikki sana orasidagi kunlar (b − a; bo\'sh — bugun)'),
+  BlockSpec('date_format', 'operator', BlockShape.reporter, [
+    BlockPart.label('format'),
+    BlockPart.input('date', 'text', def: ''),
+    BlockPart.field('pattern', 'choice', options: ['dd.MM.yyyy', 'd MMM', 'd MMM yyyy', 'EEE, d MMM', 'HH:mm', 'yyyy-MM-dd']),
+  ], output: 'text', help: 'Sanani chiroyli ko\'rinishda (29.11.2026, 29 noy, Sh, 29 noy …)'),
+  BlockSpec('json_rows', 'net', BlockShape.reporter, [
+    BlockPart.label('rows of'),
+    BlockPart.input('json', 'any'),
+    BlockPart.label('at'),
+    BlockPart.input('path', 'text', def: 'hourly'),
+  ], output: 'list', help: 'Ustunli JSON ({"time":[..],"temp":[..]}) → qatorlar ro\'yxati [{time, temp}, ..] — ListView manbasi uchun (open-meteo hourly/daily)'),
   BlockSpec('json_set', 'net', BlockShape.reporter, [
     BlockPart.input('json', 'text', def: '{}'),
     BlockPart.label('set'),

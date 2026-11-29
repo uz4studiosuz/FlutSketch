@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ComponentPalette } from "./Components";
+import { ComponentPalette, SectionPalette } from "./Components";
 
 import { bridge } from "@/lib/bridge";
 import { haptic } from "@/lib/haptics";
@@ -178,6 +178,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
+        <SectionPalette query={query} touch={!!touch} />
         <ComponentPalette query={query} touch={!!touch} />
         {shownComponents.length > 0 && (
           <div className="mb-4">

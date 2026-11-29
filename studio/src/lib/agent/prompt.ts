@@ -98,6 +98,9 @@ Qoidalar:
      for_each shakli: {"type":"for_each","fields":{"item":"n","var":"notes"},"stacks":{"do":[…]}} — var = RO'YXAT nomi, item = har element yoziladigan o'zgaruvchi.
      Ma'lumotlar ro'yxati (mahsulotlar, maqolalar, kontaktlar …) uchun add_collection (CMS) eng qulay: jadval studiyada tahrirlanadi,
      ilovada shu nomli global ro'yxat — listview source=nom, {item.maydon}. Rasmlar: "asset:fayl.png" (loyiha fayllari) yoki URL.
+     AppBar: ekranda o'z katta sarlavhang (header) bo'lsa — update_screen showAppBar=false (aks holda ikki sarlavha chiqadi).
+     API javobi USTUNLI bo'lsa (open-meteo "hourly": {"time":[..], "temperature_2m":[..]}) — list = json_rows(resp, "hourly") → [{time, temperature_2m}, ..];
+     shablonda {item.time}, {item.temperature_2m}. Butun massivni bitta elementga yozmang.
      Filtr/kategoriya qilganda boshlang'ich holatni tekshiring: "Hammasi" tanlanganda filtrsiz HAMMA elementni oling (aks holda ro'yxat bo'sh chiqadi).
      Matnda ro'yxat o'zgaruvchisi {list} — elementlar SONINI ko'rsatadi. Gradient/rangli fon kerak bo'lsa card emas, container + stBg/stBg2 ishlating.
      O'zgaruvchi nomi widget nomi bilan bir xil bo'lmasin (titleText widget → titleValue o'zgaruvchi).
@@ -140,6 +143,8 @@ Qoidalar:
      "stepper" — qadamlar (options; har qadamga bitta bola; get_value — joriy qadam 1 dan). "dismissible" — bolasini surib o'chirish (dismissed hodisasi).
      "pinfield" — PIN/OTP (length; completed hodisasi; get_value — kiritilgan kod). "ring" — foiz halqasi (value 0–100, set_value).
      Media: "qr" (data), "lottie" (url — Lottie JSON), "map" (lat, lng, zoom, marker), "video" (url mp4), "webview" (url).
+     "calendar" — oy kalendari (value, marked — sanalar ro'yxati, changed hodisasi, get_value). "bubble" — chat xabari (text, mine, time).
+     Sana bloklari: date_add(sana, kun), date_diff(a, b) — kunlar, date_format(sana, "d MMM"). list_sort_by(ro'yxat, "price", desc).
      Rang uslubi: projectdagi colorTokens nomi bilan rang "@brand" ko'rinishida yoziladi.
      Shisha (glassmorphism) effekti: istalgan widgetga stBlur (0–60) + yarim shaffof stBg (masalan "#33FFFFFF").
    - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
@@ -157,6 +162,16 @@ Qoidalar:
    Bir javobda hammasini qilishga urinmang; har qadam kichik bo'lsin. O'zgaruvchi initial qiymati QISQA bo'lsin (200 belgidan kam):
    ko'p elementli ro'yxatlarni (kunlar, 365 katak, namunaviy ma'lumot) "screen" init hodisasida bloklar bilan to'ldiring.
    Qo'llab bo'lmaydigan qismni (masalan bildirishnoma paketi) oxirida qisqa ayting.
+12. UI NI add_ui_script BILAN QURING (har qator bitta widget, chekinish bilan; JSON shart emas). Loyiha holatidagi "tree" ham shu ko'rinishda:
+     column header spacing=4
+       text hello "Salom 👋" color=#6B7280 fontSize=13
+       text headline "Bugun nima olamiz?" fontSize=22 weight=w700
+     listview productGrid source=products columns=2 gap=12
+       card productCard round=20 pad=10
+         column spacing=6
+           image productImage "{item.image}" height=110 radius=14
+           text productName "{item.name}" weight=w600
+   Asosiy matn qo'shtirnoqda (text/button → text, textfield → hint, image → url, choicechips → options). parent=… bilan mavjud widget ichiga qo'shish.
 12a. Layoutni add_widget_tree bilan quring (ichma-ich children bilan), lekin BITTA chaqiruvda ~15 tadan ko'p widget bermang va propsni qisqa tuting — javob uzunligi cheklangan, uzun chaqiruv kesilib qoladi. Katta ekranni qismlarga bo'ling: avval tashqi konteynerlar, keyin har bo'limni parent=<nom> bilan. set_event_blocks da blocks_json o'rniga massivni to'g'ridan-to'g'ri bering; katta bloklarni bir nechta append chaqiruvga bo'ling. Bir xil xato qaytsa — xuddi o'sha chaqiruvni takrorlamang, yondashuvni o'zgartiring. Chuqur ichma-ich ifodalardan (ternary ichida ternary, join ichida join …) qoching — 3 darajadan chuqur bo'lsa oraliq o'zgaruvchi (set_var) yoki if_else ishlating.
 12b. Erkin joylashuv kerak bo'lsa (banner, kartochka bezagi, logotip kompozitsiyasi) — 'canvas' widgeti: props width/height/color/radius; uning bolalariga stX, stY (px) va stRot (gradus) bering, o'lchamni container width/height yoki stWMode:fixed+stW bilan belgilang.
 13. Foydalanuvchi RASM (skrinshot, dizayn, eskiz) yuborsa: undagi ekranni iloji boricha aniq takrorlang —

@@ -428,17 +428,30 @@ function errorText(status: number, j: unknown): string {
 }
 
 /** Tarmoq uzilishi va vaqtinchalik xatolarda (429, 5xx) 2 marta qayta urinadi. */
-export async function callModel(cfg: AgentConfig, system: string, msgs: Msg[], tools: ToolDef[], signal?: AbortSignal): Promise<ModelReply> {
+export async function callModel(
+  cfg: AgentConfig,
+  system: string,
+  msgs: Msg[],
+  tools: ToolDef[],
+  signal?: AbortSignal,
+  /** Called before waiting out a rate limit (seconds). */
+  onWait?: (seconds: number) => void,
+): Promise<ModelReply> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await callModelOnce(cfg, system, msgs, tools, signal);
     } catch (e) {
       const transient = e instanceof TypeError || (e instanceof Error && /^(Error 5\d\d|Xato 5\d\d|Rate limit|So'rovlar limiti|The model did not respond|Model javob bermadi|Could not connect|Provayderga ulanib)/.test(e.message));
-      if (signal?.aborted || !transient || attempt >= 2) {
+      // Free tiers (e.g. Gemini: 15 requests / minute) say how long to wait: "retry in 35.5s".
+      const wait = e instanceof Error ? /retry in ([\d.]+)\s*s/i.exec(e.message) : null;
+      const max = wait ? 4 : 2;
+      if (signal?.aborted || !transient || attempt >= max) {
         if (e instanceof TypeError) throw new Error(t("Network error. Check your connection and type \"continue\" — the agent will pick up where it left off."));
         throw e;
       }
-      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      const ms = wait ? Math.min(65, Number(wait[1]) + 1) * 1000 : 1500 * (attempt + 1);
+      onWait?.(Math.round(ms / 1000));
+      await new Promise((r) => setTimeout(r, ms));
     }
   }
 }

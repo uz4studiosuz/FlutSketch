@@ -208,7 +208,7 @@ class Parser {
     }
     if (p.k === "id") {
       if (p.v === "true" || p.v === "false") return p.v === "true";
-      if (this.isOp("(")) return this.call(p.v);
+      if (this.isOp("(")) return this.call(p.v, true);
       return { type: "get_var", fields: { var: p.v } };
     }
     throw new ScriptError(`${this.line}-qator: qiymat kutilgan, "${p.v || "qator oxiri"}" bor`);
@@ -219,7 +219,9 @@ class Parser {
    * bare names fill the block's name fields (variable / widget / screen; a list field prefers a
    * list variable), other values fill its inputs — so list_add(items, x) and list_add(x, items) both work.
    */
-  call(name: string): ScriptBlock {
+  call(name: string, inExpr = false): ScriptBlock {
+    // Expression-only aliases models reach for (a 3-argument if_else is the inline ternary).
+    if (inExpr && ["if_else", "iif", "cond", "if_then_else"].includes(name)) name = "ternary";
     const spec = blockSpecOf(name);
     if (!spec) throw new ScriptError(`${this.line}-qator: "${name}" bloki yo'q`);
     this.expect("(");
@@ -247,6 +249,15 @@ class Parser {
     const free = () => slots.filter((x) => !filled.has(x.name));
     const nameFields = () => free().filter((x) => x.kind === "field" && ["var", "widget", "screen"].includes(x.fieldKind));
     const rest: typeof positional = [];
+    // 0) A value that is one of a choice field's options fills that field (GET, desc, millis …).
+    for (const a of [...positional]) {
+      const cf = free().find((x) => x.kind === "field" && x.fieldKind === "choice" && x.options.some((o) => o.toLowerCase() === (a.raw ?? "").toLowerCase()));
+      if (cf && a.raw !== undefined) {
+        this.assign(b, cf, a);
+        filled.add(cf.name);
+        positional.splice(positional.indexOf(a), 1);
+      }
+    }
     // 1) A list field takes a bare name that is a list variable.
     for (const a of positional) {
       const lf = nameFields().find((x) => x.filter.includes("list"));
@@ -321,7 +332,7 @@ export function compileScript(src: string, isList: (name: string) => boolean = (
     });
   let i = 0;
 
-  const block = (indent: number): ScriptBlock[] => {
+  const block = (indent: number, owner?: ScriptBlock): ScriptBlock[] => {
     const out: ScriptBlock[] = [];
     while (i < lines.length && lines[i].indent >= indent) {
       const ln = lines[i];
@@ -331,7 +342,8 @@ export function compileScript(src: string, isList: (name: string) => boolean = (
       // Sub-stack label of the previous block (else:, yes:, no: …).
       const label = /^(elif\s+.+|[a-z]+):$/.exec(head);
       if (label && (STACK_LABELS.has(label[1]) || label[1].startsWith("elif"))) {
-        const prev = out[out.length - 1];
+        // Labels as the first lines of an opener's body belong to the opener (confirm(...):  yes: …).
+        const prev = out[out.length - 1] ?? (owner && !label[1].startsWith("elif") ? owner : undefined);
         if (!prev) throw new ScriptError(`${ln.n}-qator: "${head}" oldida blok yo'q`);
         const body = block(nextIndent(ln));
         if (label[1].startsWith("elif")) {
@@ -355,10 +367,10 @@ export function compileScript(src: string, isList: (name: string) => boolean = (
         continue;
       }
       if (opens) {
-        const body = block(nextIndent(ln));
+        const body = block(nextIndent(ln), st);
         const spec = blockSpecOf(st.type);
         const first = spec?.parts.find((x) => x.kind === "stack")?.name ?? "do";
-        (st.stacks ??= {})[first] = body;
+        if (body.length || !st.stacks?.[first]) (st.stacks ??= {})[first] = [...(st.stacks?.[first] ?? []), ...body];
       }
       out.push(st);
     }
@@ -410,7 +422,19 @@ function statement(text: string, line: number): ScriptBlock {
     return { type: "change_var", fields: { var: m[1] }, inputs: { value: m[2] === "+=" ? v : typeof v === "number" ? -v : { type: "math", fields: { op: "-" }, inputs: { a: 0, b: v } } } };
   }
   m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(text);
-  if (m) return { type: "set_var", fields: { var: m[1] }, inputs: { value: exprOf(m[2], line) } };
+  if (m) {
+    const value = exprOf(m[2], line);
+    // x = http_request(GET, url) — a statement that writes its result into a var field: fill it with x.
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const vb = value as ScriptBlock;
+      const spec = blockSpecOf(String(vb.type));
+      if (spec?.shape === "statement") {
+        const vf = spec.parts.find((x) => x.kind === "field" && x.fieldKind === "var");
+        if (vf && !vb.fields?.[vf.name]) return { ...vb, fields: { ...(vb.fields ?? {}), [vf.name]: m[1] } };
+      }
+    }
+    return { type: "set_var", fields: { var: m[1] }, inputs: { value } };
+  }
   const call = /^([A-Za-z_]\w*)\s*\(/.exec(text);
   if (call) {
     const p = new Parser(tokenize(text, line), line);

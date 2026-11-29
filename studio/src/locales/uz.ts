@@ -932,6 +932,16 @@ const uz: Record<string, string> = {
   "Copy reference": "Havolani nusxalash",
   "My files": "Mening fayllarim",
   "No files yet — upload them in Data & assets → Assets.": "Hali fayl yo'q — Ma'lumotlar va fayllar → Assetlar bo'limida yuklang.",
+  "Rate limit \u2014 waiting {s} s": "So‘rovlar limiti — {s} s kutilmoqda",
+  "Ready sections": "Tayyor bo'limlar",
+  "From API": "API'dan",
+  "No rows at this path": "Bu yo'lda qatorlar yo'q",
+  "Loaded {n} rows": "{n} ta qator yuklandi",
+  "Could not load": "Yuklab bo'lmadi",
+  "the API must allow browser requests (CORS)": "API brauzer so'rovlariga ruxsat berishi kerak (CORS)",
+  "path, e.g. data.items": "yo'l, masalan data.items",
+  "Load": "Yuklash",
+  "JSON list (or column data like open-meteo \"hourly\") becomes rows; fields are created automatically.": "JSON ro'yxat (yoki open-meteo \"hourly\" kabi ustunli ma'lumot) qatorlarga aylanadi; maydonlar avtomatik yaratiladi.",
 };
 
 export default uz;

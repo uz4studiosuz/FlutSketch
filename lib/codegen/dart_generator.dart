@@ -592,7 +592,7 @@ class _ScreenGen {
       if (n.type == 'ring') fields.add('num ${n.name} = ${numLit(initialWidgetValue(n) as num)};');
       if (n.type == 'pinfield') fields.add("String ${n.name} = '';");
       if (n.type == 'dismissible') fields.add('bool _${n.name}Gone = false;');
-      if (n.type == 'datefield') {
+      if (n.type == 'datefield' || n.type == 'calendar') {
         final v = initialWidgetValue(n) as String?;
         fields.add('String? ${n.name}${v == null ? '' : ' = ${dartStr(v)}'};');
       }
@@ -717,7 +717,7 @@ class _ScreenGen {
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
     if (code.contains('FsVideo(')) imports.add("import '../fs_video.dart';");
     if (code.contains('FsWebView(')) imports.add("import '../fs_webview.dart';");
-    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsRichText|FsSkeleton|FsTable|FsDateField|FsChoiceChips|FsRing|FsPinField|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
+    if (RegExp(r'\b(FsTabs|FsPager|FsChart|FsHeatmap|FsRating|FsRichText|FsSkeleton|FsTable|FsDateField|FsChoiceChips|FsRing|FsPinField|FsCalendar|FsBubble|FsAnimIn|fsRoute)\(').hasMatch(code)) imports.add("import '../fs_extra.dart';");
     if (code.contains('Clipboard') || code.contains('HapticFeedback') || code.contains('SystemUiOverlayStyle')) {
       sb.writeln("import 'package:flutter/services.dart';");
     }
@@ -950,6 +950,14 @@ class _ScreenGen {
         return _E('fsJsonGet(${_in(b, 'json', 'any').code}, ${_in(b, 'path', 'text').code})', 'any');
       case 'json_encode':
         return _E('fsJsonEncode(${_in(b, 'value', 'any').code})', 'text');
+      case 'date_add':
+        return _E('fsDateAdd(${_as(_in(b, 'date', 'text'), 'text')}, ${_as(_in(b, 'days', 'num'), 'num')})', 'text');
+      case 'date_diff':
+        return _E('fsDateDiff(${_as(_in(b, 'a', 'text'), 'text')}, ${_as(_in(b, 'b', 'text'), 'text')})', 'num');
+      case 'date_format':
+        return _E('fsDateFormat(${_as(_in(b, 'date', 'text'), 'text')}, ${dartStr(b.fields['pattern']?.toString() ?? 'yyyy-MM-dd')})', 'text');
+      case 'json_rows':
+        return _E('fsJsonRows(${_in(b, 'json', 'any').code}, ${_as(_in(b, 'path', 'text'), 'text')})', 'list');
       case 'json_set':
         return _E('fsJsonSet(${_as(_in(b, 'json', 'text'), 'text')}, ${_as(_in(b, 'key', 'text'), 'text')}, ${_in(b, 'value', 'any').code})', 'text');
       case 'bool_lit':
@@ -972,7 +980,7 @@ class _ScreenGen {
       case 'get_value':
         final n = _widget(b);
         if (n?.type == 'slider') return _E(n!.name, 'num');
-        if (kChoiceWidgets.contains(n?.type) || n?.type == 'datefield') return _E("(${n!.name} ?? '')", 'text');
+        if (kChoiceWidgets.contains(n?.type) || n?.type == 'datefield' || n?.type == 'calendar') return _E("(${n!.name} ?? '')", 'text');
         if (n?.type == 'pageview' || n?.type == 'rating' || n?.type == 'stepper' || n?.type == 'ring') return _E(n!.name, 'num');
         if (n?.type == 'pinfield') return _E(n!.name, 'text');
         if (n?.type == 'progress') {
@@ -1238,7 +1246,7 @@ class _ScreenGen {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'num')}.clamp(0, 100);');
         } else if (n.type == 'pinfield') {
           w('${n.name} = ${_as(_in(b, 'value', 'any'), 'text')};');
-        } else if (n.type == 'datefield') {
+        } else if (n.type == 'datefield' || n.type == 'calendar') {
           final k = ++_tmp;
           w('final dateValue$k = ${_as(_in(b, 'value', 'any'), 'text')}.trim();');
           w('${n.name} = DateTime.tryParse(dateValue$k) == null ? null : dateValue$k;');
@@ -1251,6 +1259,10 @@ class _ScreenGen {
         final n = _widget(b);
         if (n == null) return;
         w('_${n.name}Color = fsColor(${_as(_in(b, 'value', 'text'), 'text')});');
+      case 'list_sort_by':
+        final v = _var(b);
+        if (v == null || v.type != 'list') return;
+        w("fsListSortBy(${v.name}, ${_as(_in(b, 'key', 'text'), 'text')}, ${b.fields['order'] == 'desc'});");
       case 'list_set':
         final v = _var(b);
         if (v == null || v.type != 'list') return;
@@ -2303,6 +2315,26 @@ class _ScreenGen {
           lk.isEmpty ? 'labels: const []' : 'labels: [for (final it in ${src.name}) fsStr(fsJsonGet(it, ${dartStr(lk)}))]',
           'line: ${p['kind'] == 'line'}',
           'height: ${_n(n, 'height') ?? '180'}',
+          if (color.isNotEmpty) 'color: $color',
+        ], ind);
+
+      case 'calendar':
+        final mk = this.p.varFor(s, p['marked']?.toString() ?? '');
+        final cchange = _hasEvent(n, 'changed')
+            ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+            : '(v) => setState(() => ${n.name} = v)';
+        return _call('FsCalendar', [
+          'value: ${n.name}',
+          if (mk != null && mk.type == 'list') 'marked: ${mk.name}',
+          if (color.isNotEmpty) 'color: $color',
+          'onChanged: $cchange',
+        ], ind);
+
+      case 'bubble':
+        return _call('FsBubble', [
+          'text: ${_template(p['text']?.toString() ?? '')}',
+          if (p['mine'] == true) 'mine: true',
+          if ((p['time']?.toString() ?? '').isNotEmpty) 'time: ${_template(p['time'].toString())}',
           if (color.isNotEmpty) 'color: $color',
         ], ind);
 

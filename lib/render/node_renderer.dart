@@ -928,6 +928,23 @@ class NodeRenderer {
           color: color,
         );
 
+      case 'calendar':
+        final markVar = p['marked']?.toString() ?? '';
+        return FsCalendar(
+          value: host.valueOf(n) as String?,
+          marked: markVar.isEmpty ? const [] : host.listOf(WidgetNode(id: '${n.id}-m', type: 'listview', name: '_', props: {'source': markVar})),
+          color: color,
+          onChanged: host.design
+              ? null
+              : (v) {
+                  host.setValue(n, v);
+                  host.fire(n, 'changed');
+                },
+        );
+
+      case 'bubble':
+        return FsBubble(text: _text(n, p['text']?.toString() ?? ''), mine: p['mine'] == true, time: _text(n, p['time']?.toString() ?? ''), color: color);
+
       case 'stepper':
         final steps = dropdownOptions(n);
         if (steps.isEmpty) return host.design ? _placeholder(n) : const SizedBox.shrink();

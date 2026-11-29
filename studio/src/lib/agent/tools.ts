@@ -23,6 +23,7 @@ import * as tree from "../tree";
 import type { ToolDef } from "./providers";
 import { ScriptError, blocksToScript, compileScript } from "./script";
 import { checkProject, issuesText } from "./check";
+import { compileUi, uiToScript } from "./uiscript";
 
 const STYLE_KEYS = [
   "stPadT", "stPadR", "stPadB", "stPadL", "stMarT", "stMarR", "stMarB", "stMarL",
@@ -171,6 +172,14 @@ export const TOOLS: ToolDef[] = [
     name: "check_project",
     description: "O'zini tekshirish: loyihani tahlil qiladi va ishlamaydigan joylarni qaytaradi (to'ldirilmaydigan ro'yxatlar, yo'q o'zgaruvchilar, hech narsa qilmaydigan tugmalar …). Ish oxirida chaqiring va XATOlarni tuzating.",
     parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "add_ui_script",
+    description:
+      "ENG QULAY usul: widget daraxtini qisqa UI-skript bilan qo'shish (JSON o'rniga). Har qator — bitta widget: tur [nom] [\"asosiy matn\"] kalit=qiymat …; bolalar 2 bo'shliq chekinish bilan. " +
+      "Qisqartmalar: bg=#hex bg2=#hex (gradient) pad=16 | pad=12,16 round=16 shadow=sm|md|lg border=1 w=200|fill h=120|fill margin=… link=ekran hide=mobile. " +
+      "Misol:\ncard loginCard pad=20 round=20\n  column spacing=12\n    text title \"Xush kelibsiz\" fontSize=26 weight=w700\n    textfield emailInput \"Email\" prefixIcon=email\n    button loginBtn \"Kirish\" icon=login w=fill",
+    parameters: { type: "object", properties: { screen: str, parent: str, script: str }, required: ["script"] },
   },
   {
     name: "set_event_script",
@@ -339,6 +348,15 @@ function parseJson<T>(v: unknown, what: string): T {
     try {
       return JSON.parse(repairJson(text)) as T;
     } catch {
+      // Gemini sometimes drops the closing quote of a key: {"fontSize:72, "text":"x"} → {"fontSize":72, …}
+      const fixedKeys = text.replace(/"([A-Za-z_][\w]*):(?=\s*[-\d"{[tfn])/g, '"$1":');
+      if (fixedKeys !== text) {
+        try {
+          return JSON.parse(fixedKeys) as T;
+        } catch {
+          // fall through to the error
+        }
+      }
       const m = /position (\d+)/.exec(String(e));
       const at = m ? Number(m[1]) : -1;
       const near = at >= 0 ? ` ${at}-belgi atrofida: «${text.slice(Math.max(0, at - 40), at + 20)}»` : "";
@@ -397,10 +415,20 @@ function applyProps(node: WidgetNode, props: Record<string, unknown>, warn: stri
         case "boolean":
           node.props[k] = v === true || v === "true";
           break;
-        case "choice":
-          if (ps.choices.includes(String(v))) node.props[k] = String(v);
+        case "choice": {
+          let c = String(v);
+          // Close-enough values models often use: w800 → w900, bold → w700, normal → w400 …
+          if (!ps.choices.includes(c) && k === "weight") {
+            const m = /^w?(\d)00$/.exec(c) ?? (c === "bold" ? ["", "7"] : c === "normal" ? ["", "4"] : c === "semibold" ? ["", "6"] : null);
+            if (m) {
+              const want = Number(m[1]) * 100;
+              c = ps.choices.reduce((best, x) => (Math.abs(Number(x.slice(1)) - want) < Math.abs(Number(best.slice(1)) - want) ? x : best), ps.choices[0]);
+            }
+          }
+          if (ps.choices.includes(c)) node.props[k] = c;
           else warn.push(`${k}: faqat ${ps.choices.join(" | ")}`);
           break;
+        }
         case "color":
           if (v === "" || HEX.test(String(v))) node.props[k] = String(v).toUpperCase();
           else warn.push(`${k}: #RRGGBB rang kerak`);
@@ -472,6 +500,21 @@ function fixDefaults(node: WidgetNode, given: Record<string, unknown>, warn: str
     warn.push(`button "${node.name}": the text "${node.props.text}" only repeated the icon — removed`);
     node.props.text = "";
   }
+}
+
+/** A variable type from the value a model assigns (set_var auto-create). */
+function guessType(v: unknown): "number" | "text" | "bool" | "list" {
+  if (typeof v === "number") return "number";
+  if (typeof v === "boolean") return "bool";
+  if (Array.isArray(v)) return "list";
+  if (v && typeof v === "object") {
+    const t = String((v as AgentBlock).type ?? "");
+    const spec = blockSpecOf(t);
+    if (spec?.shape === "boolean") return "bool";
+    if (spec?.output === "num") return "number";
+    if (spec?.output === "list" || t === "json_rows" || t === "split") return "list";
+  }
+  return "text";
 }
 
 /** The list (listview) whose item the current event belongs to — "item" / "index" map to it. */
@@ -576,6 +619,13 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
           s.variables.push({ name: sv, type: type === "for_range" ? "number" : "text", initial: "" });
           warn.push(`loop variable "${sv}" was created automatically`);
         }
+        if (!allVars(p, s).some((x) => x.name === sv) && part.name === "var" && !["item", "index", "position"].includes(sv) && !validateIdentifier(sv) &&
+          blockSpecOf(type)?.shape === "statement" && !["for_each", "for_range"].includes(type) &&
+          !p.screens.some((x) => x.id !== s.id && x.variables.some((v) => v.name === sv)) && !tree.usedNames(s).has(sv)) {
+          const vtype = type === "change_var" ? "number" : type.startsWith("list_") ? "list" : type === "set_var" ? guessType(ins.value) : "text";
+          s.variables.push({ name: sv, type: vtype, initial: vtype === "number" ? "0" : vtype === "bool" ? "false" : "" });
+          warn.push(`"${sv}" o'zgaruvchisi avtomatik yaratildi (${vtype}) — keyingi safar add_variable bilan e'lon qiling`);
+        }
         if (!allVars(p, s).some((x) => x.name === sv)) {
           const other = p.screens.find((x) => x.id !== s.id && x.variables.some((v) => v.name === sv));
           throw new ToolError(
@@ -592,10 +642,12 @@ function toBlock(j: AgentBlock, s: ScreenModel, p: Project, warn: string[], path
         b.fields[part.name] = t.id;
         break;
       }
-      case "choice":
-        if (!part.options.includes(sv)) throw new ToolError(`${path}.${type}.${part.name}: faqat ${part.options.join(" | ")}`);
-        b.fields[part.name] = sv;
+      case "choice": {
+        const opt = part.options.find((o) => o === sv) ?? part.options.find((o) => o.toLowerCase() === sv.toLowerCase());
+        if (!opt) throw new ToolError(`${path}.${type}.${part.name}: faqat ${part.options.join(" | ")}`);
+        b.fields[part.name] = opt;
         break;
+      }
       default:
         b.fields[part.name] = sv;
     }
@@ -724,7 +776,8 @@ export function screenState(p: Project, s: ScreenModel): unknown {
         ? { collections: p.collections.map((c) => ({ name: c.name, fields: c.fields.map((f) => `${f.name}:${f.type}`).join(", "), rows: c.items.length, sample: c.items[0] })) }
         : {}),
       ...(p.assets?.length ? { assets: p.assets.map((a) => `asset:${a.name}`) } : {}),
-      tree: nodeOut(s.root),
+      // The widget tree as UI script (short; the same form add_ui_script takes) + ids for exact references.
+      tree: uiToScript(s.root),
       events,
     },
   };
@@ -745,6 +798,19 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
   const st = useEditor.getState();
   const warn: string[] = [];
   try {
+    // UI script → the same tree add_widget_tree takes.
+    if (name === "add_ui_script") {
+      try {
+        const tree = compileUi(String(args.script ?? ""));
+        if (!tree.length) throw new ScriptError("skript bo'sh");
+        args = { ...args, tree };
+        delete args.script;
+        name = "add_widget_tree";
+      } catch (e) {
+        if (!(e instanceof ScriptError)) throw e;
+        return { ok: false, result: JSON.stringify({ error: e.message + ". Qatorni tuzating va qayta yuboring." }), summary: `✕ UI skript: ${e.message}` };
+      }
+    }
     // FlutScript → the same block objects set_event_blocks takes.
     if (name === "set_event_script") {
       try {

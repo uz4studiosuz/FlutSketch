@@ -23,7 +23,12 @@ function trim(history: Msg[]): Msg[] {
   if (history.length <= MAX_HISTORY) return history;
   const tail = history.slice(-MAX_HISTORY);
   const i = tail.findIndex((m) => m.role === "user");
-  return i >= 0 ? tail.slice(i) : tail;
+  if (i >= 0) return tail.slice(i);
+  // One long task: keep its request, then continue from a model turn (never start with tool results).
+  const lastUser = [...history].reverse().find((m) => m.role === "user");
+  const from = tail.findIndex((m) => m.role === "assistant");
+  const rest = from >= 0 ? tail.slice(from) : [];
+  return lastUser ? [lastUser, ...rest] : rest;
 }
 
 export async function runAgent(opts: {
@@ -64,7 +69,9 @@ export async function runAgent(opts: {
     const st = useEditor.getState();
     const p = st.project!;
     const s = p.screens.find((x) => x.id === st.screenId) ?? p.screens[0];
-    const reply = await callModel(opts.cfg, systemPrompt(p, s, st.selectedId), trim(msgs), TOOLS, opts.signal);
+    const reply = await callModel(opts.cfg, systemPrompt(p, s, st.selectedId), trim(msgs), TOOLS, opts.signal, (sec) =>
+      opts.onStep({ callId: `wait-${i}`, ok: true, summary: `⏳ ${t("Rate limit — waiting {s} s", { s: sec })}` }),
+    );
     stats.requests++;
     stats.input += reply.usage?.input ?? 0;
     stats.output += reply.usage?.output ?? 0;

@@ -332,13 +332,6 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
 }
-input,
-textarea,
-select,
-[contenteditable="true"],
-pre,
-code,
-
 /* "</> Code" editor: a transparent textarea over Shiki-highlighted code (same metrics). */
 .code-edit,
 .code-edit pre {
@@ -365,6 +358,12 @@ textarea.code-edit {
   user-select: text;
 }
 
+input,
+textarea,
+select,
+[contenteditable="true"],
+pre,
+code,
 .code-view,
 .selectable,
 .blocklyHtmlInput {

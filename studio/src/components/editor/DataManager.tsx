@@ -107,6 +107,33 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
   const assets = useEditor((s) => s.project?.assets) ?? NO_ASSETS;
   const [field, setField] = useState("");
   const [ftype, setFtype] = useState<FieldType>("text");
+  const [api, setApi] = useState(false);
+  const [url, setUrl] = useState("https://dummyjson.com/products?limit=12");
+  const [path, setPath] = useState("products");
+  const [apiMsg, setApiMsg] = useState<string | null>(null);
+  const loadApi = async () => {
+    setApiMsg(t("Loading…"));
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = jsonRows(await res.json(), path);
+      if (!rows.length) throw new Error(t("No rows at this path"));
+      edit((x) => {
+        const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => !validateIdentifier(k)).slice(0, 20);
+        for (const k of keys) {
+          if (x.fields.some((f) => f.name === k)) continue;
+          const sample = rows.find((r) => r[k] !== undefined && r[k] !== null)?.[k];
+          const type: FieldType = typeof sample === "number" ? "number" : typeof sample === "boolean" ? "bool" : typeof sample === "string" && /^https?:.*\.(png|jpe?g|webp|gif)|images|thumbnail/i.test(`${k} ${sample}`) ? "image" : "text";
+          x.fields.push({ name: k, type });
+        }
+        // Nested values are kept as JSON text so {item.x} still shows something readable.
+        x.items = rows.map((r) => Object.fromEntries(keys.map((k) => [k, r[k] !== null && typeof r[k] === "object" ? JSON.stringify(r[k]) : r[k]])));
+      });
+      setApiMsg(t("Loaded {n} rows", { n: rows.length }));
+    } catch (e) {
+      setApiMsg(`${t("Could not load")}: ${e instanceof Error ? e.message : String(e)} — ${t("the API must allow browser requests (CORS)")}`);
+    }
+  };
   const edit = (fn: (x: Collection) => void, key?: string) =>
     mutate((p) => {
       const x = (p.collections ?? []).find((y) => y.name === c.name);
@@ -157,6 +184,9 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
         />
         <span className="text-[12px] text-muted">{t("{n} rows · use as list \"{name}\"", { n: c.items.length, name: c.name })}</span>
         <div className="flex-1" />
+        <Button icon="cloud_download" onClick={() => setApi(!api)}>
+          {t("From API")}
+        </Button>
         <Button icon="upload_file" onClick={importJson}>
           {t("Import JSON / CSV")}
         </Button>
@@ -172,6 +202,20 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
           }}
         />
       </div>
+      {api && (
+        <div className="mb-4 space-y-2 rounded-xl border border-line bg-panel p-3">
+          <div className="flex flex-wrap gap-2">
+            <input className="field !h-9 min-w-[240px] flex-1 font-mono text-[12px]" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+            <input className="field !h-9 !w-44 font-mono text-[12px]" value={path} onChange={(e) => setPath(e.target.value)} placeholder={t("path, e.g. data.items")} />
+            <Button variant="primary" icon="download" onClick={loadApi}>
+              {t("Load")}
+            </Button>
+          </div>
+          <p className="text-[11.5px] text-muted">
+            {apiMsg ?? t("JSON list (or column data like open-meteo \"hourly\") becomes rows; fields are created automatically.")}
+          </p>
+        </div>
+      )}
       <div className="overflow-auto rounded-xl border border-line bg-panel">
         <table className="w-full border-collapse text-[13px]">
           <thead>
@@ -352,4 +396,20 @@ function readAsDataUrl(f: Blob): Promise<string> {
     r.onerror = () => reject(r.error);
     r.readAsDataURL(f);
   });
+}
+
+/** Same as fsJsonRows in the app: a list of objects, or column data ({a:[..], b:[..]}) → rows. */
+function jsonRows(json: unknown, path: string): Record<string, unknown>[] {
+  let cur: unknown = json;
+  for (const k of path.split(".").map((x) => x.trim()).filter(Boolean)) {
+    if (Array.isArray(cur)) cur = cur[Number(k)];
+    else if (cur && typeof cur === "object") cur = (cur as Record<string, unknown>)[k];
+    else return [];
+  }
+  if (Array.isArray(cur)) return cur.map((e) => (e && typeof e === "object" && !Array.isArray(e) ? (e as Record<string, unknown>) : { value: e }));
+  if (!cur || typeof cur !== "object") return [];
+  const cols = Object.entries(cur as Record<string, unknown>).filter(([, v]) => Array.isArray(v)) as [string, unknown[]][];
+  if (!cols.length) return [cur as Record<string, unknown>];
+  const n = Math.min(...cols.map(([, v]) => v.length));
+  return Array.from({ length: n }, (_, i) => Object.fromEntries(cols.map(([k, v]) => [k, v[i]])));
 }

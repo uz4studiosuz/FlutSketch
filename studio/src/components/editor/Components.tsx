@@ -7,6 +7,9 @@ import { useState } from "react";
 import { t } from "@/lib/i18n";
 import { createScreen, findNode, newId, parentOf, walk, walkBlocks, validateIdentifier, type ScreenModel, type VariableDef, type WidgetNode } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
+import { specOf } from "@/lib/catalog";
+import { execTool } from "@/lib/agent/tools";
+import { SECTIONS } from "@/lib/sections";
 import * as tree from "@/lib/tree";
 
 import { Icon, IconButton } from "../ui";
@@ -335,6 +338,46 @@ export function ComponentParams() {
         <IconButton icon="add" title={t("Add parameter")} size={30} onClick={add} />
       </div>
       {err && <p className="text-[12px] text-danger">{err}</p>}
+    </div>
+  );
+}
+
+/** Palette: ready-made UI sections (inserted into the selected container or the screen). */
+export function SectionPalette({ query, touch }: { query: string; touch: boolean }) {
+  const [open, setOpen] = useState(false);
+  const list = SECTIONS.filter((x) => !query || x.title.toLowerCase().includes(query.toLowerCase()));
+  if (!list.length) return null;
+  const insert = (script: string) => {
+    const st = useEditor.getState();
+    const s = st.project!.screens.find((x) => x.id === st.screenId)!;
+    const sel = st.selectedId ? findNode(s, st.selectedId) : null;
+    const parent = sel && specOf(sel.type).maxChildren !== 0 && tree.hasRoom(sel) ? sel.name : undefined;
+    const r = execTool("add_ui_script", { script, ...(parent ? { parent } : {}) }, `section:${newId()}`);
+    if (!r.ok) st.log(r.result, true);
+  };
+  return (
+    <div className="mb-4">
+      <button className="flex w-full items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint" onClick={() => setOpen(!open)}>
+        <Icon name="dashboard_customize" size={14} className="text-accent" /> {t("Ready sections")}
+        <Icon name={open || query ? "expand_less" : "expand_more"} size={16} className="ml-auto" />
+      </button>
+      {(open || !!query) && (
+        <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
+          {list.map((x) => (
+            <button
+              key={x.key}
+              onClick={() => insert(x.script)}
+              title={t("{name} — tap to add", { name: x.title })}
+              className="flex w-full flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium transition hover:bg-panel-3"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-accent shadow-card ring-1 ring-line">
+                <Icon name={x.icon} size={20} />
+              </span>
+              <span className="w-full truncate">{x.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

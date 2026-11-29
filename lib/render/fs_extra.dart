@@ -523,6 +523,148 @@ class _FsPinFieldState extends State<FsPinField> {
   }
 }
 
+/// Month calendar: tap a day to select it ("yyyy-mm-dd"); marked days get a dot.
+class FsCalendar extends StatefulWidget {
+  const FsCalendar({super.key, this.value, this.marked = const [], this.onChanged, this.color});
+  final String? value;
+  final List<dynamic> marked;
+  final ValueChanged<String>? onChanged;
+  final Color? color;
+
+  @override
+  State<FsCalendar> createState() => _FsCalendarState();
+}
+
+class _FsCalendarState extends State<FsCalendar> {
+  late DateTime _month = _start();
+
+  DateTime _start() {
+    final d = DateTime.tryParse(widget.value ?? '') ?? DateTime.now();
+    return DateTime(d.year, d.month);
+  }
+
+  static String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static const _months = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = widget.color ?? theme.colorScheme.primary;
+    final marked = {for (final m in widget.marked) '$m'.length >= 10 ? '$m'.substring(0, 10) : '$m'};
+    final today = _ymd(DateTime.now());
+    final first = DateTime(_month.year, _month.month);
+    final lead = first.weekday - 1;
+    final days = DateTime(_month.year, _month.month + 1, 0).day;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)), icon: const Icon(Icons.chevron_left)),
+            Expanded(
+              child: Text('${_months[_month.month - 1]} ${_month.year}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)), icon: const Icon(Icons.chevron_right)),
+          ],
+        ),
+        Row(
+          children: [
+            for (final w in const ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'])
+              Expanded(child: Text(w, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: theme.hintColor))),
+          ],
+        ),
+        const SizedBox(height: 4),
+        GridView.count(
+          crossAxisCount: 7,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (var i = 0; i < lead; i++) const SizedBox.shrink(),
+            for (var d = 1; d <= days; d++)
+              Builder(
+                builder: (context) {
+                  final key = _ymd(DateTime(_month.year, _month.month, d));
+                  final sel = key == widget.value;
+                  return InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onChanged == null ? null : () => widget.onChanged!(key),
+                    child: Container(
+                      margin: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: sel ? accent : null,
+                        border: key == today && !sel ? Border.all(color: accent) : null,
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Text('$d', style: TextStyle(color: sel ? Colors.white : null, fontWeight: sel ? FontWeight.w700 : null)),
+                          if (marked.contains(key))
+                            Positioned(
+                              bottom: 4,
+                              child: Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(color: sel ? Colors.white : accent, shape: BoxShape.circle),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Chat message bubble: mine (right, accent) or theirs (left, grey), optional time.
+class FsBubble extends StatelessWidget {
+  const FsBubble({super.key, required this.text, this.mine = false, this.time = '', this.color});
+  final String text;
+  final bool mine;
+  final String time;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bg = mine ? (color ?? theme.colorScheme.primary) : theme.colorScheme.surfaceContainerHighest;
+    final fg = mine ? Colors.white : theme.colorScheme.onSurface;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(mine ? 18 : 4),
+              bottomRight: Radius.circular(mine ? 4 : 18),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(text, style: TextStyle(color: fg, fontSize: 15)),
+              if (time.isNotEmpty) Text(time, style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 11)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Ustunli yoki chiziqli grafik.
 class FsChart extends StatelessWidget {
   const FsChart({super.key, required this.values, required this.labels, required this.line, required this.height, this.color});

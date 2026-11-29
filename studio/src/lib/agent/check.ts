@@ -34,6 +34,22 @@ export function checkProject(p0: Project): Issue[] {
     const vars = varsOf(s);
     const nodes = [...walk(s.root)];
     if (nodes.length === 1) out.push({ level: "warn", screen: s.name, where: "screen", text: "ekran bo'sh (widget yo'q)" });
+    // AppBar + the screen's own big heading on top = two titles ("ikki AppBar").
+    if (s.showAppBar && s.kind !== "component") {
+      // Only a heading at the very top: the first root item, or the first texts of a plain row/column there
+      // (not inside a card / coloured box, not after an image).
+      const top = s.root.children[0];
+      const plain = (n: typeof top) => (n.type === "row" || n.type === "column") && !n.props.stBg;
+      const candidates = !top ? [] : top.type === "text" ? [top] : plain(top) ? [...walk(top)].slice(1, 6).filter((n) => n.type === "text" || plain(n)) : [];
+      const firstText = candidates.find((n) => n.type === "text" && Number(n.props.fontSize ?? 0) >= 20);
+      if (firstText)
+        out.push({
+          level: "warn",
+          screen: s.name,
+          where: firstText.name,
+          text: `AppBar ("${s.title}") va ekran ichidagi katta sarlavha birga — ikkita sarlavha ko'rinadi. O'z sarlavhangiz bo'lsa update_screen showAppBar=false qiling`,
+        });
+    }
     const events = new Set(Object.keys(s.events).filter((k) => s.events[k]?.length).map((k) => k.split(":")[0]));
     const read = new Set(blocksOf(s).flatMap((b) => Object.values(b.fields).map(String)));
 

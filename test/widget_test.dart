@@ -356,6 +356,59 @@ void main() {
     }
   });
 
+  test('json_rows: column-shaped JSON (open-meteo hourly) becomes a list of rows', () {
+    const resp = '{"hourly": {"time": ["00:00", "01:00", "02:00"], "temperature_2m": [5.1, 4.8, 4.2]}}';
+    final rows = fsJsonRows(resp, 'hourly');
+    expect(rows.length, 3);
+    expect(fsJsonGet(rows[1], 'time'), '01:00');
+    expect(fsJsonGet(rows[2], 'temperature_2m'), 4.2);
+    expect(fsJsonRows('[{"a": 1}, {"a": 2}]', '').length, 2);
+    final p = sampleCounterProject();
+    p.screens.first.variables.addAll([VariableDef(name: 'hours', type: 'list'), VariableDef(name: 'resp', type: 'text', initial: resp)]);
+    p.screens.first.events['screen:init'] = [
+      Block(id: 'r1', type: 'set_var', fields: {'var': 'hours'}, inputs: {
+        'value': Block(id: 'r2', type: 'json_rows', fields: {'path': 'hourly'}, inputs: {'json': Block(id: 'r3', type: 'get_var', fields: {'var': 'resp'})}),
+      }),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('jsonrows', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains("hours = fsJsonRows(resp, 'hourly');"));
+  });
+
+  test('Dates, sort by field, calendar and chat bubble', () {
+    expect(fsDateAdd('2026-11-29', 3), '2026-12-02');
+    expect(fsDateDiff('2026-11-29', '2026-12-31'), 32);
+    expect(fsDateFormat('2026-11-29', 'dd.MM.yyyy'), '29.11.2026');
+    expect(fsDateFormat('2026-11-29', 'd MMM'), '29 noy');
+    final items = <dynamic>['{"n":"b","p":30}', '{"n":"a","p":5}', '{"n":"c","p":12}'];
+    fsListSortBy(items, 'p', false);
+    expect(items.map((e) => fsJsonGet(e, 'n')).join(), 'acb');
+    fsListSortBy(items, 'n', true);
+    expect(items.map((e) => fsJsonGet(e, 'n')).join(), 'cba');
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.variables.addAll([VariableDef(name: 'days', type: 'list', initial: '2026-11-29, 2026-11-30'), VariableDef(name: 'msgs', type: 'list'), VariableDef(name: 'label', type: 'text')]);
+    s.root.children.addAll([
+      WidgetNode(id: 'cal', type: 'calendar', name: 'cal', props: {'value': '2026-11-29', 'marked': 'days'}),
+      WidgetNode(id: 'bb', type: 'bubble', name: 'hello', props: {'text': 'Salom', 'mine': true, 'time': '20:46'}),
+    ]);
+    s.events['cal:changed'] = [
+      Block(id: 'd1', type: 'set_var', fields: {'var': 'label'}, inputs: {
+        'value': Block(id: 'd2', type: 'date_format', fields: {'pattern': 'EEE, d MMM'}, inputs: {'date': Block(id: 'd3', type: 'get_value', fields: {'widget': 'cal'})}),
+      }),
+      Block(id: 'd4', type: 'list_sort_by', fields: {'var': 'msgs', 'key': 'time', 'order': 'desc'}),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('calendar', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    for (final c in ['FsCalendar(', 'marked: days', 'FsBubble(', 'fsDateFormat(', "fsListSortBy(msgs, 'time', true);"]) {
+      expect(main, contains(c), reason: c);
+    }
+  });
+
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {
     final p = sampleTodoProject();
     final result = DartGenerator(p).generate();
