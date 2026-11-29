@@ -5,6 +5,7 @@ import 'package:flutsketch/codegen/dart_generator.dart';
 import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/preview/board_view.dart';
 import 'package:flutsketch/render/fs_app_theme_source.dart';
 import 'package:flutsketch/render/fs_extra_source.dart';
 import 'package:flutsketch/runtime/net.dart';
@@ -13,6 +14,7 @@ import 'package:flutsketch/runtime/supabase.dart';
 import 'package:flutsketch/runtime/values.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -158,6 +160,21 @@ void main() {
     final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
     expect(main, contains("Text('Custom')"));
     expect(main, isNot(contains("'Orig'")));
+  });
+
+  test('Designer board: frame size/position round-trip and auto placement', () {
+    final p = sampleCounterProject();
+    p.screens.removeRange(1, p.screens.length);
+    p.screens.first.board.addAll({'w': 1280, 'h': 800});
+    p.screens.add(ScreenModel.create('second', 'Second')..board.addAll({'x': 50, 'y': -200}));
+    p.screens.add(ScreenModel.create('third', 'Third'));
+    final back = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.screens.first.board, {'w': 1280, 'h': 800});
+    final frames = boardFrames(back);
+    expect(frames[0].$2, const Rect.fromLTWH(0, 0, 1280, 800));
+    expect(frames[1].$2, const Rect.fromLTWH(50, -200, kFrameW, kFrameH));
+    // Auto-placed after the rightmost frame so far.
+    expect(frames[2].$2.left, 1280 + 120);
   });
 
   test('Vazifalar: ListView, ro\'yxat va SharedPreferences kodi', () {

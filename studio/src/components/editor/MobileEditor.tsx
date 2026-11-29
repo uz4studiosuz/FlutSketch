@@ -19,6 +19,7 @@ import ConsolePanel from "./ConsolePanel";
 import { Palette, TreePanel } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import { ModeMenu, UiExportModal } from "./Modes";
+import { BoardToolbar } from "./Board";
 import PropsPanel from "./PropsPanel";
 import WidgetCodeHost from "./WidgetCode";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
@@ -276,7 +277,7 @@ export default function MobileEditor() {
       {/* Tana */}
       <main className="relative min-h-0 flex-1">
         {tab === "design" && (
-          <div className="dots flex h-full flex-col">
+          <div className="dots relative flex h-full flex-col">
             <div className="flex shrink-0 items-center gap-2 px-3 pt-2">
               <button
                 onClick={() => setSheet("tree")}
@@ -303,7 +304,8 @@ export default function MobileEditor() {
               </button>
             </div>
             {/* Sinash rejimida xuddi shu slot butun ekranni egallaydi (iframe qayta yuklanmaydi). */}
-            <PreviewSlot className={running ? "fixed inset-0 z-[60] bg-black" : "flex-1"} bare={running} />
+            <PreviewSlot className={running ? "fixed inset-0 z-[60] bg-black" : "flex-1"} bare={running} board={designer && !running} />
+            {designer && !running && <BoardToolbar compact />}
             {running && <RunControls onStop={stopRun} onRestart={restart} />}
           </div>
         )}

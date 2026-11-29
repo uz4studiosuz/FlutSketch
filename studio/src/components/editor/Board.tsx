@@ -1,0 +1,167 @@
+"use client";
+
+// Designer board (infinite canvas) controls: zoom, fit, new frames and frame sizes.
+import { useState } from "react";
+
+import { t } from "@/lib/i18n";
+import { createScreen, type Project, type ScreenModel } from "@/lib/model";
+import { useEditor, useScreen } from "@/lib/store";
+
+import { Icon } from "../ui";
+import { boardCommand, useBoard } from "./PreviewHost";
+
+export const FRAME_W = 393;
+export const FRAME_H = 852;
+
+export const FRAME_PRESETS: { key: string; label: string; icon: string; w: number; h: number }[] = [
+  { key: "iphone", label: "iPhone 16 Pro", icon: "smartphone", w: 393, h: 852 },
+  { key: "android", label: "Android", icon: "smartphone", w: 412, h: 915 },
+  { key: "small", label: "iPhone SE", icon: "smartphone", w: 375, h: 667 },
+  { key: "tablet", label: "iPad", icon: "tablet_mac", w: 834, h: 1194 },
+  { key: "laptop", label: "Laptop", icon: "laptop", w: 1280, h: 800 },
+  { key: "desktop", label: "Desktop", icon: "desktop_windows", w: 1440, h: 900 },
+  { key: "watch", label: "Watch", icon: "watch", w: 198, h: 242 },
+  { key: "square", label: "Post 1:1", icon: "crop_square", w: 1080, h: 1080 },
+];
+
+/** Same placement rule as `boardFrames` in lib/preview/board_view.dart. */
+function nextFrameX(p: Project): number {
+  let x = 0;
+  for (const s of p.screens) {
+    const w = s.board?.w ?? FRAME_W;
+    x = Math.max(x, (s.board?.x ?? x) + w + 120);
+  }
+  return x;
+}
+
+function uniqueScreenName(p: Project): string {
+  for (let i = p.screens.length + 1; ; i++) {
+    const n = `screen${i}`;
+    if (!p.screens.some((s) => s.name === n)) return n;
+  }
+}
+
+export function addFrame(w: number, h: number) {
+  const st = useEditor.getState();
+  const p = st.project!;
+  const s: ScreenModel = createScreen(uniqueScreenName(p), t("New frame"));
+  s.board = { w, h, x: nextFrameX(p), y: 0 };
+  st.mutate((pp) => void pp.screens.push(s));
+  st.openScreen(s.id);
+  setTimeout(() => boardCommand("focus", s.id), 400);
+}
+
+/** Floating controls over the board. */
+export function BoardToolbar({ compact = false }: { compact?: boolean }) {
+  const zoom = useBoard((s) => s.zoom);
+  const [menu, setMenu] = useState(false);
+  const btn = "grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-3 hover:text-text";
+  return (
+    <div className={`pointer-events-none absolute inset-x-0 z-20 flex ${compact ? "bottom-3 justify-start pl-3" : "bottom-4 justify-center"}`}>
+      <div className="pointer-events-auto relative flex items-center gap-0.5 rounded-xl border border-line bg-panel/95 p-1 shadow-pop backdrop-blur">
+        <button className={btn} title={t("Zoom out")} onClick={() => boardCommand("out")}>
+          <Icon name="remove" size={18} />
+        </button>
+        <button className="h-8 min-w-[52px] rounded-lg px-1.5 text-[12px] font-medium tabular-nums hover:bg-panel-3" title={t("Zoom to 100%")} onClick={() => boardCommand("reset")}>
+          {zoom}%
+        </button>
+        <button className={btn} title={t("Zoom in")} onClick={() => boardCommand("in")}>
+          <Icon name="add" size={18} />
+        </button>
+        <button className={btn} title={t("Fit all frames")} onClick={() => boardCommand("fit")}>
+          <Icon name="fit_screen" size={18} />
+        </button>
+        <span className="mx-1 h-5 w-px bg-line" />
+        <button
+          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium hover:bg-panel-3"
+          onClick={() => setMenu(!menu)}
+        >
+          <Icon name="add_box" size={17} /> {t("Frame")}
+        </button>
+        {menu && (
+          <>
+            <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
+            <div className={`absolute bottom-11 z-40 w-60 ${compact ? "left-0" : "right-0"} rounded-xl border border-line bg-panel p-1 shadow-pop`}>
+              <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("New frame")}</div>
+              {FRAME_PRESETS.map((f) => (
+                <button
+                  key={f.key}
+                  onClick={() => {
+                    setMenu(false);
+                    addFrame(f.w, f.h);
+                  }}
+                  className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] hover:bg-panel-3"
+                >
+                  <Icon name={f.icon} size={17} className="text-muted" />
+                  <span className="flex-1">{f.label}</span>
+                  <span className="font-mono text-[11px] text-faint">
+                    {f.w}×{f.h}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Frame size of the current screen (Designer mode, screen properties). */
+export function FrameSizeFields() {
+  const screen = useScreen();
+  const mutate = useEditor((s) => s.mutate);
+  const w = screen.board?.w ?? FRAME_W;
+  const h = screen.board?.h ?? FRAME_H;
+  const set = (patch: { w?: number; h?: number }) =>
+    mutate((_, s) => void (s.board = { ...s.board, ...patch }), `${screen.id}.board`);
+  const preset = FRAME_PRESETS.find((f) => f.w === w && f.h === h)?.key ?? "custom";
+  return (
+    <div className="space-y-2.5">
+      <select
+        className="field"
+        value={preset}
+        onChange={(e) => {
+          const f = FRAME_PRESETS.find((x) => x.key === e.target.value);
+          if (f) set({ w: f.w, h: f.h });
+        }}
+      >
+        {FRAME_PRESETS.map((f) => (
+          <option key={f.key} value={f.key}>
+            {f.label} · {f.w}×{f.h}
+          </option>
+        ))}
+        <option value="custom">{t("Custom size")}</option>
+      </select>
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["W", w, (v: number) => set({ w: v })],
+            ["H", h, (v: number) => set({ h: v })],
+          ] as const
+        ).map(([label, v, fn]) => (
+          <label key={label} className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[13px]">
+            <span className="text-faint">{label}</span>
+            <input
+              type="number"
+              min={120}
+              max={4000}
+              className="w-full bg-transparent outline-none"
+              value={v}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (n >= 120 && n <= 4000) fn(n);
+              }}
+            />
+          </label>
+        ))}
+      </div>
+      <button
+        className="flex items-center gap-1.5 text-[12px] text-accent hover:underline"
+        onClick={() => set({ w: h, h: w })}
+      >
+        <Icon name="screen_rotation" size={15} /> {t("Rotate")}
+      </button>
+    </div>
+  );
+}

@@ -15,8 +15,11 @@ import 'bridge.dart';
 
 /// Hit-test uchun har bir widget tugunini belgilaydi.
 class NodeMeta {
-  const NodeMeta(this.id);
+  const NodeMeta(this.id, [this.screenId]);
   final String id;
+
+  /// Set on the designer board, where several screens are drawn at once.
+  final String? screenId;
 }
 
 /// Studiya (Next.js) bilan aloqa protokoli:
@@ -38,9 +41,10 @@ class NodeMeta {
 ///   generated  {reqId, files: [{path, content}], warnings}
 /// Drag paytida qayerga tushishi: tugun va joy (oldi/keyini/ichi).
 class DropTarget {
-  const DropTarget(this.id, this.pos);
+  const DropTarget(this.id, this.pos, [this.screenId]);
   final String id;
   final DropPos pos;
+  final String? screenId;
 
   @override
   bool operator ==(Object other) => other is DropTarget && other.id == id && other.pos == pos;
@@ -148,10 +152,11 @@ class PreviewState extends ChangeNotifier {
 
   static Object? _show(Object? v) => v is num || v is bool || v is String || v == null ? v : v.toString();
 
-  void select(String? id) {
+  void select(String? id, {String? inScreen}) {
     selectedId = id;
+    if (inScreen != null) screenId = inScreen;
     notifyListeners();
-    bridge.send({'type': 'select', 'nodeId': id});
+    bridge.send({'type': 'select', 'nodeId': id, 'screenId': ?inScreen});
   }
 
   void dropIntent(DropTarget t, {String? newType, String? moveId}) {
@@ -161,15 +166,38 @@ class PreviewState extends ChangeNotifier {
       'position': t.pos.name,
       'newType': ?newType,
       'moveId': ?moveId,
+      'screenId': ?t.screenId,
     });
   }
 
   /// O'ng tugma: studiya menyu ochadi (koordinatalar iframe ichida).
-  void contextMenu(String nodeId, Offset global) {
+  void contextMenu(String nodeId, Offset global, {String? inScreen}) {
     selectedId = nodeId;
+    if (inScreen != null) screenId = inScreen;
     notifyListeners();
-    bridge.send({'type': 'contextMenu', 'nodeId': nodeId, 'x': global.dx, 'y': global.dy});
+    bridge.send({'type': 'contextMenu', 'nodeId': nodeId, 'x': global.dx, 'y': global.dy, 'screenId': ?inScreen});
   }
+
+  // ---------------------------------------------------------------- designer board
+  bool get board => mode == 'board';
+
+  /// Board canvas colors follow the studio theme.
+  bool boardDark = false;
+
+  /// Board view commands from the studio (zoom in/out/fit, focus a frame).
+  final boardCommand = ValueNotifier<(String, String?, int)>(('', null, 0));
+
+  void frameMoved(String id, Offset pos) =>
+      bridge.send({'type': 'frameMoved', 'screenId': id, 'x': pos.dx.round(), 'y': pos.dy.round()});
+
+  void frameSelected(String id) {
+    screenId = id;
+    selectedId = null;
+    notifyListeners();
+    bridge.send({'type': 'select', 'nodeId': null, 'screenId': id});
+  }
+
+  void boardZoom(double z) => bridge.send({'type': 'boardZoom', 'zoom': (z * 100).round()});
 
   void _setHover(DropTarget? t) {
     if (t == hover) return;
@@ -205,7 +233,11 @@ class PreviewState extends ChangeNotifier {
         safeTop = (m['safeTop'] as num?)?.toDouble() ?? safeTop;
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
+        boardDark = m['boardDark'] as bool? ?? boardDark;
         notifyListeners();
+      case 'board':
+        final v = boardCommand.value;
+        boardCommand.value = (m['action'] as String? ?? '', m['screenId'] as String?, v.$3 + 1);
       case 'capture':
         _capture(m);
       case 'debug':
@@ -275,22 +307,26 @@ class PreviewState extends ChangeNotifier {
   /// Konteynerning o'rta qismi — ichiga; chetlari — oldiga/keyiniga
   /// (Row ichida chap/o'ng, boshqa joyda tepa/past).
   DropTarget? targetAt(Offset global, {String? newType, String? moveId}) {
-    final s = screen;
-    if (s == null || mode != 'design') return null;
+    if (screen == null || (mode != 'design' && mode != 'board')) return null;
     final views = RendererBinding.instance.renderViews;
     if (views.isEmpty) return null;
     final result = HitTestResult();
     views.first.hitTest(result, position: global);
-    bool ok(String id, DropPos p) => canDrop(s, id, newType: newType, moveId: moveId, pos: p);
 
     for (final e in result.path) {
       final t = e.target;
       if (t is! RenderMetaData || t.metaData is! NodeMeta || !t.hasSize) continue;
-      final id = (t.metaData as NodeMeta).id;
+      final meta = t.metaData as NodeMeta;
+      final id = meta.id;
+      final s = meta.screenId == null ? screen! : project?.screenById(meta.screenId!);
+      if (s == null) continue;
+      // A widget can only move inside its own screen.
+      if (moveId != null && s.findNode(moveId) == null) continue;
+      bool ok(String id, DropPos p) => canDrop(s, id, newType: newType, moveId: moveId, pos: p);
       final node = s.findNode(id);
       if (node == null) continue;
       if (id == s.root.id) {
-        if (ok(id, DropPos.inside)) return DropTarget(id, DropPos.inside);
+        if (ok(id, DropPos.inside)) return DropTarget(id, DropPos.inside, meta.screenId);
         continue;
       }
       final local = t.globalToLocal(global);
@@ -299,10 +335,10 @@ class PreviewState extends ChangeNotifier {
       final frac = extent <= 0 ? 0.5 : (horizontal ? local.dx : local.dy) / extent;
       final container = specOf(node.type).isContainer;
       if (container && (node.children.isEmpty || (frac > 0.25 && frac < 0.75)) && ok(id, DropPos.inside)) {
-        return DropTarget(id, DropPos.inside);
+        return DropTarget(id, DropPos.inside, meta.screenId);
       }
       final p = frac < 0.5 ? DropPos.before : DropPos.after;
-      if (ok(id, p)) return DropTarget(id, p);
+      if (ok(id, p)) return DropTarget(id, p, meta.screenId);
     }
     return null;
   }

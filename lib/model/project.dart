@@ -178,8 +178,13 @@ class ScreenModel {
     this.statusBar = 'auto',
     List<VariableDef>? variables,
     Map<String, List<Block>>? events,
+    Map<String, dynamic>? board,
   }) : variables = variables ?? [],
-       events = events ?? {};
+       events = events ?? {},
+       board = board ?? {};
+
+  /// Designer board frame: w, h (frame size) and x, y (position on the infinite canvas).
+  Map<String, dynamic> board;
 
   String id;
 
@@ -241,12 +246,14 @@ class ScreenModel {
     events: _map(
       j['events'],
     ).map((k, v) => MapEntry(k, _list(v).map((e) => Block.fromJson(_map(e))).toList())),
+    board: _map(j['board']),
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'title': title,
+    if (board.isNotEmpty) 'board': board,
     'showAppBar': showAppBar,
     'scrollable': scrollable,
     'bgColor': bgColor,

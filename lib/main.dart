@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'preview/bridge.dart';
+import 'preview/board_view.dart';
 import 'preview/design_view.dart';
 import 'preview/preview_state.dart';
 import 'render/node_renderer.dart';
@@ -44,6 +45,14 @@ class PreviewRoot extends StatelessWidget {
               );
             }
             if (state.mode == 'run') return RunPreviewApp(state: state);
+            if (state.board) {
+              return MaterialApp(
+                key: const ValueKey('board'),
+                debugShowCheckedModeBanner: false,
+                theme: projectTheme(project),
+                home: const BoardView(),
+              );
+            }
             return MaterialApp(
               key: const ValueKey('design'),
               debugShowCheckedModeBanner: false,

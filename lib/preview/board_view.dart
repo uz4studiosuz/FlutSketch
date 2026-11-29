@@ -1,0 +1,363 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../model/project.dart';
+import 'design_view.dart';
+import 'preview_state.dart';
+
+/// Default frame size (iPhone 15/16 Pro) for screens without a board size.
+const kFrameW = 393.0;
+const kFrameH = 852.0;
+const _gap = 120.0;
+const _origin = 50000.0;
+
+/// Frame geometry of every screen on the board: auto-placed left to right unless moved.
+List<(ScreenModel, Rect)> boardFrames(Project p) {
+  final out = <(ScreenModel, Rect)>[];
+  var autoX = 0.0;
+  for (final s in p.screens) {
+    final b = s.board;
+    final w = (b['w'] as num?)?.toDouble().clamp(120, 4000) ?? kFrameW;
+    final h = (b['h'] as num?)?.toDouble().clamp(120, 4000) ?? kFrameH;
+    final x = (b['x'] as num?)?.toDouble() ?? autoX;
+    final y = (b['y'] as num?)?.toDouble() ?? 0;
+    out.add((s, Rect.fromLTWH(x, y, w.toDouble(), h.toDouble())));
+    autoX = math.max(autoX, x + w + _gap);
+  }
+  return out;
+}
+
+/// Designer mode: an infinite canvas (Figma / Framer style) with every screen as a frame.
+/// Wheel pans, Ctrl/⌘ + wheel or pinch zooms, drag the empty canvas to pan,
+/// drag a frame's title to move it.
+class BoardView extends StatefulWidget {
+  const BoardView({super.key});
+
+  @override
+  State<BoardView> createState() => _BoardViewState();
+}
+
+class _BoardViewState extends State<BoardView> {
+  static const _accent = Color(0xFF6E56F8);
+  late PreviewState _state;
+  Offset _pan = Offset.zero;
+  double _zoom = 1;
+  Size _viewport = Size.zero;
+  bool _fitted = false;
+  int _lastCmd = 0;
+
+  /// Live position of a frame while its title is dragged.
+  final Map<String, Offset> _moving = {};
+
+  // touch pinch
+  double _startZoom = 1;
+  Offset _startFocal = Offset.zero;
+  Offset _startPan = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = PreviewScope.read(context);
+    _state.boardCommand.addListener(_onCommand);
+  }
+
+  @override
+  void dispose() {
+    _state.boardCommand.removeListener(_onCommand);
+    super.dispose();
+  }
+
+  Offset _toScene(Offset viewport) => (viewport - _pan) / _zoom;
+
+  void _setView(Offset pan, double zoom) {
+    setState(() {
+      _zoom = zoom.clamp(0.05, 4).toDouble();
+      _pan = pan;
+    });
+    _state.boardZoom(_zoom);
+  }
+
+  void _zoomAt(Offset focal, double factor) {
+    final scene = _toScene(focal);
+    final z = (_zoom * factor).clamp(0.05, 4).toDouble();
+    _setView(focal - scene * z, z);
+  }
+
+  void _fit([Rect? only]) {
+    final p = _state.project;
+    if (p == null || _viewport.isEmpty) return;
+    Rect? box = only;
+    if (box == null) {
+      for (final (_, r) in boardFrames(p)) {
+        box = box == null ? r : box.expandToInclude(r);
+      }
+    }
+    if (box == null) return;
+    box = box.inflate(60).translate(0, -20);
+    final z = math
+        .min(_viewport.width / box.width, _viewport.height / box.height)
+        .clamp(0.05, 1.0)
+        .toDouble();
+    final pan =
+        Offset(_viewport.width / 2, _viewport.height / 2) - box.center * z;
+    _setView(pan, z);
+  }
+
+  void _onCommand() {
+    final (action, screenId, n) = _state.boardCommand.value;
+    if (n == _lastCmd) return;
+    _lastCmd = n;
+    final center = Offset(_viewport.width / 2, _viewport.height / 2);
+    switch (action) {
+      case 'in':
+        _zoomAt(center, 1.25);
+      case 'out':
+        _zoomAt(center, 0.8);
+      case 'reset':
+        _zoomAt(center, 1 / _zoom);
+      case 'fit':
+        _fit();
+      case 'focus':
+        final p = _state.project;
+        if (p == null) return;
+        for (final (s, r) in boardFrames(p)) {
+          if (s.id == screenId) _fit(r);
+        }
+    }
+  }
+
+  void _onSignal(PointerSignalEvent e) {
+    if (e is PointerScrollEvent) {
+      final keys = HardwareKeyboard.instance;
+      if (keys.isControlPressed || keys.isMetaPressed) {
+        _zoomAt(e.localPosition, math.exp(-e.scrollDelta.dy / 300));
+      } else {
+        final d = keys.isShiftPressed && e.scrollDelta.dx == 0
+            ? Offset(e.scrollDelta.dy, 0)
+            : e.scrollDelta;
+        _setView(_pan - d, _zoom);
+      }
+    } else if (e is PointerScaleEvent) {
+      _zoomAt(e.localPosition, e.scale);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _state = PreviewScope.of(context);
+    final p = _state.project!;
+    final frames = boardFrames(p);
+    final dark = _state.boardDark;
+    final bg = dark ? const Color(0xFF0E0E12) : const Color(0xFFF2F2F5);
+    final dot = dark ? const Color(0xFF26262E) : const Color(0xFFD3D3DB);
+    final label = dark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B);
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        _viewport = c.biggest;
+        if (!_fitted && !_viewport.isEmpty) {
+          _fitted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+        }
+        // A big, finite scene (origin in the middle) so frames anywhere are hit-testable.
+        final scene = SizedBox(
+          width: _origin * 2,
+          height: _origin * 2,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final (s, r0) in frames)
+                _frame(
+                  p,
+                  s,
+                  _moving[s.id] == null ? r0 : _moving[s.id]! & r0.size,
+                  label,
+                ),
+            ],
+          ),
+        );
+        return Material(
+          type: MaterialType.transparency,
+          child: Listener(
+            onPointerSignal: _onSignal,
+            // Middle mouse button drag pans anywhere.
+            onPointerMove: (e) {
+              if (e.buttons == kMiddleMouseButton) {
+                _setView(_pan + e.delta, _zoom);
+              }
+            },
+            child: GestureDetector(
+              // Touch: one finger pans, two fingers zoom — anywhere on the board.
+              supportedDevices: const {PointerDeviceKind.touch},
+              onScaleStart: (d) {
+                _startZoom = _zoom;
+                _startFocal = d.localFocalPoint;
+                _startPan = _pan;
+              },
+              onScaleUpdate: (d) {
+                final z = (_startZoom * d.scale).clamp(0.05, 4).toDouble();
+                final scenePt = (_startFocal - _startPan) / _startZoom;
+                _setView(d.localFocalPoint - scenePt * z, z);
+              },
+              child: ColoredBox(
+                color: bg,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Empty canvas: drag (mouse) pans, tap clears the selection.
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      supportedDevices: const {
+                        PointerDeviceKind.mouse,
+                        PointerDeviceKind.stylus,
+                      },
+                      onPanUpdate: (d) => _setView(_pan + d.delta, _zoom),
+                      onTap: () => _state.select(null),
+                      child: CustomPaint(painter: _Dots(_pan, _zoom, dot)),
+                    ),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Transform(
+                        transform: Matrix4.identity()
+                          ..translateByDouble(_pan.dx, _pan.dy, 0, 1)
+                          ..scaleByDouble(_zoom, _zoom, 1, 1)
+                          ..translateByDouble(-_origin, -_origin, 0, 1),
+                        child: scene,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _frame(Project p, ScreenModel s, Rect r, Color ink) {
+    final current = s.id == _state.screenId;
+    final inv = 1 / _zoom;
+    final mq = MediaQuery.of(context);
+    final title = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _state.frameSelected(s.id),
+      onPanStart: (_) => setState(() => _moving[s.id] = r.topLeft),
+      onPanUpdate: (d) => setState(
+        () => _moving[s.id] = (_moving[s.id] ?? r.topLeft) + d.delta,
+      ),
+      onPanEnd: (_) {
+        final pos = _moving[s.id];
+        // The live position stays until the studio echoes the move back.
+        if (pos != null) _state.frameMoved(s.id, pos);
+      },
+      child: MouseRegion(
+        cursor: SystemMouseCursors.move,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 6 * inv),
+          child: Text(
+            '${s.name}  ${r.width.round()}×${r.height.round()}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12 * inv,
+              color: current ? _accent : ink,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Positioned(
+      left: _origin + r.left,
+      top: _origin + r.top - 24 * inv,
+      width: r.width,
+      height: r.height + 24 * inv,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 24 * inv,
+            child: Align(alignment: Alignment.bottomLeft, child: title),
+          ),
+          Container(
+            width: r.width,
+            height: r.height,
+            foregroundDecoration: BoxDecoration(
+              border: Border.all(
+                color: current ? _accent : Colors.transparent,
+                width: 2 * inv,
+              ),
+            ),
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 24 * inv,
+                  offset: Offset(0, 8 * inv),
+                ),
+              ],
+            ),
+            child: ClipRect(
+              child: MediaQuery(
+                data: mq.copyWith(
+                  size: r.size,
+                  padding: EdgeInsets.zero,
+                  viewPadding: EdgeInsets.zero,
+                  viewInsets: EdgeInsets.zero,
+                ),
+                child: DesignView(key: ValueKey(s.id), screenId: s.id),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Drop live drag positions once the project has the saved position.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final p = PreviewScope.read(context).project;
+    if (p == null) return;
+    _moving.removeWhere((id, pos) {
+      final s = p.screenById(id);
+      if (s == null) return true;
+      return (s.board['x'] as num?)?.round() == pos.dx.round() &&
+          (s.board['y'] as num?)?.round() == pos.dy.round();
+    });
+  }
+}
+
+class _Dots extends CustomPainter {
+  _Dots(this.pan, this.zoom, this.color);
+  final Offset pan;
+  final double zoom;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var step = 24 * zoom;
+    while (step < 10) {
+      step *= 2;
+    }
+    final paint = Paint()..color = color;
+    final r = math.max(0.8, math.min(1.4, zoom));
+    final ox = pan.dx % step;
+    final oy = pan.dy % step;
+    for (var x = ox; x < size.width; x += step) {
+      for (var y = oy; y < size.height; y += step) {
+        canvas.drawCircle(Offset(x, y), r, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dots old) =>
+      old.pan != pan || old.zoom != zoom || old.color != color;
+}

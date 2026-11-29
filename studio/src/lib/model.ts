@@ -42,6 +42,8 @@ export interface ScreenModel {
   edgeToEdge?: boolean;
   /** Status bar ikonkalari: auto | light (oq) | dark (qora). */
   statusBar?: "auto" | "light" | "dark";
+  /** Designer board frame: size (w, h) and position (x, y) on the infinite canvas. */
+  board?: { w?: number; h?: number; x?: number; y?: number };
   root: WidgetNode;
   variables: VariableDef[];
   /** `screen:init` yoki `<nodeId>:<event>` */

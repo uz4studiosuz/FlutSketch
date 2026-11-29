@@ -17,6 +17,7 @@ import CommandPalette, { type Command } from "./CommandPalette";
 import ContextMenu from "./ContextMenu";
 import MobileEditor from "./MobileEditor";
 import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
+import { BoardToolbar } from "./Board";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
@@ -197,7 +198,7 @@ export default function Editor() {
               <IconButton icon="undo" title={t("Undo (Ctrl+Z)")} onClick={undo} disabled={!canUndo} size={34} />
               <IconButton icon="redo" title={t("Redo (Ctrl+Y)")} onClick={redo} disabled={!canRedo} size={34} />
               {tab === "design" && !running && <TreeToggleButton open={treeOpen} onClick={toggleTree} />}
-              {(tab === "design" || tab === "logic") && <DeviceMenu onDevices={() => setTool("devices")} />}
+              {((tab === "design" && (!designer || running)) || tab === "logic") && <DeviceMenu onDevices={() => setTool("devices")} />}
               <IconButton icon="qr_code_2" title={t("Test on your phone (QR)")} onClick={() => setTool("phone")} size={34} />
               <div className="relative">
                 <IconButton icon="more_horiz" title={t("More")} onClick={() => setMore(!more)} active={more} size={34} />
@@ -275,9 +276,17 @@ export default function Editor() {
                   <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
                 </aside>
                 <Resizer width={left} sign={1} onChange={setLeft} />
-                <main className="dots flex min-w-0 flex-1 flex-col">
-                  <PreviewSlot className="flex-1" />
-                </main>
+                {designer ? (
+                  // Above the fixed preview (z-10) so the toolbar shows; clicks pass through to the board.
+                  <main className="pointer-events-none relative z-[11] flex min-w-0 flex-1 flex-col">
+                    <PreviewSlot board className="flex-1" />
+                    <BoardToolbar />
+                  </main>
+                ) : (
+                  <main className="dots flex min-w-0 flex-1 flex-col">
+                    <PreviewSlot className="flex-1" />
+                  </main>
+                )}
                 <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="shrink-0 bg-panel" style={{ width: right }}>
                   <PropsPanel />

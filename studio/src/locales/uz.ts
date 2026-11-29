@@ -820,6 +820,13 @@ const uz: Record<string, string> = {
   "Change values (text, numbers, colors, icons) and they update the widget. Bigger changes turn it into a Dart code widget.": "Qiymatlarni (matn, son, rang, ikonka) o'zgartirsangiz — widget yangilanadi. Kattaroq o'zgarish uni Dart kod widgetiga aylantiradi.",
   "Edit code": "Kodni tahrirlash",
   "This widget is your own Dart code. It goes into the exported app exactly as written.": "Bu widget — sizning Dart kodingiz. Eksport qilingan ilovaga aynan shunday yoziladi.",
+  "New frame": "Yangi frame",
+  "Zoom to 100%": "100% ga qaytarish",
+  "Fit all frames": "Hamma frame'larni sig'dirish",
+  "Frame": "Frame",
+  "Custom size": "O'z o'lchamim",
+  "Rotate": "Aylantirish",
+  "Frame size": "Frame o'lchami",
 };
 
 export default uz;

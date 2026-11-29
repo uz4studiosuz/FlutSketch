@@ -11,7 +11,10 @@ import 'preview_state.dart';
 /// Dizayn rejimi: tanlash, ramka, ichki drag & drop. O'zgarishlarni o'zi
 /// qilmaydi — studiyaga "niyat" yuboradi, studiya loyihani yangilaydi.
 class DesignView extends StatefulWidget {
-  const DesignView({super.key});
+  const DesignView({super.key, this.screenId});
+
+  /// Board frames draw a given screen; null — the studio's current screen.
+  final String? screenId;
 
   @override
   State<DesignView> createState() => _DesignViewState();
@@ -21,7 +24,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   final Map<String, TextEditingController> _controllers = {};
   late PreviewState _state;
 
-  ScreenModel get screen => _state.screen!;
+  ScreenModel get screen => (widget.screenId == null ? null : _state.project!.screenById(widget.screenId!)) ?? _state.screen!;
 
   @override
   void dispose() {
@@ -152,8 +155,8 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
     inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _state.select(n.id),
-      onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition),
+      onTap: () => _state.select(n.id, inScreen: widget.screenId),
+      onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition, inScreen: widget.screenId),
       child: inner,
     );
     if (!isRoot) {
@@ -174,7 +177,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
               hapticFeedbackOnStart: false,
               dragAnchorStrategy: (d, c, p) => const Offset(20, 64),
               onDragStarted: () {
-                _state.select(n.id);
+                _state.select(n.id, inScreen: widget.screenId);
                 _state.haptic('pick');
               },
               onDragUpdate: (d) => _state.internalDragUpdate(d.globalPosition, n.id),
@@ -193,7 +196,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
               child: inner,
             );
     }
-    return MetaData(metaData: NodeMeta(n.id), behavior: HitTestBehavior.translucent, child: inner);
+    return MetaData(metaData: NodeMeta(n.id, widget.screenId), behavior: HitTestBehavior.translucent, child: inner);
   }
 
   /// "Shu yerga tushadi" chizig'i: oldida/keyinida, Row ichida vertikal.

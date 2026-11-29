@@ -13,6 +13,7 @@ import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import WidgetStudio from "./WidgetStudio";
+import { FrameSizeFields } from "./Board";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 import { t } from "@/lib/i18n";
@@ -92,6 +93,12 @@ function ScreenProps() {
   return (
     <div className="flex h-full flex-col">
       <Header icon="smartphone" title={screen.title || screen.name} subtitle={t("Screen · {name}", { name: screen.name })} />
+      {designer && (
+        <div className="border-b border-line px-4 pb-4">
+          <SectionTitle>{t("Frame size")}</SectionTitle>
+          <FrameSizeFields />
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-auto border-t border-line">
         <Group title={t("Screen")}>
           <Field label={t("Title")}>

@@ -8,6 +8,7 @@ import { handleDebugMessage, useDebug } from "@/lib/debug";
 import { haptic, type HapticKind } from "@/lib/haptics";
 import { deviceOf, keyboardHeight, type DeviceSpec } from "@/lib/devices";
 import { useEditor } from "@/lib/store";
+import { useDark } from "@/lib/theme";
 
 import { Icon } from "../ui";
 
@@ -37,11 +38,20 @@ export const deviceInsets = (key: string) => {
 };
 
 /** Preview qayerda ko'rinishi kerakligini belgilaydigan joy (slot). */
-const useSlot = create<{ el: HTMLElement | null; bare: boolean; set: (el: HTMLElement | null, bare?: boolean) => void }>((set) => ({
+const useSlot = create<{ el: HTMLElement | null; bare: boolean; board: boolean; set: (el: HTMLElement | null, bare?: boolean, board?: boolean) => void }>((set) => ({
   el: null,
   bare: false,
-  set: (el, bare = false) => set({ el, bare }),
+  board: false,
+  set: (el, bare = false, board = false) => set({ el, bare, board }),
 }));
+
+/** Designer board (infinite canvas): the iframe fills the slot, Flutter draws every screen as a frame. */
+let boardMode = false;
+
+/** Board zoom (percent) reported by the preview, and commands to it. */
+export const useBoard = create<{ zoom: number }>(() => ({ zoom: 100 }));
+export const boardCommand = (action: "in" | "out" | "fit" | "reset" | "focus", screenId?: string) =>
+  bridge.send({ type: "board", action, ...(screenId ? { screenId } : {}) });
 
 /** Ramkasiz (telefonda sinash) rejimi: tepada soxta status bar, ilova uning ostidan boshlanadi. */
 let bareMode = false;
@@ -51,13 +61,23 @@ const BARE_STATUS = 32;
  * `elevated` — slot pastdan chiquvchi panel (bottom sheet) ichida: preview uning ustida turadi.
  * `bare` — telefon ramkasisiz, slotni to'liq egallaydi (telefonda sinash rejimi).
  */
-export function PreviewSlot({ className = "", elevated = false, bare = false }: { className?: string; elevated?: boolean; bare?: boolean }) {
+export function PreviewSlot({
+  className = "",
+  elevated = false,
+  bare = false,
+  board = false,
+}: {
+  className?: string;
+  elevated?: boolean;
+  bare?: boolean;
+  board?: boolean;
+}) {
   const setEl = useSlot((s) => s.set);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    setEl(ref.current, bare);
+    setEl(ref.current, bare, board);
     return () => setEl(null);
-  }, [setEl, bare]);
+  }, [setEl, bare, board]);
   return (
     <div ref={ref} data-elevated={elevated ? "1" : undefined} className={`${bare ? "" : "relative "}min-h-0 min-w-0 ${className}`} />
   );
@@ -70,6 +90,7 @@ export function PreviewSlot({ className = "", elevated = false, bare = false }: 
 export default function PreviewHost() {
   const slot = useSlot((s) => s.el);
   const slotBare = useSlot((s) => s.bare);
+  const slotBoard = useSlot((s) => s.board);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
@@ -82,6 +103,10 @@ export default function PreviewHost() {
   // Preview ekran foniga qarab aytadi: status bar ikonkalari oq yoki qora.
   const [statusLight, setStatusLight] = useState<boolean | null>(null);
   const now = useClock();
+  const darkUi = useDark();
+  useEffect(() => {
+    if (boardMode) sync(false);
+  }, [darkUi]);
 
   // Slot o'lchamini kuzatish
   useEffect(() => {
@@ -115,9 +140,22 @@ export default function PreviewHost() {
           useDebug.getState().push();
           break;
         case "select":
+          if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
           st.select((m.nodeId as string) ?? null);
           break;
+        case "frameMoved": {
+          const id = m.screenId as string;
+          st.mutate((p) => {
+            const sc = p.screens.find((x) => x.id === id);
+            if (sc) sc.board = { ...sc.board, x: m.x as number, y: m.y as number };
+          });
+          break;
+        }
+        case "boardZoom":
+          useBoard.setState({ zoom: m.zoom as number });
+          break;
         case "contextMenu": {
+          if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
           const r = frameRef.current?.getBoundingClientRect();
           if (!r) break;
           // Iframe CSS transform bilan kichraytirilgan: haqiqiy / asl kenglik.
@@ -126,6 +164,7 @@ export default function PreviewHost() {
           break;
         }
         case "dropIntent":
+          if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
           st.applyDrop(
             m.targetId as string,
             m.moveId ? { moveId: m.moveId as string } : { newType: m.newType as string },
@@ -170,7 +209,8 @@ export default function PreviewHost() {
   );
 
   const visible = rect !== null && rect.width > 0;
-  const bare = slotBare && visible;
+  const bare = (slotBare || slotBoard) && visible;
+  const board = slotBoard && visible;
   // Ramkasiz rejim: "qurilma" — slotning o'zi.
   const spec = deviceOf(device);
   const d: DeviceSpec = bare
@@ -184,10 +224,11 @@ export default function PreviewHost() {
   const scale = bare ? 1 : visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
 
   useEffect(() => {
-    if (bareMode === bare) return;
+    if (bareMode === bare && boardMode === board) return;
     bareMode = bare;
+    boardMode = board;
     sync(false);
-  }, [bare]);
+  }, [bare, board]);
   const fw = d.frameW * scale;
   const fh = d.frameH * scale;
   const dragging = dragType !== null || dragMoveId !== null;
@@ -202,7 +243,7 @@ export default function PreviewHost() {
 
   return (
     <div
-      className={`fixed ${bare ? "z-[61]" : slot?.dataset.elevated ? "z-[45]" : "z-10"}`}
+      className={`fixed ${bare && !board ? "z-[61]" : slot?.dataset.elevated ? "z-[45]" : "z-10"}`}
       // Ramkadan tashqariga bosilsa — tanlov bekor qilinadi (ekran ichidagi bosishlar iframe ga ketadi).
       onMouseDown={(e) => {
         if (e.button === 0) useEditor.getState().select(null);
@@ -227,7 +268,7 @@ export default function PreviewHost() {
           }}
         >
           <div
-            className="absolute overflow-hidden bg-white"
+            className={`absolute overflow-hidden ${board ? "bg-transparent" : "bg-white"}`}
             style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}
           >
             <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
@@ -254,7 +295,7 @@ export default function PreviewHost() {
               </>
             )}
 
-            {(bare || (!d.ios && d.safeTop > 0)) && <BareStatusBar ink={ink} now={now} height={bare ? BARE_STATUS : d.safeTop} />}
+            {!board && (bare || (!d.ios && d.safeTop > 0)) && <BareStatusBar ink={ink} now={now} height={bare ? BARE_STATUS : d.safeTop} />}
 
             {!ready && (
               <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
@@ -330,7 +371,7 @@ function BareStatusBar({ ink, now, height }: { ink: string; now: Date; height: n
 function sync(withProject = true) {
   const s = useEditor.getState();
   if (!s.project) return;
-  const mode = s.tab === "logic" || (s.tab === "design" && s.running) ? "run" : "design";
+  const mode = s.tab === "logic" || (s.tab === "design" && s.running) ? "run" : boardMode ? "board" : "design";
   bridge.send({
     type: "sync",
     ...(withProject ? { project: s.project } : {}),
@@ -338,7 +379,9 @@ function sync(withProject = true) {
     mode,
     selectedId: s.selectedId,
     runKey: s.runKey,
-    ...(bareMode
+    ...(boardMode
+      ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark") }
+      : bareMode
       ? { safeTop: BARE_STATUS, safeBottom: 0 }
       : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),
     touch: isTouch(),
