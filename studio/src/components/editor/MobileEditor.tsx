@@ -245,6 +245,7 @@ export default function MobileEditor() {
                     designer
                       ? ["ios_share", t("Export UI"), () => setUiExport(true)]
                       : ["android", t("Build APK"), () => setBuilding(true)],
+                    ["bolt", t("Test on this phone (Player)"), () => setTool("phone")],
                     ["settings", t("Project settings"), () => setSettings(true)],
                     ["forum", t("Comments"), () => setComments(true)],
                     ["database", t("Data & assets"), () => setTab("data")],

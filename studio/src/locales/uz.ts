@@ -1090,6 +1090,11 @@ const uz: Record<string, string> = {
   "e.g. First release": "masalan, Birinchi reliz",
   "min (0 — off)": "daqiqada yangilash (0 — o'chiq)",
   "the last data is saved on the phone and shown at once, also without internet": "oxirgi ma'lumot telefonda saqlanadi va darhol ko'rinadi, internetsiz ham",
+  "Test on this phone (Player)": "Shu telefonda sinash (Player)",
+  "FlutSketch Player is a small Android app that runs your project natively. Install it once, then open the project in it — every edit here appears there in a second. Switch between the studio and the Player.": "FlutSketch Player — loyihangizni native ishga tushiradigan kichik Android ilova. Uni bir marta o'rnating, keyin loyihani unda oching — bu yerdagi har bir o'zgarish u yerda bir soniyada ko'rinadi. Studiya va Player orasida almashib ishlang.",
+  "FlutSketch Player is for Android. On iPhone open the live browser version — it also follows every edit.": "FlutSketch Player Android uchun. iPhone'da jonli brauzer versiyasini oching — u ham har bir o'zgarishni ko'rsatadi.",
+  "Install the Player (APK, once)": "Player'ni o'rnatish (APK, bir marta)",
+  "Open live in the browser": "Brauzerda jonli ochish",
 };
 
 export default uz;

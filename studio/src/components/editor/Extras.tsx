@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { fileKeyOf, importFrames, listFrames, type FrameInfo } from "@/lib/figma";
 import { t } from "@/lib/i18n";
-import { liveUrl, PLAYER_APK_URL, restartLive, startLive, stopLive, useLive } from "@/lib/live";
+import { liveUrl, PLAYER_APK_URL, playerIntent, restartLive, startLive, stopLive, useLive } from "@/lib/live";
 import { encodeProject, shortId } from "@/lib/share";
 import { useEditor } from "@/lib/store";
 
@@ -48,6 +48,63 @@ function PlayerPanel() {
   }, [showApk, apkQr]);
 
   const sent = live.sentAt ? new Date(live.sentAt).toLocaleTimeString() : "";
+  // On the phone itself a QR code is useless: open the Player (Android) or a live browser tab directly.
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const android = /Android/i.test(ua);
+  const onPhone = android || /iPhone|iPad|iPod/i.test(ua);
+  if (onPhone) {
+    return (
+      <div className="space-y-3">
+        <p className="text-[12.5px] leading-relaxed text-muted">
+          {android
+            ? t("FlutSketch Player is a small Android app that runs your project natively. Install it once, then open the project in it — every edit here appears there in a second. Switch between the studio and the Player.")
+            : t("FlutSketch Player is for Android. On iPhone open the live browser version — it also follows every edit.")}
+        </p>
+        <div className="flex items-center justify-between rounded-2xl border border-line bg-panel-2 p-4">
+          <div>
+            <div className="text-[11px] uppercase tracking-wide text-muted">{t("Code")}</div>
+            <div className="font-mono text-[26px] font-bold tracking-[0.2em]">{live.id ?? "······"}</div>
+          </div>
+          <span className="flex items-center gap-1.5 text-[12px]">
+            <span className={`h-2 w-2 rounded-full ${live.status === "error" ? "bg-danger" : live.id ? "bg-emerald-500" : "bg-amber-400"}`} />
+            {live.status === "error" ? t(liveErrors[live.error ?? ""] ?? "Live sync failed ({e})", { e: live.error ?? "" }) : live.id ? t("Live · sent {time}", { time: sent }) : t("Starting…")}
+          </span>
+        </div>
+        {android && (
+          <>
+            <a
+              href={live.id ? playerIntent(live.host, live.id) : undefined}
+              className={`flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-semibold text-white ${live.id ? "" : "pointer-events-none opacity-50"}`}
+            >
+              <Icon name="bolt" size={20} /> {t("Open in FlutSketch Player")}
+            </a>
+            <a href={PLAYER_APK_URL} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-line-strong text-[14px] font-medium">
+              <Icon name="download" size={19} /> {t("Install the Player (APK, once)")}
+            </a>
+          </>
+        )}
+        <a
+          href={live.id ? `${live.host}/live/${live.id}?web=1` : undefined}
+          target="_blank"
+          rel="noreferrer"
+          className={`flex h-11 items-center justify-center gap-2 rounded-xl border border-line-strong text-[14px] font-medium ${live.id ? "" : "pointer-events-none opacity-50"}`}
+        >
+          <Icon name="language" size={19} /> {t("Open live in the browser")}
+        </a>
+        {live.phoneSeen && <div className="text-center text-[12px] text-emerald-600">📱 {t("The phone is connected")}</div>}
+        <div className="flex flex-wrap gap-2">
+          <Button icon="restart_alt" disabled={!live.id} onClick={restartLive}>
+            {t("Restart on the phone")}
+          </Button>
+          {live.id && (
+            <Button icon="link_off" onClick={stopLive}>
+              {t("Stop")}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] leading-relaxed text-muted">
