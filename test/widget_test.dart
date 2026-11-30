@@ -10,6 +10,7 @@ import 'package:flutsketch/render/fs_app_theme_source.dart';
 import 'package:flutsketch/render/fs_extra_source.dart';
 import 'package:flutsketch/render/fs_video_source.dart';
 import 'package:flutsketch/runtime/net.dart';
+import 'package:flutsketch/runtime/media_source.dart';
 import 'package:flutsketch/runtime/net_source.dart';
 import 'package:flutsketch/runtime/supabase.dart';
 import 'package:flutsketch/runtime/values.dart';
@@ -375,6 +376,25 @@ void main() {
     writeOut('jsonrows', result);
     final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
     expect(main, contains("hours = fsJsonRows(resp, 'hourly');"));
+  });
+
+  test('Camera / gallery: pickImage writes a data URL into a variable', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.variables.add(VariableDef(name: 'photo', type: 'text'));
+    s.root.children.add(WidgetNode(id: 'ph', type: 'image', name: 'photoView', props: {'url': '{photo}', 'height': 200}));
+    s.events['${s.root.walk().firstWhere((n) => n.type == 'button').id}:pressed'] = [
+      Block(id: 'c1', type: 'pick_image', fields: {'source': 'camera', 'var': 'photo'}),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('camera', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('final photoPick = await fsPickImage(true);'));
+    expect(screen, contains("import '../fs_media.dart';"));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('image_picker:'));
+    String lf(String x) => x.replaceAll('\r\n', '\n');
+    expect(lf(File('lib/runtime/media.dart').readAsStringSync()), lf(fsMediaSource));
   });
 
   test('CMS versions: exported apps use the published items, the preview the draft', () {

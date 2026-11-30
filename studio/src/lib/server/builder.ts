@@ -117,7 +117,26 @@ function validateAndroid(v: unknown, appName: string): AndroidOptions {
   return { version, buildNumber, permissions, label, icons };
 }
 
-export const usesStore = (req: BuildRequest) => req.files.some((f) => f.path === "lib/fs_store.dart");
+/** pub.dev packages the generated code may import (versions match the code generator). */
+const KNOWN_DEPS: Record<string, string> = {
+  qr_flutter: "^4.1.0",
+  lottie: "^3.7.0",
+  flutter_map: "^8.3.2",
+  latlong2: "^0.10.1",
+  video_player: "^2.14.1",
+  webview_flutter: "^4.14.1",
+  image_picker: "^1.1.2",
+};
+
+/** Known packages imported by the generated files (camera, media, maps …). */
+export function importedDeps(req: BuildRequest): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of req.files) for (const m of f.content.matchAll(/package:([a-z0-9_]+)\//g)) if (KNOWN_DEPS[m[1]]) out[m[1]] = KNOWN_DEPS[m[1]];
+  return out;
+}
+
+/** SharedPreferences: the store blocks, translations (saved language) and offline data sources. */
+export const usesStore = (req: BuildRequest) => req.files.some((f) => f.path === "lib/fs_store.dart" || f.content.includes("package:shared_preferences/"));
 export const usesLauncher = (req: BuildRequest) => req.files.some((f) => f.content.includes("package:url_launcher/"));
 export const usesHttp = (req: BuildRequest) => req.files.some((f) => f.content.includes("package:http/"));
 export const usesFonts = (req: BuildRequest) => req.files.some((f) => f.content.includes("package:google_fonts/"));
@@ -200,7 +219,7 @@ export async function startBuild(cfg: BuilderConfig, req: BuildRequest): Promise
   const a = req.android;
   const entries = [
     ...req.files.map((f) => ({ path: `app/${f.path}`, content: f.content })),
-    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req), req.packages ?? {}) },
+    { path: "app/pubspec.yaml", content: pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req), { ...importedDeps(req), ...(req.packages ?? {}) }) },
     { path: "app/fsbuild.json", content: JSON.stringify({ org, name, label: a.label, permissions: a.permissions }) },
     { path: "app/fs_android.py", content: FS_ANDROID_PY },
   ];

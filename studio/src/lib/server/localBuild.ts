@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { patchManifest } from "../androidPatch";
-import { BuildError, dartName, pubspec, usesFonts, usesHttp, usesLauncher, usesStore, type BuildRequest } from "./builder";
+import { BuildError, dartName, importedDeps, pubspec, usesFonts, usesHttp, usesLauncher, usesStore, type BuildRequest } from "./builder";
 
 import { applySigning, ensureKeystore } from "./signing";
 export const LOCAL_ID_RE = /^l[a-z0-9]{8,24}$/;
@@ -102,7 +102,7 @@ export async function startLocalBuild(req: BuildRequest): Promise<string> {
       const a = req.android;
       await writeFile(
         path.join(dir, "pubspec.yaml"),
-        pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req), req.packages ?? {}),
+        pubspec(name, req.appName, usesStore(req), usesLauncher(req), `${a.version}+${a.buildNumber}`, usesHttp(req), usesFonts(req), { ...importedDeps(req), ...(req.packages ?? {}) }),
         "utf8",
       );
 

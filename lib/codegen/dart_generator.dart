@@ -9,6 +9,7 @@ import '../render/fs_extra.dart' show fsTableColumns;
 import '../render/fs_extra_source.dart';
 import '../render/fs_video_source.dart';
 import '../runtime/fs_webview_source.dart';
+import '../runtime/media_source.dart';
 import '../runtime/net_source.dart';
 import '../runtime/supabase_source.dart';
 import '../runtime/values.dart' show fsRuntimeSource, initialValue;
@@ -92,6 +93,7 @@ class DartGenerator {
       if (usesStore) const GeneratedFile('lib/fs_store.dart', _fsStoreSource),
       if (project.globals.isNotEmpty) GeneratedFile('lib/fs_globals.dart', _globalsSource(warnings)),
       if (usesHttp) GeneratedFile('lib/fs_net.dart', fsNetSource),
+      if (usesMedia) const GeneratedFile('lib/fs_media.dart', fsMediaSource),
       if (screens.any((f) => f.content.contains("import '../fs_supabase.dart';")))
         GeneratedFile(
           'lib/fs_supabase.dart',
@@ -324,6 +326,11 @@ class FsFill extends StatelessWidget {
   ].join();
 
   /// "open url" bloki ishlatilganmi (url_launcher paketi kerak).
+  /// "pickImage" block: the image_picker package (camera / gallery).
+  bool get usesMedia => project.screens.any(
+    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'pick_image')),
+  );
+
   bool get usesLauncher => project.screens.any(
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'open_url')),
   );
@@ -431,7 +438,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
+${usesStore || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesMedia ? '  image_picker: ^1.1.2\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -896,6 +903,7 @@ class _ScreenGen {
     if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
     if (p.globals.any((g) => RegExp(r'\b' + RegExp.escape(g.name) + r'\b').hasMatch(code))) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
+    if (code.contains('fsPickImage(')) imports.add("import '../fs_media.dart';");
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
     if (code.contains('FsVideo(')) imports.add("import '../fs_video.dart';");
     if (code.contains('FsWebView(')) imports.add("import '../fs_webview.dart';");
@@ -1617,6 +1625,12 @@ class _ScreenGen {
       case 'sb_delete':
         w('await fsSbDelete(${_as(_in(b, 'table', 'text'), 'text')}, ${_as(_in(b, 'filter', 'text'), 'text')});');
         w('if (!mounted) return;');
+      case 'pick_image':
+        final v = _var(b);
+        if (v == null) return;
+        w('final ${v.name}Pick = await fsPickImage(${b.fields['source'] != 'gallery'});');
+        w('if (!mounted) return;');
+        w('if (${v.name}Pick != null) ${v.name} = ${v.name}Pick;');
       case 'http_request':
         final v = _var(b);
         if (v == null) return;

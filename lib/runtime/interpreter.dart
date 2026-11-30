@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue, kValueWidgets, numProp;
 import '../render/flutter_bits.dart' show parseHexColor;
+import 'media.dart';
 import 'net.dart';
 import 'supabase.dart';
 import 'runtime_screen.dart' show loadRuntimeSource, runtimeDark, runtimeGlobals, runtimeSourceStatus;
@@ -401,6 +402,11 @@ class Interpreter {
         s.enabledOverride[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
       case 'set_title':
         s.titleOverride = fsStr(input(b, 'value', 'text'));
+      case 'pick_image':
+        final name = _var(b);
+        final img = await fsPickImage(b.fields['source'] != 'gallery');
+        await _guard();
+        if (img != null) _assign(name, img);
       case 'http_request':
         final name = _var(b);
         final method = b.fields['method']?.toString() ?? 'GET';

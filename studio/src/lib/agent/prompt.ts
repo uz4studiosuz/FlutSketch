@@ -150,6 +150,9 @@ Qoidalar:
      FORMALAR: textfield da validate = required | email | phone | number | minlen (minLen=8, errorText="…").
        Yuborish tugmasi: if form_valid(formKarta): data = form_data(formKarta) … form_clear(formKarta) — formKarta maydonlarni o'z ichiga olgan widget.
        form_data → {maydonNomi: qiymat} JSON (list_add(data, kolleksiya) yoki http_request(POST, url, data)).
+     KAMERA / GALEREYA: pick_image(camera, photo) — telefon kamerasini ochadi, rasm "photo" (text) o'zgaruvchisiga yoziladi;
+       pick_image(gallery, photo) — galereyadan. Rasmni ko'rsatish: image url="{photo}". Kamerani HECH QACHON "mock"/soxta qilmang.
+       Bir nechta rasm: list_add(photo, photos) va listview shablonida image url="{item}".
      TILLAR: set_language("ru") tilni almashtiradi (tarjimalar Ma'lumotlar → Tarjimalar da), current_language — joriy til.
      API MANBALARI (Ma'lumotlar → API manbalari): global ro'yxat ilova ochilganda URL dan yuklanadi; listview source shu nom;
        refresh_source(nom) — qayta yuklash. Manba bo'lsa http_request + json_rows yozishga hojat yo'q.

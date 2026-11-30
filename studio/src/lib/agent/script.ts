@@ -269,6 +269,15 @@ class Parser {
     // 2) Remaining bare names fill name fields; other values take the next free slot in order
     //    (choice fields like text_func's "lower" included), skipping name fields.
     const isName = (x: BlockPart) => x.kind === "field" && ["var", "widget", "screen"].includes(x.fieldKind);
+    // Exactly one argument per free slot: keep the written order (list_add(photo, photos)).
+    const slotsLeft = free();
+    if (rest.length > 1 && rest.length === slotsLeft.length && rest.every((a, i) => !isName(slotsLeft[i]) || a.bare)) {
+      rest.forEach((a, i) => {
+        this.assign(b, slotsLeft[i], a);
+        filled.add(slotsLeft[i].name);
+      });
+      rest.length = 0;
+    }
     for (const a of rest) {
       const nf = nameFields()[0];
       const part = a.bare && nf ? nf : (free().find((x) => !isName(x) && (x.kind === "input" || a.raw !== undefined)) ?? free().find((x) => x.kind === "input") ?? free()[0]);
