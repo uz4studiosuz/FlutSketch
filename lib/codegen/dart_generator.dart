@@ -10,6 +10,7 @@ import '../render/fs_extra_source.dart';
 import '../render/fs_video_source.dart';
 import '../runtime/fs_webview_source.dart';
 import '../runtime/media_source.dart';
+import '../runtime/scanner_source.dart';
 import '../runtime/net_source.dart';
 import '../runtime/supabase_source.dart';
 import '../runtime/values.dart' show fsRuntimeSource, initialValue;
@@ -94,6 +95,7 @@ class DartGenerator {
       if (project.globals.isNotEmpty) GeneratedFile('lib/fs_globals.dart', _globalsSource(warnings)),
       if (usesHttp) GeneratedFile('lib/fs_net.dart', fsNetSource),
       if (usesMedia) const GeneratedFile('lib/fs_media.dart', fsMediaSource),
+      if (usesScanner) const GeneratedFile('lib/fs_scanner.dart', fsScannerSource),
       if (screens.any((f) => f.content.contains("import '../fs_supabase.dart';")))
         GeneratedFile(
           'lib/fs_supabase.dart',
@@ -331,6 +333,11 @@ class FsFill extends StatelessWidget {
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'pick_image')),
   );
 
+  /// "scanQr" block: the mobile_scanner package (camera, CAMERA permission).
+  bool get usesScanner => project.screens.any(
+    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'scan_qr')),
+  );
+
   bool get usesLauncher => project.screens.any(
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'open_url')),
   );
@@ -438,7 +445,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesMedia ? '  image_picker: ^1.1.2\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
+${usesStore || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesMedia ? '  image_picker: ^1.1.2\n' : ''}${usesScanner ? '  mobile_scanner: ^7.5.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -904,6 +911,7 @@ class _ScreenGen {
     if (p.globals.any((g) => RegExp(r'\b' + RegExp.escape(g.name) + r'\b').hasMatch(code))) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
     if (code.contains('fsPickImage(')) imports.add("import '../fs_media.dart';");
+    if (code.contains('fsScanQr(')) imports.add("import '../fs_scanner.dart';");
     if (RegExp(r'\bfsSb[A-Z]').hasMatch(code)) imports.add("import '../fs_supabase.dart';");
     if (code.contains('FsVideo(')) imports.add("import '../fs_video.dart';");
     if (code.contains('FsWebView(')) imports.add("import '../fs_webview.dart';");
@@ -1587,7 +1595,7 @@ class _ScreenGen {
       case 'vibrate':
         w('HapticFeedback.mediumImpact();');
       case 'save_data':
-        w('FsStore.set(${_as(_in(b, 'key', 'text'), 'text')}, ${_as(_in(b, 'value', 'any'), 'text')});');
+        w('FsStore.set(${_as(_in(b, 'key', 'text'), 'text')}, fsStoreText(${_in(b, 'value', 'any').code}));');
       case 'remove_data':
         w('FsStore.remove(${_as(_in(b, 'key', 'text'), 'text')});');
       case 'copy_clipboard':
@@ -1625,12 +1633,18 @@ class _ScreenGen {
       case 'sb_delete':
         w('await fsSbDelete(${_as(_in(b, 'table', 'text'), 'text')}, ${_as(_in(b, 'filter', 'text'), 'text')});');
         w('if (!mounted) return;');
+      case 'scan_qr':
+        final v = _var(b);
+        if (v == null) return;
+        w('final ${v.name}Scan = await fsScanQr(context);');
+        w('if (!mounted) return;');
+        w("${v.name} = ${v.name}Scan ?? '';");
       case 'pick_image':
         final v = _var(b);
         if (v == null) return;
         w('final ${v.name}Pick = await fsPickImage(${b.fields['source'] != 'gallery'});');
         w('if (!mounted) return;');
-        w('if (${v.name}Pick != null) ${v.name} = ${v.name}Pick;');
+        w("${v.name} = ${v.name}Pick ?? '';");
       case 'http_request':
         final v = _var(b);
         if (v == null) return;
@@ -2438,6 +2452,7 @@ class _ScreenGen {
         final h = _n(n, 'height');
         final refs = tapRefs[n.id] ?? const <String>{};
         final hasTap = _hasEvent(n, 'itemTap');
+        final hasLong = _hasEvent(n, 'itemLongPress');
         if (n.children.isNotEmpty) {
           if (_inItem) {
             _warn('"${n.name}": ro\'yxat shabloni ichida yana shablonli ro\'yxat qo\'llanmaydi');
@@ -2453,7 +2468,12 @@ class _ScreenGen {
             if (refs.contains('position')) '_${n.name}Index = index + 1;',
             if (refs.contains('item')) '_${n.name}Item = item;',
           ];
-          if (hasTap) item = 'InkWell(\n$pad  onTap: ${_handler(n, 'itemTap')},\n$pad  child: ${_shift(item)},\n$pad)';
+          if (hasTap || hasLong) {
+            item = 'InkWell(\n'
+                '${hasTap ? '$pad  onTap: ${_handler(n, 'itemTap')},\n' : ''}'
+                '${hasLong ? '$pad  onLongPress: ${_handler(n, 'itemLongPress')},\n' : ''}'
+                '$pad  child: ${_shift(item)},\n$pad)';
+          }
           if (down.isNotEmpty) {
             item = 'Listener(\n$pad  onPointerDown: (_) {\n${down.map((l) => '$pad    $l').join('\n')}\n$pad  },\n$pad  child: ${_shift(item)},\n$pad)';
           }
@@ -2487,6 +2507,14 @@ class _ScreenGen {
           tile.add(
             'onTap: () {\n${body.map((l) => '${'  ' * (ind + 4)}$l').join('\n')}\n${'  ' * (ind + 3)}}',
           );
+        }
+        if (hasLong) {
+          final body = <String>[
+            if (refs.contains('position')) '_${n.name}Index = index + 1;',
+            if (refs.contains('item')) '_${n.name}Item = ${src.name}[index];',
+            '${_handler(n, 'itemLongPress')}();',
+          ];
+          tile.add('onLongPress: () {\n${body.map((l) => '${'  ' * (ind + 4)}$l').join('\n')}\n${'  ' * (ind + 3)}}');
         }
         var code = _call('ListView.separated', [
           'shrinkWrap: true',

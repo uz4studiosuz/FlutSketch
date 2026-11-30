@@ -47,6 +47,9 @@ abstract class RenderHost {
   /// ListView elementi bosilganda (indeks 1 dan).
   void listTap(WidgetNode n, int position, Object? item) {}
 
+  /// A list item was long-pressed (delete, menu …).
+  void listLongPress(WidgetNode n, int position, Object? item) {}
+
   /// "setColor" bloki bilan o'zgartirilgan rang.
   Color? colorOf(WidgetNode n, Color? base) => base;
 
@@ -291,8 +294,14 @@ class NodeRenderer {
       Widget w = build(tpl, list);
       if (!host.design) {
         w = Listener(onPointerDown: (_) => host.setListItem(list, position, item), child: w);
-        if (host.hasEvent(list, 'itemTap')) {
-          w = InkWell(onTap: () => host.listTap(list, position, item), child: w);
+        final tap = host.hasEvent(list, 'itemTap');
+        final long = host.hasEvent(list, 'itemLongPress');
+        if (tap || long) {
+          w = InkWell(
+            onTap: tap ? () => host.listTap(list, position, item) : null,
+            onLongPress: long ? () => host.listLongPress(list, position, item) : null,
+            child: w,
+          );
         }
       }
       return w;

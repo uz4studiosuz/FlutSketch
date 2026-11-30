@@ -494,7 +494,7 @@ final List<WidgetSpec> widgetCatalog = [
       PropSpec('height', 'Balandlik (bo\'sh — hammasi)', PropType.number),
       _visible,
     ],
-    events: [EventSpec('itemTap', 'Element bosilganda')],
+    events: [EventSpec('itemTap', 'Element bosilganda'), EventSpec('itemLongPress', 'Element uzoq bosilganda')],
   ),
   const WidgetSpec(
     type: 'dropdown',

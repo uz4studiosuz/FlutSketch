@@ -159,12 +159,17 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.field('widget', 'widget', filter: ['textfield']),
     BlockPart.label('getText'),
   ], output: 'text'),
+  BlockSpec('scan_qr', 'action', BlockShape.statement, [
+    BlockPart.label('scanQr'),
+    BlockPart.label('to'),
+    BlockPart.field('var', 'var', filter: ['text']),
+  ], help: "Kamera bilan QR / shtrix-kodni o'qiydi; kod matni o'zgaruvchiga yoziladi; yopilsa bo'sh matn (text_is_empty bilan tekshiring)"),
   BlockSpec('pick_image', 'action', BlockShape.statement, [
     BlockPart.label('pickImage'),
     BlockPart.field('source', 'choice', options: ['camera', 'gallery']),
     BlockPart.label('to'),
     BlockPart.field('var', 'var', filter: ['text']),
-  ], help: "Telefon kamerasini (yoki galereyani) ochadi; olingan rasm o'zgaruvchiga yoziladi — Image widget url'iga {o'zgaruvchi} qo'ying. Bekor qilinsa o'zgarmaydi"),
+  ], help: "Telefon kamerasini (yoki galereyani) ochadi; olingan rasm o'zgaruvchiga yoziladi — Image widget url'iga {o'zgaruvchi} qo'ying. Bekor qilinsa bo'sh matn"),
   BlockSpec('refresh_source', 'net', BlockShape.statement, [
     BlockPart.label('refreshSource'),
     BlockPart.field('var', 'var', filter: ['list']),

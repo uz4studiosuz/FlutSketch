@@ -387,6 +387,13 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   }
 
   @override
+  void listLongPress(WidgetNode n, int position, Object? item) {
+    lastTap[n.id] = (position, item);
+    HapticFeedback.mediumImpact();
+    fire(n, 'itemLongPress');
+  }
+
+  @override
   Color? colorOf(WidgetNode n, Color? base) => colorOverride.containsKey(n.id) ? colorOverride[n.id] ?? base : base;
 
   @override

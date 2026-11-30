@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-import { SCREEN_INIT, clone, findNode, screenById, type Project, type ScreenModel } from "./model";
+import { SCREEN_INIT, clone, findNode, normalizeProject, screenById, type Project, type ScreenModel } from "./model";
 import { saveProject } from "./storage";
 import { saveSnapshot } from "./history";
 import * as tree from "./tree";
@@ -125,7 +125,7 @@ export const useEditor = create<EditorState>((set, get) => {
 
     load: (p) =>
       set({
-        project: p,
+        project: normalizeProject(p),
         screenId: p.screens[0].id,
         selectedId: null,
         eventKey: SCREEN_INIT,

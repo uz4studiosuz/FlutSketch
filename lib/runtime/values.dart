@@ -268,6 +268,9 @@ void fsSetLang(Object? lang) {
   fsOnLangChanged?.call();
 }
 
+/// Text for the device store: lists and maps as JSON (load_data gives the list back), others as text.
+String fsStoreText(Object? v) => v is List || v is Map ? jsonEncode(v) : fsStr(v);
+
 /// A JSON object from form values (form_data block).
 String fsJsonOf(Map<String, Object?> m) => jsonEncode(m);
 
@@ -736,6 +739,9 @@ void fsSetLang(Object? lang) {
   fsLang = l;
   fsOnLangChanged?.call();
 }
+
+/// Text for the device store: lists and maps as JSON (load_data gives the list back), others as text.
+String fsStoreText(Object? v) => v is List || v is Map ? jsonEncode(v) : fsStr(v);
 
 /// A JSON object from form values (form_data block).
 String fsJsonOf(Map<String, Object?> m) => jsonEncode(m);

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutsketch/main.dart';
 import 'package:flutsketch/model/block_catalog.dart';
@@ -357,5 +358,70 @@ void main() {
     final img = tester.widget<Image>(find.byType(Image).last);
     expect((img.image as NetworkImage).url, contains('seed/b'));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Drop into a card: the text inside the card is the target, not the screen', (tester) async {
+    final json = jsonDecode(File('test/fixtures/dd.json').readAsStringSync()) as Map<String, dynamic>;
+    await start(tester, 'design', project: Project.fromJson(json));
+    final r = tester.getRect(find.text('Karta matni'));
+    for (final (dy, label) in [(r.top + 2, 'top'), (r.center.dy, 'center'), (r.bottom - 2, 'bottom'), (r.bottom + 6, 'card padding')]) {
+      final t = state.targetAt(Offset(r.center.dx, dy), moveId: 't1');
+      debugPrint('$label -> ${t?.id} ${t?.pos}');
+    }
+    final t = state.targetAt(r.center, moveId: 't1');
+    expect(t?.id, isNot('root'));
+    // A real drag of "Birinchi" onto the card text.
+    final g = await tester.startGesture(tester.getCenter(find.text('Birinchi')));
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(Offset.lerp(tester.getCenter(find.text('Birinchi')), r.center, i / 10)!);
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    debugPrint('hover during drag -> ${state.hover?.id} ${state.hover?.pos}');
+    await g.up();
+    await tester.pumpAndSettle();
+    final intent = bridge.sent.lastWhere((m) => m['type'] == 'dropIntent');
+    debugPrint('drop intent -> $intent');
+    expect(intent['targetId'], 'k1');
+  });
+
+  testWidgets('Drop in the gap between two widgets inserts there (not at the end)', (tester) async {
+    final json = jsonDecode(File('test/fixtures/dd.json').readAsStringSync()) as Map<String, dynamic>;
+    await start(tester, 'design', project: Project.fromJson(json));
+    final ab = tester.getRect(find.text('A'));
+    final card = tester.getRect(find.text('Karta matni'));
+    // Between the row (A B) and the card: in the column spacing.
+    final gapY = (ab.bottom + card.top) / 2 - 8;
+    final t = state.targetAt(Offset(200, gapY), moveId: 't3');
+    debugPrint('gap -> ${t?.id} ${t?.pos}');
+    expect(t?.id == 'card1' && t?.pos == DropPos.before || t?.id == 'row1' && t?.pos == DropPos.after, isTrue);
+    // Dragging t3 into that gap keeps it there.
+    final g = await tester.startGesture(tester.getCenter(find.text('Uchinchi')));
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(Offset.lerp(tester.getCenter(find.text('Uchinchi')), Offset(200, gapY), i / 10)!);
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    final intent = bridge.sent.lastWhere((m) => m['type'] == 'dropIntent');
+    expect(intent['targetId'], isNot('root'));
+  });
+
+  testWidgets('Dragging a child out of its row (the line shows on the row) still drops', (tester) async {
+    final json = jsonDecode(File('test/fixtures/dd.json').readAsStringSync()) as Map<String, dynamic>;
+    await start(tester, 'design', project: Project.fromJson(json));
+    final from = tester.getCenter(find.text('A'));
+    final ik = tester.getRect(find.text('Ikkinchi'));
+    final to = Offset(200, ik.bottom + 4);
+    final g = await tester.startGesture(from);
+    for (var i = 1; i <= 12; i++) {
+      await g.moveTo(Offset.lerp(from, to, i / 12)!);
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(state.hover?.id, isNotNull);
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(state.hover, isNull, reason: 'the drop line must go away');
+    final intent = bridge.sent.lastWhere((m) => m['type'] == 'dropIntent');
+    expect(intent['moveId'], 'r1');
   });
 }

@@ -95,9 +95,17 @@ Qoidalar:
      columns: 2 — ikki ustunli grid. Element bosilsa listview itemTap; ichidagi tugma bosilganda list_tapped (item/position) shu elementni beradi.
      MUHIM: ma'lumotdan (ro'yxat o'zgaruvchisidan) kartochkalar uchun "grid" EMAS, listview (source + columns) ishlating — grid faqat qo'lda qo'yilgan bolalar uchun.
      itemTap va shablon ichidagi tugma hodisasida bosilgan element: list_tapped (yoki get_var "item"/"index" — avtomatik list_tapped bo'ladi).
+     listview hodisalari: itemTap (bosish) va itemLongPress (uzoq bosish — o'chirish, menyu): masalan
+     itemLongPress: confirm("O'chirilsinmi?", ""):  yes: list_remove_at(list_tapped(photoList, position), photos)  save_data("photos", photos).
      for_each shakli: {"type":"for_each","fields":{"item":"n","var":"notes"},"stacks":{"do":[…]}} — var = RO'YXAT nomi, item = har element yoziladigan o'zgaruvchi.
      Ma'lumotlar ro'yxati (mahsulotlar, maqolalar, kontaktlar …) uchun add_collection (CMS) eng qulay: jadval studiyada tahrirlanadi,
      ilovada shu nomli global ro'yxat — listview source=nom, {item.maydon}. Rasmlar: "asset:fayl.png" (loyiha fayllari) yoki URL.
+     Foydalanuvchi "kolleksiya" desa — bu CMS (add_collection), Supabase EMAS. Supabase faqat u bulut / server / login / bir nechta
+     qurilma o'rtasida ma'lumot so'raganda. Ilovada qo'shilgan yozuvlar (buyurtmalar, eslatmalar) saqlanib qolishi uchun:
+     list_add(...) dan keyin save_data("orders", orders) va ekran init da orders = load_data("orders") (bo'sh bo'lmasa).
+     Jami summa kabi hisob-kitobni ekran ochilganda (init) ham qiling — faqat tugma bosilganda emas.
+     "Bugun", "kuniga bir marta" kabi shartlarda sanani saqlang va solishtiring: today = now("date"),
+     yozuvga json_set(e, "date", today), tekshiruv: if att.date == today and att.qrcode == code.
      AppBar: ekranda o'z katta sarlavhang (header) bo'lsa — update_screen showAppBar=false (aks holda ikki sarlavha chiqadi).
      API javobi USTUNLI bo'lsa (open-meteo "hourly": {"time":[..], "temperature_2m":[..]}) — list = json_rows(resp, "hourly") → [{time, temperature_2m}, ..];
      shablonda {item.time}, {item.temperature_2m}. Butun massivni bitta elementga yozmang.
@@ -125,7 +133,12 @@ Qoidalar:
      buning uchun widgetga rasm/padding/margin bermang. AppBar ham fon ustida bo'lsin desangiz edge_to_edge: true.
      Qorong'i fonli ekranda status_bar: "light", yorug'da "dark" (auto o'zi aniqlaydi).
    - Internet (API): http_request (GET/POST/PUT/DELETE, javob matni text o'zgaruvchiga) → http_ok / http_status bilan tekshiring →
-     json_get(json, "data.items.0.name") bilan qiymat oling (indeks 0 dan).
+     json_get(json, "data.items.0.name") bilan qiymat oling (JSON yo'lida indeks 0 dan).
+     RO'YXATNI SAQLASH: save_data("photos", photoList) va init da photoList = load_data("photos") — ro'yxat JSON bo'lib
+     saqlanadi va to'liq qaytadi. list_join / text_split bilan saqlamang (rasm data URL va matnlar ichida vergul bor).
+     DIQQAT: ro'yxat bloklarida (list_get, list_set, list_remove_at, list_insert) o'rinlar 1 DAN boshlanadi:
+     list_get(1, parts) — birinchi element, list_get(2, parts) — ikkinchisi. 0 ishlatmang.
+     Bir nechta maydonli yozuvni "|" bilan birlashtirmang — json_set / json_get ishlating (list_add(json_set("{}", "code", c), products)).
      JSON OBYEKT yasash (ro'yxat elementi {label, value} kabi): json_set("{}", "label", "Ish") → natijani yana json_set ga bering yoki
      set_var obj "{}" → set_var obj json_set(get_var obj, kalit, qiymat). dart_expr ichida Map/JSON yozmang (qo'shtirnoq buziladi). json_get ro'yxat qaytarsa — list o'zgaruvchiga set_var qilib ListView manbasi qiling.
      POST body: json_encode yoki tayyor JSON matn. Kutish paytida "Yuklanmoqda..." matnini ko'rsatib, keyin yashiring.
@@ -153,6 +166,13 @@ Qoidalar:
      KAMERA / GALEREYA: pick_image(camera, photo) — telefon kamerasini ochadi, rasm "photo" (text) o'zgaruvchisiga yoziladi;
        pick_image(gallery, photo) — galereyadan. Rasmni ko'rsatish: image url="{photo}". Kamerani HECH QACHON "mock"/soxta qilmang.
        Bir nechta rasm: list_add(photo, photos) va listview shablonida image url="{item}".
+     IMKONIYAT YO'Q BO'LSA: hech qachon "mock", "demo", "soxta" ko'rinish yoki "Rasm olindi!" kabi yolg'on xabar yasamang.
+       Mavjud bloklar bilan qilinadiganini haqiqiy qiling; qilib bo'lmaydigan qismini javob oxirida aniq ayting
+       ("X hozircha studiyada yo'q") va eng yaqin yechimni taklif qiling: Supabase (login, bulut), http_request (API),
+       dart_code bloki (Pro rejim, APK da ishlaydi). Masalan: Bluetooth, NFC, to'lov tizimi, push-bildirishnoma, fon vazifalari,
+       ilova ichidagi jonli kamera oynasi, AR — hozircha yo'q.
+     QR / SHTRIX-KOD: scan_qr(code) — kamera skaneri ochiladi, o'qilgan matn "code" (text) ga yoziladi
+       (masalan keyin json_get yoki http_request bilan tekshirish). QR ko'rsatish: "qr" widgeti (data).
      TILLAR: set_language("ru") tilni almashtiradi (tarjimalar Ma'lumotlar → Tarjimalar da), current_language — joriy til.
      API MANBALARI (Ma'lumotlar → API manbalari): global ro'yxat ilova ochilganda URL dan yuklanadi; listview source shu nom;
        refresh_source(nom) — qayta yuklash. Manba bo'lsa http_request + json_rows yozishga hojat yo'q.

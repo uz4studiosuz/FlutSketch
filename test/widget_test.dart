@@ -11,6 +11,7 @@ import 'package:flutsketch/render/fs_extra_source.dart';
 import 'package:flutsketch/render/fs_video_source.dart';
 import 'package:flutsketch/runtime/net.dart';
 import 'package:flutsketch/runtime/media_source.dart';
+import 'package:flutsketch/runtime/scanner_source.dart';
 import 'package:flutsketch/runtime/net_source.dart';
 import 'package:flutsketch/runtime/supabase.dart';
 import 'package:flutsketch/runtime/values.dart';
@@ -376,6 +377,49 @@ void main() {
     writeOut('jsonrows', result);
     final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
     expect(main, contains("hours = fsJsonRows(resp, 'hourly');"));
+  });
+
+  test('List long press: itemLongPress event in templates and plain lists', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.variables.add(VariableDef(name: 'photos', type: 'list', initial: 'a, b'));
+    s.root.children.addAll([
+      WidgetNode(id: 'pl', type: 'listview', name: 'photoList', props: {'source': 'photos'}, children: [
+        WidgetNode(id: 'pi', type: 'text', name: 'photoItem', props: {'text': '{item}'}),
+      ]),
+      WidgetNode(id: 'pl2', type: 'listview', name: 'plainList', props: {'source': 'photos'}),
+    ]);
+    for (final id in ['pl', 'pl2']) {
+      s.events['$id:itemLongPress'] = [
+        Block(id: 'lp$id', type: 'list_remove_at', fields: {'var': 'photos'}, inputs: {
+          'index': Block(id: 'lt$id', type: 'list_tapped', fields: {'widget': id, 'what': 'position'}),
+        }),
+      ];
+    }
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('longpress', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('onLongPress: _onPhotoListItemLongPress,'));
+    expect(screen, contains('_onPlainListItemLongPress();'));
+  });
+
+  test('QR scanner: scanQr writes the code into a variable', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.variables.add(VariableDef(name: 'code', type: 'text'));
+    s.events['${s.root.walk().firstWhere((n) => n.type == 'button').id}:pressed'] = [
+      Block(id: 'q1', type: 'scan_qr', fields: {'var': 'code'}),
+    ];
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('scanner', result);
+    final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(screen, contains('final codeScan = await fsScanQr(context);'));
+    expect(screen, contains("code = codeScan ?? '';"));
+    expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('mobile_scanner:'));
+    String lf(String x) => x.replaceAll('\r\n', '\n');
+    expect(lf(File('lib/runtime/scanner.dart').readAsStringSync()), lf(fsScannerSource));
   });
 
   test('Camera / gallery: pickImage writes a data URL into a variable', () {

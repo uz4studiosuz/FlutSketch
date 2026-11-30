@@ -57,6 +57,20 @@ export function checkProject(p0: Project): Issue[] {
           text: `AppBar ("${s.title}") va ekran ichidagi katta sarlavha birga — ikkita sarlavha ko'rinadi. O'z sarlavhangiz bo'lsa update_screen showAppBar=false qiling`,
         });
     }
+    // Faked features ("Kamera (Mock)", "demo rejim", "soxta"): the agent must use a real block or say it is missing.
+    const MOCK = /\b(mock|fake|soxta|imitatsiya|simulyatsiya|demo uchun)\b|\(demo\)/i;
+    for (const n of nodes) {
+      const t0 = [n.props.text, n.props.label, n.props.title, n.props.hint].find((x) => typeof x === "string" && MOCK.test(x));
+      if (t0) out.push({ level: "error", screen: s.name, where: n.name, text: `"${String(t0).slice(0, 40)}" — soxta (mock) funksiya. Haqiqiy blok ishlating (scan_qr, pick_image, http_request …) yoki bunday imkoniyat yo'qligini foydalanuvchiga ayting` });
+    }
+    for (const b of blocksOf(s)) {
+      // List positions start at 1 (list_get(1, list) is the first item); 0 always gives "".
+      if (["list_get", "list_set", "list_remove_at", "list_insert", "char_at"].includes(b.type) && String(b.fields.index ?? b.fields.n ?? "").trim() === "0")
+        out.push({ level: "error", screen: s.name, where: b.type, text: `${b.type}: indeks 0 — ro'yxat o'rinlari 1 dan boshlanadi (birinchi element = 1). 0 doim bo'sh qaytaradi` });
+      const lit = Object.values(b.fields).find((x) => typeof x === "string" && MOCK.test(x));
+      if (lit && ["snackbar", "dialog", "set_text", "print"].includes(b.type))
+        out.push({ level: "error", screen: s.name, where: b.type, text: `"${String(lit).slice(0, 40)}" — soxta natija ko'rsatilyapti. Haqiqiy blokni ishlating yoki imkoniyat yo'qligini ayting` });
+    }
     const events = new Set(Object.keys(s.events).filter((k) => s.events[k]?.length).map((k) => k.split(":")[0]));
     const read = new Set(blocksOf(s).flatMap((b) => Object.values(b.fields).map(String)));
 

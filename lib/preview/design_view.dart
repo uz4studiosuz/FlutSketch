@@ -45,6 +45,9 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   String? errorOf(WidgetNode n) => null;
 
   @override
+  void listLongPress(WidgetNode n, int position, Object? item) {}
+
+  @override
   String textOf(WidgetNode n, String template) => interpolate(template, (name) {
     final v = _state.project!.varFor(screen, name);
     return v == null ? missingVar : initialValue(v.type, v.initial);
@@ -141,7 +144,9 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     );
 
     final line = hover != null && hover.pos != DropPos.inside;
-    if ((selected && !isRoot) || line) {
+    // Always a Stack: adding it only while a drop line / selection shows would rebuild the subtree,
+    // and a child being dragged out of this widget would lose its drag (stuck line, no drop).
+    {
       inner = Stack(
         fit: StackFit.passthrough,
         clipBehavior: Clip.none,

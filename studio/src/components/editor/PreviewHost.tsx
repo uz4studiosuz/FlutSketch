@@ -290,7 +290,7 @@ export default function PreviewHost() {
             className={`absolute overflow-hidden ${board ? "bg-transparent" : "bg-white"}`}
             style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}
           >
-            <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
+            <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" allow="camera; clipboard-write" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
             {kb > 0 && <SoftKeyboard width={d.w} height={kb} dark={dark} ios={d.ios === true} />}
 
             {/* Status bar va home indicator (faqat bezak) */}

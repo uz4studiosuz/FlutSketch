@@ -85,7 +85,7 @@ export default function RunApp({ shortId, liveId }: { shortId?: string; liveId?:
   if (err) return <div className="grid h-full place-items-center p-6 text-center text-[14px] text-danger">{err}</div>;
   return (
     <div className="fixed inset-0 bg-black pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <iframe ref={ref} src="/preview/index.html" title={project?.name ?? "App"} className="h-full w-full border-0 bg-white" />
+      <iframe ref={ref} src="/preview/index.html" allow="camera; clipboard-write" title={project?.name ?? "App"} className="h-full w-full border-0 bg-white" />
       {!ready && (
         <div className="absolute inset-0 grid place-items-center bg-bg text-[13px] text-muted">
           <span className="flex items-center gap-2">

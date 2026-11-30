@@ -126,6 +126,7 @@ const KNOWN_DEPS: Record<string, string> = {
   video_player: "^2.14.1",
   webview_flutter: "^4.14.1",
   image_picker: "^1.1.2",
+  mobile_scanner: "^7.5.0",
 };
 
 /** Known packages imported by the generated files (camera, media, maps …). */

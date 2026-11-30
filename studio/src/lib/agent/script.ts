@@ -348,6 +348,8 @@ export function compileScript(src: string, isList: (name: string) => boolean = (
       if (ln.indent > indent) throw new ScriptError(`${ln.n}-qator: kutilmagan chekinish`);
       i++;
       const head = ln.text;
+      // Python habits: "pass" / "continue"-free empty bodies are just nothing.
+      if (head === "pass" || head === "...") continue;
       // Sub-stack label of the previous block (else:, yes:, no: …).
       const label = /^(elif\s+.+|[a-z]+):$/.exec(head);
       if (label && (STACK_LABELS.has(label[1]) || label[1].startsWith("elif"))) {

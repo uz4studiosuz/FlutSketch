@@ -20,13 +20,14 @@ const cssOf = (v: string) => (v && v.length === 9 ? `#${v.slice(3)}` : v);
 /** Rang: tayyor ranglar, hex va tizim tanlagichi. Bo'sh — tema rangi. */
 export default function ColorField({
   label,
-  value,
+  value: raw,
   onChange,
 }: {
   label: string;
-  value: string;
+  value: string | undefined;
   onChange: (v: string) => void;
 }) {
+  const value = typeof raw === "string" ? raw : "";
   const [open, setOpen] = useState(false);
   const tokens = useEditor((s) => s.project?.colorTokens) ?? NO_TOKENS;
   const token = value.startsWith("@") ? value.slice(1) : null;

@@ -315,6 +315,28 @@ export function screenById(p: Project, id: string): ScreenModel | undefined {
   return p.screens.find((s) => s.id === id);
 }
 
+/** Fills fields an imported / agent-made / older project may lack, so every panel can read them. */
+export function normalizeProject(p: Project): Project {
+  p.name ??= "App";
+  p.packageId ??= "com.example.app";
+  p.primaryColor ??= "#3F51B5";
+  p.screens ??= [];
+  const fix = (n: WidgetNode) => {
+    n.props ??= {};
+    n.children ??= [];
+    n.children.forEach(fix);
+  };
+  for (const s of p.screens) {
+    s.name ??= "screen";
+    s.title ??= s.name;
+    s.bgColor ??= "";
+    s.variables ??= [];
+    s.events ??= {};
+    if (s.root) fix(s.root);
+  }
+  return p;
+}
+
 export function createScreen(name: string, title: string): ScreenModel {
   return {
     id: newId(),

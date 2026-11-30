@@ -9,6 +9,7 @@ import '../model/project.dart';
 import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue, kValueWidgets, numProp;
 import '../render/flutter_bits.dart' show parseHexColor;
 import 'media.dart';
+import 'scanner.dart';
 import 'net.dart';
 import 'supabase.dart';
 import 'runtime_screen.dart' show loadRuntimeSource, runtimeDark, runtimeGlobals, runtimeSourceStatus;
@@ -392,7 +393,7 @@ class Interpreter {
         s.vibrate();
         if (_warned.add('vibrate')) _deviceBanner('Vibration — felt on a real phone');
       case 'save_data':
-        PreviewStore.set(fsStr(input(b, 'key', 'text')), fsStr(input(b, 'value', 'any')));
+        PreviewStore.set(fsStr(input(b, 'key', 'text')), fsStoreText(input(b, 'value', 'any')));
       case 'remove_data':
         PreviewStore.remove(fsStr(input(b, 'key', 'text')));
       case 'copy_clipboard':
@@ -402,11 +403,18 @@ class Interpreter {
         s.enabledOverride[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
       case 'set_title':
         s.titleOverride = fsStr(input(b, 'value', 'text'));
+      case 'scan_qr':
+        final name = _var(b);
+        if (!s.context.mounted) return;
+        final code = await fsScanQr(s.context);
+        await _guard();
+        // Closed without a code → empty text (so "if text_is_empty" means cancelled).
+        _assign(name, code ?? '');
       case 'pick_image':
         final name = _var(b);
         final img = await fsPickImage(b.fields['source'] != 'gallery');
         await _guard();
-        if (img != null) _assign(name, img);
+        _assign(name, img ?? '');
       case 'http_request':
         final name = _var(b);
         final method = b.fields['method']?.toString() ?? 'GET';

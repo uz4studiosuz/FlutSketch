@@ -345,6 +345,34 @@ class PreviewState extends ChangeNotifier {
     moveId: m['moveId'] as String?,
   );
 
+  /// The pointer is in a container but over none of its children (spacing, padding):
+  /// before the first child whose middle is past the pointer, else after the last one.
+  DropTarget? _gapTarget(RenderObject box, WidgetNode node, Offset global, String? screenId, bool Function(String, DropPos) ok) {
+    if (node.children.isEmpty) return null;
+    final ids = {for (final c in node.children) c.id};
+    final rects = <String, Rect>{};
+    void visit(RenderObject r) {
+      if (r is RenderMetaData && r.metaData is NodeMeta && ids.contains((r.metaData as NodeMeta).id) && r.hasSize) {
+        rects.putIfAbsent((r.metaData as NodeMeta).id, () => MatrixUtils.transformRect(r.getTransformTo(null), Offset.zero & r.size));
+        return;
+      }
+      r.visitChildren(visit);
+    }
+
+    box.visitChildren(visit);
+    // The dragged widget itself is not a neighbour.
+    final shown = node.children.where((c) => rects.containsKey(c.id) && (ok(c.id, DropPos.before) || ok(c.id, DropPos.after))).toList();
+    if (shown.isEmpty) return null;
+    final horizontal = isHorizontalParent(node.type);
+    final p = horizontal ? global.dx : global.dy;
+    for (final c in shown) {
+      final r = rects[c.id]!;
+      if (p < (horizontal ? r.center.dx : r.center.dy)) return ok(c.id, DropPos.before) ? DropTarget(c.id, DropPos.before, screenId) : null;
+    }
+    final last = shown.last.id;
+    return ok(last, DropPos.after) ? DropTarget(last, DropPos.after, screenId) : null;
+  }
+
   /// Nuqta ostidagi eng ichki widgetdan boshlab mos tashlash joyini topadi.
   /// Konteynerning o'rta qismi — ichiga; chetlari — oldiga/keyiniga
   /// (Row ichida chap/o'ng, boshqa joyda tepa/past).
@@ -368,6 +396,9 @@ class PreviewState extends ChangeNotifier {
       final node = s.findNode(id);
       if (node == null) continue;
       if (id == s.root.id) {
+        // Between two children (in the spacing): insert there, not at the end.
+        final gap = _gapTarget(t, node, global, meta.screenId, ok);
+        if (gap != null) return gap;
         if (ok(id, DropPos.inside)) return DropTarget(id, DropPos.inside, meta.screenId);
         continue;
       }
@@ -377,7 +408,8 @@ class PreviewState extends ChangeNotifier {
       final frac = extent <= 0 ? 0.5 : (horizontal ? local.dx : local.dy) / extent;
       final container = specOf(node.type).isContainer;
       if (container && (node.children.isEmpty || (frac > 0.25 && frac < 0.75)) && ok(id, DropPos.inside)) {
-        return DropTarget(id, DropPos.inside, meta.screenId);
+        // In a container's gap or padding: the nearest position among its children.
+        return _gapTarget(t, node, global, meta.screenId, ok) ?? DropTarget(id, DropPos.inside, meta.screenId);
       }
       final p = frac < 0.5 ? DropPos.before : DropPos.after;
       if (ok(id, p)) return DropTarget(id, p, meta.screenId);
