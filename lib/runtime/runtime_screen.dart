@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,17 +29,58 @@ final Map<String, Object?> runtimeGlobals = {};
 /// Bumped when a live data source has loaded: screens redraw.
 final runtimeSources = ValueNotifier<int>(0);
 
+/// State of each live data source: loading | live | cached (offline, saved data) | error.
+final Map<String, String> runtimeSourceStatus = {};
+final List<Timer> _sourceTimers = [];
+
 /// Loads one live data source (Data → API sources) into its global list.
+/// Offline cache: the last good answer is kept on the device and shown at once on the next start.
 Future<void> loadRuntimeSource(Project p, String name, {void Function(String)? onError}) async {
   final src = p.dataSources.where((d) => d['name'] == name).firstOrNull;
   if (src == null) return;
+  final cache = src['cache'] != false;
+  final current = runtimeGlobals[name];
+  if (cache && (current is! List || current.isEmpty)) {
+    final saved = PreviewStore.get('fs.src.$name');
+    if (saved.isNotEmpty) {
+      try {
+        runtimeGlobals[name] = List<dynamic>.from(jsonDecode(saved) as List);
+        runtimeSourceStatus[name] = 'cached';
+        runtimeSources.value++;
+      } catch (_) {}
+    }
+  }
+  runtimeSourceStatus.putIfAbsent(name, () => 'loading');
   final body = await fsHttp('GET', src['url'].toString(), '');
   if (fsHttpStatus < 200 || fsHttpStatus >= 300) {
-    onError?.call('⚠ $name: HTTP $fsHttpStatus');
+    final has = runtimeGlobals[name] is List && (runtimeGlobals[name] as List).isNotEmpty;
+    runtimeSourceStatus[name] = has ? 'cached' : 'error';
+    onError?.call('⚠ $name: ${fsHttpStatus == 0 ? 'offline' : 'HTTP $fsHttpStatus'}${has ? ' — showing saved data' : ''}');
+    runtimeSources.value++;
     return;
   }
-  runtimeGlobals[name] = fsJsonRows(body, src['path'] ?? '');
+  final rows = fsJsonRows(body, src['path'] ?? '');
+  runtimeGlobals[name] = rows;
+  runtimeSourceStatus[name] = 'live';
+  if (cache) PreviewStore.set('fs.src.$name', jsonEncode(rows));
   runtimeSources.value++;
+}
+
+/// Run start: every source loads (cache first), and the ones with "refresh every N minutes" repeat.
+void startRuntimeSources(Project p, void Function(String) onError) {
+  for (final t in _sourceTimers) {
+    t.cancel();
+  }
+  _sourceTimers.clear();
+  runtimeSourceStatus.clear();
+  for (final d in p.dataSources) {
+    final name = d['name'].toString();
+    loadRuntimeSource(p, name, onError: onError);
+    final every = (d['refresh'] as num?)?.toInt() ?? 0;
+    if (every > 0) {
+      _sourceTimers.add(Timer.periodic(Duration(minutes: every), (_) => loadRuntimeSource(p, name, onError: onError)));
+    }
+  }
 }
 
 /// Ekran o'zgaruvchilari: mahalliy nomlar ekranda, globallar [runtimeGlobals] da saqlanadi.
@@ -100,9 +142,7 @@ class RunPreviewApp extends StatelessWidget {
       runtimeDark.value = null;
       runtimeGlobals.clear();
       // The language the user picked earlier in the app (set_language) comes back on start.
-      for (final d in project.dataSources) {
-        loadRuntimeSource(project, d['name'].toString(), onError: (e) => state.log(e, error: true));
-      }
+      startRuntimeSources(project, (e) => state.log(e, error: true));
       final saved = PreviewStore.get('fs.lang');
       if (project.languages.contains(saved)) fsLang = saved;
     }

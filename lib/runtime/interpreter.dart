@@ -10,7 +10,7 @@ import '../model/widget_catalog.dart' show dropdownOptions, initialWidgetValue, 
 import '../render/flutter_bits.dart' show parseHexColor;
 import 'net.dart';
 import 'supabase.dart';
-import 'runtime_screen.dart' show loadRuntimeSource, runtimeDark, runtimeGlobals;
+import 'runtime_screen.dart' show loadRuntimeSource, runtimeDark, runtimeGlobals, runtimeSourceStatus;
 import 'store.dart';
 import 'values.dart';
 
@@ -578,6 +578,8 @@ class Interpreter {
         return ok;
       case 'current_language':
         return fsLang;
+      case 'source_status':
+        return runtimeSourceStatus[b.fields['var']?.toString() ?? ''] ?? 'loading';
       case 'form_data':
         final data = <String, Object?>{};
         for (final n in _formFields(b)) {

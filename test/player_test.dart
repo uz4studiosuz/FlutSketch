@@ -5,7 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/runtime/net.dart';
+import 'package:flutsketch/runtime/runtime_screen.dart';
+import 'package:flutsketch/runtime/store.dart';
 import 'package:flutsketch/player/live_bridge.dart';
 import 'package:flutsketch/player/player_main.dart';
 
@@ -55,5 +59,32 @@ void main() {
     expect(logs, [
       {'text': 'salom', 'error': false},
     ]);
+  });
+
+  test('Offline data sources: the saved answer is shown when the network is gone', () async {
+    final json = sampleCounterProject().toJson();
+    json['dataSources'] = [
+      {'name': 'posts', 'url': 'https://x.test/posts', 'path': 'items'},
+    ];
+    final p = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+    var online = true;
+    fsHttpClient = () => MockClient((req) async {
+      if (!online) throw const SocketException('no network');
+      return http.Response('{"items":[{"t":"A"},{"t":"B"}]}', 200);
+    });
+    final errors = <String>[];
+    await loadRuntimeSource(p, 'posts', onError: errors.add);
+    expect((runtimeGlobals['posts'] as List).length, 2);
+    expect(runtimeSourceStatus['posts'], 'live');
+    expect(PreviewStore.get('fs.src.posts'), isNotEmpty);
+    // Next start without internet: the cache comes back.
+    runtimeGlobals.clear();
+    runtimeSourceStatus.clear();
+    online = false;
+    await loadRuntimeSource(p, 'posts', onError: errors.add);
+    expect((runtimeGlobals['posts'] as List).length, 2);
+    expect(runtimeSourceStatus['posts'], 'cached');
+    expect(errors.single, contains('showing saved data'));
+    fsHttpClient = http.Client.new;
   });
 }

@@ -30,6 +30,7 @@ import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { DevicesView, GROUP_LABEL, HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
 import RunPanel from "./RunPanel";
 import ScreenMap from "./ScreenMap";
+import StoreRelease from "./StoreRelease";
 import StoreShots from "./StoreShots";
 import TasksBoard from "./TasksBoard";
 import { FigmaImportModal, PhoneTestModal } from "./Extras";
@@ -42,7 +43,7 @@ const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 const TREE_KEY = "fs.ui.tree";
-type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "uiExport" | "system";
+type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "release" | "uiExport" | "system";
 
 /** Ask the AI agent from anywhere (e.g. "Fix with AI" in the console). */
 export const askAgent = (text: string, images?: string[]) =>
@@ -135,6 +136,7 @@ export default function Editor() {
       { id: "phone", label: t("Test on your phone (QR)"), group: t("Actions"), icon: "qr_code_2", run: () => setTool("phone") },
       { id: "figma", label: t("Import from Figma"), group: t("Actions"), icon: "deployed_code", run: () => setTool("figma") },
       { id: "store", label: t("Store screenshots"), group: t("Actions"), icon: "photo_library", run: () => setTool("store") },
+      { id: "release", label: t("Publish to Google Play"), group: t("Actions"), icon: "storefront", run: () => setTool("release") },
       { id: "history", label: t("Version history"), group: t("Actions"), icon: "history", run: () => setTool("history") },
       { id: "share", label: t("Share via link"), group: t("Actions"), icon: "share", run: () => setTool("share") },
       { id: "web", label: t("Export as web app"), group: t("Actions"), icon: "language", run: () => setTool("web") },
@@ -229,7 +231,7 @@ export default function Editor() {
                     <div className="fixed inset-0 z-30" onClick={() => setMore(false)} />
                     <div className="absolute right-0 top-10 z-40 w-64 rounded-xl border border-line bg-panel p-1 shadow-pop">
                       {commands
-                        .filter((c) => ["system", "figma", "store", "history", "share", "web", "devices"].includes(c.id))
+                        .filter((c) => ["release", "system", "figma", "store", "history", "share", "web", "devices"].includes(c.id))
                         .map((c) => (
                           <button
                             key={c.id}
@@ -378,6 +380,16 @@ export default function Editor() {
       {tool === "phone" && <PhoneTestModal onClose={() => setTool(null)} />}
       {tool === "figma" && <FigmaImportModal onClose={() => setTool(null)} />}
       {tool === "store" && <StoreShots onClose={() => setTool(null)} />}
+      {tool === "release" && (
+        <StoreRelease
+          onClose={() => setTool(null)}
+          onShots={() => setTool("store")}
+          onBuild={() => {
+            setTool(null);
+            setBuilding(true);
+          }}
+        />
+      )}
       {tool === "uiExport" && <UiExportModal onClose={() => setTool(null)} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} extra={commands} />
       <ContextMenu />

@@ -399,7 +399,7 @@ void main() {
   test('Live data sources: a global list loaded from an API on start', () {
     final json = sampleCounterProject().toJson();
     json['dataSources'] = [
-      {'name': 'posts', 'url': 'https://jsonplaceholder.typicode.com/posts', 'path': ''},
+      {'name': 'posts', 'url': 'https://jsonplaceholder.typicode.com/posts', 'path': '', 'refresh': 5},
     ];
     final p = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
     expect(p.globals.any((g) => g.name == 'posts' && g.type == 'list'), isTrue);
@@ -418,6 +418,8 @@ void main() {
     final g = result.files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content;
     expect(g, contains("Future<void> fsLoadSource(String name) async {"));
     expect(g, contains("posts = fsJsonRows(body, '');"));
+    expect(g, contains("prefs.getString('fs.src.posts')"));
+    expect(g, contains('Timer.periodic(const Duration(minutes: 5)'));
     final main = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
     expect(main, contains('fsLoadSources();'));
     final screen = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;

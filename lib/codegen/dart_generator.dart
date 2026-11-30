@@ -211,28 +211,57 @@ class FsFill extends StatelessWidget {
         ..writeln('/// Bumped when a live data source has loaded: screens that show it redraw.')
         ..writeln('final fsSources = ValueNotifier<int>(0);')
         ..writeln()
+        ..writeln('/// loading | live | cached (offline — the saved answer is shown) | error')
+        ..writeln('final fsSourceStatus = <String, String>{};')
+        ..writeln()
         ..writeln('/// Loads a live data source (Data → API sources) into its global list.')
+        ..writeln('/// The last good answer is saved on the device and shown at once on the next start.')
         ..writeln('Future<void> fsLoadSource(String name) async {')
+        ..writeln('  final prefs = await SharedPreferences.getInstance();')
         ..writeln('  switch (name) {');
       for (final d in project.dataSources) {
         final name = d['name'].toString();
+        final key = dartStr('fs.src.$name');
+        final cache = d['cache'] != false;
+        sb.writeln('    case ${dartStr(name)}:');
+        if (cache) {
+          sb
+            ..writeln('      if ($name.isEmpty) {')
+            ..writeln('        final saved = prefs.getString($key);')
+            ..writeln('        if (saved != null) {')
+            ..writeln('          $name = List<dynamic>.from(jsonDecode(saved) as List);')
+            ..writeln("          fsSourceStatus[${dartStr(name)}] = 'cached';")
+            ..writeln('          fsSources.value++;')
+            ..writeln('        }')
+            ..writeln('      }');
+        }
         sb
-          ..writeln('    case ${dartStr(name)}:')
-          ..writeln('      final body = await fsHttp(\'GET\', ${dartStr(d['url'].toString())}, \'\');')
-          ..writeln('      if (fsHttpStatus >= 200 && fsHttpStatus < 300) $name = fsJsonRows(body, ${dartStr(d['path']?.toString() ?? '')});');
+          ..writeln("      final body = await fsHttp('GET', ${dartStr(d['url'].toString())}, '');")
+          ..writeln('      if (fsHttpStatus >= 200 && fsHttpStatus < 300) {')
+          ..writeln("        $name = fsJsonRows(body, ${dartStr(d['path']?.toString() ?? '')});")
+          ..writeln("        fsSourceStatus[${dartStr(name)}] = 'live';")
+          ..write(cache ? '        await prefs.setString($key, jsonEncode($name));\n' : '')
+          ..writeln('      } else {')
+          ..writeln("        fsSourceStatus[${dartStr(name)}] = $name.isEmpty ? 'error' : 'cached';")
+          ..writeln('      }');
       }
       sb
         ..writeln('  }')
         ..writeln('  fsSources.value++;')
         ..writeln('}')
         ..writeln()
-        ..writeln('/// All sources, started together when the app opens.')
+        ..writeln('/// All sources, started together when the app opens (and repeated when set to refresh).')
         ..writeln('void fsLoadSources() {')
         ..writeln('  for (final n in const [${project.dataSources.map((d) => dartStr(d['name'].toString())).join(', ')}]) {')
         ..writeln('    fsLoadSource(n);')
-        ..writeln('  }')
-        ..writeln('}');
-      return "import 'package:flutter/foundation.dart';\n\nimport 'fs_net.dart';\nimport 'fs_runtime.dart';\n\n$sb";
+        ..writeln('  }');
+      for (final d in project.dataSources) {
+        final every = (d['refresh'] as num?)?.toInt() ?? 0;
+        if (every > 0) sb.writeln("  Timer.periodic(const Duration(minutes: $every), (_) => fsLoadSource(${dartStr(d['name'].toString())}));");
+      }
+      sb.writeln('}');
+      final code = sb.toString().replaceAll(RegExp(r'\n\n\n+'), '\n\n');
+      return "import 'dart:async';\nimport 'dart:convert';\n\nimport 'package:flutter/foundation.dart';\nimport 'package:shared_preferences/shared_preferences.dart';\n\nimport 'fs_net.dart';\nimport 'fs_runtime.dart';\n\n$code";
     }
     return sb.toString();
   }
@@ -402,7 +431,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore || project.localized ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
+${usesStore || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -1061,6 +1090,9 @@ class _ScreenGen {
         return checks.isEmpty ? const _E('true', 'bool') : _E('_fsFormValid([${checks.join(', ')}])', 'bool');
       case 'current_language':
         return const _E('fsLang', 'text');
+      case 'source_status':
+        final v = _var(b);
+        return v == null ? const _E("'loading'", 'text') : _E("(fsSourceStatus[${dartStr(v.name)}] ?? 'loading')", 'text');
       case 'form_data':
         final entries = [
           for (final n in _formNodes(b))

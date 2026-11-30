@@ -163,6 +163,10 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('refreshSource'),
     BlockPart.field('var', 'var', filter: ['list']),
   ], help: "Ma'lumot manbasini (Data → API manbalari) qayta yuklaydi va kutadi"),
+  BlockSpec('source_status', 'net', BlockShape.reporter, [
+    BlockPart.field('var', 'var', filter: ['list']),
+    BlockPart.label('sourceStatus'),
+  ], output: 'text', help: "Manba holati: loading | live | cached (internet yo'q — saqlangan ma'lumot) | error"),
   BlockSpec('set_language', 'action', BlockShape.statement, [
     BlockPart.label('setLanguage'),
     BlockPart.input('lang', 'text', def: 'ru'),

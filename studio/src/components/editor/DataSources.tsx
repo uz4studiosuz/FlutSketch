@@ -105,6 +105,21 @@ export function SourceEditor({ src, onRenamed }: { src: DataSource; onRenamed: (
           </Button>
         </div>
       </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-[13px]">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={src.cache !== false} onChange={(e) => set({ cache: e.target.checked })} />
+          <Icon name="cloud_off" size={17} className="text-accent" />
+          <span>
+            {t("Offline cache")} <span className="text-[12px] text-muted">— {t("the last data is saved on the phone and shown at once, also without internet")}</span>
+          </span>
+        </label>
+        <label className="flex items-center gap-2">
+          <Icon name="autorenew" size={17} className="text-accent" />
+          {t("Refresh every")}
+          <input type="number" min={0} max={1440} className="field !h-8 !w-20" value={src.refresh ?? 0} onChange={(e) => set({ refresh: Math.max(0, Number(e.target.value) || 0) })} />
+          {t("min (0 — off)")}
+        </label>
+      </div>
       <div className="rounded-xl border border-line bg-panel-2 p-3 text-[12.5px] leading-relaxed text-muted">
         <b className="text-text">{t("How it works")}:</b> {t("the app loads this URL when it opens and puts the rows into the list “{name}”. Bind a List view to it (Source = {name}) and show {item.field} in its template. The “refreshSource” block (Network) loads it again — e.g. on pull-to-refresh or a button.", { name: src.name })}
         {usedIn.length > 0 && (

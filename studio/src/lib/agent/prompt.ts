@@ -153,6 +153,8 @@ Qoidalar:
      TILLAR: set_language("ru") tilni almashtiradi (tarjimalar Ma'lumotlar → Tarjimalar da), current_language — joriy til.
      API MANBALARI (Ma'lumotlar → API manbalari): global ro'yxat ilova ochilganda URL dan yuklanadi; listview source shu nom;
        refresh_source(nom) — qayta yuklash. Manba bo'lsa http_request + json_rows yozishga hojat yo'q.
+       Offline: manba oxirgi ma'lumotni telefonda saqlaydi; source_status(nom) → loading | live | cached | error
+       (masalan cached bo'lsa "Internet yo'q — saqlangan ma'lumot" banner ko'rsating).
      Shisha (glassmorphism) effekti: istalgan widgetga stBlur (0–60) + yarim shaffof stBg (masalan "#33FFFFFF").
    - Bulut va login (Supabase): sb_sign_up / sb_sign_in (xato text o'zgaruvchiga; bo'sh — muvaffaqiyatli), sb_logged_in, sb_user, sb_sign_out,
      sb_select (jadval → list o'zgaruvchi; ro'yxat shablonida {item.ustun}), sb_insert (json), sb_update / sb_delete (where "id=eq.5"), sb_error.

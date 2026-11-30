@@ -151,6 +151,10 @@ export interface DataSource {
   path: string;
   /** Fields seen in the last test (for {item.field} hints). */
   fields?: string[];
+  /** Offline: keep the last good answer on the device and show it at once / without internet (default on). */
+  cache?: boolean;
+  /** Load again every N minutes while the app is open (0 / empty — only on start and refreshSource). */
+  refresh?: number;
 }
 
 /** A collection as the global list variable the app sees. */
@@ -225,6 +229,15 @@ export interface Project {
   collections?: Collection[];
   /** Splash screen before the first screen (logo: asset:name, an image URL or an icon name). */
   splash?: { enabled?: boolean; bg?: string; logo?: string; text?: string; textColor?: string; ms?: number };
+  /** Google Play release helper: listings per language, contact, privacy policy (studio only). */
+  store?: {
+    listing?: Record<string, { title: string; short: string; full: string }>;
+    email?: string;
+    policy?: string;
+    policyUrl?: string;
+    changelog?: string;
+    shots?: boolean;
+  };
   /** Live data sources: the app loads `url` on start into the global list `name` (path → json_rows). */
   dataSources?: DataSource[];
   /** Asset manager: uploaded files (images: data URL). Use as "asset:<name>" in image URLs. */
