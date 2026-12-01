@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { findNode } from "@/lib/model";
-import { PROVIDERS, loadConfig, providerInfo, saveConfig, type AgentConfig, type Msg } from "@/lib/agent/providers";
+import { PROVIDERS, configFor, loadConfig, providerInfo, saveConfig, type AgentConfig, type Msg } from "@/lib/agent/providers";
 import { useAgent } from "@/lib/agent/store";
 import type { RunStats } from "@/lib/agent/providers";
 import { imageToDataUrl } from "@/lib/image";
@@ -373,6 +373,8 @@ function Row({ label, children, hint }: { label: string; children: ReactNode; hi
 function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentConfig) => void }) {
   const [c, setC] = useState(cfg);
   const [show, setShow] = useState(false);
+  // What was typed for each provider in this form (switching back keeps it).
+  const [drafts, setDrafts] = useState<Partial<Record<AgentConfig["provider"], AgentConfig>>>({});
   const info = providerInfo(c.provider);
   const custom = c.provider === "custom";
 
@@ -384,7 +386,11 @@ function AgentSettings({ cfg, onSave }: { cfg: AgentConfig; onSave: (c: AgentCon
           {PROVIDERS.map((p) => (
             <button
               key={p.id}
-              onClick={() => setC({ ...c, provider: p.id, model: p.id === cfg.provider ? cfg.model : p.model })}
+              onClick={() => {
+                if (p.id === c.provider) return;
+                setDrafts((d) => ({ ...d, [c.provider]: c }));
+                setC(drafts[p.id] ?? (p.id === cfg.provider ? cfg : configFor(p.id)));
+              }}
               className={`rounded-xl border px-2.5 py-2 text-left text-[12.5px] font-medium transition ${
                 c.provider === p.id ? "border-accent bg-accent-soft text-text" : "border-line text-muted hover:border-line-strong hover:text-text"
               }`}

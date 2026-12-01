@@ -1085,7 +1085,11 @@ String gridSizing(Map<String, dynamic> p) {
 }
 
 /// Widgetlar orasida harakatlanish yo'nalishi gorizontal bo'lgan ota-onalar.
-bool isHorizontalParent(String? type) => type == 'row' || type == 'hscroll';
+/// Children flow left to right: drop before/after by x (grids and wraps fill rows, so x decides too).
+bool isHorizontalParent(String? type) => const {'row', 'hscroll', 'grid', 'wrap', 'carousel'}.contains(type);
+
+/// Children laid out in rows and columns (grid, wrap): the nearest cell decides the drop position.
+bool isGridParent(String? type) => type == 'grid' || type == 'wrap';
 
 // ------------------------------------------------------------------ uslub
 

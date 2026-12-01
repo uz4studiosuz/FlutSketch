@@ -364,6 +364,12 @@ class PreviewState extends ChangeNotifier {
     final shown = node.children.where((c) => rects.containsKey(c.id) && (ok(c.id, DropPos.before) || ok(c.id, DropPos.after))).toList();
     if (shown.isEmpty) return null;
     final horizontal = isHorizontalParent(node.type);
+    if (isGridParent(node.type)) {
+      // Rows of cells: the nearest cell, then its left / right half.
+      final near = shown.reduce((a, b) => (rects[a.id]!.center - global).distance <= (rects[b.id]!.center - global).distance ? a : b);
+      final pos = global.dx < rects[near.id]!.center.dx ? DropPos.before : DropPos.after;
+      return ok(near.id, pos) ? DropTarget(near.id, pos, screenId) : null;
+    }
     final p = horizontal ? global.dx : global.dy;
     for (final c in shown) {
       final r = rects[c.id]!;

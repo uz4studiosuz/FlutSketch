@@ -7,7 +7,9 @@ import { bridge } from "@/lib/bridge";
 import { handleDebugMessage, useDebug } from "@/lib/debug";
 import { haptic, type HapticKind } from "@/lib/haptics";
 import { deviceOf, keyboardHeight, type DeviceSpec } from "@/lib/devices";
-import { findNode } from "@/lib/model";
+import { execTool } from "@/lib/agent/tools";
+import { findNode, newId, parentOf } from "@/lib/model";
+import { SECTIONS, sectionDrag } from "@/lib/sections";
 import { useEditor } from "@/lib/store";
 import { useDark } from "@/lib/theme";
 
@@ -88,6 +90,23 @@ export function PreviewSlot({
  * Yagona Flutter iframe. Tab almashganda qayta yuklanmasligi uchun DOM da
  * bir joyda turadi va joriy slot ustiga joylashtiriladi.
  */
+/** A ready section dropped on the canvas: built from its UI script, then moved to the drop position. */
+function dropSection(key: string, targetId: string, pos: "before" | "after" | "inside") {
+  const sec = SECTIONS.find((x) => x.key === key);
+  const st = useEditor.getState();
+  const s = st.project?.screens.find((x) => x.id === st.screenId);
+  const target = s ? findNode(s, targetId) : null;
+  if (!sec || !s || !target) return;
+  const parent = pos === "inside" ? target : parentOf(s, targetId);
+  if (!parent) return;
+  const before = new Set(parent.children.map((c) => c.id));
+  const r = execTool("add_ui_script", { script: sec.script, ...(parent.id === s.root.id ? {} : { parent: parent.name }) }, `section:${newId()}`);
+  if (!r.ok) return st.log(String(r.result), true);
+  const fresh = useEditor.getState().project!.screens.find((x) => x.id === st.screenId)!;
+  const added = findNode(fresh, parent.id)?.children.find((c) => !before.has(c.id));
+  if (added && pos !== "inside") useEditor.getState().applyDrop(targetId, { moveId: added.id }, pos);
+}
+
 export default function PreviewHost() {
   const slot = useSlot((s) => s.el);
   const slotBare = useSlot((s) => s.bare);
@@ -183,6 +202,11 @@ export default function PreviewHost() {
         }
         case "dropIntent":
           if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
+          if (sectionDrag.key && m.newType) {
+            dropSection(sectionDrag.key, m.targetId as string, (m.position as "before" | "after" | "inside") ?? "inside");
+            sectionDrag.key = null;
+            break;
+          }
           st.applyDrop(
             m.targetId as string,
             m.moveId ? { moveId: m.moveId as string } : { newType: m.newType as string },

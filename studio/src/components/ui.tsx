@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
+import { symbolName } from "@/lib/catalog";
 import { t } from "@/lib/i18n";
 import LogoMark from "./LogoMark";
 export function Icon({
@@ -24,7 +25,7 @@ export function Icon({
       }}
       aria-hidden
     >
-      {name}
+      {symbolName(name)}
     </span>
   );
 }

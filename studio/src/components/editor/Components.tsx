@@ -9,9 +9,10 @@ import { createScreen, findNode, newId, parentOf, walk, walkBlocks, validateIden
 import { useEditor, useScreen } from "@/lib/store";
 import { specOf } from "@/lib/catalog";
 import { execTool } from "@/lib/agent/tools";
-import { SECTIONS } from "@/lib/sections";
+import { SECTIONS, sectionDrag } from "@/lib/sections";
 import * as tree from "@/lib/tree";
 
+import { endAllDrags } from "./DesignPanels";
 import { FormBuilderModal } from "./FormBuilder";
 import { Icon, IconButton } from "../ui";
 import { boardCommand } from "./PreviewHost";
@@ -380,8 +381,20 @@ export function SectionPalette({ query, touch }: { query: string; touch: boolean
           {list.map((x) => (
             <button
               key={x.key}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData("text/plain", `section:${x.key}`);
+                e.dataTransfer.effectAllowed = "copy";
+                sectionDrag.key = x.key;
+                // Placed like a column; the section is inserted when the drop lands (PreviewHost).
+                setTimeout(() => useEditor.getState().setDragType("column"), 0);
+              }}
+              onDragEnd={() => {
+                endAllDrags();
+                setTimeout(() => (sectionDrag.key = null), 1500);
+              }}
               onClick={() => insert(x.script)}
-              title={t("{name} — tap to add", { name: x.title })}
+              title={t("{name} — drag or tap", { name: x.title })}
               className="flex w-full flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium transition hover:bg-panel-3"
             >
               <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-accent shadow-card ring-1 ring-line">

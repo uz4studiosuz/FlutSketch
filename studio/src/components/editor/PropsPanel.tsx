@@ -40,10 +40,13 @@ function Header({ icon, title, subtitle }: { icon: string; title: string; subtit
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="block">
-      <span className="field-label">{label}</span>
+    <label className="block" title={hint && hint !== label ? hint : undefined}>
+      <span className="field-label">
+        {label}
+        {hint && hint !== label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {hint}</span>}
+      </span>
       {children}
     </label>
   );
@@ -550,14 +553,17 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) return <ImageUrlField label={spec.label} value={String(value ?? "")} onChange={set} />;
       if (spec.key === "textStyle") return <TextStyleField value={String(value ?? "")} onChange={set} />;
       return (
-        <Field label={spec.label}>
+        <Field label={spec.label} hint={spec.hint}>
           <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />
         </Field>
       );
     case "number":
       return (
         <div>
-          <span className="field-label">{spec.label}</span>
+          <span className="field-label" title={spec.hint}>
+            {spec.label}
+            {spec.hint && spec.hint !== spec.label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {spec.hint}</span>}
+          </span>
           <NumField
             icon="swap_horiz"
             title={t("Drag to change")}
@@ -570,7 +576,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
         </div>
       );
     case "boolean":
-      return <ToggleRow label={spec.label} value={(value ?? spec.def) === true} onChange={set} />;
+      return <ToggleRow label={spec.label} hint={spec.hint !== spec.label ? spec.hint : undefined} value={(value ?? spec.def) === true} onChange={set} />;
     case "choice":
       if (ALIGNMENTS.every((a) => spec.choices.includes(a))) {
         const none = spec.choices.includes("none");
@@ -591,7 +597,10 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
       }
       return spec.choices.length <= 4 ? (
         <div>
-          <span className="field-label">{spec.label}</span>
+          <span className="field-label" title={spec.hint}>
+            {spec.label}
+            {spec.hint && spec.hint !== spec.label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {spec.hint}</span>}
+          </span>
           <div className="flex rounded-md bg-panel-3 p-[3px]">
             {spec.choices.map((c, i) => (
               <button
@@ -607,7 +616,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
           </div>
         </div>
       ) : (
-        <Field label={spec.label}>
+        <Field label={spec.label} hint={spec.hint}>
           <select className="field" value={String(value ?? spec.choices[0])} onChange={(e) => set(e.target.value)}>
             {spec.choices.map((c, i) => (
               <option key={c} value={c}>
@@ -624,7 +633,10 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
     case "icon":
       return (
         <div>
-          <span className="field-label">{spec.label}</span>
+          <span className="field-label" title={spec.hint}>
+            {spec.label}
+            {spec.hint && spec.hint !== spec.label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {spec.hint}</span>}
+          </span>
           <IconField allowNone={spec.def === ""} value={String(value ?? "")} onChange={set} />
         </div>
       );

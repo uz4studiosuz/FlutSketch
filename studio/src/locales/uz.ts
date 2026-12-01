@@ -1095,6 +1095,8 @@ const uz: Record<string, string> = {
   "FlutSketch Player is for Android. On iPhone open the live browser version — it also follows every edit.": "FlutSketch Player Android uchun. iPhone'da jonli brauzer versiyasini oching — u ham har bir o'zgarishni ko'rsatadi.",
   "Install the Player (APK, once)": "Player'ni o'rnatish (APK, bir marta)",
   "Open live in the browser": "Brauzerda jonli ochish",
+  "Colors, type, shapes and components of {name} — one place, used by every screen and the AI agent.": "{name} ranglari, shriftlari, shakllari va komponentlari — bir joyda; barcha ekranlar va AI agent shulardan foydalanadi.",
+  "The mode (Pro, Agent, Designer) is switched in the editor's top bar at any time.": "Rejim (Pro, Agent, Dizayner) muharrirning yuqori panelida istalgan vaqtda almashtiriladi.",
 };
 
 export default uz;

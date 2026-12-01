@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 
 import { catalog } from "@/lib/catalog";
 import { TEMPLATES } from "@/lib/templates";
-import { clone, createProject, modeOf, isValidPackageId, newId, walk, walkBlocks, type Project, type ProjectMode } from "@/lib/model";
+import { clone, createProject, modeOf, isValidPackageId, newId, walk, walkBlocks, type Project } from "@/lib/model";
 import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from "@/lib/storage";
 
 import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton, Logo, Modal } from "../ui";
 
-import { ModeBadge, ModePicker } from "../editor/Modes";
+import { ModeBadge } from "../editor/Modes";
 import { lang, locale, t } from "@/lib/i18n";
 export default function Dashboard() {
   const router = useRouter();
@@ -380,14 +380,26 @@ function ProjectCard({
   );
 }
 
+/** "Mening do'konim" → "fluttersketch.example.meningdokonim" (Android package rules). */
+export function packageFromName(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/^[0-9]+/, "")
+    .slice(0, 30);
+  return `fluttersketch.example.${slug || "myapp"}`;
+}
+
 function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
   const [name, setName] = useState(t("My app"));
-  const [pkg, setPkg] = useState("uz.example.myapp");
+  const [pkg, setPkg] = useState(() => packageFromName(t("My app")));
+  // Once the package name is edited by hand it no longer follows the app name.
+  const [pkgTouched, setPkgTouched] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [mode, setMode] = useState<ProjectMode>("pro");
   const submit = () => {
     if (!isValidPackageId(pkg.trim())) return setErr(t("E.g. com.example.myapp (lowercase, dot-separated)"));
-    onCreate(createProject(name.trim() || t("App"), pkg.trim(), mode));
+    onCreate(createProject(name.trim() || t("App"), pkg.trim(), "pro"));
   };
   return (
     <Modal
@@ -413,17 +425,29 @@ function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate:
       >
         <label className="block">
           <span className="field-label">{t("App name")}</span>
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <input
+            className="field"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (!pkgTouched) setPkg(packageFromName(e.target.value));
+            }}
+            autoFocus
+          />
         </label>
         <label className="block">
           <span className="field-label">{t("Package name")}</span>
-          <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
+          <input
+            className="field font-mono"
+            value={pkg}
+            onChange={(e) => {
+              setPkgTouched(true);
+              setPkg(e.target.value);
+            }}
+          />
           {err && <span className="mt-1.5 block text-[12px] text-danger">{err}</span>}
         </label>
-        <div>
-          <span className="field-label">{t("Mode")}</span>
-          <ModePicker value={mode} onChange={setMode} />
-        </div>
+        <p className="text-[12px] text-muted">{t("The mode (Pro, Agent, Designer) is switched in the editor's top bar at any time.")}</p>
         <button type="submit" hidden />
       </form>
     </Modal>

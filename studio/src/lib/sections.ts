@@ -1,6 +1,9 @@
 // Ready-made UI sections (written in UI script — the same form the agent uses).
 // One tap inserts the section into the selected container (or the screen).
 
+/** The section being dragged from the palette onto the canvas (its key), until the drop lands. */
+export const sectionDrag: { key: string | null } = { key: null };
+
 export interface Section {
   key: string;
   title: string;

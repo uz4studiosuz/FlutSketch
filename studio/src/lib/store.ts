@@ -7,7 +7,7 @@ import { saveProject } from "./storage";
 import { saveSnapshot } from "./history";
 import * as tree from "./tree";
 
-export type Tab = "design" | "logic" | "code" | "map" | "settings" | "tasks" | "data";
+export type Tab = "design" | "logic" | "code" | "map" | "settings" | "tasks" | "data" | "system";
 /** Device key from `lib/devices.ts`. */
 export type Device = string;
 

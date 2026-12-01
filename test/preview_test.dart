@@ -424,4 +424,22 @@ void main() {
     final intent = bridge.sent.lastWhere((m) => m['type'] == 'dropIntent');
     expect(intent['moveId'], 'r1');
   });
+
+  testWidgets('Grid: dropping on the right half of a cell goes after it (beside)', (tester) async {
+    final t = (String id, String txt) => {'id': id, 'type': 'text', 'name': id, 'props': {'text': txt}, 'children': <Object>[]};
+    final p = Project.fromJson({
+      'format': 'flutsketch', 'formatVersion': 1, 'id': 'g', 'name': 'G', 'packageId': 'a.b.c', 'primaryColor': '#4F46E5', 'dark': false, 'updatedAt': 0,
+      'screens': [
+        {'id': 's', 'name': 'main', 'title': 'G', 'bgColor': '', 'variables': <Object>[], 'events': <String, Object>{},
+          'root': {'id': 'root', 'type': 'column', 'name': 'root', 'props': <String, Object>{}, 'children': [
+            {'id': 'grid1', 'type': 'grid', 'name': 'grid1', 'props': {'columns': 2}, 'children': [t('g1', 'Bir'), t('g2', 'Ikki'), t('g3', 'Uch'), t('g4', "To'rt")]},
+            t('x', 'Pastki'),
+          ]}},
+      ],
+    });
+    await start(tester, 'design', project: p);
+    final r = tester.getRect(find.text('Bir'));
+    expect(state.targetAt(r.centerRight - const Offset(1, 0), moveId: 'x')?.pos, DropPos.after);
+    expect(state.targetAt(r.centerLeft + const Offset(1, 0), moveId: 'x')?.pos, DropPos.before);
+  });
 }

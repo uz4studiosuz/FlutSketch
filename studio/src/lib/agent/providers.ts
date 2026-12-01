@@ -99,9 +99,29 @@ export function loadConfig(): AgentConfig {
   return { provider: "anthropic", model: providerInfo("anthropic").model, key: "", baseUrl: "http://localhost:11434/v1" };
 }
 
+const PER_PROVIDER_KEY = "fs.agent.providers";
+
+/** Saved model / key / URL of every provider (switching provider keeps the others). */
+function savedProviders(): Partial<Record<ProviderId, Omit<AgentConfig, "provider">>> {
+  try {
+    return JSON.parse(localStorage.getItem(PER_PROVIDER_KEY) ?? "{}") as Partial<Record<ProviderId, Omit<AgentConfig, "provider">>>;
+  } catch {
+    return {};
+  }
+}
+
+/** The saved settings of one provider (its default model when nothing is saved). */
+export function configFor(provider: ProviderId): AgentConfig {
+  const s = savedProviders()[provider];
+  return { provider, model: s?.model || providerInfo(provider).model, key: s?.key ?? "", baseUrl: s?.baseUrl ?? (provider === "custom" ? "http://localhost:11434/v1" : "") };
+}
+
 export function saveConfig(c: AgentConfig) {
   try {
     localStorage.setItem(CONFIG_KEY, JSON.stringify(c));
+    const all = savedProviders();
+    all[c.provider] = { model: c.model, key: c.key, baseUrl: c.baseUrl };
+    localStorage.setItem(PER_PROVIDER_KEY, JSON.stringify(all));
   } catch {}
 }
 

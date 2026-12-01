@@ -16,6 +16,8 @@ export interface PropSpec {
   choiceLabels: string[];
   /** '' — umumiy, 'text' — matn uslubi. */
   group: string;
+  /** The label in the UI language (the property itself is named after Flutter). */
+  hint?: string;
 }
 
 export interface WidgetSpec {
@@ -28,6 +30,8 @@ export interface WidgetSpec {
   maxChildren: number;
   props: PropSpec[];
   events: { key: string; label: string }[];
+  /** The name in the UI language ("Ustun"); `label` is the Flutter name ("Column"). */
+  hint?: string;
 }
 
 export interface BlockPart {
@@ -69,15 +73,46 @@ interface Catalog {
   samples: { key: string; title: string; description: string; icon: string; project: Project }[];
 }
 
+/** Widgets are named like in Flutter code (Column, not "Ustun") in every UI language; the translated name is the hint. */
+export const FLUTTER_NAMES: Record<string, string> = {
+  column: "Column", row: "Row", container: "Container", card: "Card", expanded: "Expanded", spacer: "SizedBox",
+  divider: "Divider", text: "Text", button: "Button", textfield: "TextField", image: "Image", icon: "Icon",
+  switch: "Switch", checkbox: "Checkbox", progress: "ProgressIndicator", center: "Center", wrap: "Wrap",
+  listview: "ListView", dropdown: "DropdownButton", chip: "Chip", slider: "Slider", avatar: "CircleAvatar",
+  stack: "Stack", canvas: "Canvas", align: "Align", hscroll: "HorizontalScroll", grid: "GridView", listtile: "ListTile",
+  iconbutton: "IconButton", segmented: "SegmentedButton", tabs: "TabBar", pageview: "PageView", expansion: "ExpansionTile",
+  badge: "Badge", chart: "Chart", component: "Component", code: "CodeView", calendar: "Calendar", bubble: "ChatBubble",
+  stepper: "Stepper", dismissible: "Dismissible", pinfield: "PinField", ring: "ProgressRing", qr: "QrCode",
+  lottie: "Lottie", map: "Map", video: "VideoPlayer", webview: "WebView", richtext: "RichText",
+  choicechips: "ChoiceChips", datefield: "DatePicker", skeleton: "Skeleton", tooltip: "Tooltip", table: "DataTable",
+  carousel: "CarouselView", heatmap: "Heatmap", rating: "Rating", radio: "Radio",
+};
+
+/** Properties named after their Flutter parameter; our own concepts keep the translated label. */
+export const FLUTTER_PROPS: Record<string, string> = {
+  mainAxis: "mainAxisAlignment", crossAxis: "crossAxisAlignment", spacing: "spacing", padding: "padding",
+  margin: "margin", width: "width", height: "height", color: "color", radius: "borderRadius", alignment: "alignment",
+  shape: "shape", elevation: "elevation", flex: "flex", thickness: "thickness", text: "text", fontSize: "fontSize",
+  weight: "fontWeight", italic: "fontStyle", align: "textAlign", decoration: "decoration", letterSpacing: "letterSpacing",
+  lineHeight: "height (line)", maxLines: "maxLines", style: "style", icon: "icon", textColor: "foregroundColor",
+  label: "labelText", hint: "hintText", initial: "initialValue", keyboard: "keyboardType", obscure: "obscureText",
+  fillColor: "fillColor", prefixIcon: "prefixIcon", lines: "maxLines", maxLength: "maxLength", url: "url", fit: "fit",
+  size: "size", value: "value", runSpacing: "runSpacing", columns: "crossAxisCount", gap: "mainAxisSpacing",
+  options: "items", min: "min", max: "max", divisions: "divisions", clip: "clipBehavior", aspect: "aspectRatio",
+  subtitle: "subtitle", leading: "leading", trailing: "trailing", expanded: "initiallyExpanded", message: "message",
+  visible: "visible", source: "source (list)",
+};
+
 /** Labels are authored in Uzbek (Dart); translate once at load for the UI language. */
 function localize(c: Catalog): Catalog {
   return {
     ...c,
     widgets: c.widgets.map((w) => ({
       ...w,
-      label: tc(w.label),
+      label: FLUTTER_NAMES[w.type] ?? tc(w.label),
+      hint: tc(w.label),
       category: tc(w.category),
-      props: w.props.map((p) => ({ ...p, label: tc(p.label), choiceLabels: p.choiceLabels.map(tc) })),
+      props: w.props.map((p) => ({ ...p, label: FLUTTER_PROPS[p.key] ?? tc(p.label), hint: tc(p.label), choiceLabels: p.choiceLabels.map(tc) })),
       events: w.events.map((e) => ({ ...e, label: tc(e.label) })),
     })),
     blockCategories: c.blockCategories.map((b) => ({ ...b, label: tc(b.label) })),
@@ -163,4 +198,5 @@ export function widgetDefaults(type: string): Record<string, unknown> {
 }
 
 /** Flutter ikonka nomi -> Material Symbols nomi. */
-export const symbolName = (icon: string) => icon.replace(/_outlined$/, "");
+/** Flutter icon names ("info_outline", "image_outlined") → the Material Symbols font names ("info", "image"). */
+export const symbolName = (icon: string) => icon.replace(/_outlined$/, "").replace(/_outline$/, "").replace(/_rounded$|_sharp$/, "");

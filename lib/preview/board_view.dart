@@ -78,14 +78,14 @@ class _BoardViewState extends State<BoardView> {
   final _sceneKey = GlobalKey();
 
   /// Prototype arrows in scene coordinates: from a widget to the target frame.
-  List<(Rect, Rect)> _links = const [];
+  List<(Rect, Rect, Rect)> _links = const [];
 
   void _measureLinks(Project p, List<(ScreenModel, Rect)> frames) {
     if (!mounted) return;
     final scene = _sceneKey.currentContext?.findRenderObject() as RenderBox?;
     if (scene == null) return;
     final rects = {for (final (s, r) in frames) s.id: r.shift(const Offset(_origin, _origin))};
-    final out = <(Rect, Rect)>[];
+    final out = <(Rect, Rect, Rect)>[];
     for (final s in p.screens) {
       for (final n in s.root.walk()) {
         final target = n.props['stLink']?.toString() ?? '';
@@ -93,7 +93,7 @@ class _BoardViewState extends State<BoardView> {
         final box = _state.linkKeys[n.id]?.currentContext?.findRenderObject() as RenderBox?;
         if (to == null || box == null || !box.attached || !box.hasSize) continue;
         final from = box.localToGlobal(Offset.zero, ancestor: scene) & box.size;
-        out.add((from, to));
+        out.add((from, to, rects[s.id] ?? from));
       }
     }
     final changed = out.length != _links.length || [for (var i = 0; i < out.length; i++) out[i] != _links[i]].any((x) => x);
@@ -475,39 +475,64 @@ class _Dots extends CustomPainter {
 }
 
 /// Prototype link arrows: a curve from the widget's right edge to the target frame's left edge.
+/// Prototype connections like Figma: the hotspot is outlined, the line leaves its frame, curves
+/// to the destination frame and ends in an arrow on its edge (a white halo keeps it readable).
 class _LinkPainter extends CustomPainter {
   _LinkPainter(this.links, this.inv);
-  final List<(Rect, Rect)> links;
+  final List<(Rect, Rect, Rect)> links;
   final double inv;
 
   @override
   void paint(Canvas canvas, Size size) {
     const color = Color(0xFF2F80ED);
+    final halo = Paint()
+      ..color = const Color(0xFFFFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 5 * inv;
     final line = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
       ..strokeWidth = 2 * inv;
-    final dot = Paint()..color = color;
-    for (final (from, to) in links) {
-      final backwards = to.left < from.right;
+    final fill = Paint()..color = color;
+    final outline = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5 * inv;
+    for (final (from, to, frame) in links) {
+      // The hotspot (widget that opens the screen).
+      canvas.drawRRect(RRect.fromRectAndRadius(from.inflate(2 * inv), Radius.circular(4 * inv)), outline);
+      final backwards = to.center.dx < frame.center.dx;
+      final gap = 28 * inv;
       final a = backwards ? from.centerLeft : from.centerRight;
-      final b = backwards ? Offset(to.right, to.top + 40 * inv) : Offset(to.left, to.top + 40 * inv);
-      final bend = math.max(60 * inv, (b.dx - a.dx).abs() / 2) * (backwards ? -1 : 1);
+      // Leave the source frame horizontally, then curve to the destination edge (kept level when possible).
+      final exitX = backwards ? frame.left - gap : frame.right + gap;
+      final y = a.dy.clamp(to.top + 24 * inv, math.max(to.top + 24 * inv, to.bottom - 24 * inv)).toDouble();
+      final b = backwards ? Offset(to.right, y) : Offset(to.left, y);
+      final enterX = backwards ? b.dx + gap : b.dx - gap;
+      final span = (enterX - exitX).abs();
+      final bend = math.max(40 * inv, span * 0.45) * (backwards ? -1 : 1);
       final path = Path()
         ..moveTo(a.dx, a.dy)
-        ..cubicTo(a.dx + bend, a.dy, b.dx - bend, b.dy, b.dx, b.dy);
+        ..lineTo(exitX, a.dy)
+        ..cubicTo(exitX + bend, a.dy, enterX - bend, b.dy, enterX, b.dy)
+        ..lineTo(b.dx, b.dy);
+      canvas.drawPath(path, halo);
       canvas.drawPath(path, line);
-      canvas.drawCircle(a, 4 * inv, dot);
+      canvas.drawCircle(a, 4.5 * inv, Paint()..color = const Color(0xFFFFFFFF));
+      canvas.drawCircle(a, 3.5 * inv, fill);
       final dir = backwards ? 1.0 : -1.0;
       final head = Path()
         ..moveTo(b.dx, b.dy)
-        ..lineTo(b.dx + dir * 10 * inv, b.dy - 6 * inv)
-        ..lineTo(b.dx + dir * 10 * inv, b.dy + 6 * inv)
+        ..lineTo(b.dx + dir * 12 * inv, b.dy - 7 * inv)
+        ..lineTo(b.dx + dir * 12 * inv, b.dy + 7 * inv)
         ..close();
-      canvas.drawPath(head, dot);
+      canvas.drawPath(head, fill);
     }
   }
 
   @override
   bool shouldRepaint(_LinkPainter old) => old.links != links || old.inv != inv;
 }
+

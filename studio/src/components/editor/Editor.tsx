@@ -141,7 +141,7 @@ export default function Editor() {
       { id: "share", label: t("Share via link"), group: t("Actions"), icon: "share", run: () => setTool("share") },
       { id: "web", label: t("Export as web app"), group: t("Actions"), icon: "language", run: () => setTool("web") },
       { id: "devices", label: t("Device preview"), group: t("Actions"), icon: "devices", run: () => setTool("devices") },
-      { id: "system", label: t("Design system"), group: t("Actions"), icon: "palette", run: () => setTool("system") },
+      { id: "system", label: t("Design system"), group: t("Actions"), icon: "palette", run: () => setTab("system") },
       { id: "comments", label: t("Comments"), group: t("Actions"), icon: "forum", run: () => setComments(true) },
     ],
     [setTab, setRunning],
@@ -190,7 +190,7 @@ export default function Editor() {
               </span>
             )}
           </div>
-          {designer && <ActivityButton icon="palette" label={t("Design system")} active={tool === "system"} onClick={() => setTool("system")} />}
+          <ActivityButton icon="palette" label={t("Design system")} active={tab === "system"} onClick={() => setTab("system")} />
           <div className="flex-1" />
           <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
           <PrefsMenu placement="right-end" />
@@ -347,6 +347,7 @@ export default function Editor() {
             {tab === "map" && <ScreenMap />}
             {tab === "tasks" && <TasksBoard />}
             {tab === "data" && <DataManager />}
+            {tab === "system" && <DesignSystemModal page onClose={() => setTab("design")} />}
             {tab === "settings" && (
               <div className="min-w-0 flex-1">
                 <ProjectSettingsModal page onClose={() => setTab("design")} onBuild={() => setBuilding(true)} />

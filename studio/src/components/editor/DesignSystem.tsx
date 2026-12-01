@@ -11,6 +11,7 @@ import { useEditor } from "@/lib/store";
 
 import { Button, Icon, IconButton, Modal } from "../ui";
 import { boardCommand } from "./PreviewHost";
+import ThemeManager from "./ThemeManager";
 
 const css = (v: string) => (v.length === 9 ? `#${v.slice(3)}` : v);
 
@@ -136,7 +137,35 @@ function TextStylesSection() {
   );
 }
 
-export default function DesignSystemModal({ onClose }: { onClose: () => void }) {
+/** The project theme (colors, font, shapes, UI kit), edited live. */
+function ThemeSection() {
+  const project = useEditor((s) => s.project)!;
+  const mutate = useEditor((s) => s.mutate);
+  return (
+    <ThemeManager
+      s={{ color: project.primaryColor, dark: project.dark, font: project.fontFamily ?? "", radius: project.radius ?? -1, transition: project.transition ?? "material", opts: project.theme ?? {} }}
+      set={(x) =>
+        mutate((p) => {
+          if (x.color !== undefined) p.primaryColor = x.color;
+          if (x.dark !== undefined) p.dark = x.dark;
+          if (x.font !== undefined) p.fontFamily = x.font;
+          if (x.radius !== undefined) p.radius = x.radius;
+          if (x.transition !== undefined) p.transition = x.transition;
+          if (x.opts !== undefined) p.theme = x.opts;
+        }, "theme")
+      }
+    />
+  );
+}
+
+const PAGE_SECTIONS: [string, string, string][] = [
+  ["ds-theme", "palette", "Theme"],
+  ["ds-colors", "format_color_fill", "Color styles"],
+  ["ds-text", "text_fields", "Text styles"],
+  ["ds-components", "widgets", "Components"],
+];
+
+export default function DesignSystemModal({ onClose, page = false }: { onClose: () => void; page?: boolean }) {
   const project = useEditor((s) => s.project)!;
   const mutate = useEditor((s) => s.mutate);
   const tokens = project.colorTokens ?? {};
@@ -185,24 +214,19 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
     }
   };
 
-  return (
-    <Modal
-      title={t("Design system")}
-      onClose={onClose}
-      width={640}
-      footer={
-        <>
-          <Button icon="upload_file" onClick={importFile}>
-            {t("Import")}
-          </Button>
-          <Button variant="primary" icon="download" onClick={exportFile}>
-            {t("Export (.json)")}
-          </Button>
-        </>
-      }
-    >
-      <div className="max-h-[62vh] space-y-6 overflow-auto pr-1">
-        <section>
+  const actions = (
+    <>
+      <Button icon="upload_file" onClick={importFile}>
+        {t("Import")}
+      </Button>
+      <Button variant="primary" icon="download" onClick={exportFile}>
+        {t("Export (.json)")}
+      </Button>
+    </>
+  );
+  const sections = (
+    <>
+        <section id="ds-colors">
           <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Color styles")}</h3>
           <div className="grid gap-2 sm:grid-cols-2">
             {Object.entries(tokens).map(([name, color]) => (
@@ -250,7 +274,9 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
           </form>
         </section>
 
-        <TextStylesSection />
+        <div id="ds-text">
+          <TextStylesSection />
+        </div>
 
         <section>
           <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Theme")}</h3>
@@ -267,7 +293,7 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
           </div>
         </section>
 
-        <section>
+        <section id="ds-components">
           <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Components")}</h3>
           {comps.length === 0 && <p className="text-[13px] text-muted">{t("No components yet. Board → Frame → ◆ New component.")}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
@@ -300,8 +326,50 @@ export default function DesignSystemModal({ onClose }: { onClose: () => void }) 
             })}
           </div>
         </section>
-        {msg && <p className="text-[13px] text-accent">{msg}</p>}
+      {msg && <p className="text-[13px] text-accent">{msg}</p>}
+    </>
+  );
+
+  if (page) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-bg">
+        <header className="flex items-center gap-3 border-b border-line bg-panel px-6 py-3">
+          <Icon name="palette" size={22} className="text-accent" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[16px] font-semibold">{t("Design system")}</h1>
+            <p className="text-[12px] text-muted">{t("Colors, type, shapes and components of {name} — one place, used by every screen and the AI agent.", { name: project.name })}</p>
+          </div>
+          {actions}
+        </header>
+        <div className="flex min-h-0 flex-1">
+          <nav className="w-52 shrink-0 space-y-0.5 border-r border-line bg-panel p-3 max-md:hidden">
+            {PAGE_SECTIONS.map(([id, icon, label]) => (
+              <button
+                key={id}
+                onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-muted hover:bg-panel-3 hover:text-text"
+              >
+                <Icon name={icon} size={18} /> {t(label)}
+              </button>
+            ))}
+          </nav>
+          <main className="min-w-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-[1100px] space-y-10 p-6">
+              <section id="ds-theme">
+                <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Theme")}</h3>
+                <ThemeSection />
+              </section>
+              {sections}
+            </div>
+          </main>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <Modal title={t("Design system")} onClose={onClose} width={640} footer={actions}>
+      <div className="max-h-[62vh] space-y-6 overflow-auto pr-1">{sections}</div>
     </Modal>
   );
 }

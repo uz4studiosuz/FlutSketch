@@ -97,6 +97,29 @@ export function ModeMenu({ compact = false }: { compact?: boolean }) {
   const mode = useEditor((s) => modeOf(s.project));
   const [open, setOpen] = useState(false);
   const cur = MODES.find((m) => m.key === mode)!;
+  if (!compact) {
+    // Like Figma's Design / Dev switch: every mode one click away in the top bar.
+    return (
+      <div className="flex h-[34px] items-center gap-0.5 rounded-lg bg-panel-2 p-0.5" role="tablist" aria-label={t("Mode")}>
+        {MODES.map((m) => (
+          <button
+            key={m.key}
+            role="tab"
+            aria-selected={m.key === mode}
+            title={t(m.desc)}
+            onClick={() => m.key !== mode && setMode(m.key)}
+            className={`flex h-[30px] items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition ${
+              m.key === mode ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"
+            }`}
+          >
+            <Icon name={m.icon} size={16} fill={m.key === mode} />
+            <span className="max-xl:hidden">{t(m.title)}</span>
+            {m.beta && <span className="text-[10px] text-accent max-xl:hidden">β</span>}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="relative">
       <button
