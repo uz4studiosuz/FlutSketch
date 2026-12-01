@@ -1088,6 +1088,27 @@ String gridSizing(Map<String, dynamic> p) {
 /// Children flow left to right: drop before/after by x (grids and wraps fill rows, so x decides too).
 bool isHorizontalParent(String? type) => const {'row', 'hscroll', 'grid', 'wrap', 'carousel'}.contains(type);
 
+/// Responsive overrides: props["@tablet"] applies from 600 px wide, props["@desktop"] from 1024 px (after tablet).
+const kBreakpoints = <String, double>{'@tablet': 600, '@desktop': 1024};
+
+bool hasResponsive(WidgetNode n) => n.props['@tablet'] is Map || n.props['@desktop'] is Map;
+
+/// The props a widget has at [width]: the phone (base) props with the breakpoint overrides on top.
+Map<String, dynamic> responsiveProps(Map<String, dynamic> props, double width) {
+  final out = Map<String, dynamic>.of(props)
+    ..remove('@tablet')
+    ..remove('@desktop');
+  for (final e in kBreakpoints.entries) {
+    final o = props[e.key];
+    if (width >= e.value && o is Map) out.addAll(Map<String, dynamic>.from(o));
+  }
+  return out;
+}
+
+/// The same node with the props it has at [width] (children shared).
+WidgetNode atWidth(WidgetNode n, double width) =>
+    WidgetNode(id: n.id, type: n.type, name: n.name, props: responsiveProps(n.props, width), children: n.children);
+
 /// Children laid out in rows and columns (grid, wrap): the nearest cell decides the drop position.
 bool isGridParent(String? type) => type == 'grid' || type == 'wrap';
 

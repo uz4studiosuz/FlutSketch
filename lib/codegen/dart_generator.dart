@@ -499,14 +499,14 @@ ${project.assets.isEmpty ? '' : '  assets:\n    - assets/\n'}${_assetFont == nul
       builder: (context, dark, _) => MaterialApp(
         title: ${dartStr(project.name)},
         debugShowCheckedModeBanner: false,
-        theme: ${_themeCall('dark', 4)},
+        theme: ${_iosTheme(_themeCall('dark', 4))},
         home: ${_home(first)},
       ),
     )'''
         : '''MaterialApp(
       title: ${dartStr(project.name)},
       debugShowCheckedModeBanner: false,
-      theme: ${_themeCall('${project.dark}', 3)},
+      theme: ${_iosTheme(_themeCall('${project.dark}', 3))},
       home: ${_home(first)},
     )''';
     if (l10n) {
@@ -544,6 +544,13 @@ class MyApp extends StatelessWidget {
   /// Family of a font uploaded to the asset manager (exported under assets/ and declared in pubspec).
   String? get _assetFont =>
       project.assets.containsKey(project.fontFamily.replaceFirst('asset:', '').trim()) ? assetFontFamily(project.fontFamily) : null;
+
+  /// iOS look: Cupertino page transitions, bounce scrolling, adaptive switches / dialogs, grouped grey background.
+  String _iosTheme(String call) {
+    if (!project.isIos) return call;
+    final grey = project.theme['surface'] == null ? ', scaffoldBackgroundColor: const Color(0xFFF2F2F7)' : '';
+    return '$call.copyWith(platform: TargetPlatform.iOS$grey)';
+  }
 
   /// `fsAppTheme(...)` chaqiruvi (main.dart).
   String _themeCall(String dark, int ind) {
@@ -908,6 +915,7 @@ class _ScreenGen {
       imports.add("import '../fs_widgets.dart';");
     }
     if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
+    if (code.contains('Cupertino')) imports.insert(0, "import 'package:flutter/cupertino.dart';");
     if (p.globals.any((g) => RegExp(r'\b' + RegExp.escape(g.name) + r'\b').hasMatch(code))) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
     if (code.contains('fsPickImage(')) imports.add("import '../fs_media.dart';");
@@ -1443,7 +1451,7 @@ class _ScreenGen {
         w('if (mounted) setState(() {});');
         w('await showDialog<void>(');
         w('  context: context,');
-        w('  builder: (dialogContext) => AlertDialog(');
+        w('  builder: (dialogContext) => AlertDialog.adaptive(');
         w('    title: Text(dialogTitle$k),');
         w('    content: Text(dialogText$k),');
         w('    actions: [');
@@ -1568,7 +1576,7 @@ class _ScreenGen {
         w('if (mounted) setState(() {});');
         w('final confirmed$k = await showDialog<bool>(');
         w('  context: context,');
-        w('  builder: (dialogContext) => AlertDialog(');
+        w('  builder: (dialogContext) => AlertDialog.adaptive(');
         w('    title: Text(confirmTitle$k),');
         w('    content: Text(confirmText$k),');
         w('    actions: [');
@@ -1708,7 +1716,7 @@ class _ScreenGen {
         w('if (mounted) setState(() {});');
         w('final inputResult$k = await showDialog<String>(');
         w('  context: context,');
-        w('  builder: (dialogContext) => AlertDialog(');
+        w('  builder: (dialogContext) => AlertDialog.adaptive(');
         w('    title: Text(inputTitle$k),');
         w('    content: TextField(');
         w('      controller: inputController$k,');
@@ -1819,7 +1827,9 @@ class _ScreenGen {
       args.add('backgroundColor: const $bg');
     }
     if (edge) args.add('extendBodyBehindAppBar: true');
-    if (s.showAppBar) {
+    if (s.showAppBar && p.isIos && p.drawerFor(s).isEmpty) {
+      args.add('appBar: CupertinoNavigationBar(middle: Text(${usesTitle ? '_title' : _lit(s.title)})${edge ? ', backgroundColor: Colors.transparent, border: null' : ''})');
+    } else if (s.showAppBar) {
       final title = 'title: Text(${usesTitle ? '_title' : _lit(s.title)})';
       args.add(
         edge || overlay != null
@@ -1879,6 +1889,20 @@ class _ScreenGen {
             return '${pad}NavigationDestination(icon: const Icon($ic), label: ${dartStr(i.label)}),';
           })
           .join('\n');
+      if (p.isIos) {
+        final items = nav
+            .map((i) => '${pad}BottomNavigationBarItem(icon: Icon(${_iconLit(i.icon).isEmpty ? 'Icons.circle' : _iconLit(i.icon)}), label: ${dartStr(i.label)}),')
+            .join('\n');
+        args.add(
+          'bottomNavigationBar: CupertinoTabBar(\n'
+          '${'  ' * (ind + 2)}currentIndex: ${idx < 0 ? 0 : idx},\n'
+          '${'  ' * (ind + 2)}onTap: ${_switchScreen(nav, ind)},\n'
+          '${'  ' * (ind + 2)}items: const [\n'
+          '${items.replaceAll('Icon(', 'Icon(')}\n'
+          '${'  ' * (ind + 2)}],\n'
+          '${'  ' * (ind + 1)})',
+        );
+      } else {
       args.add(
         'bottomNavigationBar: NavigationBar(\n'
         '${'  ' * (ind + 2)}selectedIndex: ${idx < 0 ? 0 : idx},\n'
@@ -1888,6 +1912,7 @@ class _ScreenGen {
         '${'  ' * (ind + 2)}],\n'
         '${'  ' * (ind + 1)})',
       );
+      }
     }
     var out = _call('Scaffold', args, ind);
     if (overlay != null && !s.showAppBar) {
@@ -1974,6 +1999,28 @@ class _ScreenGen {
   }
 
   String _w(WidgetNode n, WidgetNode? parent, int ind) {
+    if (hasResponsive(n)) {
+      // One variant per breakpoint, picked by the screen width at run time.
+      final pad = '  ' * (ind + 2);
+      final phone = _wFixed(atWidth(n, 0), parent, ind + 2);
+      final tablet = n.props['@tablet'] is Map ? _wFixed(atWidth(n, 600), parent, ind + 2) : null;
+      final desktop = n.props['@desktop'] is Map ? _wFixed(atWidth(n, 1024), parent, ind + 2) : null;
+      final pick = [
+        if (desktop != null) 'fsW >= 1024\n$pad    ? $desktop\n$pad    :',
+        if (tablet != null) 'fsW >= 600\n$pad    ? $tablet\n$pad    :',
+        phone,
+      ].join(' ');
+      return 'Builder(\n'
+          '${'  ' * (ind + 1)}builder: (context) {\n'
+          '${pad}final fsW = MediaQuery.sizeOf(context).width;\n'
+          '${pad}return $pick;\n'
+          '${'  ' * (ind + 1)}},\n'
+          '${'  ' * ind})';
+    }
+    return _wFixed(n, parent, ind);
+  }
+
+  String _wFixed(WidgetNode n, WidgetNode? parent, int ind) {
     final spec = specOf(n.type);
     var code = _core(n, ind);
 
@@ -2278,6 +2325,21 @@ class _ScreenGen {
                 ? 'side: _${n.name}Color == null ? null : BorderSide(color: _${n.name}Color!)'
                 : 'side: BorderSide(color: $color)',
         ];
+        if (this.p.isIos) {
+          final icon0 = _iconLit(p['icon']);
+          final ts = [if (fg.isNotEmpty) 'color: $fg', if (fs != null) 'fontSize: $fs'];
+          final label = 'Text(${_textOf(n)}, maxLines: 1, softWrap: false${ts.isEmpty ? '' : ', style: TextStyle(${ts.join(', ')})'})';
+          final child = icon0.isEmpty
+              ? label
+              : 'Row(mainAxisSize: MainAxisSize.min, children: [Icon($icon0, size: 20${fg.isEmpty ? '' : ', color: $fg'}), const SizedBox(width: 6), $label])';
+          final rad = r == null ? <String>[] : ['borderRadius: const BorderRadius.all(Radius.circular($r))'];
+          final b = solid
+              ? (color.isEmpty
+                    ? _call('CupertinoButton.filled', ['onPressed: ${_onPress(n, 'pressed')}', ...rad, 'child: $child'], ind)
+                    : _call('CupertinoButton', ['onPressed: ${_onPress(n, 'pressed')}', 'color: $color', ...rad, 'child: $child'], ind))
+              : _call(style == 'outlined' ? 'CupertinoButton.tinted' : 'CupertinoButton', ['onPressed: ${_onPress(n, 'pressed')}', ...rad, 'child: $child'], ind);
+          return h == null ? b : _call('SizedBox', ['height: $h', 'child: $b'], ind);
+        }
         if (so.isNotEmpty) args.add('style: $cls.styleFrom(${so.join(', ')})');
         final icon = _iconLit(p['icon']);
         if (icon.isNotEmpty) {
@@ -2295,6 +2357,44 @@ class _ScreenGen {
         final obscure = p['obscure'] == true;
         final lines = obscure ? 1 : (numProp(p, 'lines')?.toInt() ?? 1).clamp(1, 20);
         final maxLength = numProp(p, 'maxLength')?.toInt();
+        if (this.p.isIos) {
+          final variant0 = p['variant']?.toString() ?? 'outlined';
+          final ph = hint.isNotEmpty ? hint : label;
+          final common = <String>[
+            'controller: ${n.name}',
+            if (enabledOverride.contains(n.id)) 'enabled: _${n.name}Enabled',
+            if (ph.isNotEmpty) 'placeholder: ${_lit(ph)}',
+            if (_hasEvent(n, 'changed')) 'onChanged: (_) => ${_handler(n, 'changed')}()',
+            if (_hasEvent(n, 'submitted')) 'onSubmitted: (_) => ${_handler(n, 'submitted')}()',
+          ];
+          if (variant0 == 'search') return _call('CupertinoSearchTextField', common, ind);
+          final validated = usesForm && (p['validate'] ?? 'none') != 'none';
+          final fill0 = _colorLit(p['fillColor']);
+          final pre = _iconLit(p['prefixIcon']);
+          final field = _call('CupertinoTextField', [
+            ...common,
+            if (obscure) 'obscureText: true',
+            if (lines > 1) 'maxLines: $lines',
+            if (lines > 1) 'minLines: $lines',
+            if (lines > 1) 'keyboardType: TextInputType.multiline' else if (kb != 'text') 'keyboardType: TextInputType.${kb == 'email' ? 'emailAddress' : kb}',
+            if (maxLength != null && maxLength > 0) 'maxLength: $maxLength',
+            'padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12)',
+            if (pre.isNotEmpty) 'prefix: const Padding(padding: EdgeInsets.only(left: 10), child: Icon($pre, size: 20, color: CupertinoColors.systemGrey))',
+            'decoration: BoxDecoration(color: ${fill0.isEmpty ? 'CupertinoColors.tertiarySystemFill' : fill0}, borderRadius: const BorderRadius.all(Radius.circular(${numLit(numProp(p, 'radius') ?? 10)})))',
+          ], ind + 2);
+          final showLabel = label.isNotEmpty && hint.isNotEmpty;
+          if (!showLabel && !validated) return field;
+          final pad = '  ' * (ind + 2);
+          return _call('Column', [
+            'crossAxisAlignment: CrossAxisAlignment.start',
+            'mainAxisSize: MainAxisSize.min',
+            'children: [\n'
+                '${showLabel ? "${pad}Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(${_lit(label)}, style: const TextStyle(fontSize: 13, color: CupertinoColors.systemGrey))),\n" : ''}'
+                '$pad$field,\n'
+                '${validated ? "${pad}if (_fsErrors[${dartStr(n.name)}] != null) Padding(padding: const EdgeInsets.only(left: 4, top: 4), child: Text(_fsErrors[${dartStr(n.name)}]!, style: const TextStyle(fontSize: 12, color: CupertinoColors.systemRed))),\n" : ''}'
+                '${'  ' * (ind + 1)}]',
+          ], ind);
+        }
         final args = <String>['controller: ${n.name}'];
         if (enabledOverride.contains(n.id)) args.add('enabled: _${n.name}Enabled');
         if (obscure) args.add('obscureText: true');
@@ -2397,8 +2497,8 @@ class _ScreenGen {
         final onSwitch = en == null ? setter : '$en ? $setter : null';
         final onCheck = en == null ? '(v) => $setter(v ?? false)' : '$en ? (v) => $setter(v ?? false) : null';
         final ctl = n.type == 'switch'
-            ? 'Switch(value: ${n.name}, onChanged: $onSwitch)'
-            : 'Checkbox(value: ${n.name}, onChanged: $onCheck)';
+            ? 'Switch.adaptive(value: ${n.name}, onChanged: $onSwitch)'
+            : 'Checkbox.adaptive(value: ${n.name}, onChanged: $onCheck)';
         return _call('GestureDetector', [
           en == null ? 'onTap: () => $setter(!${n.name})' : 'onTap: $en ? () => $setter(!${n.name}) : null',
           'child: Row(\n$pad1  mainAxisSize: MainAxisSize.min,\n$pad1  children: [\n'
@@ -2418,7 +2518,7 @@ class _ScreenGen {
         final kk = stateful || dyn ? '' : 'const ';
         return p['style'] == 'linear'
             ? '${kk}LinearProgressIndicator($pa)'
-            : '${kk}Center(child: CircularProgressIndicator($pa))';
+            : '${kk}Center(child: CircularProgressIndicator.adaptive(${pa.replaceFirst(RegExp(r'^color: ([^,]+)'), r'valueColor: AlwaysStoppedAnimation($1)')}))';
 
       case 'center':
         final ch = _single(n, ind + 1);
@@ -2760,9 +2860,11 @@ class _ScreenGen {
         for (final v in componentParams(comp)) {
           final o = instanceParam(n, v.name);
           if (o == null) continue;
+          // A {variable} / {item.field} value is computed at run time.
+          final dynamic0 = o.contains('{');
           cargs.add('${v.name}: ${switch (v.type) {
-            'number' => numLit(num.tryParse(o.trim()) ?? 0),
-            'bool' => '${o.trim() == 'true'}',
+            'number' => dynamic0 ? 'fsNum(${_template(o)})' : numLit(num.tryParse(o.trim()) ?? 0),
+            'bool' => dynamic0 ? 'fsBool(${_template(o)})' : '${o.trim() == 'true'}',
             _ => _template(o),
           }}');
         }
@@ -2915,7 +3017,7 @@ class _ScreenGen {
             ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
             : '(v) => setState(() => ${n.name} = v)';
         final v = '${n.name}.clamp(${numLit(min)}, ${numLit(hi)}).toDouble()';
-        return _call('Slider', [
+        return _call('Slider.adaptive', [
           'value: $v',
           'min: ${numLit(min)}',
           'max: ${numLit(hi)}',
@@ -3061,6 +3163,15 @@ class _ScreenGen {
         final sub = p['subtitle']?.toString() ?? '';
         final subExpr = _template(sub);
         final title = textOverride.contains(n.id) ? '_${n.name}Text ?? ${_template(p['text']?.toString() ?? '')}' : _template(p['text']?.toString() ?? '');
+        if (this.p.isIos) {
+          return _call('CupertinoListTile', [
+            if (lead.isNotEmpty) color.isEmpty ? 'leading: const Icon($lead)' : 'leading: Icon($lead, color: $color)',
+            'title: Text($title)',
+            if (sub.isNotEmpty) 'subtitle: Text($subExpr)',
+            if (trail.isNotEmpty) 'trailing: const Icon($trail, color: CupertinoColors.systemGrey)' else if (_hasEvent(n, 'tap')) 'trailing: const CupertinoListTileChevron()',
+            if (_hasEvent(n, 'tap')) 'onTap: ${_handler(n, 'tap')}',
+          ], ind);
+        }
         return _call('ListTile', [
           if (lead.isNotEmpty) color.isEmpty ? 'leading: const Icon($lead)' : 'leading: Icon($lead, color: $color)',
           'title: Text($title)',
@@ -3093,6 +3204,16 @@ class _ScreenGen {
         final change = _hasEvent(n, 'changed')
             ? '(v) {\n$pad1  setState(() => ${n.name} = v.isEmpty ? null : v.first);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
             : '(v) => setState(() => ${n.name} = v.isEmpty ? null : v.first)';
+        if (this.p.isIos) {
+          final change0 = _hasEvent(n, 'changed')
+              ? '(v) {\n$pad1  setState(() => ${n.name} = v);\n$pad1  ${_handler(n, 'changed')}();\n$pad1}'
+              : '(v) => setState(() => ${n.name} = v)';
+          return _call('CupertinoSlidingSegmentedControl<String>', [
+            'groupValue: ${n.name}',
+            'children: {for (final o in $opts) o: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), child: Text(o))}',
+            'onValueChanged: $change0',
+          ], ind);
+        }
         return _call('SegmentedButton<String>', [
           'emptySelectionAllowed: true',
           'showSelectedIcon: false',

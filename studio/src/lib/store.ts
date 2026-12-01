@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 
-import { SCREEN_INIT, clone, findNode, normalizeProject, screenById, type Project, type ScreenModel } from "./model";
+import { DEVICES } from "./devices";
+import { SCREEN_INIT, clone, findNode, normalizeProject, screenById, type Breakpoint, type Project, type ScreenModel } from "./model";
 import { saveProject } from "./storage";
 import { saveSnapshot } from "./history";
 import * as tree from "./tree";
@@ -72,6 +73,9 @@ interface EditorState {
   setRunning(v: boolean): void;
   restart(): void;
   setDevice(d: Device): void;
+  /** Responsive editing target (phone = base props). */
+  bp: Breakpoint;
+  setBp(bp: Breakpoint): void;
   setFrameless(v: boolean): void;
   setKeyboard(v: boolean): void;
   openScreen(id: string): void;
@@ -191,6 +195,13 @@ export const useEditor = create<EditorState>((set, get) => {
     setTab: (tab) => set({ tab }),
     setRunning: (running) => set((st) => ({ running, runKey: st.runKey + 1, console: running ? [] : st.console })),
     restart: () => set((st) => ({ runKey: st.runKey + 1, console: [] })),
+    bp: "phone",
+    setBp: (bp) => {
+      set({ bp });
+      // Show the size being edited.
+      const d = bp === "phone" ? "phone" : bp === "tablet" ? "tablet" : (DEVICES.find((x) => x.group === "desktop")?.key ?? "tablet");
+      get().setDevice(d as Device);
+    },
     setDevice: (device) => {
       saveUi(device, get().frameless);
       set({ device });

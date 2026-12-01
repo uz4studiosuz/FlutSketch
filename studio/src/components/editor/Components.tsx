@@ -164,7 +164,7 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
   const screens = useEditor((s) => s.project?.screens);
   const current = useEditor((s) => s.screenId);
   const comps = (screens ?? []).filter((s) => s.kind === "component" && !s.variantOf && s.id !== current && (!query || s.name.toLowerCase().includes(query.toLowerCase())));
-  if (!comps.length) return null;
+  if (!comps.length && query) return null;
   const add = (c: ScreenModel) => {
     const st = useEditor.getState();
     let added: string | null = null;
@@ -177,12 +177,17 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
   return (
     <div className="mb-4">
       <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">
-        <span className="text-accent">◆</span> {t("Components")}
+        <span className="text-accent">◆</span> {t("Custom widgets")}
       </div>
+      {!comps.length && (
+        <p className="mt-2 rounded-xl border border-dashed border-line-strong p-3 text-[12px] leading-relaxed text-muted">
+          {t("Build a widget once (e.g. a product card), select it and press ◆ in its properties. Then drop it anywhere — also inside a List view as the item template — and fill its parameters like {item.name}.")}
+        </p>
+      )}
       <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
         {comps.map((c) => (
+          <div key={c.id} className="group relative">
           <button
-            key={c.id}
             onClick={() => add(c)}
             title={t("{name} — tap to add", { name: c.name })}
             className="flex w-full flex-col items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-accent-ink transition hover:brightness-95"
@@ -190,6 +195,14 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
             <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-[17px] text-accent shadow-card ring-1 ring-line">◆</span>
             <span className="w-full truncate">{c.name}</span>
           </button>
+          <button
+            onClick={() => useEditor.getState().openScreen(c.id)}
+            title={t("Edit {name}", { name: c.name })}
+            className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-md bg-panel text-muted opacity-0 shadow-card transition hover:text-text group-hover:opacity-100"
+          >
+            <Icon name="edit" size={14} />
+          </button>
+          </div>
         ))}
       </div>
     </div>

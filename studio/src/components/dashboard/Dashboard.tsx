@@ -6,18 +6,19 @@ import { useEffect, useState } from "react";
 
 import { catalog } from "@/lib/catalog";
 import { TEMPLATES } from "@/lib/templates";
-import { clone, createProject, modeOf, isValidPackageId, newId, walk, walkBlocks, type Project } from "@/lib/model";
+import { clone, createProject, modeOf, isValidPackageId, newId, walk, walkBlocks, type Project, type ProjectMode } from "@/lib/model";
 import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from "@/lib/storage";
 
 import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton, Logo, Modal } from "../ui";
 
-import { ModeBadge } from "../editor/Modes";
+import { MODES, ModeBadge } from "../editor/Modes";
 import { lang, locale, t } from "@/lib/i18n";
 export default function Dashboard() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[] | null>(null);
-  const [creating, setCreating] = useState(false);
+  /** The mode of the project being created (null — the dialog is closed). */
+  const [creating, setCreating] = useState<ProjectMode | null>(null);
   const [toDelete, setToDelete] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -69,10 +70,23 @@ export default function Dashboard() {
           <div className="flex-1" />
           <PrefsMenu />
           <IconButton icon="upload_file" title={t("Import (.json)")} onClick={importJson} size={36} />
-          <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="max-sm:!px-3">
-            <span className="max-sm:hidden">{t("New project")}</span>
-            <span className="sm:hidden">{t("New")}</span>
-          </Button>
+          {/* One button per mode: the new project opens straight in Pro, Designer or Agent. */}
+          <div className="flex items-center gap-1 rounded-xl bg-panel-2 p-1">
+            {MODES.map((m) => (
+              <button
+                key={m.key}
+                onClick={() => setCreating(m.key)}
+                title={t(m.desc)}
+                className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-semibold transition max-sm:px-2 ${
+                  m.key === "pro" ? "bg-text text-bg hover:opacity-85" : "text-text hover:bg-panel"
+                }`}
+              >
+                <Icon name="add" size={16} />
+                <Icon name={m.icon} size={16} className="max-sm:hidden" />
+                <span>{t(m.title)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -95,7 +109,7 @@ export default function Dashboard() {
               {t("Design by drag & drop, write logic with blocks, test instantly in real Flutter — then get clean Dart code or an APK.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Button variant="primary" icon="add" onClick={() => setCreating(true)} className="!h-11 !rounded-xl !px-5">
+              <Button variant="primary" icon="add" onClick={() => setCreating("pro")} className="!h-11 !rounded-xl !px-5">
                 {t("New project")}
               </Button>
               <Button icon="auto_awesome" onClick={() => openSample("design")} className="!h-11 !rounded-xl !px-5">
@@ -135,7 +149,7 @@ export default function Dashboard() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <button
-                onClick={() => setCreating(true)}
+                onClick={() => setCreating("pro")}
                 className="hidden min-h-[112px] flex-col items-center sm:flex justify-center gap-2 rounded-2xl border border-dashed border-line-strong text-[13px] font-medium text-muted transition hover:border-text hover:text-text"
               >
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-panel-3">
@@ -215,7 +229,7 @@ export default function Dashboard() {
         </div>
       </footer>
 
-      {creating && <NewProjectModal onClose={() => setCreating(false)} onCreate={open} />}
+      {creating && <NewProjectModal mode={creating} onClose={() => setCreating(null)} onCreate={open} />}
       {toDelete && (
         <Modal
           title={t("Delete project?")}
@@ -391,7 +405,7 @@ export function packageFromName(name: string): string {
   return `fluttersketch.example.${slug || "myapp"}`;
 }
 
-function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
+function NewProjectModal({ mode, onClose, onCreate }: { mode: ProjectMode; onClose: () => void; onCreate: (p: Project) => void }) {
   const [name, setName] = useState(t("My app"));
   const [pkg, setPkg] = useState(() => packageFromName(t("My app")));
   // Once the package name is edited by hand it no longer follows the app name.
@@ -399,11 +413,11 @@ function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate:
   const [err, setErr] = useState<string | null>(null);
   const submit = () => {
     if (!isValidPackageId(pkg.trim())) return setErr(t("E.g. com.example.myapp (lowercase, dot-separated)"));
-    onCreate(createProject(name.trim() || t("App"), pkg.trim(), "pro"));
+    onCreate(createProject(name.trim() || t("App"), pkg.trim(), mode));
   };
   return (
     <Modal
-      title={t("New project")}
+      title={`${t("New project")} · ${t(MODES.find((m) => m.key === mode)!.title)}`}
       onClose={onClose}
       footer={
         <>
@@ -447,7 +461,12 @@ function NewProjectModal({ onClose, onCreate }: { onClose: () => void; onCreate:
           />
           {err && <span className="mt-1.5 block text-[12px] text-danger">{err}</span>}
         </label>
-        <p className="text-[12px] text-muted">{t("The mode (Pro, Agent, Designer) is switched in the editor's top bar at any time.")}</p>
+        <p className="flex items-start gap-2 rounded-lg bg-panel-2 p-2.5 text-[12px] text-muted">
+          <Icon name={MODES.find((m) => m.key === mode)!.icon} size={16} className="mt-px shrink-0 text-accent" />
+          <span>
+            {t(MODES.find((m) => m.key === mode)!.desc)} {t("The mode can be switched later in the editor's top bar.")}
+          </span>
+        </p>
         <button type="submit" hidden />
       </form>
     </Modal>

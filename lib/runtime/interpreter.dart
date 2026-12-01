@@ -277,7 +277,7 @@ class Interpreter {
         s.refresh();
         await showDialog<void>(
           context: s.context,
-          builder: (c) => AlertDialog(
+          builder: (c) => AlertDialog.adaptive(
             title: Text(title),
             content: Text(text),
             actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
@@ -373,7 +373,7 @@ class Interpreter {
         s.refresh();
         final ok = await showDialog<bool>(
           context: s.context,
-          builder: (c) => AlertDialog(
+          builder: (c) => AlertDialog.adaptive(
             title: Text(title),
             content: Text(text),
             actions: [
@@ -511,7 +511,7 @@ class Interpreter {
         final ctl = TextEditingController();
         final res = await showDialog<String>(
           context: s.context,
-          builder: (c) => AlertDialog(
+          builder: (c) => AlertDialog.adaptive(
             title: Text(title),
             content: TextField(
               controller: ctl,

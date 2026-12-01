@@ -537,10 +537,10 @@ function Assets() {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
         {assets.map((a) => (
           <div key={a.name} className="group overflow-hidden rounded-xl border border-line bg-panel">
-            {/* eslint-disable-next-line @next/next/no-img-element -- data URL preview */}
             {a.data.startsWith("data:font") ? (
               <div className="grid aspect-square w-full place-items-center bg-panel-2 text-[44px] font-semibold text-muted">Aa</div>
             ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- data URL preview
               <img src={a.data} alt="" className="aspect-square w-full bg-panel-2 object-contain" />
             )}
             <div className="flex items-center gap-1 px-2 py-1.5">

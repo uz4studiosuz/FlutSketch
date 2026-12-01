@@ -152,7 +152,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "update_project",
     description:
-      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash). drawer_json — yon menyu (Drawer), xuddi shu format (1 ta va undan ko'p; ro'yxatdagi ekranlarda AppBar da ☰ chiqadi, AppBar yoqilgan bo'lsin), drawer_title — menyu sarlavhasi. font — Google Fonts shrifti (ro'yxatdan; bo'sh — standart), radius — tugma/karta/maydon burchagi (0-32, -1 standart), transition — ekranlar o'tishi (material|fade|slide|up|none).",
+      "Loyiha: name (ilova nomi), primaryColor (#RRGGBB tema rangi), dark (qorong'i tema), nav_json — pastki navigatsiya: [{\"label\":\"Bosh\",\"icon\":\"home\",\"screen\":\"main\"}, ...] (kamida 2 ta, screen — ekran nomi; [] — olib tashlash). drawer_json — yon menyu (Drawer), xuddi shu format (1 ta va undan ko'p; ro'yxatdagi ekranlarda AppBar da ☰ chiqadi, AppBar yoqilgan bo'lsin), drawer_title — menyu sarlavhasi. font — Google Fonts shrifti (ro'yxatdan; bo'sh — standart), radius — tugma/karta/maydon burchagi (0-32, -1 standart), transition — ekranlar o'tishi (material|fade|slide|up|none). platform — ilova uslubi: material (Android) yoki ios (Cupertino tugmalar, navigation bar, tab bar, iOS dialoglar) — foydalanuvchi iPhone/iOS uslubini so'rasa ios.",
     parameters: {
       type: "object",
       properties: {
@@ -165,6 +165,7 @@ export const TOOLS: ToolDef[] = [
         font: str,
         radius: { type: "number" },
         transition: { type: "string", enum: ["material", "fade", "slide", "up", "none"] },
+        platform: { type: "string", enum: ["material", "ios"] },
       },
     },
   },
@@ -1299,6 +1300,7 @@ export function execTool(name: string, args: Record<string, unknown>, coalesce: 
             else warn.push("primaryColor: #RRGGBB kerak");
           }
           if (typeof args.dark === "boolean") p.dark = args.dark;
+          if (args.platform === "ios" || args.platform === "material") p.theme = { ...(p.theme ?? {}), platform: args.platform };
           const navList = (json: unknown, field: string) => {
             const raw = parseJson<unknown>(json, field);
             if (!Array.isArray(raw)) throw new ToolError(`${field} massiv bo'lsin`);

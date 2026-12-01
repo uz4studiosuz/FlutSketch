@@ -86,6 +86,8 @@ export interface ProjectTask {
 }
 
 export interface ThemeOptions {
+  /** "ios": Cupertino widgets, iOS navigation bar / tab bar / transitions (default Material). */
+  platform?: "material" | "ios";
   secondary?: string;
   tertiary?: string;
   surface?: string;
@@ -314,6 +316,43 @@ export function parentOf(s: ScreenModel, id: string): WidgetNode | null {
 export function screenById(p: Project, id: string): ScreenModel | undefined {
   return p.screens.find((s) => s.id === id);
 }
+
+/** Responsive editing: phone is the base; tablet (≥600 px) and desktop (≥1024 px) override props. */
+export type Breakpoint = "phone" | "tablet" | "desktop";
+export const BP_KEY = { tablet: "@tablet", desktop: "@desktop" } as const;
+export const BP_MIN = { phone: 0, tablet: 600, desktop: 1024 } as const;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** The props a widget shows at a breakpoint (base + tablet, + desktop). */
+export function propsAt(n: WidgetNode, bp: Breakpoint): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...n.props };
+  delete out["@tablet"];
+  delete out["@desktop"];
+  if (bp !== "phone" && isObj(n.props["@tablet"])) Object.assign(out, n.props["@tablet"]);
+  if (bp === "desktop" && isObj(n.props["@desktop"])) Object.assign(out, n.props["@desktop"]);
+  return out;
+}
+
+/** Writes a prop for one breakpoint (undefined removes it; empty overrides are dropped). */
+export function setPropAt(n: WidgetNode, key: string, v: unknown, bp: Breakpoint) {
+  if (bp === "phone") {
+    if (v === undefined) delete n.props[key];
+    else n.props[key] = v;
+    return;
+  }
+  const k = BP_KEY[bp];
+  const o: Record<string, unknown> = isObj(n.props[k]) ? { ...(n.props[k] as Record<string, unknown>) } : {};
+  if (v === undefined) delete o[key];
+  else o[key] = v;
+  if (Object.keys(o).length) n.props[k] = o;
+  else delete n.props[k];
+}
+
+export const isOverridden = (n: WidgetNode, key: string, bp: Breakpoint) =>
+  bp !== "phone" && isObj(n.props[BP_KEY[bp]]) && key in (n.props[BP_KEY[bp]] as Record<string, unknown>);
+
+/** How many props are changed for a breakpoint. */
+export const overrideCount = (n: WidgetNode, bp: Breakpoint) => (bp === "phone" || !isObj(n.props[BP_KEY[bp]]) ? 0 : Object.keys(n.props[BP_KEY[bp]] as object).length);
 
 /** Fills fields an imported / agent-made / older project may lack, so every panel can read them. */
 export function normalizeProject(p: Project): Project {

@@ -338,13 +338,14 @@ export default function LogicEditor({
   }, [paletteOpen, compact]);
 
   // Sudrash boshlanishi/tugashi: Blockly sudralayotgan blokka `blocklyDragging` klassini qo'yadi.
+  // On desktop too: the action zones (duplicate / save / delete) show while a block is dragged.
   useEffect(() => {
     const el = host.current;
-    if (!el || !compact) return;
+    if (!el) return;
     const mo = new MutationObserver(() => setDragHide(!!el.querySelector(".blocklyDragging")));
     mo.observe(el, { subtree: true, attributes: true, attributeFilter: ["class"] });
     return () => mo.disconnect();
-  }, [compact]);
+  }, []);
 
   // Sudrash paytida palitrani ko'rinmas qilamiz (o'chirish zonasi ham o'chadi).
   useEffect(() => {
@@ -425,9 +426,21 @@ export default function LogicEditor({
   // Panel o'lchami o'zgarganda
   useEffect(() => {
     const el = host.current!;
-    const ro = new ResizeObserver(() => ws.current && Blockly.svgResize(ws.current));
+    // Panels opening / closing (live preview, code) change the size: re-measure (next frame too —
+    // the layout settles after the panel animates), so the scrollbars stay at the edge.
+    const resize = () => {
+      if (!ws.current) return;
+      Blockly.svgResize(ws.current);
+      requestAnimationFrame(() => ws.current && Blockly.svgResize(ws.current));
+    };
+    const ro = new ResizeObserver(resize);
     ro.observe(el);
-    return () => ro.disconnect();
+    if (el.parentElement) ro.observe(el.parentElement);
+    window.addEventListener("resize", resize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", resize);
+    };
   }, []);
 
   return (

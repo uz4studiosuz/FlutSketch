@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { specOf, symbolName, type PropSpec } from "@/lib/catalog";
-import { allVars, findNode, modeOf, newId, parentOf, validateIdentifier, type WidgetNode } from "@/lib/model";
+import { allVars, findNode, modeOf, parentOf, validateIdentifier, type WidgetNode, isOverridden, overrideCount, propsAt, setPropAt, type Breakpoint } from "@/lib/model";
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
@@ -349,11 +349,10 @@ function NodeProps({ node }: { node: WidgetNode }) {
         <IconButton icon="content_copy" title={t("Duplicate (Ctrl+D)")} onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
         <IconButton
           icon="widgets"
-          title={t("Save as component (reuse from the palette)")}
+          title={t("Make a custom widget: reuse it anywhere (lists too), edit once — every copy updates")}
           onClick={() => {
-            if (designer) return convertToComponent(node.id);
-            mutate((p) => void (p.components ??= []).push({ id: newId(), name: node.name, node: structuredClone(node) }));
-            useEditor.getState().log(t("\"{name}\" saved to components — add it to any screen from \"My components\" in the palette", { name: node.name }));
+            convertToComponent(node.id);
+            useEditor.getState().log(t("◆ Custom widget created — find it in the palette (Custom widgets); add parameters to fill it per use"));
           }}
         />
         <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
@@ -379,6 +378,8 @@ function NodeProps({ node }: { node: WidgetNode }) {
           }]),
         ]}
       />
+
+      {tab !== "events" && <BreakpointBar node={node} />}
 
       <div className="min-h-0 flex-1 overflow-auto">
         {tab === "style" ? (
@@ -535,17 +536,90 @@ function TextStyleField({ value, onChange }: { value: string; onChange: (v: stri
   );
 }
 
-function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
+/** Responsive editing: pick the size you edit. Phone is the base; tablet / desktop only override. */
+function BreakpointBar({ node }: { node: WidgetNode }) {
+  const bp = useEditor((s) => s.bp);
+  const setBp = useEditor((s) => s.setBp);
   const mutate = useEditor((s) => s.mutate);
-  const value = node.props[spec.key];
+  const items: [Breakpoint, string, string, string][] = [
+    ["phone", "smartphone", t("Phone"), t("base")],
+    ["tablet", "tablet_mac", t("Tablet"), "≥600"],
+    ["desktop", "desktop_windows", t("Desktop"), "≥1024"],
+  ];
+  const changed = overrideCount(node, bp);
+  return (
+    <div className="border-b border-line px-3 py-2">
+      <div className="flex gap-1 rounded-lg bg-panel-2 p-0.5">
+        {items.map(([k, icon, label, hint]) => {
+          const n = overrideCount(node, k);
+          return (
+            <button
+              key={k}
+              onClick={() => setBp(k)}
+              title={k === "phone" ? t("Edit the base design (all sizes)") : t("Edit for {size} px and wider only", { size: hint })}
+              className={`flex h-8 flex-1 items-center justify-center gap-1 rounded-md text-[12px] font-medium ${bp === k ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"}`}
+            >
+              <Icon name={icon} size={15} />
+              <span className="max-[1400px]:hidden">{label}</span>
+              {n > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] text-white">{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {bp !== "phone" && (
+        <div className="mt-2 flex items-center gap-2 rounded-lg bg-accent-soft px-2.5 py-1.5 text-[11.5px] text-accent-ink">
+          <Icon name="info" size={14} />
+          <span className="flex-1">{t("Changes apply on {size} px and wider; smaller screens keep the phone design.", { size: bp === "tablet" ? "600" : "1024" })}</span>
+          {changed > 0 && (
+            <button
+              className="font-semibold underline"
+              onClick={() =>
+                mutate((_, s) => {
+                  const n = findNode(s, node.id);
+                  if (n) delete n.props[bp === "tablet" ? "@tablet" : "@desktop"];
+                }, `${node.id}.${bp}.clear`)
+              }
+            >
+              {t("Reset all")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A property editor; at tablet / desktop it edits that size only (dot + reset when changed there). */
+function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
+  const bp = useEditor((s) => s.bp);
+  const mutate = useEditor((s) => s.mutate);
+  const el = <PropEditorBody node={node} spec={spec} bp={bp} />;
+  if (!isOverridden(node, spec.key, bp)) return el;
+  return (
+    <div className="relative rounded-md ring-1 ring-accent/40 ring-offset-2 ring-offset-panel">
+      {el}
+      <button
+        className="absolute -top-1 right-0 flex items-center gap-0.5 rounded bg-accent px-1.5 text-[10px] font-medium text-white"
+        title={t("Use the phone value here")}
+        onClick={() => mutate((_, s) => setPropAt(findNode(s, node.id)!, spec.key, undefined, bp), `${node.id}.${bp}.reset`)}
+      >
+        {bp === "tablet" ? t("Tablet") : t("Desktop")} ↺
+      </button>
+    </div>
+  );
+}
+
+function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; bp: Breakpoint }) {
+  const mutate = useEditor((s) => s.mutate);
+  const value = propsAt(node, bp)[spec.key];
   const set = (v: unknown) =>
     mutate((_, s) => {
       const n = findNode(s, node.id)!;
-      if (v === null || v === undefined || (v === "" && spec.key !== "text" && spec.def !== "")) delete n.props[spec.key];
-      else n.props[spec.key] = v;
+      const empty = v === null || v === undefined || (v === "" && spec.key !== "text" && spec.def !== "");
+      setPropAt(n, spec.key, empty ? undefined : v, bp);
       // Eski "bold" xususiyati yangi "weight" bilan almashadi.
-      if (spec.key === "weight") delete n.props.bold;
-    }, `${node.id}.${spec.key}`);
+      if (spec.key === "weight" && bp === "phone") delete n.props.bold;
+    }, `${node.id}.${bp}.${spec.key}`);
 
   switch (spec.type) {
     case "text":

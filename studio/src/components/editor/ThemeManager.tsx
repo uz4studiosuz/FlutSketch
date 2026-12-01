@@ -18,45 +18,6 @@ export interface ThemeState {
   opts: ThemeOptions;
 }
 
-/** UI kits: one click sets colours, shapes, font and component styles. */
-const PRESETS: { key: string; name: string; desc: string; state: Partial<ThemeState> }[] = [
-  {
-    key: "material3",
-    name: "Material 3",
-    desc: "Google's default look",
-    state: { color: "#6750A4", font: "", radius: -1, opts: {} },
-  },
-  {
-    key: "ios",
-    name: "iOS style",
-    desc: "Centered titles, pill buttons, filled fields",
-    state: { color: "#007AFF", font: "Inter", radius: 12, opts: { centerTitle: true, pillButtons: true, input: "filled", appBarElevation: 0, cardElevation: 0, density: "comfortable" } },
-  },
-  {
-    key: "glass",
-    name: "Soft glass",
-    desc: "Large radii, airy surfaces, no shadows",
-    state: { color: "#0EA5E9", font: "Poppins", radius: 24, opts: { surface: "#F4F8FB", input: "filled", cardElevation: 0, appBarElevation: 0, pillButtons: true } },
-  },
-  {
-    key: "brutal",
-    name: "Neo-brutal",
-    desc: "Sharp corners, bold colours, strong app bar",
-    state: { color: "#111111", font: "Rubik", radius: 0, opts: { secondary: "#FFD60A", coloredAppBar: true, cardElevation: 0, input: "outlined" } },
-  },
-  {
-    key: "minimal",
-    name: "Minimal",
-    desc: "Monochrome, compact, underlined fields",
-    state: { color: "#18181B", font: "Inter", radius: 8, opts: { input: "underline", cardElevation: 0, appBarElevation: 0, density: "compact" } },
-  },
-  {
-    key: "playful",
-    name: "Playful",
-    desc: "Bright colours, rounded and fun",
-    state: { color: "#F43F5E", font: "Nunito", radius: 20, opts: { secondary: "#22C55E", tertiary: "#F59E0B", pillButtons: true, coloredAppBar: true } },
-  },
-];
 
 function Section({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
@@ -121,24 +82,33 @@ export default function ThemeManager({ s, set }: { s: ThemeState; set: (p: Parti
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
       <div className="space-y-4">
-        <Section title={t("UI kits")} icon="style">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {PRESETS.map((p) => (
-              <button
-                key={p.key}
-                onClick={() => set({ ...p.state, opts: { ...(p.state.opts ?? {}) } })}
-                className="rounded-xl border border-line p-2.5 text-left transition hover:border-accent hover:bg-accent-soft"
-              >
-                <span className="mb-1.5 flex gap-1">
-                  <span className="h-4 w-4 rounded-full" style={{ background: p.state.color }} />
-                  {p.state.opts?.secondary && <span className="h-4 w-4 rounded-full" style={{ background: p.state.opts.secondary }} />}
-                </span>
-                <span className="block text-[12.5px] font-semibold">{p.name}</span>
-                <span className="block text-[11px] leading-snug text-muted">{t(p.desc)}</span>
-              </button>
-            ))}
+        <Section title={t("UI type")} icon="devices">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["material", "android", "Material (Android)", "Material 3 widgets: FilledButton, NavigationBar, AppBar"],
+                ["ios", "phone_iphone", "iOS (Cupertino)", "CupertinoButton, navigation bar, tab bar, iOS switches, dialogs and page transitions"],
+              ] as const
+            ).map(([k, icon, title, desc]) => {
+              const on = (o.platform ?? "material") === k;
+              return (
+                <button
+                  key={k}
+                  onClick={() => setO({ platform: k })}
+                  className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${on ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"}`}
+                >
+                  <Icon name={icon} size={22} className={on ? "text-accent" : "text-muted"} />
+                  <span>
+                    <span className="block text-[13px] font-semibold">{title}</span>
+                    <span className="block text-[11.5px] leading-snug text-muted">{t(desc)}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <p className="mt-2 text-[11.5px] text-muted">{t("The same project, both looks: switches, sliders, dialogs, buttons, fields, lists, segmented controls, the top bar and the bottom tabs follow the platform — in the preview, the Player and the exported code.")}</p>
         </Section>
+
 
         <Section title={t("Colour scheme")} icon="palette">
           <ColorField label={t("Primary color")} value={s.color} onChange={(color) => set({ color })} />

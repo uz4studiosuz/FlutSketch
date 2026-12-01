@@ -228,6 +228,8 @@ export function uiToScript(n: WidgetNode, indent = ""): string {
   const short: Record<string, string> = { stBg: "bg", stBg2: "bg2", stGrad: "grad", stShadow: "shadow", stLink: "link", stHideOn: "hide", stX: "x", stY: "y", stBlur: "blur", stOpacity: "opacity" };
   for (const [k, v] of Object.entries(p)) {
     if (v === undefined || v === null || v === "" || STYLE_SKIP.has(k)) continue;
+    // Responsive overrides (@tablet / @desktop) are edited in the studio, not in UI script.
+    if (k.startsWith("@") || (typeof v === "object" && !Array.isArray(v))) continue;
     if (defs.has(k) && defs.get(k) === v) continue;
     const key = short[k] ?? k;
     const val = typeof v === "string" ? (/^[#\w.,-]+$/.test(v) ? v : JSON.stringify(v)) : String(v);

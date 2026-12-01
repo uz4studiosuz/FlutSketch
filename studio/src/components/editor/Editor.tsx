@@ -193,7 +193,7 @@ export default function Editor() {
           <ActivityButton icon="palette" label={t("Design system")} active={tab === "system"} onClick={() => setTab("system")} />
           <div className="flex-1" />
           <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
-          <PrefsMenu placement="right-end" />
+          <PrefsMenu placement="right-end" canvas />
           <Link href="/projects" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text">
             <Icon name="logout" size={19} />
           </Link>

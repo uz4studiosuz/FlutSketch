@@ -167,9 +167,13 @@ body {
 
 /* Nuqtali kanvas foni */
 .dots {
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-color: var(--canvas, var(--bg));
+  background-image: radial-gradient(var(--canvas-dot, var(--dot)) 1px, transparent 1px);
   background-size: 18px 18px;
+}
+/* Canvas color / dots are a viewer preference (Appearance menu). */
+.no-canvas-dots .dots {
+  background-image: none;
 }
 
 /* Shiki kod bloki */

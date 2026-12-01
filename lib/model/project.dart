@@ -382,6 +382,9 @@ final Map<String, String> kColorTokens = {};
 /// Uploaded files of the project being rendered (name -> data URL); images use `asset:name`.
 final Map<String, String> kAssets = {};
 
+/// The project is styled for iOS (theme.platform == 'ios'): Cupertino widgets and iOS behaviour.
+bool kIos = false;
+
 /// Text styles of the project being rendered / generated (see [Project.textStyles]).
 final Map<String, Map<String, dynamic>> kTextStyles = {};
 
@@ -457,6 +460,7 @@ class Project {
     kTextStyles
       ..clear()
       ..addAll(this.textStyles);
+    kIos = isIos;
     fsL10n
       ..clear()
       ..addAll(translations);
@@ -472,6 +476,9 @@ class Project {
 
   /// Live data sources: {name, url, path} — the app loads the URL on start into the global list [name].
   final List<Map<String, dynamic>> dataSources;
+
+  /// iOS look (Cupertino widgets, iOS transitions and scrolling) instead of Material.
+  bool get isIos => theme['platform'] == 'ios';
 
   /// Localization: {langs: [uz, ru, en], default: uz, strings: {source text: {ru: …, en: …}}, preview: ru}.
   final Map<String, dynamic> l10n;

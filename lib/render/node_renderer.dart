@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart' show FontLoader;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -110,7 +111,7 @@ String? loadAssetFont(String fontFamily) {
 ThemeData projectTheme(Project p, {bool? dark}) {
   final t = p.theme;
   double n(String k, double d) => (t[k] is num) ? (t[k] as num).toDouble() : d;
-  return fsAppTheme(
+  final theme = fsAppTheme(
     seed: parseHexColor(p.primaryColor) ?? Colors.indigo,
     dark: dark ?? p.dark,
     radius: p.radius,
@@ -131,6 +132,12 @@ ThemeData projectTheme(Project p, {bool? dark}) {
     coloredAppBar: t['coloredAppBar'] == true,
     appBarElevation: n('appBarElevation', -1),
     density: t['density'] is String ? t['density'] as String : 'standard',
+  );
+  if (!p.isIos) return theme;
+  // iOS: Cupertino page transitions, bounce scrolling, adaptive widgets; grouped grey background.
+  return theme.copyWith(
+    platform: TargetPlatform.iOS,
+    scaffoldBackgroundColor: t['surface'] == null ? (theme.brightness == Brightness.dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7)) : null,
   );
 }
 
@@ -270,6 +277,13 @@ class NodeRenderer {
   /// Ro'yxat shablonini chizish paytida: joriy element va o'rni (1 dan).
   (Object?, int)? _scope;
 
+  /// {item}, {item.field} and {index} of a list item filled in (other {names} are left for the host).
+  String _itemTokens(String tpl, (Object?, int) scope) => tpl.replaceAllMapped(kItemToken, (m) {
+    final key = m[1]!;
+    if (key == 'index') return '${scope.$2}';
+    return fsStr(key == 'item' ? scope.$1 : fsJsonGet(scope.$1, key.substring(5)));
+  });
+
   /// Matn shabloni: avval ro'yxat elementi belgilari, keyin o'zgaruvchilar.
   String _text(WidgetNode n, String tpl) {
     tpl = fsTr(tpl);
@@ -316,6 +330,26 @@ class NodeRenderer {
   }
 
   Widget build(WidgetNode n, WidgetNode? parent) {
+    // Responsive overrides: resolved with the width of the screen this widget is drawn in
+    // (each board frame has its own), keeping the list item it belongs to.
+    if (hasResponsive(n)) {
+      final scope = _scope;
+      return Builder(
+        builder: (context) {
+          final prev = _scope;
+          _scope = scope;
+          try {
+            return _build(atWidth(n, MediaQuery.sizeOf(context).width), parent);
+          } finally {
+            _scope = prev;
+          }
+        },
+      );
+    }
+    return _build(n, parent);
+  }
+
+  Widget _build(WidgetNode n, WidgetNode? parent) {
     final spec = specOf(n.type);
     Widget w = _core(n);
 
@@ -518,6 +552,20 @@ class NodeRenderer {
         final ts = fs == null ? null : TextStyle(fontSize: fs);
         final side = style == 'outlined' && color != null ? BorderSide(color: color) : null;
         final bg = solid ? color : null;
+        if (kIos) {
+          // iOS: CupertinoButton — filled for primary actions, plain (tinted text) otherwise.
+          final label = Text(_text(n, p['text']?.toString() ?? ''), maxLines: 1, softWrap: false, style: TextStyle(color: fg, fontSize: fs?.toDouble()));
+          final child = icon == null ? label : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 20, color: fg), const SizedBox(width: 6), label]);
+          final radius = r == null ? null : BorderRadius.circular(r.toDouble());
+          final Widget b = solid
+              ? (color == null
+                    ? CupertinoButton.filled(onPressed: onPressed, borderRadius: radius, child: child)
+                    : CupertinoButton(onPressed: onPressed, color: color, borderRadius: radius, child: child))
+              : style == 'outlined'
+              ? CupertinoButton.tinted(onPressed: onPressed, borderRadius: radius, child: child)
+              : CupertinoButton(onPressed: onPressed, child: child);
+          return h == null ? b : SizedBox(height: h.toDouble(), child: b);
+        }
         switch (style) {
           case 'elevated':
             final s = ElevatedButton.styleFrom(
@@ -573,6 +621,48 @@ class NodeRenderer {
         final radius = BorderRadius.circular(r ?? 4);
         final fill = parseHexColor(p['fillColor']);
         final prefix = _icon(p['prefixIcon']);
+        if (kIos) {
+          if (variant == 'search') {
+            return CupertinoSearchTextField(
+              controller: host.controllerOf(n),
+              enabled: host.enabledOf(n),
+              placeholder: hint.isNotEmpty ? hint : (label.isEmpty ? null : label),
+              onChanged: (_) => host.fire(n, 'changed'),
+              onSubmitted: (_) => host.fire(n, 'submitted'),
+            );
+          }
+          final err = host.errorOf(n);
+          final field = CupertinoTextField(
+            controller: host.controllerOf(n),
+            enabled: host.enabledOf(n),
+            placeholder: hint.isNotEmpty ? hint : (label.isEmpty ? null : label),
+            obscureText: obscure,
+            maxLines: lines,
+            minLines: lines > 1 ? lines : null,
+            maxLength: maxLength != null && maxLength > 0 ? maxLength : null,
+            keyboardType: lines > 1 ? TextInputType.multiline : keyboardOf(p['keyboard']),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            prefix: prefix == null ? null : Padding(padding: const EdgeInsets.only(left: 10), child: Icon(prefix, size: 20, color: CupertinoColors.systemGrey)),
+            decoration: BoxDecoration(
+              color: fill ?? CupertinoColors.tertiarySystemFill,
+              borderRadius: BorderRadius.circular(r ?? 10),
+              border: err == null ? null : Border.all(color: CupertinoColors.systemRed),
+            ),
+            onChanged: (_) => host.fire(n, 'changed'),
+            onSubmitted: (_) => host.fire(n, 'submitted'),
+          );
+          if ((label.isEmpty || hint.isEmpty) && err == null) return field;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (label.isNotEmpty && hint.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(label, style: const TextStyle(fontSize: 13, color: CupertinoColors.systemGrey))),
+              field,
+              if (err != null) Padding(padding: const EdgeInsets.only(left: 4, top: 4), child: Text(err, style: const TextStyle(fontSize: 12, color: CupertinoColors.systemRed))),
+            ],
+          );
+        }
         if (variant == 'search') {
           return SearchBar(
             controller: host.controllerOf(n),
@@ -655,8 +745,8 @@ class NodeRenderer {
             mainAxisSize: MainAxisSize.min,
             children: [
               n.type == 'switch'
-                  ? Switch(value: v, onChanged: enabled ? change : null)
-                  : Checkbox(value: v, onChanged: enabled ? (x) => change(x ?? false) : null),
+                  ? Switch.adaptive(value: v, onChanged: enabled ? change : null)
+                  : Checkbox.adaptive(value: v, onChanged: enabled ? (x) => change(x ?? false) : null),
               const SizedBox(width: 8),
               Text(p['label']?.toString() ?? ''),
             ],
@@ -668,7 +758,7 @@ class NodeRenderer {
         final value = v == null ? null : (v / 100).clamp(0, 1).toDouble();
         return p['style'] == 'linear'
             ? LinearProgressIndicator(color: color, value: value)
-            : Center(child: CircularProgressIndicator(color: color, value: value));
+            : Center(child: CircularProgressIndicator.adaptive(valueColor: color == null ? null : AlwaysStoppedAnimation(color), value: value));
 
       case 'center':
         return Center(child: _single(n));
@@ -750,7 +840,7 @@ class NodeRenderer {
         final hi = max <= min ? min + 1 : max;
         final v = (host.valueOf(n) as num? ?? min).clamp(min, hi).toDouble();
         final div = numProp(p, 'divisions')?.toInt();
-        return Slider(
+        return Slider.adaptive(
           value: v,
           min: min,
           max: hi,
@@ -870,6 +960,16 @@ class NodeRenderer {
         final lead = _icon(p['leading']);
         final trail = _icon(p['trailing']);
         final sub = _text(n, p['subtitle']?.toString() ?? '');
+        if (kIos) {
+          final tap = !host.design && host.hasEvent(n, 'tap');
+          return CupertinoListTile(
+            leading: lead == null ? null : Icon(lead, color: color),
+            title: Text(_text(n, p['text']?.toString() ?? '')),
+            subtitle: sub.isEmpty ? null : Text(sub),
+            trailing: trail != null ? Icon(trail, color: CupertinoColors.systemGrey) : (host.hasEvent(n, 'tap') ? const CupertinoListTileChevron() : null),
+            onTap: tap ? () => host.fire(n, 'tap') : null,
+          );
+        }
         return ListTile(
           leading: lead == null ? null : Icon(lead, color: color),
           title: Text(_text(n, p['text']?.toString() ?? '')),
@@ -1160,7 +1260,18 @@ class NodeRenderer {
         if (c == null || !c.isComponent || _depth > 6) {
           return host.design ? _placeholder(n) : const SizedBox.shrink();
         }
-        final inner = NodeRenderer(c, InstanceHost(host, c, n)).._depth = _depth + 1;
+        // Inside a list template, parameters like {item.name} take the current item's values.
+        final scope = _scope;
+        final inst = scope == null
+            ? n
+            : WidgetNode(
+                id: n.id,
+                type: n.type,
+                name: n.name,
+                props: {for (final e in n.props.entries) e.key: e.key.startsWith('p_') && e.value is String ? _itemTokens(e.value as String, scope) : e.value},
+                children: n.children,
+              );
+        final inner = NodeRenderer(c, InstanceHost(host, c, inst)).._depth = _depth + 1;
         return inner.build(c.root, null);
 
       case 'code':
@@ -1321,6 +1432,17 @@ class NodeRenderer {
         final options = dropdownOptions(n);
         if (options.isEmpty) return host.design ? _placeholder(n) : const SizedBox.shrink();
         final value = host.valueOf(n) as String?;
+        if (kIos) {
+          return CupertinoSlidingSegmentedControl<String>(
+            groupValue: value,
+            children: {for (final o in options) o: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), child: Text(o))},
+            onValueChanged: (v) {
+              if (host.design) return;
+              host.setValue(n, v);
+              host.fire(n, 'changed');
+            },
+          );
+        }
         return SegmentedButton<String>(
           emptySelectionAllowed: true,
           showSelectedIcon: false,
@@ -1378,7 +1500,14 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
   final scaffold = Scaffold(
     backgroundColor: image != null ? Colors.transparent : bg,
     extendBodyBehindAppBar: edge,
-    appBar: s.showAppBar
+    appBar: s.showAppBar && kIos && drawer.isEmpty
+        ? CupertinoNavigationBar(
+            middle: Text(fsTr(host.titleOf(s))),
+            automaticallyImplyLeading: !host.design,
+            backgroundColor: edge ? const Color(0x00000000) : null,
+            border: edge ? null : const Border(bottom: BorderSide(color: Color(0x4D000000), width: 0)),
+          )
+        : s.showAppBar
         ? AppBar(
             title: Text(fsTr(host.titleOf(s))),
             automaticallyImplyLeading: !host.design || drawer.isNotEmpty,
@@ -1415,6 +1544,16 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
         : FloatingActionButton.extended(onPressed: onFab, icon: Icon(fabIcon), label: Text(s.fabLabel)),
     bottomNavigationBar: nav.isEmpty
         ? null
+        : kIos
+        ? CupertinoTabBar(
+            currentIndex: navIndex < 0 ? 0 : navIndex,
+            onTap: (i) {
+              if (!host.design && nav[i].screen != s.id) host.navTo(nav[i].screen);
+            },
+            items: [
+              for (final i in nav) BottomNavigationBarItem(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: fsTr(i.label)),
+            ],
+          )
         : NavigationBar(
             selectedIndex: navIndex < 0 ? 0 : navIndex,
             onDestinationSelected: (i) {

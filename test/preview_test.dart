@@ -426,7 +426,7 @@ void main() {
   });
 
   testWidgets('Grid: dropping on the right half of a cell goes after it (beside)', (tester) async {
-    final t = (String id, String txt) => {'id': id, 'type': 'text', 'name': id, 'props': {'text': txt}, 'children': <Object>[]};
+    Map<String, Object> t(String id, String txt) => {'id': id, 'type': 'text', 'name': id, 'props': {'text': txt}, 'children': <Object>[]};
     final p = Project.fromJson({
       'format': 'flutsketch', 'formatVersion': 1, 'id': 'g', 'name': 'G', 'packageId': 'a.b.c', 'primaryColor': '#4F46E5', 'dark': false, 'updatedAt': 0,
       'screens': [
@@ -441,5 +441,52 @@ void main() {
     final r = tester.getRect(find.text('Bir'));
     expect(state.targetAt(r.centerRight - const Offset(1, 0), moveId: 'x')?.pos, DropPos.after);
     expect(state.targetAt(r.centerLeft + const Offset(1, 0), moveId: 'x')?.pos, DropPos.before);
+  });
+
+  testWidgets('Responsive: a tablet override shows on a wide screen only', (tester) async {
+    final p = sampleCounterProject();
+    p.screens.first.root.children.add(WidgetNode(id: 'rt', type: 'text', name: 'hello', props: {'text': 'Telefon', '@tablet': {'text': 'Planshet'}}));
+    await start(tester, 'design', project: p);
+    expect(find.text('Telefon'), findsOneWidget);
+    tester.view.physicalSize = const Size(900, 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Planshet'), findsOneWidget);
+    expect(find.text('Telefon'), findsNothing);
+  });
+
+  testWidgets('Custom widget in a list template: parameters take {item.field}', (tester) async {
+    final p = Project.fromJson({
+      'format': 'flutsketch', 'formatVersion': 1, 'id': 'cw', 'name': 'CW', 'packageId': 'a.b.c', 'primaryColor': '#4F46E5', 'dark': false, 'updatedAt': 0,
+      'screens': [
+        {'id': 's', 'name': 'main', 'title': 'CW', 'bgColor': '',
+          'variables': [{'name': 'products', 'type': 'list', 'initial': '[{"name":"Olma","price":12000},{"name":"Nok","price":9000}]'}],
+          'events': <String, Object>{},
+          'root': {'id': 'root', 'type': 'column', 'name': 'root', 'props': <String, Object>{}, 'children': [
+            {'id': 'lv', 'type': 'listview', 'name': 'productList', 'props': {'source': 'products'}, 'children': [
+              {'id': 'ci', 'type': 'component', 'name': 'cardInstance', 'props': {'ref': 'pc', 'p_title': '{item.name}', 'p_price': '{item.price}'}, 'children': <Object>[]},
+            ]},
+          ]}},
+        {'id': 'pc', 'name': 'ProductCard', 'title': 'ProductCard', 'kind': 'component', 'bgColor': '',
+          'variables': [{'name': 'title', 'type': 'text', 'initial': 'Nomi'}, {'name': 'price', 'type': 'number', 'initial': '0'}],
+          'events': <String, Object>{},
+          'root': {'id': 'pcr', 'type': 'column', 'name': 'root', 'props': <String, Object>{}, 'children': [
+            {'id': 'pt', 'type': 'text', 'name': 'titleText', 'props': {'text': '{title} — {price}'}, 'children': <Object>[]},
+          ]}},
+      ],
+    });
+    await start(tester, 'run', project: p);
+    expect(find.text('Olma — 12000'), findsOneWidget);
+    expect(find.text('Nok — 9000'), findsOneWidget);
+  });
+
+  testWidgets('iOS: a button with an icon keeps its text visible', (tester) async {
+    final p = sampleCounterProject();
+    p.theme['platform'] = 'ios';
+    p.screens.first.root.children.add(WidgetNode(id: 'bc', type: 'container', name: 'box', props: {'width': 150}, children: [
+      WidgetNode(id: 'ib', type: 'button', name: 'cartBtn', props: {'text': 'Savatga', 'icon': 'add_shopping_cart', 'style': 'outlined'}),
+    ]));
+    await start(tester, 'design', project: Project.fromJson(p.toJson()));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.text('Savatga')).width, greaterThan(30));
   });
 }

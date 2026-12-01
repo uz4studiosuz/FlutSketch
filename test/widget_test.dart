@@ -5,6 +5,7 @@ import 'package:flutsketch/codegen/dart_generator.dart';
 import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/model/widget_catalog.dart' show responsiveProps;
 import 'package:flutsketch/preview/board_view.dart';
 import 'package:flutsketch/render/fs_app_theme_source.dart';
 import 'package:flutsketch/render/fs_extra_source.dart';
@@ -377,6 +378,73 @@ void main() {
     writeOut('jsonrows', result);
     final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
     expect(main, contains("hours = fsJsonRows(resp, 'hourly');"));
+  });
+
+  test('Responsive overrides: tablet / desktop variants picked by width', () {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.root.children.add(WidgetNode(id: 'rg', type: 'grid', name: 'cards', props: {
+      'columns': 1,
+      '@tablet': {'columns': 2},
+      '@desktop': {'columns': 4, 'gap': 24},
+    }, children: [WidgetNode(id: 'c1', type: 'text', name: 'cardText', props: {'text': 'Karta', 'fontSize': 16, '@desktop': {'fontSize': 22}})]));
+    expect(responsiveProps(s.root.children.last.props, 700)['columns'], 2);
+    expect(responsiveProps(s.root.children.last.props, 1200)['columns'], 4);
+    expect(responsiveProps(s.root.children.last.props, 390).containsKey('@tablet'), isFalse);
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('responsive2', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('final fsW = MediaQuery.sizeOf(context).width;'));
+    expect(main, contains('fsW >= 1024'));
+    expect(main, contains('fsW >= 600'));
+    expect(main, contains('fontSize: 22'));
+  });
+
+  test('iOS style: Cupertino widgets, navigation bar, tab bar and iOS theme', () {
+    final p = sampleCounterProject();
+    p.theme['platform'] = 'ios';
+    final s = p.screens.first;
+    s.variables.add(VariableDef(name: 'seg', type: 'text'));
+    s.root.children.addAll([
+      WidgetNode(id: 'tf', type: 'textfield', name: 'emailField', props: {'label': 'Email', 'hint': 'siz@mail.uz', 'validate': 'email', 'prefixIcon': 'email'}),
+      WidgetNode(id: 'sr', type: 'textfield', name: 'searchField', props: {'hint': 'Qidirish', 'variant': 'search'}),
+      WidgetNode(id: 'sw', type: 'switch', name: 'notify', props: {'label': 'Bildirishnoma'}),
+      WidgetNode(id: 'sl', type: 'slider', name: 'volume', props: {}),
+      WidgetNode(id: 'lt', type: 'listtile', name: 'profileTile', props: {'text': 'Profil', 'leading': 'person'}),
+      WidgetNode(id: 'sg', type: 'segmented', name: 'period', props: {'options': 'Kun, Hafta, Oy'}),
+      WidgetNode(id: 'pr', type: 'progress', name: 'loader', props: {}),
+    ]);
+    s.events['lt:tap'] = [Block(id: 'x1', type: 'snackbar', fields: {'text': 'Profil'})];
+    s.events['${s.root.walk().firstWhere((n) => n.type == 'button').id}:pressed'] = [
+      Block(id: 'x2', type: 'if', inputs: {'cond': Block(id: 'x3', type: 'form_valid', fields: {'widget': s.root.id})}),
+    ];
+    p.navItems.addAll([NavItem(label: 'Asosiy', icon: 'home', screen: s.id), NavItem(label: 'Sozlamalar', icon: 'settings', screen: p.screens.last.id)]);
+    final again = Project.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(again.isIos, isTrue);
+    final result = DartGenerator(again).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('ios', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    for (final c in [
+      "import 'package:flutter/cupertino.dart';",
+      'CupertinoButton',
+      'CupertinoTextField(',
+      'CupertinoSearchTextField(',
+      'Switch.adaptive(',
+      'Slider.adaptive(',
+      'CupertinoListTile(',
+      'CupertinoListTileChevron()',
+      'CupertinoSlidingSegmentedControl<String>(',
+      'CircularProgressIndicator.adaptive(',
+      'CupertinoNavigationBar(',
+      'CupertinoTabBar(',
+      "_fsErrors['emailField']",
+    ]) {
+      expect(main, contains(c), reason: c);
+    }
+    final app = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
+    expect(app, contains('.copyWith(platform: TargetPlatform.iOS'));
   });
 
   test('List long press: itemLongPress event in templates and plain lists', () {

@@ -4,7 +4,7 @@
 // burchaklar, chegara, soya va shaffoflik. Kalitlar Dart dagi `kStyleKeys` bilan bir xil.
 import { useRef, useState, type ReactNode } from "react";
 
-import { findNode, parentOf, type WidgetNode } from "@/lib/model";
+import { findNode, parentOf, type WidgetNode, propsAt, setPropAt } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 
 import { Icon, SectionTitle } from "../ui";
@@ -31,15 +31,13 @@ type Patch = Record<string, unknown>;
 /** Bir nechta xususiyatni birdaniga yozish (null / "" — o'chiriladi). */
 export function usePatch(node: WidgetNode) {
   const mutate = useEditor((s) => s.mutate);
+  const bp = useEditor((s) => s.bp);
   return (patch: Patch, coalesce?: string) =>
     mutate((_, s) => {
       const n = findNode(s, node.id);
       if (!n) return;
-      for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === undefined || v === "") delete n.props[k];
-        else n.props[k] = v;
-      }
-    }, coalesce ?? `${node.id}.${Object.keys(patch).join(",")}`);
+      for (const [k, v] of Object.entries(patch)) setPropAt(n, k, v === null || v === undefined || v === "" ? undefined : v, bp);
+    }, coalesce ?? `${node.id}.${bp}.${Object.keys(patch).join(",")}`);
 }
 
 const num = (v: unknown): number | null => {
@@ -261,7 +259,8 @@ const CORNERS: [string, string, string][] = [
 
 export default function StyleEditor({ node }: { node: WidgetNode }) {
   const patch = usePatch(node);
-  const p = node.props;
+  const bp = useEditor((s) => s.bp);
+  const p = propsAt(node, bp);
   const [splitCorners, setSplitCorners] = useState(() => {
     const r = CORNERS.map(([k]) => num(p[k]) ?? 0);
     return r.some((x) => x !== r[0]);
