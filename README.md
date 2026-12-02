@@ -1,6 +1,6 @@
 <div align="center">
 
-# FlutterSketch — Visual Flutter App Builder
+# FlutterSketch 2.1 — Visual Flutter App Builder
 
 **Build real Flutter apps without writing code.**
 Drag & drop the UI, write logic with Sketchware-style blocks, test instantly in a live

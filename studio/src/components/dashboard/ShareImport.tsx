@@ -33,10 +33,10 @@ export default function ShareImport({ shortId }: { shortId?: string } = {}) {
     decodeProject(code).then(setProject, () => setErr(t("The link is broken or was not copied completely")));
   }, [shortId]);
 
-  const add = () => {
+  const add = async () => {
     if (!project) return;
     const copy: Project = { ...project, id: newId(), name: t("{name} (copy)", { name: project.name }), updatedAt: Date.now() };
-    if (!saveProject(copy)) return setErr(t("Browser storage is full — could not save"));
+    if (!(await saveProject(copy))) return setErr(t("Browser storage is full — could not save"));
     router.push(`/editor/${copy.id}`);
   };
 

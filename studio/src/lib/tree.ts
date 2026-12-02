@@ -21,7 +21,46 @@ export function uniqueName(s: ScreenModel, prefix: string): string {
 }
 
 export function createNode(s: ScreenModel, type: string): WidgetNode {
-  return { id: newId(), type, name: uniqueName(s, specOf(type).namePrefix), props: widgetDefaults(type), children: [] };
+  const node: WidgetNode = { id: newId(), type, name: uniqueName(s, specOf(type).namePrefix), props: widgetDefaults(type), children: [] };
+  if (type === "tabs" || type === "pageview") {
+    const count =
+      type === "tabs"
+        ? Math.max(
+            2,
+            String(node.props.options ?? "Tab 1, Tab 2")
+              .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean).length,
+          )
+        : 2;
+    for (let i = 0; i < count; i++) {
+      node.children.push({
+        id: newId(),
+        type: "column",
+        name: `${node.name}Page${i + 1}`,
+        props: widgetDefaults("column"),
+        children: [],
+      });
+    }
+  }
+  return node;
+}
+
+/** Ensures a TabBar / PageView has a Column container for its currently active tab/page and returns it. */
+export function activePageContainer(s: ScreenModel, target: WidgetNode): WidgetNode {
+  const key = target.type === "tabs" ? "designTab" : "designPage";
+  const idx = Math.max(0, Number(target.props[key] ?? 0));
+  while (target.children.length <= idx) {
+    const page: WidgetNode = {
+      id: newId(),
+      type: "column",
+      name: uniqueName(s, `${target.name}Page`),
+      props: widgetDefaults("column"),
+      children: [],
+    };
+    target.children.push(page);
+  }
+  return target.children[idx];
 }
 
 /** Tashlash joyi: nishonning oldi, keyini yoki ichi. */
@@ -52,8 +91,13 @@ export function drop(s: ScreenModel, targetId: string, payload: DropPayload, pos
   let parent: WidgetNode;
   let index: number;
   if (pos === "inside") {
-    parent = target;
-    index = target.children.length;
+    if (target.type === "tabs" || target.type === "pageview") {
+      parent = activePageContainer(s, target);
+      index = parent.children.length;
+    } else {
+      parent = target;
+      index = target.children.length;
+    }
   } else {
     parent = parentOf(s, targetId)!;
     index = parent.children.indexOf(target) + (pos === "after" ? 1 : 0);

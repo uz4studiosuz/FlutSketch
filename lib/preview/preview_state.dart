@@ -205,6 +205,22 @@ class PreviewState extends ChangeNotifier {
     bridge.send({'type': 'contextMenu', 'nodeId': nodeId, 'x': global.dx, 'y': global.dy, 'screenId': ?inScreen});
   }
 
+  /// Double-tap on a text widget or AppBar opens a floating inline editor in the studio.
+  void inlineEdit(String nodeId, String prop, String value, Rect rect, {String? inScreen}) {
+    selectedId = nodeId;
+    multi = {};
+    if (inScreen != null) screenId = inScreen;
+    notifyListeners();
+    bridge.send({
+      'type': 'inlineEdit',
+      'nodeId': nodeId,
+      'prop': prop,
+      'value': value,
+      'screenId': ?inScreen,
+      'rect': {'x': rect.left, 'y': rect.top, 'w': rect.width, 'h': rect.height},
+    });
+  }
+
   // ---------------------------------------------------------------- designer board
   bool get board => mode == 'board';
 
@@ -273,6 +289,9 @@ class PreviewState extends ChangeNotifier {
         boardDark = m['boardDark'] as bool? ?? boardDark;
         boardLinks = m['boardLinks'] as bool? ?? boardLinks;
         notifyListeners();
+      case 'repaint':
+        notifyListeners();
+        WidgetsBinding.instance.ensureVisualUpdate();
       case 'align':
         onAlign?.call(m['how'] as String? ?? 'left', [...?(m['ids'] as List?)?.cast<String>()]);
       case 'board':

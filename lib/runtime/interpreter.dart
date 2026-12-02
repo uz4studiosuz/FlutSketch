@@ -438,6 +438,10 @@ class Interpreter {
         _sbConfig();
         await fsSbSignOut();
         await _guard();
+      case 'sb_restore':
+        _sbConfig();
+        await fsSbRestore();
+        await _guard();
       case 'sb_select':
         _sbConfig();
         final name = _var(b);
@@ -460,6 +464,17 @@ class Interpreter {
         await fsSbDelete(fsStr(input(b, 'table', 'text')), fsStr(input(b, 'filter', 'text')));
         await _guard();
         _sbLog();
+      case 'sb_upload':
+        _sbConfig();
+        final name = _var(b);
+        final url = await fsSbUpload(
+          fsStr(input(b, 'bucket', 'text')),
+          fsStr(input(b, 'path', 'text')),
+          fsStr(input(b, 'data', 'text')),
+        );
+        await _guard();
+        _sbLog();
+        _assign(name, url);
       case 'set_theme':
         final mode = b.fields['mode']?.toString() ?? 'toggle';
         final cur = runtimeDark.value ?? s.project.dark;
@@ -717,6 +732,8 @@ class Interpreter {
         return fsHttpStatus;
       case 'sb_user':
         return fsSbEmail;
+      case 'sb_user_id':
+        return fsSbUserId;
       case 'sb_logged_in':
         return fsSbToken.isNotEmpty;
       case 'sb_error':

@@ -176,8 +176,8 @@ export interface ProjectComment {
   replies: { author: string; text: string; at: number }[];
 }
 
-/** pro — full studio + agent; agent — everything through the AI agent (simple UI); designer — UI only (beta). */
-export type ProjectMode = "pro" | "agent" | "designer";
+/** simple — easy visual mode; pro — full studio + agent; agent — everything through the AI agent; designer — UI only (beta). */
+export type ProjectMode = "simple" | "pro" | "agent" | "designer";
 
 export const modeOf = (p: Project | null | undefined): ProjectMode => p?.mode ?? "pro";
 

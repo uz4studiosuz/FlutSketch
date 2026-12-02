@@ -17,6 +17,12 @@ import { FormBuilderModal } from "./FormBuilder";
 import { Icon, IconButton } from "../ui";
 import { boardCommand } from "./PreviewHost";
 
+/** Opens a component frame on the temporary component board without switching project mode. */
+function openComponentInDesigner(id: string) {
+  useEditor.getState().editComponent(id);
+  setTimeout(() => boardCommand("focus", id), 260);
+}
+
 export const isParam = (v: VariableDef) => v.type === "text" || v.type === "number" || v.type === "bool";
 
 function uniqueComponentName(screens: ScreenModel[], base: string): string {
@@ -83,10 +89,12 @@ export function addVariant(baseId: string, variantName: string): string | null {
   return v.id;
 }
 
+const EMPTY_SCREENS: ScreenModel[] = [];
+
 /** Variants of the current base component (screen properties). */
 export function ComponentVariants() {
   const screen = useScreen();
-  const screens = useEditor((s) => s.project?.screens ?? []);
+  const screens = useEditor((s) => s.project?.screens) ?? EMPTY_SCREENS;
   const [name, setName] = useState("");
   const base = screen.variantOf ? screens.find((s) => s.id === screen.variantOf) : screen;
   if (!base) return null;
@@ -196,7 +204,7 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
             <span className="w-full truncate">{c.name}</span>
           </button>
           <button
-            onClick={() => useEditor.getState().openScreen(c.id)}
+            onClick={() => openComponentInDesigner(c.id)}
             title={t("Edit {name}", { name: c.name })}
             className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-md bg-panel text-muted opacity-0 shadow-card transition hover:text-text group-hover:opacity-100"
           >
@@ -211,7 +219,7 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
 
 /** Properties of a component instance: which component and its parameter overrides. */
 export function InstanceProps({ node }: { node: WidgetNode }) {
-  const screens = useEditor((s) => s.project?.screens ?? []);
+  const screens = useEditor((s) => s.project?.screens) ?? EMPTY_SCREENS;
   const current = useEditor((s) => s.screenId);
   const mutate = useEditor((s) => s.mutate);
   const comp = screens.find((s) => s.id === node.props.ref && s.kind === "component");
@@ -286,10 +294,7 @@ export function InstanceProps({ node }: { node: WidgetNode }) {
           })}
           <button
             className="flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
-            onClick={() => {
-              useEditor.getState().openScreen(comp.id);
-              setTimeout(() => boardCommand("focus", comp.id), 200);
-            }}
+            onClick={() => openComponentInDesigner(comp.id)}
           >
             <Icon name="open_in_new" size={15} /> {t("Edit the component")}
           </button>

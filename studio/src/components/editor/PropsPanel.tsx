@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { specOf, symbolName, type PropSpec } from "@/lib/catalog";
-import { allVars, findNode, modeOf, parentOf, validateIdentifier, type WidgetNode, isOverridden, overrideCount, propsAt, setPropAt, type Breakpoint } from "@/lib/model";
+import { CANVAS_COLORS, setCanvasPref, useCanvasPref } from "@/lib/canvasBg";
+import { allVars, findNode, modeOf, newId, parentOf, validateIdentifier, walk, type Block, type WidgetNode, isOverridden, overrideCount, propsAt, setPropAt, type Breakpoint } from "@/lib/model";
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
@@ -15,15 +16,290 @@ import ColorField from "./ColorField";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
 import ImageLibrary from "./ImageLibrary";
+import { setMode } from "./Modes";
 import { ComponentParams, ComponentVariants, InstanceProps, convertToComponent } from "./Components";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 import { t } from "@/lib/i18n";
+
+const shortLabel = (label: string) => label.replace(/\s*\(.*\)$/, "");
 export default function PropsPanel() {
   const screen = useScreen();
   const selectedId = useEditor((s) => s.selectedId);
   const node = findNode(screen, selectedId);
+  if (selectedId?.startsWith("__")) return <ScreenPartProps part={selectedId} />;
   return node && node.id !== screen.root.id ? <NodeProps key={node.id} node={node} /> : <ScreenProps />;
+}
+
+/** Tabs / PageView: pick active page on canvas, add, rename, or remove pages right here. */
+function PagesEditor({ node }: { node: WidgetNode }) {
+  const mutate = useEditor((s) => s.mutate);
+  const tabs = node.type === "tabs";
+  const key = tabs ? "designTab" : "designPage";
+  const labels = tabs
+    ? String(node.props.options ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+    : Array.from({ length: Math.max(1, node.children.length) }, (_, i) => `${t("Page")} ${i + 1}`);
+  const shown = Math.min(Math.max(0, Number(node.props[key] ?? 0)), Math.max(0, labels.length - 1));
+
+  /** Every tab gets its own page (a Column), so each one can be filled on the canvas. */
+  const show = (i: number) =>
+    mutate((_, s) => {
+      const n = findNode(s, node.id);
+      if (!n) return;
+      while (n.children.length <= i) {
+        const page = tree.createNode(s, "column");
+        page.name = tree.uniqueName(s, `${n.name}Page`);
+        n.children.push(page);
+      }
+      n.props[key] = i;
+    }, `${node.id}.${key}`);
+
+  const rename = (i: number, value: string) =>
+    mutate((_, s) => {
+      const n = findNode(s, node.id);
+      if (!n || !tabs) return;
+      const next = [...labels];
+      next[i] = value.replace(/,/g, "");
+      n.props.options = next.filter(Boolean).join(", ");
+    }, `${node.id}.rename.${i}`);
+
+  const addPage = () =>
+    mutate((_, s) => {
+      const n = findNode(s, node.id);
+      if (!n) return;
+      while (n.children.length < labels.length) {
+        const filler = tree.createNode(s, "column");
+        filler.name = tree.uniqueName(s, `${n.name}Page`);
+        n.children.push(filler);
+      }
+      const page = tree.createNode(s, "column");
+      page.name = tree.uniqueName(s, `${n.name}Page`);
+      n.children.push(page);
+      if (tabs) n.props.options = [...labels, `Tab ${labels.length + 1}`].join(", ");
+      n.props[key] = n.children.length - 1;
+    });
+
+  const removePage = (i: number) => {
+    if (labels.length <= 1) return;
+    mutate((_, s) => {
+      const n = findNode(s, node.id);
+      if (!n) return;
+      if (i < n.children.length) n.children.splice(i, 1);
+      if (tabs) {
+        const next = labels.filter((_, idx) => idx !== i);
+        n.props.options = next.join(", ");
+      }
+      n.props[key] = Math.max(0, Math.min(shown, labels.length - 2));
+    });
+  };
+
+  return (
+    <div className="mx-4 mt-3 rounded-xl border border-line bg-panel-2/60 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[12px] font-semibold">{tabs ? t("Tabs") : t("Pages")}</span>
+        <button type="button" className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-accent-soft" onClick={addPage}>
+          <Icon name="add" size={15} /> {tabs ? t("Add tab") : t("Add page")}
+        </button>
+      </div>
+      <div className="space-y-1.5">
+        {labels.map((l, i) => (
+          <div
+            key={i}
+            className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 transition ${
+              shown === i ? "border-accent/50 bg-accent-soft/70" : "border-line bg-panel hover:border-line-strong"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => show(i)}
+              title={t("Pick a tab to show and fill it on the canvas. Tapping the tab bar there selects it — it does not switch.")}
+              className={`grid h-6 w-6 shrink-0 place-items-center rounded ${shown === i ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+            >
+              <Icon name={shown === i ? "visibility" : "tab"} size={14} />
+            </button>
+            {tabs ? (
+              <input
+                className="min-w-0 flex-1 bg-transparent text-[12.5px] font-medium outline-none"
+                value={l}
+                onFocus={() => show(i)}
+                onChange={(e) => rename(i, e.target.value)}
+              />
+            ) : (
+              <button type="button" onClick={() => show(i)} className="min-w-0 flex-1 truncate text-left text-[12.5px] font-medium">
+                {l}
+              </button>
+            )}
+            <span className="shrink-0 font-mono text-[10.5px] text-faint">
+              {node.children[i]?.children.length ?? 0}
+            </span>
+            {labels.length > 1 && (
+              <button
+                type="button"
+                onClick={() => removePage(i)}
+                title={t("Delete")}
+                className="grid h-6 w-6 shrink-0 place-items-center rounded text-faint hover:text-danger"
+              >
+                <Icon name="close" size={14} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] leading-snug text-muted">{t("Pick a tab to show and fill it on the canvas. Tapping the tab bar there selects it — it does not switch.")}</p>
+    </div>
+  );
+}
+
+/** Right-panel option manager for Dropdown, Radio, ChoiceChips, Segmented (no canvas dropdown clicking needed). */
+function OptionsEditor({ node }: { node: WidgetNode }) {
+  const mutate = useEditor((s) => s.mutate);
+  const options = String(node.props.options ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const selected = String(node.props.value ?? "");
+
+  const setList = (next: string[], nextVal?: string) =>
+    mutate((_, s) => {
+      const n = findNode(s, node.id);
+      if (!n) return;
+      n.props.options = next.map((x) => x.replace(/,/g, "").trim()).filter(Boolean).join(", ");
+      if (nextVal !== undefined) n.props.value = nextVal;
+    }, `${node.id}.options`);
+
+  return (
+    <div className="mx-4 mt-3 rounded-xl border border-line bg-panel-2/60 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[12px] font-semibold">{t("Options")}</span>
+        <button
+          type="button"
+          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-accent-soft"
+          onClick={() => setList([...options, `Option ${options.length + 1}`])}
+        >
+          <Icon name="add" size={15} /> {t("Add")}
+        </button>
+      </div>
+      <div className="space-y-1.5">
+        {options.map((opt, i) => {
+          const isDef = selected === opt;
+          return (
+            <div key={i} className="flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2 py-1">
+              <button
+                type="button"
+                onClick={() => setList(options, isDef ? "" : opt)}
+                title={isDef ? t("Default") : t("Set as default")}
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border transition ${
+                  isDef ? "border-accent bg-accent text-white" : "border-line-strong text-transparent hover:border-accent"
+                }`}
+              >
+                <Icon name="check" size={12} />
+              </button>
+              <input
+                className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none"
+                value={opt}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  const next = [...options];
+                  next[i] = v;
+                  setList(next, isDef ? v.replace(/,/g, "").trim() : undefined);
+                }}
+              />
+              {options.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = options.filter((_, idx) => idx !== i);
+                    setList(next, isDef ? "" : undefined);
+                  }}
+                  title={t("Delete")}
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded text-faint hover:text-danger"
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** AppBar, FAB, bottom navigation and drawer: picked on the canvas, set here (not by tapping them). */
+function ScreenPartProps({ part }: { part: string }) {
+  const screen = useScreen();
+  const mutate = useEditor((s) => s.mutate);
+  const openEvent = useEditor((s) => s.openEvent);
+  const mode = useEditor((s) => modeOf(s.project));
+  const designer = mode === "designer";
+  const simple = mode === "simple";
+  const [icon, title] =
+    part === "__appbar" ? ["web_asset", "AppBar"] : part === "__fab" ? ["add_circle", "FloatingActionButton"] : part === "__nav" ? ["call_to_action", "BottomNavigationBar"] : ["menu", "Drawer"];
+  const removePart = () => {
+    mutate((p, s) => {
+      if (part === "__appbar") s.showAppBar = false;
+      else if (part === "__fab") {
+        s.fabIcon = "";
+        s.fabLabel = "";
+      } else if (part === "__nav") p.navItems = [];
+      else if (part === "__drawer") p.drawerItems = [];
+    });
+    useEditor.getState().select(null);
+  };
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center pr-3">
+        <div className="min-w-0 flex-1">
+          <Header icon={icon} title={title} subtitle={t("Screen · {name}", { name: simple ? screen.title || screen.name : screen.name })} />
+        </div>
+        <button
+          type="button"
+          onClick={removePart}
+          title={t("Remove")}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 text-[12px] font-medium text-danger transition hover:border-danger/40 hover:bg-red-500/10"
+        >
+          <Icon name="delete" size={15} />
+          <span>{t("Remove")}</span>
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto border-t border-line">
+        {part === "__appbar" && (
+          <Group title="AppBar">
+            <ToggleRow label={t("Show")} value={screen.showAppBar} onChange={(v) => mutate((_, s) => void (s.showAppBar = v))} />
+            <Field label={simple ? t("Title") : "title"}>
+              <TextInput value={screen.title} onChange={(v) => mutate((_, s) => void (s.title = v), "screen.title")} />
+            </Field>
+            <ToggleRow
+              label={t("Over the content (transparent)")}
+              value={!!screen.edgeToEdge}
+              onChange={(v) => mutate((_, s) => void (s.edgeToEdge = v))}
+            />
+          </Group>
+        )}
+        {part === "__fab" && (
+          <>
+            {!designer && <QuickActionEditor eventKey="screen:fab" />}
+            <Group title="FloatingActionButton">
+              <Field label={simple ? t("Icon") : "icon"}>
+                <IconField allowNone value={screen.fabIcon ?? ""} onChange={(v) => mutate((_, s) => void (s.fabIcon = v))} />
+              </Field>
+              <Field label={t("Label (optional)")}>
+                <TextInput value={screen.fabLabel ?? ""} onChange={(v) => mutate((_, s) => void (s.fabLabel = v), "screen.fabLabel")} />
+              </Field>
+              {!designer && !simple && (
+                <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
+              )}
+            </Group>
+          </>
+        )}
+        {part === "__nav" && <NavListEditor kind="nav" />}
+        {part === "__drawer" && <NavListEditor kind="drawer" />}
+      </div>
+    </div>
+  );
 }
 
 function Header({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
@@ -64,11 +340,19 @@ function ToggleRow({ label, hint, value, onChange }: { label: string; hint?: str
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, defaultOpen = true, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="border-b border-line px-4 py-4 last:border-0">
-      <SectionTitle>{title}</SectionTitle>
-      <div className="mt-3 space-y-3.5">{children}</div>
+    <section className="border-b border-line px-4 py-3.5 last:border-0">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between text-left"
+      >
+        <SectionTitle>{title}</SectionTitle>
+        <Icon name={open ? "expand_less" : "expand_more"} size={16} className="text-faint" />
+      </button>
+      {open && <div className="mt-3 space-y-3.5">{children}</div>}
     </section>
   );
 }
@@ -93,11 +377,13 @@ function ScreenProps() {
   const screen = useScreen();
   const mutate = useEditor((s) => s.mutate);
   const openEvent = useEditor((s) => s.openEvent);
-  const designer = useEditor((s) => modeOf(s.project) === "designer");
+  const mode = useEditor((s) => modeOf(s.project));
+  const designer = mode === "designer";
+  const simple = mode === "simple";
   const rootSpec = specOf("column");
   return (
     <div className="flex h-full flex-col">
-      <Header icon="smartphone" title={screen.title || screen.name} subtitle={t("Screen · {name}", { name: screen.name })} />
+      <Header icon="smartphone" title={screen.title || screen.name} subtitle={t("Screen · {name}", { name: simple ? t("Page") : screen.name })} />
       {screen.kind === "component" && (
         <div className="border-b border-line px-4 pb-4">
           <SectionTitle>◆ {t("Parameters")}</SectionTitle>
@@ -132,7 +418,6 @@ function ScreenProps() {
           />
           <ColorField label={t("Background color")} value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
         </Group>
-        <BackgroundEditor />
         <Group title={t("Layout")}>
           {rootSpec.props
             .filter((p) => p.key !== "visible")
@@ -140,26 +425,46 @@ function ScreenProps() {
               <PropEditor key={p.key} node={screen.root} spec={p} />
             ))}
         </Group>
-        <Group title={t("Floating action button (FAB)")}>
-          <Field label={t("Icon")}>
-            <IconField allowNone value={screen.fabIcon ?? ""} onChange={(v) => mutate((_, s) => void (s.fabIcon = v))} />
-          </Field>
-          {screen.fabIcon && (
-            <Field label={t("Label (optional)")}>
-              <TextInput value={screen.fabLabel ?? ""} onChange={(v) => mutate((_, s) => void (s.fabLabel = v), "screen.fabLabel")} />
-            </Field>
-          )}
-        </Group>
-        <NavListEditor kind="nav" />
-        <NavListEditor kind="drawer" />
-        {!designer && <Group title={t("Events")}>
-          <EventButton label={t("On screen open")} count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
-          {screen.fabIcon && (
-            <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
-          )}
-        </Group>}
+        <BackgroundEditor />
+        <CanvasBgGroup />
+        {!designer && !simple && (
+          <Group title={t("Events")} defaultOpen={false}>
+            <EventButton label={t("On screen open")} count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
+            {screen.fabIcon && (
+              <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
+            )}
+          </Group>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Studio workspace canvas background color & dot grid (moved from left sidebar). */
+function CanvasBgGroup() {
+  const cv = useCanvasPref();
+  return (
+    <Group title={t("Canvas")} defaultOpen={false}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {CANVAS_COLORS.map((c) => (
+          <button
+            key={c || "default"}
+            type="button"
+            title={c || t("Theme default")}
+            onClick={() => setCanvasPref({ color: c })}
+            className={`grid h-7 w-7 place-items-center rounded-full border border-line-strong ${cv.color === c ? "ring-2 ring-accent ring-offset-1 ring-offset-panel" : ""}`}
+            style={{ background: c || "linear-gradient(135deg, var(--bg) 50%, var(--panel-3) 50%)" }}
+          >
+            {!c && <Icon name="auto_awesome" size={13} className="text-muted" />}
+          </button>
+        ))}
+        <label className="relative grid h-7 w-7 cursor-pointer place-items-center overflow-hidden rounded-full border border-line-strong" title={t("Custom color")}>
+          <Icon name="colorize" size={14} className="text-muted" />
+          <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={cv.color || "#ffffff"} onChange={(e) => setCanvasPref({ color: e.target.value })} />
+        </label>
+      </div>
+      <ToggleRow label={t("Dot grid")} value={cv.dots} onChange={(v) => setCanvasPref({ dots: v })} />
+    </Group>
   );
 }
 
@@ -170,7 +475,7 @@ function BackgroundEditor() {
   const img = screen.bgImage ?? "";
   const isData = img.startsWith("data:");
   return (
-    <Group title={t("Background image & status bar")}>
+    <Group title={t("Background image & status bar")} defaultOpen={false}>
       <Field label={t("Background image (URL)")}>
         <div className="flex gap-1.5">
           <TextInput
@@ -299,7 +604,10 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const { mutate, select, openEvent } = useEditor.getState();
   const spec = specOf(node.type);
   const [tab, setTab] = useState<"props" | "style" | "events">("props");
-  const designer = useEditor((s) => modeOf(s.project) === "designer");
+  const [propQuery, setPropQuery] = useState("");
+  const mode = useEditor((s) => modeOf(s.project));
+  const designer = mode === "designer";
+  const simple = mode === "simple";
   const [nameErr, setNameErr] = useState<string | null>(null);
   const [studio, setStudio] = useState(false);
   const horizontal = parentOf(screen, node.id)?.type === "row";
@@ -313,10 +621,16 @@ function NodeProps({ node }: { node: WidgetNode }) {
   };
 
   const eventsCount = spec.events.reduce((a, e) => a + (screen.events[`${node.id}:${e.key}`]?.length ?? 0), 0);
+  const tapEvent = spec.events.find((e) => e.key === "pressed" || e.key === "tap");
+  const activeTab = (designer || simple) && tab === "events" ? "props" : tab;
 
   return (
     <div className="flex h-full flex-col">
-      <Header icon={symbolName(spec.icon)} title={node.name} subtitle={spec.label} />
+      <Header
+        icon={symbolName(spec.icon)}
+        title={simple ? shortLabel(spec.hint || spec.label) : node.name}
+        subtitle={simple ? spec.category : spec.label}
+      />
       {node.type === "canvas" && (
         <button
           onClick={() => setStudio(true)}
@@ -345,29 +659,33 @@ function NodeProps({ node }: { node: WidgetNode }) {
           onClick={() => act((s) => tree.moveNode(s, node.id, 1))}
         />
         <span className="mx-1 h-5 w-px bg-line" />
-        <IconButton icon="code" title={t("Edit code")} onClick={() => openWidgetCode(node.id)} />
+        {!simple && <IconButton icon="code" title={t("Edit code")} onClick={() => openWidgetCode(node.id)} />}
         <IconButton icon="content_copy" title={t("Duplicate (Ctrl+D)")} onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
-        <IconButton
-          icon="widgets"
-          title={t("Make a custom widget: reuse it anywhere (lists too), edit once — every copy updates")}
-          onClick={() => {
-            convertToComponent(node.id);
-            useEditor.getState().log(t("◆ Custom widget created — find it in the palette (Custom widgets); add parameters to fill it per use"));
-          }}
-        />
-        <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
+        {!simple && (
+          <>
+            <IconButton
+              icon="diamond"
+              title={t("Make a custom widget (◆): reuse it anywhere (lists too), edit once — every copy updates")}
+              onClick={() => {
+                convertToComponent(node.id);
+                useEditor.getState().log(t("◆ Custom widget created — find it in the palette (Custom widgets); add parameters to fill it per use"));
+              }}
+            />
+            <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
+          </>
+        )}
         <IconButton icon="arrow_upward_alt" title={t("Select parent")} onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
         <div className="flex-1" />
         <IconButton icon="delete" title={t("Delete (Delete)")} className="hover:!bg-red-50 hover:!text-danger" onClick={() => act((s) => tree.deleteNode(s, node.id))} />
       </div>
 
       <Tabs
-        value={tab}
+        value={activeTab}
         onChange={setTab}
         items={[
           { value: "props", label: t("Properties") },
           ...(spec.type === "expanded" || spec.type === "spacer" ? [] : [{ value: "style" as const, label: t("Style") }]),
-          ...(designer ? [] : [{
+          ...(designer || simple ? [] : [{
             value: "events" as const,
             label: (
               <span className="flex items-center gap-1.5">
@@ -379,49 +697,74 @@ function NodeProps({ node }: { node: WidgetNode }) {
         ]}
       />
 
-      {tab !== "events" && <BreakpointBar node={node} />}
+      {activeTab !== "events" && !simple && <BreakpointBar node={node} />}
+
+      {activeTab === "props" && !simple && (
+        <div className="border-b border-line px-4 py-2.5">
+          <div className="relative">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+            <input
+              className="field !h-8 !pl-8 !text-[12.5px]"
+              placeholder={t("Search properties…")}
+              value={propQuery}
+              onChange={(e) => setPropQuery(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-auto">
-        {tab === "style" ? (
+        {activeTab === "style" ? (
           <StyleEditor key={node.id} node={node} />
-        ) : tab === "props" ? (
+        ) : activeTab === "props" ? (
           <>
-            {node.type === "listview" && (
+            {(node.type === "tabs" || node.type === "pageview") && !propQuery && <PagesEditor node={node} />}
+            {(node.type === "dropdown" || node.type === "radio" || node.type === "choicechips" || node.type === "segmented") && !propQuery && (
+              <OptionsEditor node={node} />
+            )}
+            {!propQuery && !designer && tapEvent && <QuickActionEditor eventKey={`${node.id}:${tapEvent.key}`} />}
+            {!propQuery && designer && <PrototypeLink node={node} />}
+            {node.type === "listview" && !propQuery && (
               <div className="mx-4 mt-3 rounded-xl bg-accent-soft p-3 text-[12px] leading-relaxed text-accent-ink">
                 <b>{t("Template:")}</b> {t("drop a Card or Column inside — it repeats for every item. In text use")}{" "}
                 <code>{"{item}"}</code>{t(", a JSON field")} <code>{"{item.name}"}</code>{t(", the position")} <code>{"{index}"}</code>.
               </div>
             )}
-            <Group title={t("Identifier")}>
-              <Field label={t("Name (in code)")}>
-                <TextInput
-                  value={node.name}
-                  onCommit={(v) => {
-                    const err =
-                      v === node.name ? null : (validateIdentifier(v) ?? (tree.usedNames(screen).has(v) ? t("This name is taken") : null));
-                    setNameErr(err);
-                    if (!err && v !== node.name) mutate((_, s) => void (findNode(s, node.id)!.name = v));
-                  }}
-                />
-                {nameErr && <span className="mt-1.5 block text-[12px] text-danger">{nameErr}</span>}
-              </Field>
-            </Group>
+            {!propQuery && !simple && (
+              <Group title={t("Identifier")} defaultOpen={false}>
+                <Field label={t("Name (in code)")}>
+                  <TextInput
+                    value={node.name}
+                    onCommit={(v) => {
+                      const err =
+                        v === node.name ? null : (validateIdentifier(v) ?? (tree.usedNames(screen).has(v) ? t("This name is taken") : null));
+                      setNameErr(err);
+                      if (!err && v !== node.name) mutate((_, s) => void (findNode(s, node.id)!.name = v));
+                    }}
+                  />
+                  {nameErr && <span className="mt-1.5 block text-[12px] text-danger">{nameErr}</span>}
+                </Field>
+              </Group>
+            )}
             {node.type === "component" ? (
               <InstanceProps node={node} />
             ) : (
               <Group title={t("Properties")}>
                 {spec.props
                   .filter((p) => p.group !== "text")
+                  .filter((p) => !simple || p.key !== "visible")
+                  .filter((p) => !propQuery || `${p.key} ${p.label} ${p.hint ?? ""}`.toLowerCase().includes(propQuery.toLowerCase()))
                   .map((p) => (
                     <PropEditor key={p.key} node={node} spec={p} />
                   ))}
               </Group>
             )}
-            <PrototypeLink node={node} />
             {spec.props.some((p) => p.group === "text") && (
               <Group title={t("Text style")}>
                 {spec.props
                   .filter((p) => p.group === "text")
+                  .filter((p) => !simple || p.key !== "textStyle")
+                  .filter((p) => !propQuery || `${p.key} ${p.label} ${p.hint ?? ""}`.toLowerCase().includes(propQuery.toLowerCase()))
                   .map((p) => (
                     <PropEditor key={p.key} node={node} spec={p} />
                   ))}
@@ -611,6 +954,9 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
 
 function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; bp: Breakpoint }) {
   const mutate = useEditor((s) => s.mutate);
+  const simple = useEditor((s) => modeOf(s.project) === "simple");
+  const label = simple && spec.hint ? spec.hint : spec.label;
+  const hint = simple ? undefined : spec.hint;
   const value = propsAt(node, bp)[spec.key];
   const set = (v: unknown) =>
     mutate((_, s) => {
@@ -624,19 +970,19 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
   switch (spec.type) {
     case "text":
     case "multiline":
-      if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) return <ImageUrlField label={spec.label} value={String(value ?? "")} onChange={set} />;
+      if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) return <ImageUrlField label={label} value={String(value ?? "")} onChange={set} />;
       if (spec.key === "textStyle") return <TextStyleField value={String(value ?? "")} onChange={set} />;
       return (
-        <Field label={spec.label} hint={spec.hint}>
+        <Field label={label} hint={hint}>
           <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />
         </Field>
       );
     case "number":
       return (
         <div>
-          <span className="field-label" title={spec.hint}>
-            {spec.label}
-            {spec.hint && spec.hint !== spec.label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {spec.hint}</span>}
+          <span className="field-label" title={hint}>
+            {label}
+            {hint && hint !== label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {hint}</span>}
           </span>
           <NumField
             icon="swap_horiz"
@@ -650,8 +996,23 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
         </div>
       );
     case "boolean":
-      return <ToggleRow label={spec.label} hint={spec.hint !== spec.label ? spec.hint : undefined} value={(value ?? spec.def) === true} onChange={set} />;
+      return <ToggleRow label={label} hint={hint && hint !== label ? hint : undefined} value={(value ?? spec.def) === true} onChange={set} />;
     case "choice":
+      if (spec.key === "mainAxis" || spec.key === "crossAxis") {
+        const cur = String(value ?? spec.def ?? spec.choices[0]);
+        return (
+          <AxisAlignBar
+            kind={spec.key}
+            horizontal={node.type === "row"}
+            label={label}
+            hint={hint}
+            choices={spec.choices}
+            choiceLabels={spec.choiceLabels}
+            value={cur}
+            onChange={set}
+          />
+        );
+      }
       if (ALIGNMENTS.every((a) => spec.choices.includes(a))) {
         const none = spec.choices.includes("none");
         const cur = String(value ?? spec.def ?? "");
@@ -663,7 +1024,7 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
               onChange={(v) => set(v ?? (none ? "none" : spec.def))}
             />
             <span className="text-[13px]">
-              <span className="block font-medium">{spec.label}</span>
+              <span className="block font-medium">{label}</span>
               <span className="text-muted">{spec.choiceLabels[spec.choices.indexOf(cur)] ?? cur}</span>
             </span>
           </div>
@@ -671,9 +1032,9 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
       }
       return spec.choices.length <= 4 ? (
         <div>
-          <span className="field-label" title={spec.hint}>
-            {spec.label}
-            {spec.hint && spec.hint !== spec.label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {spec.hint}</span>}
+          <span className="field-label" title={hint}>
+            {label}
+            {hint && hint !== label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {hint}</span>}
           </span>
           <div className="flex rounded-md bg-panel-3 p-[3px]">
             {spec.choices.map((c, i) => (
@@ -690,7 +1051,7 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
           </div>
         </div>
       ) : (
-        <Field label={spec.label} hint={spec.hint}>
+        <Field label={label} hint={hint}>
           <select className="field" value={String(value ?? spec.choices[0])} onChange={(e) => set(e.target.value)}>
             {spec.choices.map((c, i) => (
               <option key={c} value={c}>
@@ -701,15 +1062,15 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
         </Field>
       );
     case "color":
-      return <ColorField label={spec.label} value={String(value ?? "")} onChange={set} />;
+      return <ColorField label={label} value={String(value ?? "")} onChange={set} />;
     case "variable":
-      return <ListVariableField label={spec.label} value={String(value ?? "")} onChange={set} />;
+      return <ListVariableField label={label} value={String(value ?? "")} onChange={set} />;
     case "icon":
       return (
         <div>
-          <span className="field-label" title={spec.hint}>
-            {spec.label}
-            {spec.hint && spec.hint !== spec.label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {spec.hint}</span>}
+          <span className="field-label" title={hint}>
+            {label}
+            {hint && hint !== label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {hint}</span>}
           </span>
           <IconField allowNone={spec.def === ""} value={String(value ?? "")} onChange={set} />
         </div>
@@ -717,9 +1078,532 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
   }
 }
 
+/** Visual alignment selector (Figma / FlutterFlow style) for mainAxis and crossAxis. */
+function AxisAlignBar({
+  kind,
+  horizontal,
+  label,
+  hint,
+  choices,
+  choiceLabels,
+  value,
+  onChange,
+}: {
+  kind: "mainAxis" | "crossAxis";
+  horizontal: boolean;
+  label: string;
+  hint?: string;
+  choices: string[];
+  choiceLabels: string[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const curIdx = choices.indexOf(value);
+  const curLabel = curIdx >= 0 ? (choiceLabels[curIdx] ?? value) : value;
+  // Base SVGs: mainAxis is drawn horizontally (rotate 90° for Column); crossAxis is drawn horizontally for Column (rotate 90° for Row).
+  const rotate = kind === "mainAxis" ? !horizontal : horizontal;
+
+  const glyph = (c: string) => {
+    if (kind === "mainAxis") {
+      switch (c) {
+        case "start":
+          return (
+            <>
+              <rect x="1.5" y="2" width="1" height="12" rx="0.5" opacity="0.45" />
+              <rect x="4" y="3.5" width="3" height="9" rx="1" />
+              <rect x="8.5" y="5" width="3" height="6" rx="1" />
+            </>
+          );
+        case "center":
+          return (
+            <>
+              <rect x="7.5" y="1.5" width="1" height="13" rx="0.5" opacity="0.35" />
+              <rect x="3.5" y="3.5" width="3" height="9" rx="1" />
+              <rect x="9.5" y="5" width="3" height="6" rx="1" />
+            </>
+          );
+        case "end":
+          return (
+            <>
+              <rect x="13.5" y="2" width="1" height="12" rx="0.5" opacity="0.45" />
+              <rect x="4.5" y="5" width="3" height="6" rx="1" />
+              <rect x="9" y="3.5" width="3" height="9" rx="1" />
+            </>
+          );
+        case "spaceBetween":
+          return (
+            <>
+              <rect x="1.5" y="3.5" width="3" height="9" rx="1" />
+              <rect x="11.5" y="3.5" width="3" height="9" rx="1" />
+            </>
+          );
+        case "spaceAround":
+          return (
+            <>
+              <rect x="3" y="4" width="3" height="8" rx="1" />
+              <rect x="10" y="4" width="3" height="8" rx="1" />
+              <rect x="1" y="2" width="0.8" height="12" opacity="0.35" />
+              <rect x="14.2" y="2" width="0.8" height="12" opacity="0.35" />
+            </>
+          );
+        default: // spaceEvenly
+          return (
+            <>
+              <rect x="2.2" y="4" width="2.6" height="8" rx="0.9" />
+              <rect x="6.7" y="4" width="2.6" height="8" rx="0.9" />
+              <rect x="11.2" y="4" width="2.6" height="8" rx="0.9" />
+            </>
+          );
+      }
+    }
+    switch (c) {
+      case "start":
+        return (
+          <>
+            <rect x="1.5" y="2" width="1" height="12" rx="0.5" opacity="0.45" />
+            <rect x="4" y="3.5" width="9" height="3" rx="1" />
+            <rect x="4" y="8.5" width="5.5" height="3" rx="1" />
+          </>
+        );
+      case "center":
+        return (
+          <>
+            <rect x="7.5" y="1.5" width="1" height="13" rx="0.5" opacity="0.35" />
+            <rect x="3" y="3.5" width="10" height="3" rx="1" />
+            <rect x="5" y="8.5" width="6" height="3" rx="1" />
+          </>
+        );
+      case "end":
+        return (
+          <>
+            <rect x="13.5" y="2" width="1" height="12" rx="0.5" opacity="0.45" />
+            <rect x="3" y="3.5" width="9" height="3" rx="1" />
+            <rect x="6.5" y="8.5" width="5.5" height="3" rx="1" />
+          </>
+        );
+      default: // stretch
+        return (
+          <>
+            <rect x="1.5" y="2" width="1" height="12" rx="0.5" opacity="0.45" />
+            <rect x="13.5" y="2" width="1" height="12" rx="0.5" opacity="0.45" />
+            <rect x="3.5" y="3.5" width="9" height="3" rx="1" />
+            <rect x="3.5" y="8.5" width="9" height="3" rx="1" />
+          </>
+        );
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="field-label !mb-0" title={hint}>
+          {label}
+          {hint && hint !== label && <span className="ml-1 font-normal normal-case tracking-normal text-faint">· {hint}</span>}
+        </span>
+        <span className="text-[11px] font-medium text-muted">{curLabel}</span>
+      </div>
+      <div className="flex rounded-lg bg-panel-3 p-[3px]">
+        {choices.map((c, i) => {
+          const active = value === c;
+          const title = choiceLabels[i] ?? c;
+          return (
+            <button
+              key={c}
+              type="button"
+              onClick={() => onChange(c)}
+              title={title}
+              aria-label={title}
+              className={`grid h-8 flex-1 place-items-center rounded-md transition ${
+                active ? "bg-panel text-accent shadow-card" : "text-muted hover:text-text"
+              }`}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                style={rotate ? { transform: "rotate(90deg)" } : undefined}
+                aria-hidden
+              >
+                {glyph(c)}
+              </svg>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const EMPTY_SCREENS: never[] = [];
+const EMPTY_BLOCKS: Block[] = [];
+
+type QuickActionKind =
+  | "none"
+  | "navigate"
+  | "go_back"
+  | "snackbar"
+  | "dialog"
+  | "bottom_sheet"
+  | "open_url"
+  | "call_phone"
+  | "set_text"
+  | "set_visible"
+  | "set_theme"
+  | "vibrate";
+
+const QUICK_BLOCK_TYPES = new Set<string>([
+  "navigate",
+  "go_back",
+  "snackbar",
+  "dialog",
+  "bottom_sheet",
+  "open_url",
+  "set_text",
+  "set_visible",
+  "set_theme",
+  "vibrate",
+]);
+
+const QUICK_ACTIONS: { kind: Exclude<QuickActionKind, "none">; icon: string; label: string }[] = [
+  { kind: "navigate", icon: "open_in_new", label: "Open screen" },
+  { kind: "go_back", icon: "arrow_back", label: "Go back" },
+  { kind: "snackbar", icon: "chat_bubble_outline", label: "Show message" },
+  { kind: "dialog", icon: "web_asset", label: "Show popup" },
+  { kind: "bottom_sheet", icon: "call_to_action", label: "Bottom sheet" },
+  { kind: "open_url", icon: "link", label: "Open link" },
+  { kind: "call_phone", icon: "call", label: "Call phone" },
+  { kind: "set_text", icon: "edit_note", label: "Change text" },
+  { kind: "set_visible", icon: "visibility", label: "Show / hide" },
+  { kind: "set_theme", icon: "dark_mode", label: "Switch theme" },
+  { kind: "vibrate", icon: "vibration", label: "Vibrate" },
+];
+
+const TEXT_TARGET_TYPES = new Set(["text", "button", "textfield", "listtile"]);
+
+function isQuickBlock(b: Block): boolean {
+  if (!QUICK_BLOCK_TYPES.has(b.type)) return false;
+  const inputKeys = Object.keys(b.inputs);
+  if (inputKeys.length === 0) return true;
+  // set_visible stores its boolean literal as a bool_lit block in inputs.value.
+  if (b.type === "set_visible" && inputKeys.length === 1 && inputKeys[0] === "value" && b.inputs.value?.type === "bool_lit") {
+    return true;
+  }
+  return false;
+}
+
+/** Visual, no-Blockly action picker that reads & writes real FlutterSketch blocks in screen.events. */
+function QuickActionEditor({ eventKey, title }: { eventKey: string; title?: string }) {
+  const screen = useScreen();
+  const screens = useEditor((s) => s.project?.screens) ?? EMPTY_SCREENS;
+  const currentScreenId = useEditor((s) => s.screenId);
+  const simple = useEditor((s) => modeOf(s.project) === "simple");
+  const { mutate, openEvent } = useEditor.getState();
+  const [picking, setPicking] = useState(false);
+
+  const stack = screen.events[eventKey] ?? EMPTY_BLOCKS;
+  const otherScreens = screens.filter((s) => s.kind !== "component" && s.id !== currentScreenId);
+  const screenWidgets = [...walk(screen.root)].filter((n) => n.id !== screen.root.id);
+  const textWidgets = screenWidgets.filter((n) => TEXT_TARGET_TYPES.has(n.type));
+
+  const isCustom = stack.length > 1 || (stack.length === 1 && !isQuickBlock(stack[0]));
+  const block = !isCustom && stack.length === 1 ? stack[0] : null;
+  const kind: QuickActionKind = !block
+    ? "none"
+    : block.type === "open_url" && String(block.fields.url ?? "").startsWith("tel:")
+      ? "call_phone"
+      : (block.type as QuickActionKind);
+  const meta = QUICK_ACTIONS.find((a) => a.kind === kind);
+
+  const writeStack = (next: Block[], coalesce?: string) =>
+    mutate((p, s) => {
+      if (next.length === 0) delete s.events[eventKey];
+      else s.events[eventKey] = next;
+      if (p.blockly) delete p.blockly[`${s.id}|${eventKey}`];
+    }, coalesce);
+
+  const pickKind = (next: QuickActionKind) => {
+    setPicking(false);
+    switch (next) {
+      case "none":
+        writeStack([]);
+        break;
+      case "navigate":
+        writeStack([{ id: newId(), type: "navigate", fields: { screen: otherScreens[0]?.id ?? "" }, inputs: {}, stacks: {} }]);
+        break;
+      case "go_back":
+        writeStack([{ id: newId(), type: "go_back", fields: {}, inputs: {}, stacks: {} }]);
+        break;
+      case "snackbar":
+        writeStack([{ id: newId(), type: "snackbar", fields: { text: t("Done!") }, inputs: {}, stacks: {} }]);
+        break;
+      case "dialog":
+        writeStack([{ id: newId(), type: "dialog", fields: { title: t("Notice"), text: t("Action completed.") }, inputs: {}, stacks: {} }]);
+        break;
+      case "bottom_sheet":
+        writeStack([{ id: newId(), type: "bottom_sheet", fields: { title: t("Details"), text: t("More information here.") }, inputs: {}, stacks: {} }]);
+        break;
+      case "open_url":
+        writeStack([{ id: newId(), type: "open_url", fields: { url: "https://t.me/" }, inputs: {}, stacks: {} }]);
+        break;
+      case "call_phone":
+        writeStack([{ id: newId(), type: "open_url", fields: { url: "tel:+998901234567" }, inputs: {}, stacks: {} }]);
+        break;
+      case "set_text":
+        writeStack([{ id: newId(), type: "set_text", fields: { widget: textWidgets[0]?.id ?? "", value: t("Updated!") }, inputs: {}, stacks: {} }]);
+        break;
+      case "set_visible":
+        writeStack([
+          {
+            id: newId(),
+            type: "set_visible",
+            fields: { widget: screenWidgets[0]?.id ?? "" },
+            inputs: { value: { id: newId(), type: "bool_lit", fields: { value: "false" }, inputs: {}, stacks: {} } },
+            stacks: {},
+          },
+        ]);
+        break;
+      case "set_theme":
+        writeStack([{ id: newId(), type: "set_theme", fields: { mode: "toggle" }, inputs: {}, stacks: {} }]);
+        break;
+      case "vibrate":
+        writeStack([{ id: newId(), type: "vibrate", fields: {}, inputs: {}, stacks: {} }]);
+        break;
+    }
+  };
+
+  const setField = (key: string, val: string) => {
+    if (!block) return;
+    writeStack([{ ...block, fields: { ...block.fields, [key]: val } }], `quick.${eventKey}.${key}`);
+  };
+
+  const setVisibleBool = (show: boolean) => {
+    if (!block) return;
+    writeStack([
+      {
+        ...block,
+        inputs: { value: { id: block.inputs.value?.id ?? newId(), type: "bool_lit", fields: { value: show ? "true" : "false" }, inputs: {}, stacks: {} } },
+      },
+    ]);
+  };
+
+  const openInLogic = () => {
+    if (simple) setMode("pro");
+    openEvent(eventKey);
+  };
+
+  return (
+    <Group title={title ?? t("On tap action")}>
+      {isCustom ? (
+        <div className="rounded-xl border border-line bg-panel-2 p-3">
+          <div className="flex items-center gap-2 text-[12.5px] font-medium">
+            <Icon name="bolt" size={16} fill className="text-amber-500" />
+            <span className="flex-1">{t("Custom logic ({n} blocks)", { n: stack.length })}</span>
+          </div>
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openInLogic}
+              className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-panel text-[12px] font-medium text-text shadow-card ring-1 ring-line transition hover:border-accent"
+            >
+              <Icon name="extension" size={15} /> {t("Open in Logic editor")}
+            </button>
+            <button
+              type="button"
+              onClick={() => writeStack([])}
+              title={t("Clear")}
+              className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-3 hover:text-danger"
+            >
+              <Icon name="delete" size={16} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {kind === "none" ? (
+            <button
+              type="button"
+              onClick={() => setPicking((v) => !v)}
+              className={`flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border text-[12.5px] font-medium transition ${
+                picking
+                  ? "border-accent bg-accent-soft text-accent-ink"
+                  : "border-dashed border-line-strong bg-panel-2/50 text-muted hover:border-accent hover:text-text"
+              }`}
+            >
+              <Icon name={picking ? "close" : "bolt"} size={16} />
+              {picking ? t("Close") : t("Add tap action")}
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 rounded-xl border border-accent/35 bg-accent-soft/50 px-2.5 py-2">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-white">
+                <Icon name={meta?.icon ?? "bolt"} size={16} />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-text">
+                {t(meta?.label ?? "Action")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPicking((v) => !v)}
+                className="rounded-md px-2 py-1 text-[11.5px] font-medium text-accent hover:bg-panel/70"
+              >
+                {picking ? t("Close") : t("Change")}
+              </button>
+              <button
+                type="button"
+                onClick={() => pickKind("none")}
+                title={t("Clear")}
+                className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-panel/70 hover:text-danger"
+              >
+                <Icon name="close" size={15} />
+              </button>
+            </div>
+          )}
+
+          {picking && (
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-panel-2/60 p-2">
+              {QUICK_ACTIONS.map((a) => {
+                const active = kind === a.kind;
+                return (
+                  <button
+                    key={a.kind}
+                    type="button"
+                    onClick={() => pickKind(a.kind)}
+                    className={`flex items-center gap-2 rounded-lg border px-2 py-2 text-left text-[12px] font-medium transition ${
+                      active
+                        ? "border-accent bg-accent-soft text-accent-ink"
+                        : "border-line bg-panel text-text hover:border-line-strong hover:bg-panel-3"
+                    }`}
+                  >
+                    <Icon name={a.icon} size={16} className={active ? "text-accent" : "text-muted"} />
+                    <span className="truncate">{t(a.label)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {kind === "navigate" && (
+            <Field label={t("Target screen")}>
+              {otherScreens.length === 0 ? (
+                <p className="rounded-lg bg-panel-2 px-3 py-2 text-[12px] text-muted">
+                  {t("Create a second screen in the top bar first.")}
+                </p>
+              ) : (
+                <select className="field" value={String(block?.fields.screen ?? "")} onChange={(e) => setField("screen", e.target.value)}>
+                  <option value="">{t("— choose —")}</option>
+                  {otherScreens.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      → {s.title || s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+
+          {kind === "snackbar" && (
+            <Field label={t("Message")}>
+              <TextInput value={String(block?.fields.text ?? "")} onChange={(v) => setField("text", v)} />
+            </Field>
+          )}
+
+          {(kind === "dialog" || kind === "bottom_sheet") && (
+            <>
+              <Field label={t("Title")}>
+                <TextInput value={String(block?.fields.title ?? "")} onChange={(v) => setField("title", v)} />
+              </Field>
+              <Field label={t("Message")}>
+                <TextInput value={String(block?.fields.text ?? "")} onChange={(v) => setField("text", v)} />
+              </Field>
+            </>
+          )}
+
+          {kind === "open_url" && (
+            <Field label={t("Link, Telegram or email")}>
+              <TextInput
+                value={String(block?.fields.url ?? "")}
+                placeholder="https://t.me/... · mailto:..."
+                onChange={(v) => setField("url", v)}
+              />
+            </Field>
+          )}
+
+          {kind === "call_phone" && (
+            <Field label={t("Phone number")}>
+              <TextInput
+                value={String(block?.fields.url ?? "").replace(/^tel:/, "")}
+                placeholder="+998 90 123 45 67"
+                onChange={(v) => setField("url", `tel:${v.replace(/^tel:/, "").trim()}`)}
+              />
+            </Field>
+          )}
+
+          {kind === "set_text" && (
+            <>
+              <Field label={t("Widget")}>
+                <select className="field" value={String(block?.fields.widget ?? "")} onChange={(e) => setField("widget", e.target.value)}>
+                  <option value="">{t("— choose —")}</option>
+                  {textWidgets.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {String(w.props.text ?? w.props.label ?? w.name).slice(0, 28)} ({w.name})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t("New text")}>
+                <TextInput value={String(block?.fields.value ?? "")} onChange={(v) => setField("value", v)} />
+              </Field>
+            </>
+          )}
+
+          {kind === "set_visible" && (
+            <>
+              <Field label={t("Widget")}>
+                <select className="field" value={String(block?.fields.widget ?? "")} onChange={(e) => setField("widget", e.target.value)}>
+                  <option value="">{t("— choose —")}</option>
+                  {screenWidgets.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {shortLabel(specOf(w.type).hint || specOf(w.type).label)} · {w.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <ToggleRow
+                label={t("Show widget")}
+                value={block?.inputs.value?.fields.value === "true"}
+                onChange={setVisibleBool}
+              />
+            </>
+          )}
+
+          {kind === "set_theme" && (
+            <Field label={t("Theme mode")}>
+              <select className="field" value={String(block?.fields.mode ?? "toggle")} onChange={(e) => setField("mode", e.target.value)}>
+                <option value="toggle">{t("Toggle dark / light")}</option>
+                <option value="dark">{t("Dark")}</option>
+                <option value="light">{t("Light")}</option>
+              </select>
+            </Field>
+          )}
+
+          {!simple && (
+            <button
+              type="button"
+              onClick={openInLogic}
+              className="flex items-center gap-1.5 text-[12px] font-medium text-muted transition hover:text-accent"
+            >
+              <Icon name="extension" size={14} /> {t("More logic in Blocks…")}
+            </button>
+          )}
+        </>
+      )}
+    </Group>
+  );
+}
+
 /** Prototype: tapping the widget opens a screen (no blocks needed). */
 function PrototypeLink({ node }: { node: WidgetNode }) {
-  const screens = useEditor((s) => s.project?.screens ?? []);
+  const screens = useEditor((s) => s.project?.screens) ?? EMPTY_SCREENS;
   const current = useEditor((s) => s.screenId);
   const mutate = useEditor((s) => s.mutate);
   const value = String(node.props.stLink ?? "");

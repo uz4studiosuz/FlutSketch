@@ -280,12 +280,14 @@ export function DevicesView({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<"design" | "run">("design");
   const [group, setGroup] = useState<DeviceGroup>("phone");
   const [vh, setVh] = useState(800);
+  const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const u = () => setVh(window.innerHeight);
     u();
     window.addEventListener("resize", u);
     return () => window.removeEventListener("resize", u);
   }, []);
+  const scrollBy = (dx: number) => stripRef.current?.scrollBy({ left: dx, behavior: "smooth" });
   return (
     <div className="fixed inset-0 z-[80] flex flex-col bg-[#18181c]">
       <div className="flex h-14 shrink-0 items-center gap-3 px-4 text-white">
@@ -312,14 +314,58 @@ export function DevicesView({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="flex-1" />
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => scrollBy(-420)}
+            title={t("Scroll left")}
+            className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+          >
+            <Icon name="chevron_left" size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollBy(420)}
+            title={t("Scroll right")}
+            className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+          >
+            <Icon name="chevron_right" size={20} />
+          </button>
+        </div>
         <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/10" title={t("Close")}>
           <Icon name="close" size={20} />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 items-start gap-8 overflow-auto px-6 pb-6 pt-2">
-        {DEVICES.filter((d) => d.group === group).map((d) => (
-          <DeviceFrame key={d.key} d={d} mode={mode} scale={Math.min(0.9, Math.max(0.2, (vh - 150) / d.frameH))} />
-        ))}
+      <div className="relative flex min-h-0 flex-1">
+        <button
+          type="button"
+          onClick={() => scrollBy(-420)}
+          aria-label={t("Scroll left")}
+          className="absolute left-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/65 text-white shadow-pop backdrop-blur transition hover:bg-black/85"
+        >
+          <Icon name="chevron_left" size={24} />
+        </button>
+        <div
+          ref={stripRef}
+          onWheel={(e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && stripRef.current) {
+              stripRef.current.scrollLeft += e.deltaY;
+            }
+          }}
+          className="flex min-h-0 flex-1 items-start gap-8 overflow-x-auto overflow-y-hidden px-16 pb-6 pt-2"
+        >
+          {DEVICES.filter((d) => d.group === group).map((d) => (
+            <DeviceFrame key={d.key} d={d} mode={mode} scale={Math.min(0.9, Math.max(0.2, (vh - 150) / d.frameH))} />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => scrollBy(420)}
+          aria-label={t("Scroll right")}
+          className="absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/65 text-white shadow-pop backdrop-blur transition hover:bg-black/85"
+        >
+          <Icon name="chevron_right" size={24} />
+        </button>
       </div>
     </div>
   );

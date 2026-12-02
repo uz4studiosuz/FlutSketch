@@ -7,7 +7,7 @@ import { bridge } from "@/lib/bridge";
 import { haptic } from "@/lib/haptics";
 import { attachLongPressDrag } from "@/lib/touchDrag";
 import { catalog, specOf, symbolName } from "@/lib/catalog";
-import { walk, type WidgetNode } from "@/lib/model";
+import { modeOf, walk, type WidgetNode } from "@/lib/model";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
@@ -130,16 +130,185 @@ function TouchTile({ type, icon, label, hooks, onHint }: {
 
 const NO_COMPONENTS: never[] = [];
 
+const ESSENTIAL_WIDGETS = new Set([
+  "column", "row", "card", "container", "spacer", "divider", "tabs",
+  "text", "button", "iconbutton", "image", "icon", "listtile", "avatar",
+  "youtube", "video",
+  "textfield", "switch", "dropdown", "slider",
+]);
+
+const COLLAPSE_KEY = "fs.palette.collapsed";
+
+function loadCollapsed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Screen-level parts as palette items: tap to turn on and edit them in the right panel. */
+function PageElements({ query, listView }: { query: string; listView: boolean }) {
+  const screen = useScreen();
+  const selectedId = useEditor((s) => s.selectedId);
+  const hasNav = useEditor((s) => (s.project?.navItems?.length ?? 0) > 0);
+  const hasDrawer = useEditor((s) => (s.project?.drawerItems?.length ?? 0) > 0);
+  const [open, setOpen] = useState(true);
+  const items: [string, string, string, boolean, () => void, (() => void) | null][] = [
+    [screen.root.id, "smartphone", "HomePage", true, () => {}, null],
+    [
+      "__appbar",
+      "web_asset",
+      "AppBar",
+      screen.showAppBar,
+      () => useEditor.getState().mutate((_, s) => void (s.showAppBar = true)),
+      () => useEditor.getState().mutate((_, s) => void (s.showAppBar = false)),
+    ],
+    [
+      "__fab",
+      "add_circle",
+      "FAB",
+      !!screen.fabIcon,
+      () => useEditor.getState().mutate((_, s) => void (s.fabIcon ||= "add")),
+      () =>
+        useEditor.getState().mutate((_, s) => {
+          s.fabIcon = "";
+          s.fabLabel = "";
+        }),
+    ],
+    [
+      "__nav",
+      "call_to_action",
+      "BottomNav",
+      hasNav,
+      () =>
+        useEditor.getState().mutate((p) => {
+          if ((p.navItems ?? []).length) return;
+          const screens = p.screens.filter((x) => x.kind !== "component").slice(0, 3);
+          p.navItems = screens.map((x, i) => ({ label: x.title || x.name, icon: ["home", "search", "person"][i] ?? "circle", screen: x.id }));
+        }),
+      () => useEditor.getState().mutate((p) => void (p.navItems = [])),
+    ],
+    [
+      "__drawer",
+      "menu",
+      "Drawer",
+      hasDrawer,
+      () =>
+        useEditor.getState().mutate((p, s) => {
+          if ((p.drawerItems ?? []).length) return;
+          p.drawerItems = p.screens.filter((x) => x.kind !== "component").map((x) => ({ label: x.title || x.name, icon: "circle", screen: x.id }));
+          s.showAppBar = true;
+        }),
+      () => useEditor.getState().mutate((p) => void (p.drawerItems = [])),
+    ],
+  ];
+  const q = query.trim().toLowerCase();
+  const shown = q ? items.filter(([, , label]) => label.toLowerCase().includes(q)) : items;
+  if (shown.length === 0) return null;
+  return (
+    <div className="mb-4">
+      <button
+        type="button"
+        className="flex w-full items-center gap-1.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-faint transition hover:text-text"
+        onClick={() => setOpen(!open)}
+      >
+        <span>{t("Page elements")}</span>
+        <span className="font-mono text-[10px] font-normal opacity-70">{shown.length}</span>
+        <Icon name={open || !!q ? "expand_less" : "expand_more"} size={15} className="ml-auto" />
+      </button>
+      {(open || !!q) && (
+        <div className={listView ? "mt-1.5 space-y-1" : "mt-2 grid grid-cols-3 gap-1.5"}>
+          {shown.map(([id, icon, label, on, enable, disable]) => {
+            const active = selectedId === id;
+            return (
+              <div key={id} className="group relative min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    enable();
+                    useEditor.getState().select(id);
+                  }}
+                  title={on ? t("{name} — edit in the right panel", { name: label }) : t("Add {name} to this screen", { name: label })}
+                  className={`flex w-full min-w-0 items-center transition ${
+                    listView
+                      ? "h-9 gap-2.5 rounded-lg border px-2.5 text-left text-[12px] font-medium"
+                      : "min-h-[66px] flex-col justify-center gap-1.5 rounded-lg border px-1.5 py-2 text-center text-[11px] font-medium"
+                  } ${
+                    active
+                      ? "border-accent bg-accent-soft text-accent-ink"
+                      : on
+                      ? "border-line-strong bg-panel-2 text-text hover:border-accent/50"
+                      : "border-line bg-panel-2/60 text-muted hover:border-line-strong hover:bg-panel-2 hover:text-text"
+                  }`}
+                >
+                  <Icon name={icon} size={listView ? 18 : 20} className={active || on ? "text-accent" : "text-muted group-hover:text-text"} />
+                  <span className={listView ? "flex-1 truncate" : "w-full truncate"}>{label}</span>
+                  {on && id !== screen.root.id && (
+                    <span className={listView ? "h-1.5 w-1.5 rounded-full bg-accent group-hover:opacity-0" : "absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent group-hover:opacity-0"} />
+                  )}
+                </button>
+                {on && disable && (
+                  <button
+                    type="button"
+                    title={t("Remove")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      disable();
+                      if (selectedId === id) useEditor.getState().select(null);
+                    }}
+                    className={`absolute grid h-5 w-5 place-items-center rounded-full bg-panel text-muted opacity-0 shadow-card ring-1 ring-line transition hover:text-danger group-hover:opacity-100 ${
+                      listView ? "right-1.5 top-1/2 -translate-y-1/2" : "right-1 top-1"
+                    }`}
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
   const [query, setQuery] = useState("");
+  const [listView, setListView] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed);
+  const simple = useEditor((s) => modeOf(s.project) === "simple");
+  const toggleCat = (cat: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(cat)) next.add(cat);
+      try {
+        localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  /** A category header that folds its widgets (remembered in this browser). */
+  const CategoryTitle = ({ cat, count }: { cat: string; count: number }) => (
+    <button
+      type="button"
+      className="flex w-full items-center gap-1.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-faint transition hover:text-text"
+      onClick={() => toggleCat(cat)}
+    >
+      <span>{cat}</span>
+      <span className="font-mono text-[10px] font-normal opacity-70">{count}</span>
+      <Icon name={collapsed.has(cat) && !query ? "expand_more" : "expand_less"} size={15} className="ml-auto" />
+    </button>
+  );
   const [hint, setHint] = useState(false);
   const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const setDragType = useEditor((s) => s.setDragType);
+  const allWidgets = catalog.widgets.filter((w) => w.type !== "component");
   const groups = new Map<string, typeof catalog.widgets>();
-  for (const w of catalog.widgets) {
-    // Instances are added from the Components section.
-    if (w.type === "component") continue;
-    if (query && !w.label.toLowerCase().includes(query.toLowerCase())) continue;
+  for (const w of allWidgets) {
+    if (simple && !showAll && !query && !ESSENTIAL_WIDGETS.has(w.type)) continue;
+    const q = query.toLowerCase();
+    if (query && !w.label.toLowerCase().includes(q) && !(w.hint ?? "").toLowerCase().includes(q)) continue;
     groups.set(w.category, [...(groups.get(w.category) ?? []), w]);
   }
 
@@ -166,20 +335,41 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="px-4 pb-3 pt-4">
-        <div className="relative">
-          <Icon name="search" size={18} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+      <div className="flex items-center gap-1.5 px-3.5 pb-3 pt-3.5">
+        <div className="relative min-w-0 flex-1">
+          <Icon name="search" size={17} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
           <input
-            className="field !pl-8"
+            className="field !h-8 !pl-8 !text-[12.5px]"
             placeholder={t("Search widgets")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
+        {!touch && (
+          <div className="flex shrink-0 items-center rounded-md border border-line bg-panel-2 p-0.5">
+            <button
+              type="button"
+              onClick={() => setListView(false)}
+              title="Grid"
+              className={`grid h-7 w-7 place-items-center rounded text-muted transition ${!listView ? "bg-panel text-text shadow-card" : "hover:text-text"}`}
+            >
+              <Icon name="grid_view" size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setListView(true)}
+              title="List"
+              className={`grid h-7 w-7 place-items-center rounded text-muted transition ${listView ? "bg-panel text-text shadow-card" : "hover:text-text"}`}
+            >
+              <Icon name="view_list" size={16} />
+            </button>
+          </div>
+        )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
+      <div className="min-h-0 flex-1 overflow-auto px-3.5 pb-4">
+        <PageElements query={query} listView={listView && !touch} />
         <SectionPalette query={query} touch={!!touch} />
-        <ComponentPalette query={query} touch={!!touch} />
+        {!simple && <ComponentPalette query={query} touch={!!touch} />}
         {shownComponents.length > 0 && (
           <div className="mb-4">
             <SectionTitle>{t("My components")}</SectionTitle>
@@ -214,15 +404,17 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
         )}
         {[...groups.entries()].map(([cat, items]) => (
           <div key={cat} className="mb-4">
-            <SectionTitle>{cat}</SectionTitle>
-            <div className={`mt-2.5 grid gap-2 ${touch ? "grid-cols-3" : "grid-cols-2"}`}>
-              {items.map((w) =>
-                touch ? (
+            <CategoryTitle cat={cat} count={items.length} />
+            {(!collapsed.has(cat) || !!query) && (
+            <div className={listView && !touch ? "mt-1.5 space-y-1" : "mt-2 grid grid-cols-3 gap-1.5"}>
+              {items.map((w) => {
+                const wLabel = shortLabel(simple && w.hint ? w.hint : w.label);
+                return touch ? (
                   <TouchTile
                     key={w.type}
                     type={w.type}
                     icon={symbolName(w.icon)}
-                    label={shortLabel(w.label)}
+                    label={wLabel}
                     hooks={touch}
                     onHint={() => {
                       setHint(true);
@@ -237,28 +429,38 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
                   onDragStart={(e) => {
                     e.dataTransfer.setData("text/plain", w.type);
                     e.dataTransfer.effectAllowed = "copy";
-                    setSmallDragImage(e, symbolName(w.icon), shortLabel(w.label));
+                    setSmallDragImage(e, symbolName(w.icon), wLabel);
                     // DOM ni dragstart ichida o'zgartirish drag ni to'xtatishi mumkin — keyingi tikda.
                     setTimeout(() => setDragType(w.type), 0);
                   }}
                   onDragEnd={endAllDrags}
                   onClick={() => add(w.type)}
-                  title={t("{name} — drag or tap", { name: w.label })}
-                  className="group relative flex cursor-grab flex-col items-center gap-2 rounded-xl bg-panel-2 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-text transition hover:bg-panel-3 active:cursor-grabbing"
+                  title={t("{name} — drag or tap", { name: simple && w.hint ? w.hint : w.label })}
+                  className={
+                    listView
+                      ? "group flex h-9 w-full cursor-grab items-center gap-2.5 rounded-lg border border-line bg-panel-2 px-2.5 text-left text-[12px] font-medium text-text transition hover:border-line-strong hover:bg-panel-3 active:cursor-grabbing"
+                      : "group relative flex min-h-[66px] min-w-0 cursor-grab flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-panel-2 px-1.5 py-2 text-center text-[11px] font-medium text-text transition hover:border-line-strong hover:bg-panel-3 active:cursor-grabbing"
+                  }
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-accent shadow-card ring-1 ring-line">
-                    <Icon name={symbolName(w.icon)} size={20} />
-                  </span>
-                  {shortLabel(w.label)}
-                  <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-text text-bg opacity-0 transition group-hover:opacity-100">
-                    <Icon name="add" size={14} />
-                  </span>
+                  <Icon name={symbolName(w.icon)} size={listView ? 18 : 21} className="text-muted transition group-hover:text-accent" />
+                  <span className={listView ? "flex-1 truncate" : "w-full truncate"}>{wLabel}</span>
                 </button>
-                ),
-              )}
+                );
+              })}
             </div>
+            )}
           </div>
         ))}
+        {simple && !query && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong py-2 text-[12px] font-medium text-muted transition hover:border-text hover:text-text"
+          >
+            <Icon name={showAll ? "expand_less" : "expand_more"} size={16} />
+            {showAll ? t("Show essentials only") : t("Show all widgets ({n})", { n: allWidgets.length })}
+          </button>
+        )}
       </div>
       {touch && (
         <div

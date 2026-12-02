@@ -199,14 +199,21 @@ export default function MobileEditor() {
     });
   }, [sheet]);
 
-  const designer = modeOf(project) === "designer";
-  const tabs: [Tab, string, string][] = (
-    [
-      ["design", "design_services", t("Design")],
-      ["logic", "extension", t("Logic")],
-      ["code", "code", t("Code")],
-    ] as [Tab, string, string][]
-  ).filter(([k]) => !(designer && k === "logic"));
+  const mode = modeOf(project);
+  const designer = mode === "designer";
+  const simple = mode === "simple";
+  const tabs: [Tab, string, string][] = simple
+    ? [
+        ["design", "design_services", t("Design")],
+        ["data", "database", t("Data & assets")],
+      ]
+    : (
+        [
+          ["design", "design_services", t("Design")],
+          ["logic", "extension", t("Logic")],
+          ["code", "code", t("Code")],
+        ] as [Tab, string, string][]
+      ).filter(([k]) => !(designer && k === "logic"));
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-bg">
@@ -383,7 +390,7 @@ export default function MobileEditor() {
               {(
                 [
                   ["tune", t("Configure"), () => setSheet("props")],
-                  ...(designer
+                  ...(designer || simple
                     ? []
                     : ([
                         [
@@ -394,7 +401,7 @@ export default function MobileEditor() {
                       ] as [string, string, () => void][])),
                   [horizontal ? "arrow_back" : "arrow_upward", horizontal ? t("Left") : t("Up"), () => act((s) => tree.moveNode(s, selected.id, -1))],
                   [horizontal ? "arrow_forward" : "arrow_downward", horizontal ? t("Right") : t("Down"), () => act((s) => tree.moveNode(s, selected.id, 1))],
-                  ["code", t("Code"), () => openWidgetCode(selected.id)],
+                  ...(simple ? [] : ([["code", t("Code"), () => openWidgetCode(selected.id)]] as [string, string, () => void][])),
                   ["content_copy", t("Copy"), () => act((s) => tree.duplicateNode(s, selected.id))],
                   ["delete", t("Delete"), () => act((s) => tree.deleteNode(s, selected.id))],
                 ] as [string, string, () => void][]
@@ -416,7 +423,7 @@ export default function MobileEditor() {
       </main>
 
       {/* Pastki navigatsiya */}
-      <nav className={`grid shrink-0 ${designer ? "grid-cols-3" : "grid-cols-4"} border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]`}>
+      <nav className={`grid shrink-0 ${designer || simple ? "grid-cols-3" : "grid-cols-4"} border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]`}>
         {tabs.map(([t, icon, label]) => (
           <button
             key={t}

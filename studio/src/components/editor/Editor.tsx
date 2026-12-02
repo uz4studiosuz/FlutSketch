@@ -37,7 +37,19 @@ import { FigmaImportModal, PhoneTestModal } from "./Extras";
 
 const LogicEditor = dynamic(() => import("../logic/LogicEditor"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-[13px] text-muted">{t("Loading blocks…")}</div>,
+  loading: () => (
+    <div className="flex h-full gap-4 bg-bg p-5" aria-busy="true" aria-label={t("Loading blocks…")}>
+      <div className="flex w-52 shrink-0 flex-col gap-2.5">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="shimmer h-8 rounded-lg" />
+        ))}
+      </div>
+      <div className="flex flex-1 flex-col gap-3">
+        <div className="shimmer h-10 w-64 rounded-lg" />
+        <div className="shimmer flex-1 rounded-xl" />
+      </div>
+    </div>
+  ),
 });
 const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
@@ -55,7 +67,8 @@ export default function Editor() {
   const running = useEditor((s) => s.running);
   const canUndo = useEditor((s) => s.undoStack.length > 0);
   const canRedo = useEditor((s) => s.redoStack.length > 0);
-  const { setTab, setRunning, undo, redo, restart } = useEditor.getState();
+  const { setTab, setRunning, undo, redo, restart, reloadPreview, closeComponent } = useEditor.getState();
+  const screenId = useEditor((s) => s.screenId);
   const [tool, setTool] = useState<Tool>(null);
   const [more, setMore] = useState(false);
   const [building, setBuildingState] = useState(false);
@@ -110,14 +123,21 @@ export default function Editor() {
 
   useShortcuts(useCallback(() => setPalette((v) => !v), []));
 
-  // Drop outside the studio still ends the drag.
+  // Drop outside the studio still ends the drag; suppress native browser right-click menu outside text inputs.
   useEffect(() => {
     const end = () => setTimeout(endAllDrags, 0);
+    const noCtx = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable=true]")) return;
+      e.preventDefault();
+    };
     window.addEventListener("dragend", end);
     window.addEventListener("drop", end);
+    window.addEventListener("contextmenu", noCtx);
     return () => {
       window.removeEventListener("dragend", end);
       window.removeEventListener("drop", end);
+      window.removeEventListener("contextmenu", noCtx);
     };
   }, []);
 
@@ -149,25 +169,34 @@ export default function Editor() {
 
   const mode = modeOf(project);
   const designer = mode === "designer";
-  // Designer mode has no logic tab.
+  const simple = mode === "simple";
+  const curScreen = project.screens.find((s) => s.id === screenId) ?? project.screens[0];
+  const editingComponent = !designer && curScreen?.kind === "component";
+  // Designer has no logic tab; Simple mode keeps Design, Data & Settings only.
   useEffect(() => {
     if (designer && tab === "logic") setTab("design");
-  }, [designer, tab, setTab]);
+    if (simple && !["design", "data", "settings"].includes(tab)) setTab("design");
+  }, [designer, simple, tab, setTab]);
 
   if (mode === "agent") return <AgentModeEditor mobile={narrow} />;
   // Phones and narrow screens: Sketchware-style mobile editor.
   if (narrow) return <MobileEditor />;
 
-  const ACTIVITY: [Tab, string, string][] = (
-    [
-      ["design", "design_services", t("Design")],
-      ["logic", "extension", t("Logic")],
-      ["code", "code", t("Code")],
-      ["data", "database", t("Data & assets")],
-      ["map", "account_tree", t("Screen map")],
-      ["tasks", "view_kanban", t("Tasks")],
-    ] as [Tab, string, string][]
-  ).filter(([k]) => !(designer && k === "logic"));
+  const ACTIVITY: [Tab, string, string][] = simple
+    ? [
+        ["design", "design_services", t("Design")],
+        ["data", "database", t("Data & assets")],
+      ]
+    : (
+        [
+          ["design", "design_services", t("Design")],
+          ["logic", "extension", t("Logic")],
+          ["code", "code", t("Code")],
+          ["data", "database", t("Data & assets")],
+          ["map", "account_tree", t("Screen map")],
+          ["tasks", "view_kanban", t("Tasks")],
+        ] as [Tab, string, string][]
+      ).filter(([k]) => !(designer && k === "logic"));
 
   return (
     <div className="flex h-full flex-col bg-bg">
@@ -182,18 +211,22 @@ export default function Editor() {
           ))}
           <div className="my-1 h-px w-7 bg-line" />
           <ActivityButton icon="auto_awesome" label="SketchAgent" active={agent} onClick={() => setAgent(!agent)} />
-          <div className="relative">
-            <ActivityButton icon="forum" label={t("Comments")} active={comments} onClick={() => setComments(!comments)} />
-            {openComments > 0 && (
-              <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
-                {openComments}
-              </span>
-            )}
-          </div>
-          <ActivityButton icon="palette" label={t("Design system")} active={tab === "system"} onClick={() => setTab("system")} />
+          {!simple && (
+            <>
+              <div className="relative">
+                <ActivityButton icon="forum" label={t("Comments")} active={comments} onClick={() => setComments(!comments)} />
+                {openComments > 0 && (
+                  <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+                    {openComments}
+                  </span>
+                )}
+              </div>
+              <ActivityButton icon="palette" label={t("Design system")} active={tab === "system"} onClick={() => setTab("system")} />
+            </>
+          )}
           <div className="flex-1" />
           <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
-          <PrefsMenu placement="right-end" canvas />
+          <PrefsMenu placement="right-end" themeOnly />
           <Link href="/projects" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text">
             <Icon name="logout" size={19} />
           </Link>
@@ -208,14 +241,16 @@ export default function Editor() {
               <ScreenMenu />
             </nav>
             <div className="flex-1" />
-            <button
-              onClick={() => setPalette(true)}
-              className="hidden h-8 w-[260px] items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[12.5px] text-faint hover:border-line-strong xl:flex"
-            >
-              <Icon name="search" size={16} />
-              <span className="flex-1 text-left">{t("Search commands…")}</span>
-              <kbd className="rounded border border-line px-1 text-[10px]">Ctrl K</kbd>
-            </button>
+            {!simple && (
+              <button
+                onClick={() => setPalette(true)}
+                className="hidden h-8 w-[260px] items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[12.5px] text-faint hover:border-line-strong xl:flex"
+              >
+                <Icon name="search" size={16} />
+                <span className="flex-1 text-left">{t("Search commands…")}</span>
+                <kbd className="rounded border border-line px-1 text-[10px]">Ctrl K</kbd>
+              </button>
+            )}
             <div className="flex-1" />
             <ModeMenu />
             <div className="flex items-center gap-0.5">
@@ -223,6 +258,7 @@ export default function Editor() {
               <IconButton icon="redo" title={t("Redo (Ctrl+Y)")} onClick={redo} disabled={!canRedo} size={34} />
               {tab === "design" && !running && <TreeToggleButton open={treeOpen} onClick={toggleTree} />}
               {((tab === "design" && (!designer || running)) || tab === "logic") && <DeviceMenu onDevices={() => setTool("devices")} />}
+              <IconButton icon="refresh" title={t("Reload preview")} onClick={reloadPreview} size={34} />
               <IconButton icon="qr_code_2" title={t("Test on your phone (QR)")} onClick={() => setTool("phone")} size={34} />
               <div className="relative">
                 <IconButton icon="more_horiz" title={t("More")} onClick={() => setMore(!more)} active={more} size={34} />
@@ -231,7 +267,12 @@ export default function Editor() {
                     <div className="fixed inset-0 z-30" onClick={() => setMore(false)} />
                     <div className="absolute right-0 top-10 z-40 w-64 rounded-xl border border-line bg-panel p-1 shadow-pop">
                       {commands
-                        .filter((c) => ["release", "system", "figma", "store", "history", "share", "web", "devices"].includes(c.id))
+                        .filter((c) =>
+                          (simple
+                            ? ["history", "share", "web", "devices"]
+                            : ["release", "system", "figma", "store", "history", "share", "web", "devices"]
+                          ).includes(c.id),
+                        )
                         .map((c) => (
                           <button
                             key={c.id}
@@ -276,8 +317,33 @@ export default function Editor() {
           <div className="flex min-h-0 flex-1">
             {tab === "design" && running && (
               <>
-                <main className="dots relative flex min-w-0 flex-1">
+                <main className="dots relative flex min-w-0 flex-1 flex-col">
                   <PreviewSlot className="min-w-0 flex-1" />
+                  <div className="pointer-events-none absolute inset-x-0 top-3 z-[25] flex justify-center px-4">
+                    <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
+                      </span>
+                      <span className="text-[12.5px] font-semibold">{t("Preview running")}</span>
+                      <button
+                        type="button"
+                        onClick={restart}
+                        title={t("Restart (F5)")}
+                        className="grid h-7 w-7 place-items-center rounded-full text-muted transition hover:bg-panel-3 hover:text-text"
+                      >
+                        <Icon name="restart_alt" size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRunning(false)}
+                        className="flex h-7 items-center gap-1 rounded-full bg-danger px-3 text-[12px] font-semibold text-white transition hover:brightness-110"
+                      >
+                        <Icon name="stop" size={15} fill />
+                        {t("Stop & edit")}
+                      </button>
+                    </div>
+                  </div>
                 </main>
                 <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="flex shrink-0 flex-col border-l border-line bg-panel" style={{ width: Math.max(right, 340) }}>
@@ -300,10 +366,28 @@ export default function Editor() {
                   <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
                 </aside>
                 <Resizer width={left} sign={1} onChange={setLeft} />
-                {designer ? (
+                {designer || editingComponent ? (
                   // Above the fixed preview (z-10) so the toolbar shows; clicks pass through to the board.
                   <main className="pointer-events-none relative z-[11] flex min-w-0 flex-1 flex-col">
                     <PreviewSlot board className="flex-1" />
+                    {editingComponent && (
+                      <div className="pointer-events-none absolute inset-x-0 top-3 z-[25] flex justify-center px-4">
+                        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-accent/35 bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
+                          <span className="text-[13px] font-semibold text-accent">◆</span>
+                          <span className="text-[12.5px] font-semibold">
+                            {t("Editing component")}: <span className="text-muted">{curScreen.name}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={closeComponent}
+                            className="flex h-7 items-center gap-1 rounded-full bg-accent px-3 text-[12px] font-semibold text-white transition hover:brightness-110"
+                          >
+                            <Icon name="check" size={15} />
+                            {t("Done & back")}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     <BoardToolbar />
                     <MultiBar />
                   </main>
@@ -541,16 +625,17 @@ function StatusBar({ onPalette }: { onPalette: () => void }) {
   const widgets = [...walk(screen.root)].length - 1;
   const sel = selectedId ? [...walk(screen.root)].find((n) => n.id === selectedId) : null;
   const d = deviceOf(device);
+  const simple = modeOf(project) === "simple";
   return (
     <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-line bg-panel px-3 text-[11.5px] text-muted">
       <span className={`flex items-center gap-1 ${saved ? "" : "text-amber-500"}`}>
         <Icon name={saved ? "cloud_done" : "sync"} size={14} /> {saved ? t("Saved") : t("Saving…")}
       </span>
       <span className="flex items-center gap-1">
-        <Icon name="smartphone" size={14} /> {screen.name}
+        <Icon name="smartphone" size={14} /> {simple ? screen.title || screen.name : screen.name}
       </span>
       <span>{t("{n} widgets", { n: widgets })}</span>
-      {sel && (
+      {sel && !simple && (
         <span className="flex items-center gap-1 text-accent-ink">
           <Icon name="ads_click" size={14} /> {sel.name}
         </span>
@@ -561,16 +646,22 @@ function StatusBar({ onPalette }: { onPalette: () => void }) {
         </span>
       )}
       <span className="flex-1" />
-      <span className={`flex items-center gap-1 ${errors ? "text-danger" : ""}`}>
-        <Icon name="error" size={14} /> {errors}
-      </span>
+      {!simple && (
+        <span className={`flex items-center gap-1 ${errors ? "text-danger" : ""}`}>
+          <Icon name="error" size={14} /> {errors}
+        </span>
+      )}
       <span>
         {d.label} · {d.w}×{d.h}
       </span>
-      <span>Flutter 3.44</span>
-      <button onClick={onPalette} className="hover:text-text">
-        Ctrl K
-      </button>
+      {!simple && (
+        <>
+          <span>Flutter 3.44</span>
+          <button onClick={onPalette} className="hover:text-text">
+            Ctrl K
+          </button>
+        </>
+      )}
     </footer>
   );
 }
@@ -622,7 +713,8 @@ function useShortcuts(togglePalette: () => void) {
         });
         if (copy) st.select(copy);
       } else if (e.key === "Escape") {
-        st.select(null);
+        if (st.running) st.setRunning(false);
+        else st.select(null);
       }
     };
     window.addEventListener("keydown", onKey);

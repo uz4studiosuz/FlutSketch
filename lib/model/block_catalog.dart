@@ -866,9 +866,15 @@ const List<BlockSpec> blockCatalog = [
     help: 'Email va parol bilan kirish. O\'zgaruvchiga xato yoziladi (bo\'sh — kirdi)',
   ),
   BlockSpec('sb_sign_out', 'cloud', BlockShape.statement, [BlockPart.label('Supabase sign out')]),
+  BlockSpec('sb_restore', 'cloud', BlockShape.statement, [
+    BlockPart.label('Supabase restore session'),
+  ], help: 'Saqlangan Supabase sessiyasini tiklaydi va kerak bo\'lsa tokenni yangilaydi'),
   BlockSpec('sb_user', 'cloud', BlockShape.reporter, [
     BlockPart.label('Supabase user email'),
   ], output: 'text', help: 'Kirgan foydalanuvchi emaili (kirmagan bo\'lsa — bo\'sh)'),
+  BlockSpec('sb_user_id', 'cloud', BlockShape.reporter, [
+    BlockPart.label('Supabase user id'),
+  ], output: 'text', help: 'Kirgan foydalanuvchi ID si (UUID)'),
   BlockSpec('sb_logged_in', 'cloud', BlockShape.boolean, [BlockPart.label('Supabase logged in')]),
   BlockSpec(
     'sb_select',
@@ -904,6 +910,22 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.label('where'),
     BlockPart.input('filter', 'text', def: 'id=eq.1'),
   ], help: 'Shartga mos qatorlarni o\'chiradi: where "id=eq.5"'),
+  BlockSpec(
+    'sb_upload',
+    'cloud',
+    BlockShape.statement,
+    [
+      BlockPart.label('Supabase upload bucket'),
+      BlockPart.input('bucket', 'text', def: 'photos'),
+      BlockPart.label('path'),
+      BlockPart.input('path', 'text', def: 'avatar.jpg'),
+      BlockPart.label('data'),
+      BlockPart.input('data', 'text', def: ''),
+      BlockPart.label('url to'),
+      BlockPart.field('var', 'var', filter: ['text']),
+    ],
+    help: 'Fayl yoki rasmni (pickImage data URL) Supabase Storage ga yuklaydi va public URL qaytaradi',
+  ),
   BlockSpec('sb_error', 'cloud', BlockShape.reporter, [
     BlockPart.label('Supabase last error'),
   ], output: 'text', help: 'Oxirgi Supabase amalining xatosi (bo\'sh — muvaffaqiyatli)'),

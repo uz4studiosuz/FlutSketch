@@ -1,353 +1,400 @@
 import Link from "next/link";
 
-import { SITE } from "@/lib/site";
-
 import LogoMark from "../LogoMark";
-
 import { FeatureScroller, ScrollEffects, StarCount, type Step } from "./LandingClient";
 
 const REPO = "uz4studiosuz/FlutSketch";
 const GITHUB = `https://github.com/${REPO}`;
-const CREATOR = { name: "Usmoxan", site: "https://usmoxan.space", github: "https://github.com/uz4studiosuz", avatar: "https://github.com/uz4studiosuz.png?size=160" };
+const CREATOR = {
+  name: "Usmoxan",
+  site: "https://usmoxan.space",
+  github: "https://github.com/uz4studiosuz",
+  avatar: "https://github.com/uz4studiosuz.png?size=160",
+};
 
 const STEPS: Step[] = [
   {
     key: "design",
-    kicker: "01 · Design",
-    title: "Drag, drop, done. Real Flutter widgets.",
-    body: "37 widgets, a widget tree, Figma-style styling and device frames from iPhone to iMac. What you see is rendered by Flutter itself — not an imitation.",
-    points: ["Auto / fixed / fill sizing, gradients, shadows, per-corner radius", "Simulated keyboard and frameless mode", "List templates: one card repeats for every item"],
+    index: "01",
+    title: "Real Flutter canvas",
+    body: "Drag 59 Flutter widgets onto Material or iOS Cupertino device frames. Select AppBar, FAB, BottomNav, or any nested widget directly on the canvas.",
+    points: [
+      "Expandable widget palette with Page Elements and grid/list views",
+      "Per-breakpoint responsive overrides for phone, tablet, and desktop",
+      "Widget Studio free canvas and direct Figma frame import",
+    ],
     image: "/landing/design.webp",
   },
   {
     key: "logic",
-    kicker: "02 · Logic",
-    title: "Blocks or flows. Your choice — same app.",
-    body: "Write logic with 110+ Sketchware-style blocks, or switch to Action Flow and build it like a flowchart. Both views edit the same model, live.",
-    points: ["Variables, lists, timers, dialogs, navigation", "HTTP + JSON, Supabase auth and tables", "Custom blocks with Block Maker"],
+    index: "02",
+    title: "Blocks and Action Flow",
+    body: "Switch between 110+ Sketchware-style blocks and a clean Action Flow graph on the same underlying model, with live breakpoints and step debugging.",
+    points: [
+      "Persistent Supabase auth with auto-refresh and Storage uploads",
+      "HTTP requests, JSON paths, local storage, and reusable custom blocks",
+      "Built-in video controls, native WebView, and YouTube player",
+    ],
     image: "/landing/flow.webp",
   },
   {
-    key: "studio",
-    kicker: "03 · Widget Studio",
-    title: "Draw your own widgets like in Figma.",
-    body: "A free canvas with shapes, text, icons and images — snap, resize, layer — that compiles to clean Stack + Positioned. Save it as a component and reuse it anywhere.",
-    points: ["Smart guides and pixel nudging", "6,600+ Material icons", "Import frames straight from Figma"],
-    image: "/landing/studio.webp",
-  },
-  {
-    key: "debug",
-    kicker: "04 · Run & debug",
-    title: "Instant preview. Real debugger.",
-    body: "Blocks run immediately through an interpreter. Watch variables change live, set breakpoints, step through blocks — and let AI fix the error for you.",
-    points: ["Console, live variables, breakpoints, step mode", "“Fix with AI” on any error", "Scan a QR code to try it on your phone"],
-    image: "/landing/debug.webp",
-  },
-  {
     key: "ai",
-    kicker: "05 · SketchAgent",
-    title: "Describe it. Or show a screenshot.",
-    body: "The built-in agent builds screens, styles and logic through validated tools — with Claude, ChatGPT, Gemini, DeepSeek, OpenRouter, Groq or a local model, on your own key.",
-    points: ["Every change undoable in one step", "Builds a screen from a picture", "Speaks your language"],
+    index: "03",
+    title: "BYOK AI agent",
+    body: "Describe screens or paste a reference screenshot. SketchAgent generates layouts and logic through validated tools using your own Claude, GPT, Gemini, DeepSeek, or local Ollama key.",
+    points: [
+      "Every agent run collapses into a single undo step",
+      "Zero platform credit lock-in — bring your own provider",
+      "One-click error diagnosis from the runtime console",
+    ],
     image: "/landing/agent.webp",
   },
   {
     key: "ship",
-    kicker: "06 · Ship",
-    title: "Clean Dart. APK. Google Play.",
-    body: "Export a project that passes flutter analyze with zero warnings, build an APK or a signed AAB for Google Play on your machine or in the cloud, or publish as a website.",
-    points: ["One-click local builds with a tiny agent", "Upload-key signing for Play Store", "Web export to any static host"],
+    index: "04",
+    title: "Phone Player and Play Store builds",
+    body: "Scan a QR code directly inside FlutSketch Player to test on your phone with instant reloads, then export clean Dart or signed Android AAB bundles.",
+    points: [
+      "Zero analyzer warnings out of the box",
+      "Local builds, cloud GitHub Actions APKs, or static web export",
+      "Google Play release checklist, store listings, and upload-key signing",
+    ],
     image: "/landing/code.webp",
   },
 ];
 
-const MORE = [
-  ["account_tree", "Screen map", "See every screen and how they connect — navigate blocks, bottom bar, drawer."],
-  ["auto_fix_high", "App icon maker", "Design launcher icons with gradients, shapes and 6,600 icons — exported in every size."],
-  ["devices", "11 device frames", "Phones, tablets, laptops and watches, side by side."],
-  ["history", "Version history", "Automatic snapshots every 10 minutes and named versions."],
-  ["share", "Share as a link", "The whole project lives in the URL — no server, no account."],
-  ["cloud", "Supabase & HTTP", "Sign-in, cloud tables and any REST API with JSON helpers."],
-  ["translate", "Your language", "English and Uzbek built in; adding a language is one file."],
-  ["dark_mode", "Light & dark", "A calm, focused editor in both themes."],
-  ["terminal", "Command palette", "Ctrl K to jump anywhere, add widgets, switch devices."],
+const FAQ: [string, string][] = [
+  [
+    "Is FlutterSketch really free?",
+    "Yes. It is open source under the MIT license with no account wall and no paid export gate. If you use SketchAgent, you connect your own AI API key or local Ollama server.",
+  ],
+  [
+    "Do I need Flutter installed locally?",
+    "No. The visual designer, logic blocks, AI agent, and live Flutter preview run directly in your browser. Local Flutter is only needed if you compile APKs on your own machine.",
+  ],
+  [
+    "Where are my projects stored?",
+    "Projects live locally in your browser's IndexedDB database with automatic migration from older storage, version snapshots, JSON export, and shareable links.",
+  ],
+  [
+    "Can I edit the generated Dart code in VS Code or Android Studio?",
+    "Yes. Export gives you a standard Flutter project with readable screens and zero flutter analyze warnings. There is no proprietary runtime lock-in.",
+  ],
+  [
+    "What is new in FlutterSketch 2.1?",
+    "Version 2.1 adds full iOS Cupertino widget parity (dropdown pickers, segmented tabs, circular FABs, cards, radios), built-in QR scanning and native WebView in FlutSketch Player, video playback controls, a YouTube player widget, IndexedDB storage, persistent Supabase sessions, and a redesigned workspace.",
+  ],
 ];
-
-const FAQ = [
-  ["Is FlutterSketch free?", "Yes. It is open source under the MIT license. You only pay your own AI provider if you use SketchAgent."],
-  ["Do I need to install Flutter?", "No — design, logic and the live preview run in the browser. Install Flutter only to build APKs on your own computer; cloud builds need nothing."],
-  ["Can I export the code?", "Yes. You get a standard Flutter project with clean Dart code (0 analyzer warnings). No lock-in — open it in VS Code or Android Studio."],
-  ["Where are my projects stored?", "In your browser. Export them as JSON, share them as links or keep versions in the history."],
-  ["How is it different from Sketchware or FlutterFlow?", "Sketchware-style blocks and a FlutterFlow-style action flow in one editor, a real Flutter preview, a Figma-like widget studio and an AI agent — free and open source."],
-];
-
-function I({ n, className = "" }: { n: string; className?: string }) {
-  return <span className={`icon ${className}`}>{n}</span>;
-}
 
 export default function Landing() {
   return (
     <div className="landing min-h-full bg-bg text-text">
       <ScrollEffects />
 
-      {/* Nav */}
-      <header className="sticky top-0 z-50 border-b border-line/70 bg-bg/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5">
+      {/* Header — compact single-line navigation */}
+      <header className="sticky top-0 z-50 h-14 border-b border-line bg-bg/90 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-5xl items-center gap-4 px-5">
           <Link href="/" className="flex items-center gap-2.5">
-            <LogoMark size={30} />
-            <span className="text-[15px] font-semibold tracking-tight">FlutterSketch</span>
-            <span className="font-mono text-[11px] text-faint">2.0</span>
+            <LogoMark size={26} />
+            <span className="text-[14.5px] font-semibold tracking-[-0.02em]">FlutterSketch</span>
+            <span className="rounded-full border border-line bg-panel px-2 py-0.5 font-mono text-[10.5px] text-muted">2.1</span>
           </Link>
+
           <nav className="ml-6 hidden items-center gap-6 text-[13.5px] text-muted md:flex">
-            <a href="#features" className="hover:text-text">Features</a>
-            <a href="#how" className="hover:text-text">How it works</a>
-            <a href="#open-source" className="hover:text-text">Open source</a>
-            <a href="#creator" className="hover:text-text">Creator</a>
-            <a href="#faq" className="hover:text-text">FAQ</a>
+            <a href="#whats-new" className="transition-colors hover:text-text">What&apos;s new</a>
+            <a href="#workflow" className="transition-colors hover:text-text">Workflow</a>
+            <a href="#code" className="transition-colors hover:text-text">Dart code</a>
+            <a href="#faq" className="transition-colors hover:text-text">FAQ</a>
           </nav>
+
           <div className="flex-1" />
-          <a href={GITHUB} target="_blank" rel="noreferrer" className="hidden h-9 items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-medium hover:border-line-strong sm:flex">
+
+          <a
+            href={GITHUB}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden h-8 items-center gap-2 rounded-md border border-line bg-panel px-3 text-[13px] font-medium text-text transition hover:border-line-strong sm:inline-flex"
+          >
             <GitHubMark />
-            Star <StarCount repo={REPO} />
+            <span>GitHub</span>
+            <StarCount repo={REPO} />
           </a>
-          <Link href="/projects" className="flex h-9 items-center gap-1.5 rounded-lg bg-text px-3.5 text-[13px] font-semibold text-bg transition hover:opacity-90">
-            Open studio <I n="arrow_forward" className="!text-[17px]" />
+
+          <Link
+            href="/projects"
+            className="inline-flex h-8 items-center rounded-md bg-text px-3.5 text-[13px] font-medium text-bg transition hover:opacity-85 active:scale-[0.98]"
+          >
+            Open studio
           </Link>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-accent/20 blur-[120px]" />
-        <div className="relative mx-auto max-w-6xl px-5 pb-12 pt-20 sm:pt-28">
-          <a href={GITHUB} target="_blank" rel="noreferrer" data-reveal className="reveal inline-flex items-center gap-2 rounded-full border border-line bg-panel/60 px-3 py-1 font-mono text-[11.5px] text-muted hover:text-text">
-            <span className="h-1.5 w-1.5 rounded-full bg-ok" /> Open source · MIT · now with Widget Studio & Action Flow
-          </a>
-          <h1 data-reveal className="reveal mt-6 max-w-4xl text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[72px]">
-            Sketch your app.
+      {/* Hero — fits initial viewport, clean monochrome hierarchy, real editor frame */}
+      <section className="mx-auto max-w-5xl px-5 pb-20 pt-14 sm:pt-20">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-ok" />
+            <span>v2.1 · Open Source MIT</span>
+          </div>
+
+          <h1 className="mt-5 text-[40px] font-semibold leading-[1.06] tracking-[-0.04em] sm:text-[58px]">
+            Visual Flutter studio.
             <br />
-            <span className="text-[0.62em] leading-[1.1] tracking-[-0.035em] text-muted">Ship real Flutter — with blocks, flows, AI and a live preview.</span>
+            <span className="text-muted">Clean Dart out.</span>
           </h1>
-          <p data-reveal className="reveal mt-6 max-w-xl text-[16.5px] leading-relaxed text-muted">
-            FlutterSketch is a free visual builder for Flutter. Design with real widgets, add logic with blocks, debug it live,
-            and export clean Dart code or a Play-ready app — right from your browser.
+
+          <p className="mt-5 max-w-[54ch] text-[16px] leading-[1.6] text-muted">
+            Drag real Flutter widgets, wire logic with blocks or Action Flow, test live on your phone, and export zero-warning Dart.
           </p>
-          <div data-reveal className="reveal mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/projects" className="flex h-11 items-center gap-2 rounded-xl bg-text px-5 text-[14.5px] font-semibold text-bg transition hover:opacity-90">
-              Start building — it&apos;s free <I n="arrow_forward" className="!text-[18px]" />
+
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              href="/projects"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-text px-5 text-[14px] font-medium text-bg transition hover:opacity-85 active:scale-[0.98]"
+            >
+              <span>Open studio</span>
+              <span className="icon !text-[17px]" aria-hidden>arrow_forward</span>
             </Link>
-            <a href={GITHUB} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-xl border border-line-strong px-5 text-[14.5px] font-medium hover:bg-panel">
-              <GitHubMark /> Star on GitHub <StarCount repo={REPO} />
+            <a
+              href={GITHUB}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 text-[14px] font-medium text-text transition hover:bg-panel-2 active:scale-[0.98]"
+            >
+              <GitHubMark />
+              <span>GitHub</span>
+              <StarCount repo={REPO} />
             </a>
-            <span className="font-mono text-[12px] text-faint">No sign-up · runs in your browser</span>
           </div>
         </div>
 
-        {/* Product shot */}
-        <div className="relative mx-auto max-w-6xl px-5 pb-20">
-          <div data-reveal className="reveal-up hero-shot overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_40px_120px_-30px_rgb(31_111_235/0.45)]">
-            <div className="flex h-9 items-center gap-1.5 border-b border-line px-3.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-              <span className="ml-3 font-mono text-[11px] text-faint">flutsketch.vercel.app/editor</span>
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot */}
-            <img src="/landing/hero.webp" alt="FlutterSketch editor with a live Flutter preview" className="block w-full" />
+        {/* Product window — ultra-flat 1px border, monochrome window controls */}
+        <div data-reveal className="reveal-up mt-12 overflow-hidden rounded-xl border border-line bg-panel">
+          <div className="flex h-9 items-center gap-1.5 border-b border-line bg-panel-2 px-3.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+            <span className="ml-3 font-mono text-[11px] text-faint">flutsketch.vercel.app/editor</span>
+            <span className="ml-auto hidden items-center gap-1 font-mono text-[10.5px] text-faint sm:flex">
+              <kbd className="rounded border border-line bg-panel px-1.5 py-0.5">Ctrl</kbd>
+              <kbd className="rounded border border-line bg-panel px-1.5 py-0.5">K</kbd>
+            </span>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot */}
+          <img src="/landing/hero.webp" alt="FlutterSketch 2.1 studio with live Flutter preview" className="block w-full" />
+        </div>
+      </section>
+
+      {/* What's new in 2.1 — asymmetric 3-cell bento with real visuals */}
+      <section id="whats-new" className="border-t border-line py-24">
+        <div className="mx-auto max-w-5xl px-5">
+          <div data-reveal className="reveal max-w-xl">
+            <h2 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">
+              What changed in 2.1.
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Focused engineering upgrades across iOS rendering, mobile testing, local storage, and backend persistence.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            {/* Full-width lead card */}
+            <article
+              data-reveal
+              className="reveal grid overflow-hidden rounded-xl border border-line bg-panel md:col-span-2 md:grid-cols-[1fr_1.15fr]"
+            >
+              <div className="flex flex-col justify-center p-7 sm:p-9">
+                <span className="w-fit rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-accent-ink">
+                  iOS &amp; Canvas
+                </span>
+                <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.025em]">
+                  Complete Cupertino parity and direct canvas editing
+                </h3>
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
+                  Cupertino pickers for dropdowns and dates, segmented TabBars, circular iOS FABs, grouped cards, and instant selection of AppBar, FAB, and HomePage directly on the canvas.
+                </p>
+              </div>
+              <div className="border-t border-line bg-panel-2 md:border-l md:border-t-0">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot */}
+                <img src="/landing/studio.webp" alt="Widget Studio and canvas design view" className="block h-full w-full object-cover object-top" />
+              </div>
+            </article>
+
+            {/* Bottom-left card */}
+            <article data-reveal className="reveal flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
+              <div className="p-7">
+                <h3 className="text-[18px] font-semibold tracking-[-0.02em]">
+                  QR scan, native WebView, YouTube &amp; video controls
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted">
+                  FlutSketch Player now scans QR codes natively, renders live WebViews and YouTube embeds, and ships full transport controls on the video player.
+                </p>
+              </div>
+              <div className="mt-auto border-t border-line bg-panel-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot */}
+                <img src="/landing/debug.webp" alt="Live preview and debugger console" className="block aspect-[16/10] w-full object-cover object-top" />
+              </div>
+            </article>
+
+            {/* Bottom-right card */}
+            <article data-reveal className="reveal flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
+              <div className="p-7">
+                <h3 className="text-[18px] font-semibold tracking-[-0.02em]">
+                  IndexedDB storage &amp; persistent Supabase
+                </h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted">
+                  Projects moved off size-limited localStorage into IndexedDB. Exported apps automatically restore Supabase sessions, refresh expired tokens, and upload files to Storage.
+                </p>
+              </div>
+              <div className="mt-auto border-t border-line bg-panel-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot */}
+                <img src="/landing/map.webp" alt="Screen architecture map" className="block aspect-[16/10] w-full object-cover object-top" />
+              </div>
+            </article>
           </div>
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="border-y border-line bg-panel/40">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 sm:grid-cols-5">
-          {[
-            ["37", "Flutter widgets"],
-            ["110+", "logic blocks"],
-            ["6,600+", "Material icons"],
-            ["7", "AI providers"],
-            ["0", "lines of code needed"],
-          ].map(([v, l], i) => (
-            <div key={l} data-reveal className="reveal py-8 text-center" style={{ transitionDelay: `${i * 70}ms` }}>
-              <div className="text-[32px] font-semibold tracking-tight">{v}</div>
-              <div className="mt-1 font-mono text-[11.5px] uppercase tracking-wider text-faint">{l}</div>
+      {/* Workflow — interactive 4-step switcher */}
+      <section id="workflow" className="border-t border-line bg-panel/40 py-24">
+        <div className="mx-auto max-w-5xl px-5">
+          <div data-reveal className="reveal max-w-xl">
+            <h2 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">
+              One workspace, idea to APK.
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Switch tabs instead of tools. Preview, logic, code, and assets stay synchronized in a single browser window.
+            </p>
+          </div>
+
+          <div className="mt-12">
+            <FeatureScroller steps={STEPS} />
+          </div>
+        </div>
+      </section>
+
+      {/* Clean Dart Code — 2-column code showcase */}
+      <section id="code" className="border-t border-line py-24">
+        <div className="mx-auto grid max-w-5xl items-center gap-12 px-5 lg:grid-cols-[0.9fr_1.1fr]">
+          <div data-reveal className="reveal">
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">Zero lock-in</div>
+            <h2 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">
+              Standard Flutter code you can keep.
+            </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted">
+              Every screen compiles to modular Dart that passes <code className="rounded bg-panel-3 px-1.5 py-0.5 font-mono text-[13px] text-text">flutter analyze</code> with zero warnings. Export the ZIP whenever you want to continue in VS Code or Android Studio.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2 font-mono text-[11.5px] text-muted">
+              <span className="rounded-md border border-line bg-panel px-2.5 py-1">59 Flutter widgets</span>
+              <span className="rounded-md border border-line bg-panel px-2.5 py-1">110+ logic blocks</span>
+              <span className="rounded-md border border-line bg-panel px-2.5 py-1">6,600+ Material icons</span>
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
 
-      {/* Sticky showcase */}
-      <section id="features" className="mx-auto max-w-6xl px-5 py-24">
-        <div data-reveal className="reveal max-w-2xl">
-          <div className="font-mono text-[12px] uppercase tracking-[0.18em] text-faint">Everything in one editor</div>
-          <h2 className="mt-3 text-[36px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[48px]">
-            From idea to installed app. <span className="text-muted">Without leaving the tab.</span>
-          </h2>
-        </div>
-        <div className="mt-10">
-          <FeatureScroller steps={STEPS} />
-        </div>
-      </section>
-
-      {/* More features */}
-      <section className="mx-auto max-w-6xl px-5 pb-24">
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-          {MORE.map(([icon, title, body], i) => (
-            <div key={title} data-reveal className="reveal group bg-bg p-7 transition hover:bg-panel" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent-ink transition group-hover:scale-110">
-                <I n={icon} />
-              </div>
-              <h3 className="mt-4 text-[16px] font-semibold">{title}</h3>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{body}</p>
+          <div data-reveal className="reveal-up overflow-hidden rounded-xl border border-line bg-panel">
+            <div className="flex h-9 items-center justify-between border-b border-line bg-panel-2 px-4 font-mono text-[11.5px] text-faint">
+              <span>lib/screens/main_screen.dart</span>
+              <span>0 warnings</span>
             </div>
-          ))}
+            <pre className="overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.7] text-muted">
+              <code>
+                <span className="text-text font-medium">Future&lt;void&gt;</span> _onUploadPressed() <span className="text-text font-medium">async</span> {"{"}
+                {"\n"}  <span className="text-faint">{"// generated by FlutterSketch 2.1"}</span>
+                {"\n"}  photo = <span className="text-text font-medium">await</span> fsPickImage(<span className="text-accent-ink">&apos;gallery&apos;</span>);
+                {"\n"}  <span className="text-text font-medium">if</span> (!mounted || photo.isEmpty) <span className="text-text font-medium">return</span>;
+                {"\n"}  avatarUrl = <span className="text-text font-medium">await</span> fsSbUpload(
+                {"\n"}    <span className="text-accent-ink">&apos;avatars&apos;</span>,
+                {"\n"}    <span className="text-accent-ink">&apos;$fsSbUserId.png&apos;</span>,
+                {"\n"}    photo,
+                {"\n"}  );
+                {"\n"}  <span className="text-text font-medium">if</span> (mounted) setState(() {"{}"});
+                {"\n"}{"}"}
+              </code>
+            </pre>
+          </div>
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="border-y border-line bg-panel/40">
-        <div className="mx-auto max-w-6xl px-5 py-24">
-          <h2 data-reveal className="reveal text-[36px] font-semibold tracking-[-0.035em] sm:text-[44px]">
-            Three steps. <span className="text-muted">Zero setup.</span>
+      {/* FAQ — stripped-box editorial native <details> accordion */}
+      <section id="faq" className="border-t border-line bg-panel/40 py-24">
+        <div className="mx-auto max-w-3xl px-5">
+          <h2 data-reveal className="reveal text-[28px] font-semibold tracking-[-0.03em] sm:text-[36px]">
+            Frequently asked questions
           </h2>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {[
-              ["Design", "Pick a sample or start blank. Drag widgets onto a real device frame, or import your Figma frames."],
-              ["Add logic", "Connect events to actions with blocks or Action Flow. Hit Run — it works instantly, with a debugger."],
-              ["Ship", "Download clean Flutter code, build an APK or a Google Play bundle, or publish it as a website."],
-            ].map(([title, body], i) => (
-              <div key={title} data-reveal className="reveal rounded-2xl border border-line bg-bg p-7" style={{ transitionDelay: `${i * 100}ms` }}>
-                <div className="font-mono text-[13px] text-accent-ink">0{i + 1}</div>
-                <h3 className="mt-3 text-[20px] font-semibold">{title}</h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{body}</p>
-              </div>
+          <div className="faq-list mt-8 divide-y divide-line border-y border-line">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group py-5">
+                <summary className="flex items-center justify-between gap-4 text-[15px] font-medium text-text">
+                  <span>{q}</span>
+                  <span className="shrink-0 font-mono text-[18px] leading-none text-muted transition-transform duration-200 group-open:rotate-45" aria-hidden>
+                    +
+                  </span>
+                </summary>
+                <p className="pt-3 pr-8 text-[14.5px] leading-[1.65] text-muted">{a}</p>
+              </details>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Code */}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 lg:grid-cols-2">
-        <div data-reveal className="reveal">
-          <div className="font-mono text-[12px] uppercase tracking-[0.18em] text-faint">No lock-in</div>
-          <h2 className="mt-3 text-[36px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[44px]">
-            Real Flutter. <span className="text-muted">Real Dart. Yours.</span>
-          </h2>
-          <p className="mt-5 max-w-md text-[15.5px] leading-relaxed text-muted">
-            Every screen becomes readable Dart — the kind you would write by hand. It passes <code className="font-mono text-text">flutter analyze</code> with zero
-            warnings, so you can keep building in your IDE whenever you outgrow the visual editor.
-          </p>
-        </div>
-        <pre data-reveal className="reveal-up overflow-auto rounded-2xl border border-line bg-panel p-6 font-mono text-[12.5px] leading-relaxed text-muted shadow-pop">
-          <code>
-            <span className="text-cyan-300">class</span> <span className="text-amber-300">CounterScreen</span> <span className="text-cyan-300">extends</span> StatefulWidget {"{"}
-            {"\n"}  <span className="text-faint">{"// generated by FlutterSketch"}</span>
-            {"\n"}  <span className="text-cyan-300">int</span> count = <span className="text-sky-400">0</span>;
-            {"\n"}
-            {"\n"}  <span className="text-cyan-300">void</span> <span className="text-amber-300">_onAddPressed</span>() {"{"}
-            {"\n"}    setState(() =&gt; count += <span className="text-sky-400">1</span>);
-            {"\n"}    <span className="text-cyan-300">if</span> (count == <span className="text-sky-400">10</span>) {"{"}
-            {"\n"}      ScaffoldMessenger.of(context).showSnackBar(
-            {"\n"}        <span className="text-cyan-300">const</span> SnackBar(content: Text(<span className="text-emerald-400">&apos;Ten!&apos;</span>)));
-            {"\n"}    {"}"}
-            {"\n"}  {"}"}
-            {"\n"}{"}"}
-          </code>
-        </pre>
-      </section>
-
-      {/* Open source */}
-      <section id="open-source" className="mx-auto max-w-6xl px-5 pb-24">
-        <div data-reveal className="reveal-up relative overflow-hidden rounded-3xl border border-line bg-panel p-10 text-center sm:p-16">
-          <div className="pointer-events-none absolute -bottom-32 left-1/2 h-72 w-[700px] -translate-x-1/2 rounded-full bg-accent/25 blur-[100px]" />
-          <div className="relative">
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/15 text-amber-400">
-              <I n="star" className="!text-[30px] [font-variation-settings:'FILL'_1]" />
-            </div>
-            <h2 className="mt-6 text-[34px] font-semibold tracking-[-0.035em] sm:text-[46px]">Built in the open. Powered by stars.</h2>
-            <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-muted">
-              FlutterSketch is free and open source. If it saves you time, please give it a ⭐ on GitHub — it is the simplest way to help the project
-              grow, reach more makers and keep it free.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <a href={GITHUB} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-xl bg-text px-5 text-[14.5px] font-semibold text-bg hover:opacity-90">
-                <GitHubMark /> Star on GitHub <StarCount repo={REPO} />
-              </a>
-              <a href={`${GITHUB}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-xl border border-line-strong px-5 text-[14.5px] font-medium hover:bg-bg">
-                <I n="code" /> Contribute
-              </a>
-              <a href={`${GITHUB}/tree/main/studio/src/locales`} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-xl border border-line-strong px-5 text-[14.5px] font-medium hover:bg-bg">
-                <I n="translate" /> Translate
-              </a>
+      {/* Maker & Closing */}
+      <section className="border-t border-line py-20">
+        <div className="mx-auto flex max-w-5xl flex-col gap-8 px-5 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
+            <img
+              src={CREATOR.avatar}
+              alt={CREATOR.name}
+              width={56}
+              height={56}
+              className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover"
+            />
+            <div>
+              <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Built in the open by {CREATOR.name}</h2>
+              <p className="mt-1 max-w-md text-[14px] leading-relaxed text-muted">
+                Started as a modern Flutter successor to Sketchware. Contribute widgets, translations, or ideas on GitHub.
+              </p>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Creator */}
-      <section id="creator" className="border-y border-line bg-panel/40">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 md:flex-row md:items-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
-          <img data-reveal src={CREATOR.avatar} alt={CREATOR.name} width={96} height={96} className="reveal h-24 w-24 rounded-3xl border border-line object-cover" />
-          <div data-reveal className="reveal flex-1">
-            <div className="font-mono text-[12px] uppercase tracking-[0.18em] text-faint">The maker</div>
-            <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.03em]">Made by {CREATOR.name}</h2>
-            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">
-              Developer and designer building tools that make app creation accessible to everyone. FlutterSketch started as a love letter to
-              Sketchware and grew into a full Flutter studio. See more of my work and say hi.
-            </p>
-          </div>
-          <div data-reveal className="reveal flex flex-wrap gap-3">
-            <a href={CREATOR.site} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-xl bg-text px-5 text-[14px] font-semibold text-bg hover:opacity-90">
-              <I n="language" /> usmoxan.space
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href={CREATOR.site}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center rounded-md border border-line bg-panel px-3.5 text-[13px] font-medium text-text transition hover:border-line-strong"
+            >
+              usmoxan.space
             </a>
-            <a href={CREATOR.github} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-xl border border-line-strong px-5 text-[14px] font-medium hover:bg-bg">
-              <GitHubMark /> GitHub
+            <a
+              href={`${GITHUB}/blob/main/CONTRIBUTING.md`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center rounded-md border border-line bg-panel px-3.5 text-[13px] font-medium text-text transition hover:border-line-strong"
+            >
+              Contribute
             </a>
+            <Link
+              href="/projects"
+              className="inline-flex h-9 items-center rounded-md bg-text px-4 text-[13px] font-medium text-bg transition hover:opacity-85 active:scale-[0.98]"
+            >
+              Open studio
+            </Link>
           </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section id="faq" className="mx-auto max-w-3xl px-5 py-24">
-        <h2 data-reveal className="reveal text-center text-[36px] font-semibold tracking-[-0.035em]">Questions</h2>
-        <div className="mt-10 divide-y divide-line rounded-2xl border border-line">
-          {FAQ.map(([q, a]) => (
-            <details key={q} data-reveal className="reveal group px-6 py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-medium">
-                {q}
-                <I n="add" className="text-muted transition group-open:rotate-45" />
-              </summary>
-              <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="mx-auto max-w-6xl px-5 pb-24 text-center">
-        <h2 data-reveal className="reveal text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[60px]">
-          Your next app
-          <br />
-          <span className="text-muted">is one sketch away.</span>
-        </h2>
-        <div data-reveal className="reveal mt-8 flex justify-center gap-3">
-          <Link href="/projects" className="flex h-12 items-center gap-2 rounded-xl bg-text px-6 text-[15px] font-semibold text-bg hover:opacity-90">
-            Open FlutterSketch <I n="arrow_forward" />
-          </Link>
         </div>
       </section>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-[13px] text-muted sm:flex-row sm:items-center">
-          <span className="flex items-center gap-2">
-            <LogoMark size={20} /> FlutterSketch · MIT License
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-7 text-[12.5px] text-muted sm:flex-row sm:items-center">
+          <span className="flex items-center gap-2 text-text">
+            <LogoMark size={18} />
+            <span className="font-medium">FlutterSketch 2.1</span>
+            <span className="text-faint">· MIT License</span>
           </span>
           <span className="flex-1" />
           <a href={GITHUB} target="_blank" rel="noreferrer" className="hover:text-text">GitHub</a>
           <a href={CREATOR.site} target="_blank" rel="noreferrer" className="hover:text-text">usmoxan.space</a>
           <Link href="/projects" className="hover:text-text">Studio</Link>
-          <span className="font-mono text-[11.5px] text-faint">{SITE.title.split(" — ")[0]}</span>
         </div>
       </footer>
     </div>
@@ -356,7 +403,7 @@ export default function Landing() {
 
 function GitHubMark() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden>
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden>
       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
     </svg>
   );

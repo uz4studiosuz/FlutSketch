@@ -3,7 +3,7 @@
 import { create } from "zustand";
 
 import { DEVICES } from "./devices";
-import { SCREEN_INIT, clone, findNode, normalizeProject, screenById, type Breakpoint, type Project, type ScreenModel } from "./model";
+import { SCREEN_INIT, clone, findNode, normalizeProject, screenById, walk, type Breakpoint, type Project, type ScreenModel } from "./model";
 import { saveProject } from "./storage";
 import { saveSnapshot } from "./history";
 import * as tree from "./tree";
@@ -36,6 +36,8 @@ export interface ConsoleLine {
 interface EditorState {
   project: Project | null;
   screenId: string;
+  /** Screen to return to after closing temporary component editing. */
+  returnScreenId: string | null;
   selectedId: string | null;
   /** Extra selected widgets (Shift + click). */
   multi: string[];
@@ -43,6 +45,7 @@ interface EditorState {
   tab: Tab;
   running: boolean;
   runKey: number;
+  previewEpoch: number;
   device: Device;
   /** Design without the device frame (screen only). */
   frameless: boolean;
@@ -72,6 +75,7 @@ interface EditorState {
   setTab(t: Tab): void;
   setRunning(v: boolean): void;
   restart(): void;
+  reloadPreview(): void;
   setDevice(d: Device): void;
   /** Responsive editing target (phone = base props). */
   bp: Breakpoint;
@@ -79,6 +83,8 @@ interface EditorState {
   setFrameless(v: boolean): void;
   setKeyboard(v: boolean): void;
   openScreen(id: string): void;
+  editComponent(id: string): void;
+  closeComponent(): void;
   openEvent(key: string): void;
   log(text: string, error?: boolean): void;
   clearConsole(): void;
@@ -90,32 +96,39 @@ interface EditorState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let saveSeq = 0;
 let lastCoalesce: string | undefined;
 let lastAt = 0;
 
 export const useEditor = create<EditorState>((set, get) => {
   const scheduleSave = () => {
+    const seq = ++saveSeq;
     set({ saved: false });
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       const p = get().project;
-      if (p) {
-        set({ saved: saveProject(p) });
-        // Har 10 daqiqada avtomatik versiya (Versiyalar tarixi).
-        saveSnapshot(p, "Automatic", true);
-      }
+      if (!p) return;
+      void saveProject(p).then((ok) => {
+        if (seq === saveSeq) set({ saved: ok });
+        if (ok) {
+          // Har 10 daqiqada avtomatik versiya (Versiyalar tarixi).
+          saveSnapshot(p, "Automatic", true);
+        }
+      });
     }, 500);
   };
 
   return {
     project: null,
     screenId: "",
+    returnScreenId: null,
     selectedId: null,
     multi: [],
     eventKey: SCREEN_INIT,
     tab: "design",
     running: false,
     runKey: 0,
+    previewEpoch: 0,
     ...(typeof window === "undefined" ? { device: "phone", frameless: false } : loadUi()),
     keyboard: false,
     console: [],
@@ -183,7 +196,8 @@ export const useEditor = create<EditorState>((set, get) => {
     select: (id) => {
       const { project, screenId } = get();
       const s = project && screenById(project, screenId);
-      set({ selectedId: s && findNode(s, id) ? id : null, multi: [] });
+      const valid = Boolean(id && s && (id.startsWith("__") || findNode(s, id)));
+      set({ selectedId: valid ? id : null, multi: [] });
     },
     toggleMulti: (id) =>
       set((st) => {
@@ -195,6 +209,7 @@ export const useEditor = create<EditorState>((set, get) => {
     setTab: (tab) => set({ tab }),
     setRunning: (running) => set((st) => ({ running, runKey: st.runKey + 1, console: running ? [] : st.console })),
     restart: () => set((st) => ({ runKey: st.runKey + 1, console: [] })),
+    reloadPreview: () => set((st) => ({ previewEpoch: st.previewEpoch + 1 })),
     bp: "phone",
     setBp: (bp) => {
       set({ bp });
@@ -212,6 +227,22 @@ export const useEditor = create<EditorState>((set, get) => {
     },
     setKeyboard: (keyboard) => set({ keyboard }),
     openScreen: (id) => set({ screenId: id, selectedId: null, multi: [], eventKey: SCREEN_INIT }),
+    editComponent: (id) =>
+      set((st) => {
+        const cur = st.project?.screens.find((s) => s.id === st.screenId);
+        const ret = cur && cur.kind !== "component" ? cur.id : st.returnScreenId;
+        return { screenId: id, returnScreenId: ret, selectedId: null, multi: [], eventKey: SCREEN_INIT, running: false, tab: "design" };
+      }),
+    closeComponent: () =>
+      set((st) => {
+        const screens = st.project?.screens ?? [];
+        const back =
+          (st.returnScreenId && screens.find((s) => s.id === st.returnScreenId)?.id) ??
+          screens.find((s) => s.kind !== "component")?.id ??
+          screens[0]?.id ??
+          st.screenId;
+        return { screenId: back, returnScreenId: null, selectedId: null, multi: [], eventKey: SCREEN_INIT };
+      }),
     openEvent: (key) => set((st) => ({ eventKey: key, tab: "logic", eventOpenSeq: st.eventOpenSeq + 1 })),
     log: (text, error = false) =>
       set((st) => ({ console: [...st.console.slice(-299), { text, error, time: Date.now() }] })),
@@ -222,11 +253,36 @@ export const useEditor = create<EditorState>((set, get) => {
     closeMenu: () => set({ menu: null }),
 
     applyDrop: (targetId, payload, pos = "inside") => {
+      const { selectedId, multi } = get();
+      const selSet = new Set([selectedId, ...multi].filter((x): x is string => Boolean(x)));
+      const moveMulti = Boolean("moveId" in payload && multi.length > 0 && selSet.has(payload.moveId));
       let newId: string | null = null;
       get().mutate((_, s) => {
-        newId = tree.drop(s, targetId, payload, pos);
+        if (!moveMulti) {
+          newId = tree.drop(s, targetId, payload, pos);
+          return;
+        }
+        // Keep document order and skip nodes that are descendants of another selected node.
+        const ordered: string[] = [];
+        const covered = new Set<string>();
+        for (const n of walk(s.root)) {
+          if (!selSet.has(n.id) || covered.has(n.id)) continue;
+          ordered.push(n.id);
+          for (const d of walk(n)) covered.add(d.id);
+        }
+        if (ordered.length === 0 || covered.has(targetId)) return;
+        let anchor = targetId;
+        let curPos: tree.DropPos = pos;
+        for (const id of ordered) {
+          const moved = tree.drop(s, anchor, { moveId: id }, curPos);
+          if (moved) {
+            newId ??= moved;
+            anchor = moved;
+            curPos = "after";
+          }
+        }
       });
-      if (newId) set({ selectedId: newId });
+      if (newId && !moveMulti) set({ selectedId: newId });
     },
   };
 });

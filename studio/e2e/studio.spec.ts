@@ -1,0 +1,145 @@
+import { expect, test } from "@playwright/test";
+
+test("landing page loads without uncaught page errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("/");
+  await expect(page).toHaveTitle(/FlutterSketch/i);
+  expect(errors).toEqual([]);
+});
+
+test("opening a sample saves to IndexedDB and survives full page reload", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto("/projects");
+  await expect(page.getByText("FlutterSketch").first()).toBeVisible();
+
+  // Click "Open a sample" button on the dashboard hero.
+  await page.getByRole("button", { name: /Open a sample|Namuna ochish/i }).click();
+  await page.waitForURL(/\/editor\/[^/]+$/);
+
+  const projectId = page.url().split("/").pop()!;
+
+  // Verify the project is stored in IndexedDB (`flutsketch_db` -> `projects`).
+  const inIdb = await page.evaluate(async (id) => {
+    return new Promise<boolean>((resolve) => {
+      const req = indexedDB.open("flutsketch_db", 1);
+      req.onerror = () => resolve(false);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("projects")) return resolve(false);
+        const tx = db.transaction("projects", "readonly");
+        const getReq = tx.objectStore("projects").get(id);
+        getReq.onsuccess = () => resolve(Boolean(getReq.result));
+        getReq.onerror = () => resolve(false);
+      };
+    });
+  }, projectId);
+  expect(inIdb).toBe(true);
+
+  // Full reload must restore the project from IndexedDB without showing "Project not found."
+  await page.reload();
+  await expect(page.getByText(/Project not found|Loyiha topilmadi/i)).toHaveCount(0);
+
+  // Navigate back to /projects and verify it appears under "My projects".
+  await page.goto("/projects");
+  await expect(page.getByText(/My projects|Loyihalarim/i)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("legacy localStorage projects migrate automatically to IndexedDB", async ({ page }) => {
+  await page.goto("/projects");
+
+  // Seed a legacy localStorage project and reload.
+  await page.evaluate(() => {
+    const legacyProject = {
+      format: "flutsketch",
+      version: 1,
+      id: "legacy-demo-1",
+      name: "Legacy Migrated App",
+      packageId: "com.example.legacy",
+      updatedAt: Date.now(),
+      screens: [
+        {
+          id: "scr1",
+          name: "Main",
+          title: "Main",
+          root: { id: "root1", type: "column", name: "column1", props: {}, children: [] },
+          variables: [],
+          events: {},
+        },
+      ],
+    };
+    localStorage.setItem("fs.index.v1", JSON.stringify(["legacy-demo-1"]));
+    localStorage.setItem("fs.project.legacy-demo-1", JSON.stringify(legacyProject));
+  });
+
+  await page.reload();
+  await expect(page.getByText("Legacy Migrated App")).toBeVisible();
+
+  // Confirm legacy keys were cleaned up and project now lives in IndexedDB.
+  const migrated = await page.evaluate(async () => {
+    const legacyLeft = localStorage.getItem("fs.project.legacy-demo-1");
+    const inIdb = await new Promise<boolean>((resolve) => {
+      const req = indexedDB.open("flutsketch_db", 1);
+      req.onerror = () => resolve(false);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction("projects", "readonly");
+        const getReq = tx.objectStore("projects").get("legacy-demo-1");
+        getReq.onsuccess = () => resolve(getReq.result?.name === "Legacy Migrated App");
+        getReq.onerror = () => resolve(false);
+      };
+    });
+    return { legacyLeft, inIdb };
+  });
+
+  expect(migrated.legacyLeft).toBeNull();
+  expect(migrated.inIdb).toBe(true);
+});
+
+test("creating a blank new project opens editor with zero console or page errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+
+  await page.goto("/projects");
+  await page.getByRole("button", { name: /New project|Yangi loyiha/i }).first().click();
+  await page.getByRole("button", { name: /Create|Yaratish/i }).click();
+  await page.waitForURL(/\/editor\/[^/]+$/);
+
+  await expect(page.getByText(/Page elements|Sahifa elementlari/i)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Simple mode hides technical tabs, supports Quick Actions, and switches cleanly to Pro", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+
+  await page.goto("/projects");
+  // Header should have a single clean New project CTA.
+  await expect(page.getByRole("button", { name: /New project|Yangi loyiha/i })).toHaveCount(1);
+  await page.getByRole("button", { name: /New project|Yangi loyiha/i }).click();
+  await page.getByRole("button", { name: /Create|Yaratish/i }).click();
+  await page.waitForURL(/\/editor\/[^/]+$/);
+
+  // Simple mode shows essentials toggle and hides Logic/Code activity tabs.
+  await expect(page.getByRole("button", { name: /Show all widgets|Barcha widgetlarni ko'rsatish/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Logic$|^Mantiq$/i })).toHaveCount(0);
+
+  // Clicking AppBar in Page elements opens AppBar details in the right panel.
+  await page.getByRole("button", { name: "AppBar" }).click();
+  await expect(page.getByText(/Over the content|Kontent ustida/i)).toBeVisible();
+
+  // Switch to Pro mode via top mode bar and confirm Logic tab appears.
+  await page.getByRole("tab", { name: /Pro/i }).click();
+  await expect(page.getByRole("button", { name: /^Logic$|^Mantiq$/i })).toBeVisible();
+  expect(errors).toEqual([]);
+});

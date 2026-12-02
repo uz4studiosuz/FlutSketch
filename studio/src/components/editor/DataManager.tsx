@@ -32,7 +32,7 @@ const NO_SOURCES: DataSource[] = [];
 
 export default function DataManager() {
   const collections = useEditor((s) => s.project?.collections) ?? NO_COLLECTIONS;
-  const [sel, setSel] = useState<string>(collections[0]?.name ?? "__assets");
+  const [sel, setSel] = useState<string>(collections[0]?.name ?? "__cms");
   const [newName, setNewName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const mutate = useEditor((s) => s.mutate);
@@ -40,23 +40,26 @@ export default function DataManager() {
   const sources = useEditor((s) => s.project?.dataSources) ?? NO_SOURCES;
   const source = sources.find((d) => `__src:${d.name}` === sel);
 
-  const create = () => {
-    const n = newName.trim();
+  const create = (presetName?: string, presetFields?: { name: string; type: FieldType }[]) => {
+    const n = (presetName ?? newName).trim();
     const p = useEditor.getState().project!;
     const e =
       validateIdentifier(n) ??
       ((p.collections ?? []).some((c) => c.name === n) || (p.globals ?? []).some((g) => g.name === n) ? t("This name is taken") : null);
     setErr(e);
     if (e) return;
-    mutate((pp) => void (pp.collections = [...(pp.collections ?? []), { name: n, fields: [{ name: "title", type: "text" }], items: [] }]));
+    mutate((pp) => void (pp.collections = [...(pp.collections ?? []), { name: n, fields: presetFields ?? [{ name: "title", type: "text" }], items: [] }]));
     setSel(n);
     setNewName("");
   };
 
   return (
     <div className="flex min-w-0 flex-1">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-panel max-md:w-44">
-        <div className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("Collections (CMS)")}</div>
+      <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-panel max-md:w-48">
+        <div className="flex items-center justify-between px-4 pb-2 pt-4">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-faint">{t("Collections (CMS)")}</span>
+          <span className="rounded bg-accent-soft px-1.5 py-px text-[10px] font-semibold text-accent">CMS</span>
+        </div>
         <div className="min-h-0 flex-1 overflow-auto px-2">
           {collections.map((c) => (
             <button
@@ -70,16 +73,25 @@ export default function DataManager() {
             </button>
           ))}
           <form
-            className="mt-2 flex gap-1.5 px-1"
+            className="mt-2 rounded-xl border border-accent/25 bg-accent-soft/40 p-2"
             onSubmit={(e) => {
               e.preventDefault();
               create();
             }}
           >
-            <input className="field !h-8 min-w-0 flex-1" placeholder={t("e.g. products")} value={newName} onChange={(e) => setNewName(e.target.value)} />
-            <IconButton icon="add" title={t("New collection")} size={32} onClick={create} />
+            <div className="flex gap-1.5">
+              <input className="field !h-8 min-w-0 flex-1 bg-panel" placeholder={t("e.g. products")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <button
+                type="submit"
+                title={t("New collection")}
+                className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-white transition hover:brightness-110"
+              >
+                <Icon name="add" size={16} />
+                <span>{t("Add")}</span>
+              </button>
+            </div>
+            {err && <p className="pt-1.5 text-[11.5px] text-danger">{err}</p>}
           </form>
-          {err && <p className="px-2 pt-1 text-[11.5px] text-danger">{err}</p>}
           <div className="mt-5 px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("API sources (live)")}</div>
           {sources.map((d) => (
             <button
@@ -118,20 +130,60 @@ export default function DataManager() {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-auto bg-bg">{sel === "__assets" ? <Assets /> : sel === "__l10n" ? <Localization /> : source ? <SourceEditor src={source} onRenamed={(n) => setSel(`__src:${n}`)} /> : current ? <CollectionTable c={current} onRenamed={setSel} /> : <Empty />}</main>
+      <main className="min-w-0 flex-1 overflow-auto bg-bg">{sel === "__assets" ? <Assets /> : sel === "__l10n" ? <Localization /> : source ? <SourceEditor src={source} onRenamed={(n) => setSel(`__src:${n}`)} /> : current ? <CollectionTable c={current} onRenamed={setSel} /> : <Empty onCreate={create} />}</main>
     </div>
   );
 }
 
-function Empty() {
+function Empty({ onCreate }: { onCreate: (name?: string, fields?: { name: string; type: FieldType }[]) => void }) {
   return (
     <div className="grid h-full place-items-center p-8 text-center">
-      <div className="max-w-sm">
-        <Icon name="table_chart" size={40} className="text-faint" />
-        <p className="mt-3 text-[14px] font-semibold">{t("Your app's data, like a spreadsheet")}</p>
-        <p className="mt-1 text-[13px] text-muted">
-          {t("A collection becomes a list in the app with the same name: bind a list view to it and show {item.field} in its template.")}
+      <div className="max-w-md rounded-2xl border border-line bg-panel p-7 shadow-card">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+          <Icon name="table_chart" size={26} />
+        </span>
+        <p className="mt-4 text-[16px] font-semibold">{t("Create a CMS collection")}</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+          {t("Store products, posts, menus or any data like a spreadsheet — then connect it to a ListView with {item.field}.")}
         </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Button
+            variant="primary"
+            icon="add"
+            onClick={() =>
+              onCreate("products", [
+                { name: "title", type: "text" },
+                { name: "price", type: "number" },
+                { name: "image", type: "image" },
+              ])
+            }
+          >
+            {t("Products")}
+          </Button>
+          <Button
+            icon="article"
+            onClick={() =>
+              onCreate("posts", [
+                { name: "title", type: "text" },
+                { name: "body", type: "longtext" },
+                { name: "date", type: "date" },
+              ])
+            }
+          >
+            {t("Posts")}
+          </Button>
+          <Button
+            icon="people"
+            onClick={() =>
+              onCreate("contacts", [
+                { name: "name", type: "text" },
+                { name: "phone", type: "text" },
+              ])
+            }
+          >
+            {t("Contacts")}
+          </Button>
+        </div>
       </div>
     </div>
   );

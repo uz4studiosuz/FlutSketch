@@ -137,6 +137,7 @@ class RunPreviewApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final project = state.project!;
+    kIos = project.isIos;
     if (_themeRunKey != state.runKey) {
       _themeRunKey = state.runKey;
       runtimeDark.value = null;
@@ -203,6 +204,15 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
   final Map<String, String> fieldErrors = {};
   @override
   String? errorOf(WidgetNode n) => fieldErrors[n.id];
+
+  @override
+  void selectPart(String part) {}
+
+  @override
+  bool partSelected(String part) => false;
+
+  @override
+  void inlineEditPart(String part, Rect rect) {}
   @override
   final Map<String, Object?> values = {};
   @override

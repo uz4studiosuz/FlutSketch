@@ -12,10 +12,12 @@ root = pathlib.Path(".")
 manifest = root / "android/app/src/main/AndroidManifest.xml"
 m = manifest.read_text(encoding="utf8")
 
-# App name, network (also plain http for a studio on the local network).
+# App name, network (also plain http for a studio on the local network) & camera for QR connect.
 m = re.sub(r'android:label="[^"]*"', 'android:label="FlutSketch Player"', m, count=1)
 if "android.permission.INTERNET" not in m:
     m = m.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+if "android.permission.CAMERA" not in m:
+    m = m.replace("<application", '<uses-permission android:name="android.permission.CAMERA"/>\n    <application', 1)
 if "usesCleartextTraffic" not in m:
     m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
 

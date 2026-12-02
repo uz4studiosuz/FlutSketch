@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../preview/preview_state.dart';
+import '../render/fs_extra.dart' show FsSkeleton;
 import '../runtime/runtime_screen.dart';
+import '../runtime/scanner.dart';
 import '../runtime/store.dart';
 import 'live_bridge.dart';
 
@@ -155,6 +157,22 @@ class _PlayerHomeState extends State<PlayerHome> {
     _open(text.contains('://') ? link.$1 : _cleanHost(_host.text), link.$2);
   }
 
+  Future<void> _scanQr() async {
+    final raw = await fsScanQr(context);
+    if (!mounted || raw == null || raw.trim().isEmpty) return;
+    final text = raw.trim();
+    final link = parseLiveLink(text.contains('/') ? text : '/${text.toUpperCase()}');
+    if (link == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Bu QR kod FlutSketch havolasi emas")),
+      );
+      return;
+    }
+    final host = text.contains('://') ? link.$1 : _cleanHost(_host.text);
+    _code.text = link.$2;
+    await _open(host, link.$2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -221,10 +239,17 @@ class _PlayerHomeState extends State<PlayerHome> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
+                      onPressed: _scanQr,
+                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      label: const Text('QR kodni skanerlash'),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
                       onPressed: _connect,
                       icon: const Icon(Icons.link_rounded),
-                      label: const Text('Ulanish'),
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      label: const Text('Kod bilan ulanish'),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     ),
                     TextButton(
                       onPressed: () => setState(() => _showServer = !_showServer),
@@ -446,15 +471,46 @@ class _Waiting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.wifi_off_rounded, size: 48),
+              const SizedBox(height: 18),
+              Text(_errorText(error!), textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
+    }
+    return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(20),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (error == null) const CircularProgressIndicator() else const Icon(Icons.wifi_off_rounded, size: 48),
+            const FsSkeleton(height: 44, radius: 12),
+            const SizedBox(height: 20),
+            const FsSkeleton(height: 150, radius: 16),
             const SizedBox(height: 18),
-            Text(error == null ? 'Loyiha yuklanmoqda… ($id)' : _errorText(error!), textAlign: TextAlign.center),
+            const FsSkeleton(lines: 3, height: 14, gap: 10),
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Expanded(child: FsSkeleton(height: 84, radius: 14)),
+                SizedBox(width: 12),
+                Expanded(child: FsSkeleton(height: 84, radius: 14)),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              'Loyiha yuklanmoqda… ($id)',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),

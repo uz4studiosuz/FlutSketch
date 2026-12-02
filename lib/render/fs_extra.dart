@@ -2,13 +2,17 @@
 // Eksport qilingan ilovadagi lib/fs_extra.dart aynan shu fayl (fs_extra_source.dart).
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// Yorliqlar (TabBar) va tanlangan yorliq sahifasi.
+/// Yorliqlar (TabBar) va tanlangan yorliq sahifasi (Material va iOS Cupertino).
 class FsTabs extends StatelessWidget {
-  const FsTabs({super.key, required this.labels, required this.index, required this.onChanged, required this.children});
+  const FsTabs({super.key, required this.labels, required this.index, required this.onChanged, required this.children, this.interactive = true});
   final List<String> labels;
   final int index;
+
+  /// False in the designer: the tab bar shows the page being edited and does not switch.
+  final bool interactive;
   final ValueChanged<int> onChanged;
   final List<Widget> children;
 
@@ -16,6 +20,56 @@ class FsTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     if (labels.isEmpty) return const SizedBox.shrink();
     final i = index.clamp(0, labels.length - 1);
+    final isIos = Theme.of(context).platform == TargetPlatform.iOS;
+    final Widget body = i < children.length
+        ? Padding(padding: const EdgeInsets.only(top: 12), child: children[i])
+        : !interactive
+        ? Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.08),
+                border: Border.all(color: Colors.grey.withValues(alpha: 0.4)),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '${labels[i]}: widget tashlang',
+                style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        : const SizedBox.shrink();
+
+    if (isIos) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IgnorePointer(
+            ignoring: !interactive,
+            child: CupertinoSlidingSegmentedControl<int>(
+              groupValue: i,
+              children: {
+                for (var k = 0; k < labels.length; k++)
+                  k: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Text(labels[k], maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+              },
+              onValueChanged: (v) {
+                if (v != null) onChanged(v);
+              },
+            ),
+          ),
+          body,
+        ],
+      );
+    }
+
     return DefaultTabController(
       key: ValueKey('${labels.length}:$i'),
       length: labels.length,
@@ -24,13 +78,106 @@ class FsTabs extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          TabBar(
-            isScrollable: labels.length > 4,
-            tabs: [for (final l in labels) Tab(text: l)],
-            onTap: onChanged,
+          IgnorePointer(
+            ignoring: !interactive,
+            child: TabBar(
+              isScrollable: labels.length > 4,
+              tabs: [for (final l in labels) Tab(text: l)],
+              onTap: onChanged,
+            ),
           ),
-          if (i < children.length) Padding(padding: const EdgeInsets.only(top: 12), child: children[i]),
+          body,
         ],
+      ),
+    );
+  }
+}
+
+/// iOS Cupertino dropdown: bosilganda pastdan CupertinoPicker ochiladi.
+class FsCupertinoDropdown extends StatelessWidget {
+  const FsCupertinoDropdown({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.hint = '',
+    this.enabled = true,
+  });
+
+  final List<String> options;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  final String hint;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final shown = value != null && options.contains(value) ? value! : (hint.isEmpty ? (options.isEmpty ? '—' : options.first) : hint);
+    final muted = value == null || !options.contains(value);
+    return GestureDetector(
+      onTap: !enabled || options.isEmpty
+          ? null
+          : () {
+              var picked = options.indexOf(value ?? '').clamp(0, options.length - 1);
+              showCupertinoModalPopup<void>(
+                context: context,
+                builder: (ctx) => Container(
+                  height: 260,
+                  color: CupertinoColors.systemBackground.resolveFrom(ctx),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            CupertinoButton(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                onChanged(options[picked]);
+                              },
+                              child: const Text('Tayyor', style: TextStyle(fontWeight: FontWeight.w600)),
+                            ),
+                          ],
+                        ),
+                        Expanded(
+                          child: CupertinoPicker(
+                            scrollController: FixedExtentScrollController(initialItem: picked),
+                            itemExtent: 36,
+                            onSelectedItemChanged: (idx) => picked = idx,
+                            children: [for (final o in options) Center(child: Text(o))],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFEFEFF4),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                shown,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: muted ? CupertinoColors.systemGrey : theme.colorScheme.onSurface,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(CupertinoIcons.chevron_up_chevron_down, size: 16, color: CupertinoColors.systemGrey),
+          ],
+        ),
       ),
     );
   }
@@ -45,6 +192,7 @@ class FsPager extends StatefulWidget {
     required this.dots,
     required this.onChanged,
     required this.children,
+    this.interactive = true,
   });
 
   /// Joriy sahifa (0 dan).
@@ -53,6 +201,7 @@ class FsPager extends StatefulWidget {
   final bool dots;
   final ValueChanged<int> onChanged;
   final List<Widget> children;
+  final bool interactive;
 
   @override
   State<FsPager> createState() => _FsPagerState();
@@ -94,6 +243,7 @@ class _FsPagerState extends State<FsPager> {
           height: widget.height,
           child: PageView(
             controller: _ctl,
+            physics: widget.interactive ? null : const NeverScrollableScrollPhysics(),
             onPageChanged: (i) {
               _shown = i;
               widget.onChanged(i);
@@ -353,6 +503,78 @@ class FsDateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value ?? '';
+    final theme = Theme.of(context);
+    final isIos = theme.platform == TargetPlatform.iOS;
+    if (isIos) {
+      final dark = theme.brightness == Brightness.dark;
+      return GestureDetector(
+        onTap: !enabled
+            ? null
+            : () {
+                var picked = DateTime.tryParse(v) ?? DateTime.now();
+                showCupertinoModalPopup<void>(
+                  context: context,
+                  builder: (ctx) => Container(
+                    height: 260,
+                    color: CupertinoColors.systemBackground.resolveFrom(ctx),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              CupertinoButton(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  onChanged(fmt(picked));
+                                },
+                                child: const Text('Tayyor', style: TextStyle(fontWeight: FontWeight.w600)),
+                              ),
+                            ],
+                          ),
+                          Expanded(
+                            child: CupertinoDatePicker(
+                              mode: CupertinoDatePickerMode.date,
+                              initialDateTime: picked,
+                              minimumDate: DateTime(1900),
+                              maximumDate: DateTime(2200),
+                              onDateTimeChanged: (d) => picked = d,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFEFEFF4),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              if (label.isNotEmpty) ...[
+                Text(label, style: const TextStyle(color: CupertinoColors.systemGrey, fontSize: 14)),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  v.isEmpty ? '—' : v,
+                  textAlign: label.isEmpty ? TextAlign.start : TextAlign.end,
+                  style: TextStyle(fontSize: 15, color: theme.colorScheme.onSurface),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(icon, size: 18, color: CupertinoColors.systemGrey),
+            ],
+          ),
+        ),
+      );
+    }
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: !enabled
@@ -379,7 +601,7 @@ class FsDateField extends StatelessWidget {
   }
 }
 
-/// Chip tanlov: Wrap ichidagi ChoiceChip'lar.
+/// Chip tanlov: Wrap ichidagi ChoiceChip'lar (iOS da toza kapsula pilllar).
 class FsChoiceChips extends StatelessWidget {
   const FsChoiceChips({super.key, required this.options, required this.value, required this.onChanged, this.color});
   final List<String> options;
@@ -388,19 +610,51 @@ class FsChoiceChips extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final o in options)
-        ChoiceChip(
-          label: Text(o),
-          selected: o == value,
-          selectedColor: color?.withValues(alpha: 0.2),
-          onSelected: (s) => onChanged(s ? o : null),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.platform == TargetPlatform.iOS) {
+      final accent = color ?? theme.colorScheme.primary;
+      final dark = theme.brightness == Brightness.dark;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final o in options)
+            GestureDetector(
+              onTap: () => onChanged(o == value ? null : o),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: o == value ? accent : (dark ? const Color(0xFF1C1C1E) : const Color(0xFFEFEFF4)),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  o,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: o == value ? Colors.white : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final o in options)
+          ChoiceChip(
+            label: Text(o),
+            selected: o == value,
+            selectedColor: color?.withValues(alpha: 0.2),
+            onSelected: (s) => onChanged(s ? o : null),
+          ),
+      ],
+    );
+  }
 }
 
 /// Foiz halqasi: 0–100, o'rtada foiz yozuvi.

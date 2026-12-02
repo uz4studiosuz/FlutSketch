@@ -117,11 +117,19 @@ export default function PreviewHost() {
   const device = useEditor((s) => s.device);
   const frameless = useEditor((s) => s.frameless);
   const keyboard = useEditor((s) => s.keyboard);
+  const previewEpoch = useEditor((s) => s.previewEpoch);
   const dragType = useEditor((s) => s.dragType);
   const dragMoveId = useEditor((s) => s.dragMoveId);
   const dark = useEditor((s) => s.project?.dark ?? false);
   // Preview ekran foniga qarab aytadi: status bar ikonkalari oq yoki qora.
   const [statusLight, setStatusLight] = useState<boolean | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<{
+    nodeId: string;
+    prop: string;
+    initial: string;
+    value: string;
+    rect: { x: number; y: number; w: number; h: number };
+  } | null>(null);
   const now = useClock();
   const darkUi = useDark();
   const boardLinks = useBoard((s) => s.links);
@@ -147,8 +155,10 @@ export default function PreviewHost() {
     };
   }, [slot]);
 
-  // Bridge ulanishi va xabarlar
+  // Bridge ulanishi va xabarlar (previewEpoch o'zgarsa iframe yangidan ulanadi).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reload preview shows shimmer until ready
+    setReady(false);
     bridge.attach(frameRef.current);
     frameEl = frameRef.current;
     const off = bridge.on((m) => {
@@ -161,6 +171,7 @@ export default function PreviewHost() {
           useDebug.getState().push();
           break;
         case "select":
+          setInlineEdit(null);
           if (m.add === true && typeof m.nodeId === "string") {
             st.toggleMulti(m.nodeId);
             break;
@@ -168,6 +179,16 @@ export default function PreviewHost() {
           if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
           st.select((m.nodeId as string) ?? null);
           break;
+        case "inlineEdit": {
+          if (typeof m.screenId === "string" && m.screenId !== st.screenId) st.openScreen(m.screenId);
+          if (typeof m.nodeId === "string") st.select(m.nodeId);
+          const r = m.rect as { x: number; y: number; w: number; h: number } | undefined;
+          if (typeof m.nodeId === "string" && typeof m.prop === "string" && r) {
+            const val = String(m.value ?? "");
+            setInlineEdit({ nodeId: m.nodeId, prop: m.prop, initial: val, value: val, rect: r });
+          }
+          break;
+        }
         case "canvasMove": {
           const moves = (m.moves as { id: string; x: number; y: number }[]) ?? [];
           st.mutate((_, s) => {
@@ -224,10 +245,20 @@ export default function PreviewHost() {
           break;
       }
     });
+    const wake = () => {
+      if (document.visibilityState === "visible") {
+        bridge.send({ type: "repaint" });
+        sync(false);
+      }
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
     return () => {
       off();
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
     };
-  }, []);
+  }, [previewEpoch]);
 
   // Holat o'zgarganda preview ni sinxronlash
   useEffect(
@@ -314,8 +345,65 @@ export default function PreviewHost() {
             className={`absolute overflow-hidden ${board ? "bg-transparent" : "bg-white"}`}
             style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}
           >
-            <iframe ref={frameRef} src="/preview/index.html" title="Flutter preview" allow="camera; clipboard-write" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
+            <iframe key={previewEpoch} ref={frameRef} src="/preview/index.html" title="Flutter preview" allow="camera; clipboard-write" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
             {kb > 0 && <SoftKeyboard width={d.w} height={kb} dark={dark} ios={d.ios === true} />}
+
+            {inlineEdit && !board && (
+              <div
+                className="absolute inset-0 z-20"
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  setInlineEdit(null);
+                }}
+              >
+                <div
+                  className="absolute"
+                  style={{
+                    left: Math.max(6, Math.min(inlineEdit.rect.x, d.w - Math.min(Math.max(inlineEdit.rect.w + 16, 160), d.w - 12) - 6)),
+                    top: Math.max(6, Math.min(inlineEdit.rect.y, d.h - 46)),
+                    width: Math.min(Math.max(inlineEdit.rect.w + 16, 160), d.w - 12),
+                  }}
+                  onMouseDown={(e) => e.stopPropagation()}
+                >
+                  <input
+                    autoFocus
+                    className="w-full rounded-lg border-2 border-accent bg-panel px-2.5 py-1.5 text-[14px] font-medium text-text shadow-pop outline-none"
+                    value={inlineEdit.value}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setInlineEdit((cur) => (cur ? { ...cur, value: v } : null));
+                      useEditor.getState().mutate((_, s) => {
+                        if (inlineEdit.nodeId === "__appbar") {
+                          s.title = v;
+                        } else {
+                          const n = findNode(s, inlineEdit.nodeId);
+                          if (n) n.props[inlineEdit.prop] = v;
+                        }
+                      }, `inline.${inlineEdit.nodeId}.${inlineEdit.prop}`);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        setInlineEdit(null);
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        const orig = inlineEdit.initial;
+                        useEditor.getState().mutate((_, s) => {
+                          if (inlineEdit.nodeId === "__appbar") {
+                            s.title = orig;
+                          } else {
+                            const n = findNode(s, inlineEdit.nodeId);
+                            if (n) n.props[inlineEdit.prop] = orig;
+                          }
+                        });
+                        setInlineEdit(null);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Status bar va home indicator (faqat bezak) */}
             {d.ios && !bare && !frameless && (
@@ -341,11 +429,22 @@ export default function PreviewHost() {
             {!board && (bare || (!d.ios && d.safeTop > 0)) && <BareStatusBar ink={ink} now={now} height={bare ? BARE_STATUS : d.safeTop} />}
 
             {!ready && (
-              <div className="absolute inset-0 grid place-items-center bg-[#f5f5f7] text-[13px] text-muted">
-                <span className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+              <div
+                className="absolute inset-0 flex flex-col gap-3.5 bg-panel p-5 pt-14"
+                aria-busy="true"
+                aria-label={t("Loading Flutter preview…")}
+              >
+                <div className="shimmer h-10 w-full rounded-xl" />
+                <div className="shimmer h-36 w-full rounded-2xl" />
+                <div className="shimmer h-4 w-3/4 rounded" />
+                <div className="shimmer h-3.5 w-1/2 rounded" />
+                <div className="mt-1 grid grid-cols-2 gap-3">
+                  <div className="shimmer h-20 rounded-xl" />
+                  <div className="shimmer h-20 rounded-xl" />
+                </div>
+                <div className="mt-auto flex items-center justify-center pb-2 text-[12px] text-faint">
                   {t("Loading Flutter preview…")}
-                </span>
+                </div>
               </div>
             )}
 

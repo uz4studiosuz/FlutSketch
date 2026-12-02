@@ -657,6 +657,7 @@ final List<WidgetSpec> widgetCatalog = [
     namePrefix: 'iconButton',
     props: [
       PropSpec('icon', 'Ikonka', PropType.icon, def: 'favorite'),
+      PropSpec('text', 'Matn (ixtiyoriy)', PropType.text, def: ''),
       PropSpec(
         'style',
         'Uslub',
@@ -914,9 +915,27 @@ final List<WidgetSpec> widgetCatalog = [
     props: [
       PropSpec('url', 'Video havolasi (mp4)', PropType.text, def: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4'),
       PropSpec('height', 'Balandlik', PropType.number, def: 220),
+      PropSpec('controls', 'Boshqaruv tugmalari', PropType.boolean, def: true),
       PropSpec('autoplay', 'Avtomatik boshlash (ovozsiz)', PropType.boolean, def: false),
       PropSpec('loop', 'Takrorlash', PropType.boolean, def: false),
       PropSpec('radius', 'Burchak radiusi', PropType.number, def: 16),
+      _visible,
+    ],
+  ),
+  const WidgetSpec(
+    type: 'youtube',
+    label: 'YouTube Player',
+    icon: 'play_circle',
+    category: 'Media',
+    namePrefix: 'youtube',
+    props: [
+      PropSpec('url', 'YouTube havola yoki ID', PropType.text, def: 'https://www.youtube.com/watch?v=fq4N0hgOWzU'),
+      PropSpec('height', 'Balandlik', PropType.number, def: 220),
+      PropSpec('controls', 'Boshqaruv tugmalari', PropType.boolean, def: true),
+      PropSpec('autoplay', 'Avtomatik boshlash', PropType.boolean, def: false),
+      PropSpec('loop', 'Takrorlash', PropType.boolean, def: false),
+      PropSpec('mute', 'Ovozsiz', PropType.boolean, def: false),
+      PropSpec('radius', 'Burchak radiusi', PropType.number, def: 14),
       _visible,
     ],
   ),
@@ -1087,6 +1106,21 @@ String gridSizing(Map<String, dynamic> p) {
 /// Widgetlar orasida harakatlanish yo'nalishi gorizontal bo'lgan ota-onalar.
 /// Children flow left to right: drop before/after by x (grids and wraps fill rows, so x decides too).
 bool isHorizontalParent(String? type) => const {'row', 'hscroll', 'grid', 'wrap', 'carousel'}.contains(type);
+
+/// The Flutter class a widget type stands for (shown on the designer's selection tag).
+const kFlutterNames = <String, String>{
+  'column': 'Column', 'row': 'Row', 'container': 'Container', 'card': 'Card', 'expanded': 'Expanded', 'spacer': 'SizedBox',
+  'divider': 'Divider', 'text': 'Text', 'button': 'Button', 'textfield': 'TextField', 'image': 'Image', 'icon': 'Icon',
+  'switch': 'Switch', 'checkbox': 'Checkbox', 'progress': 'ProgressIndicator', 'center': 'Center', 'wrap': 'Wrap',
+  'listview': 'ListView', 'dropdown': 'DropdownButton', 'chip': 'Chip', 'slider': 'Slider', 'avatar': 'CircleAvatar',
+  'stack': 'Stack', 'canvas': 'Canvas', 'align': 'Align', 'hscroll': 'HorizontalScroll', 'grid': 'GridView',
+  'listtile': 'ListTile', 'iconbutton': 'IconButton', 'segmented': 'SegmentedButton', 'tabs': 'TabBar', 'pageview': 'PageView',
+  'expansion': 'ExpansionTile', 'badge': 'Badge', 'chart': 'Chart', 'component': 'Component', 'calendar': 'Calendar',
+  'bubble': 'ChatBubble', 'stepper': 'Stepper', 'dismissible': 'Dismissible', 'pinfield': 'PinField', 'ring': 'ProgressRing',
+  'qr': 'QrCode', 'lottie': 'Lottie', 'map': 'Map', 'video': 'VideoPlayer', 'webview': 'WebView', 'youtube': 'YouTube',
+  'richtext': 'RichText', 'choicechips': 'ChoiceChips', 'datefield': 'DatePicker', 'skeleton': 'Skeleton', 'tooltip': 'Tooltip',
+  'table': 'DataTable', 'carousel': 'CarouselView', 'heatmap': 'Heatmap', 'rating': 'Rating', 'radio': 'Radio',
+};
 
 /// Responsive overrides: props["@tablet"] applies from 600 px wide, props["@desktop"] from 1024 px (after tablet).
 const kBreakpoints = <String, double>{'@tablet': 600, '@desktop': 1024};

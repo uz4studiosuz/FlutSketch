@@ -22,6 +22,12 @@ const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 export const MODES: { key: ProjectMode; icon: string; title: string; desc: string; beta?: boolean }[] = [
   {
+    key: "simple",
+    icon: "touch_app",
+    title: "Simple",
+    desc: "Easy visual mode: essential widgets, ready screen templates and one-click actions — switch to Pro anytime.",
+  },
+  {
     key: "pro",
     icon: "construction",
     title: "Pro",
@@ -54,27 +60,35 @@ export function ModeBadge({ mode, className = "" }: { mode: ProjectMode; classNa
 }
 
 /** Mode cards for the "New project" dialog. */
-export function ModePicker({ value, onChange }: { value: ProjectMode; onChange: (m: ProjectMode) => void }) {
+export function ModePicker({
+  value,
+  onChange,
+  grid = false,
+}: {
+  value: ProjectMode;
+  onChange: (m: ProjectMode) => void;
+  grid?: boolean;
+}) {
   return (
-    <div className="grid gap-2">
+    <div className={grid ? "grid gap-2 sm:grid-cols-2" : "grid gap-2"}>
       {MODES.map((m) => (
         <button
           type="button"
           key={m.key}
           onClick={() => onChange(m.key)}
-          className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
+          className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition ${
             value === m.key ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
           }`}
         >
-          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${value === m.key ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
-            <Icon name={m.icon} size={19} />
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${value === m.key ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
+            <Icon name={m.icon} size={18} />
           </span>
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               {t(m.title)}
               {m.beta && <span className="rounded bg-accent-soft px-1 text-[10px] font-semibold uppercase text-accent">beta</span>}
             </span>
-            <span className="mt-0.5 block text-[12px] leading-snug text-muted">{t(m.desc)}</span>
+            <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{t(m.desc)}</span>
           </span>
         </button>
       ))}
@@ -90,6 +104,10 @@ export function setMode(m: ProjectMode) {
   });
   st.setRunning(m === "agent");
   if (m === "designer" && st.tab === "logic") st.setTab("design");
+  if (m === "simple") {
+    if (!["design", "data", "settings"].includes(st.tab)) st.setTab("design");
+    if (st.bp !== "phone") st.setBp("phone");
+  }
 }
 
 /** Mode switcher button + dropdown (title bars). */

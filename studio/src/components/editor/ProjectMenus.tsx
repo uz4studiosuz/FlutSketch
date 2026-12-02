@@ -7,13 +7,14 @@ import PackagesPanel from "./PackagesPanel";
 import ThemeManager from "./ThemeManager";
 
 import { PERMISSION_KEYS, PERMISSIONS, buildOf, iconFromFile, iconFromLetter, permissionsOf, versionOf } from "@/lib/android";
-import { createScreen, isValidPackageId, validateIdentifier, walkBlocks, type ThemeOptions } from "@/lib/model";
+import { isValidPackageId, modeOf, validateIdentifier, walkBlocks, type ThemeOptions } from "@/lib/model";
+import { SCREEN_TEMPLATES, buildScreenFromTemplate, screenSlug, type ScreenTemplateKey } from "@/lib/screenTemplates";
 import { pickFile } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
 import { Button, Icon, IconButton, Modal, Tabs } from "../ui";
 
-import { t } from "@/lib/i18n";
+import { LANGS, lang, setLang, t } from "@/lib/i18n";
 /** `compact` — telefon sarlavhasi uchun ixchamroq tugma. */
 export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
   const project = useEditor((s) => s.project)!;
@@ -93,24 +94,41 @@ export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
 
 function NewScreenModal({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
-  const [name, setName] = useState("second");
+  const simple = modeOf(project) === "simple";
+  const taken = new Set(project.screens.map((s) => s.name));
+  const [tpl, setTpl] = useState<ScreenTemplateKey>("blank");
+  const [name, setName] = useState(() => screenSlug("second", taken, "screen"));
+  const [nameTouched, setNameTouched] = useState(false);
   const [title, setTitle] = useState(t("Second screen"));
   const [err, setErr] = useState<string | null>(null);
+
+  const pickTemplate = (key: ScreenTemplateKey) => {
+    setTpl(key);
+    const meta = SCREEN_TEMPLATES.find((x) => x.key === key)!;
+    const nextTitle = key === "blank" ? t("Second screen") : t(meta.defaultTitle);
+    setTitle(nextTitle);
+    if (!nameTouched) setName(screenSlug(meta.defaultName, taken, "screen"));
+    setErr(null);
+  };
+
   const submit = () => {
-    const n = name.trim();
+    const cleanTitle = title.trim() || t("New screen");
+    const n = simple ? screenSlug(cleanTitle, taken, SCREEN_TEMPLATES.find((x) => x.key === tpl)?.defaultName ?? "screen") : name.trim();
     const e =
       validateIdentifier(n) ??
       (n !== n.toLowerCase() ? t("Use lowercase letters") : null) ??
       (project.screens.some((s) => s.name === n) ? t("This name is taken") : null);
     if (e) return setErr(e);
-    const s = createScreen(n, title.trim());
+    const s = buildScreenFromTemplate(tpl, n, cleanTitle);
     useEditor.getState().mutate((p) => void p.screens.push(s));
     useEditor.getState().openScreen(s.id);
     onClose();
   };
+
   return (
     <Modal
       title={t("New screen")}
+      width={540}
       onClose={onClose}
       footer={
         <>
@@ -119,15 +137,60 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <label className="block">
-        <span className="field-label">{t("Code name (e.g. profile)")}</span>
-        <input className="field" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
-      </label>
+      <div>
+        <span className="field-label">{t("Template")}</span>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {SCREEN_TEMPLATES.map((item) => {
+            const active = tpl === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => pickTemplate(item.key)}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition ${
+                  active ? "border-accent bg-accent-soft" : "border-line bg-panel-2/40 hover:border-line-strong"
+                }`}
+              >
+                <span className={`grid h-7 w-7 place-items-center rounded-lg ${active ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
+                  <Icon name={item.icon} size={16} />
+                </span>
+                <span className="text-[12.5px] font-semibold">{t(item.label)}</span>
+                <span className="line-clamp-2 text-[11px] leading-snug text-muted">{t(item.desc)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <label className="block">
         <span className="field-label">{t("Title")}</span>
-        <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
+        <input
+          className="field"
+          value={title}
+          autoFocus
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (!nameTouched) setName(screenSlug(e.target.value, taken, "screen"));
+          }}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
+        />
       </label>
+
+      {!simple && (
+        <label className="block">
+          <span className="field-label">{t("Code name (e.g. profile)")}</span>
+          <input
+            className="field font-mono"
+            value={name}
+            onChange={(e) => {
+              setNameTouched(true);
+              setName(e.target.value);
+            }}
+            onKeyDown={(e) => e.key === "Enter" && submit()}
+          />
+          {err && <span className="mt-1 block text-[12px] text-danger">{err}</span>}
+        </label>
+      )}
     </Modal>
   );
 }
@@ -255,6 +318,27 @@ export function ProjectSettingsModal({
             <input className="field font-mono" value={pkg} onChange={(e) => setPkg(e.target.value)} />
             <span className="mt-1 block text-[12px] text-muted">{t("The app's unique ID on Google Play — don't change it after publishing.")}</span>
           </label>
+          <div className="border-t border-line pt-4">
+            <span className="field-label">{t("Studio language")}</span>
+            <div className="grid grid-cols-2 gap-2">
+              {LANGS.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => l.code !== lang && setLang(l.code)}
+                  className={`flex h-10 items-center gap-2.5 rounded-xl border px-3 text-left text-[13px] font-medium transition ${
+                    l.code === lang ? "border-accent bg-accent-soft text-accent-ink" : "border-line bg-panel hover:border-line-strong"
+                  }`}
+                >
+                  <span className="grid h-5 w-7 place-items-center rounded bg-panel-3 text-[10px] font-semibold text-muted">
+                    {l.code.toUpperCase()}
+                  </span>
+                  <span className="flex-1">{l.name}</span>
+                  {l.code === lang && <Icon name="check" size={16} className="text-accent" />}
+                </button>
+              ))}
+            </div>
+          </div>
         </>
       )}
 

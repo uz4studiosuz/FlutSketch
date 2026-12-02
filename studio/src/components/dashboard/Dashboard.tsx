@@ -12,8 +12,8 @@ import { deleteProject, downloadBlob, listProjects, pickFile, saveProject } from
 import PrefsMenu from "../PrefsMenu";
 import { Button, Icon, IconButton, Logo, Modal } from "../ui";
 
-import { MODES, ModeBadge } from "../editor/Modes";
-import { lang, locale, t } from "@/lib/i18n";
+import { MODES, ModeBadge, ModePicker } from "../editor/Modes";
+import { locale, t } from "@/lib/i18n";
 export default function Dashboard() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -23,13 +23,25 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
-  const refresh = () => setProjects(listProjects());
-  // localStorage faqat klientda mavjud — birinchi renderdan keyin o'qiymiz.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setProjects(listProjects()), []);
+  const refresh = () => {
+    void listProjects().then(setProjects);
+  };
+  useEffect(() => {
+    let alive = true;
+    void listProjects().then((list) => {
+      if (alive) setProjects(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const open = (p: Project) => {
-    saveProject(p);
+  const open = async (p: Project) => {
+    const ok = await saveProject(p);
+    if (!ok) {
+      setError(t("Browser storage is full — could not save"));
+      return;
+    }
     router.push(`/editor/${p.id}`);
   };
 
@@ -62,110 +74,107 @@ export default function Dashboard() {
   return (
     <div className="min-h-full bg-bg">
       <header className="sticky top-0 z-30 border-b border-line bg-panel/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <Logo size={32} />
+            <Logo size={30} />
             <span className="text-[15px] font-semibold tracking-tight">FlutterSketch</span>
           </Link>
           <div className="flex-1" />
           <PrefsMenu />
           <IconButton icon="upload_file" title={t("Import (.json)")} onClick={importJson} size={36} />
-          {/* One button per mode: the new project opens straight in Pro, Designer or Agent. */}
-          <div className="flex items-center gap-1 rounded-xl bg-panel-2 p-1">
-            {MODES.map((m) => (
-              <button
-                key={m.key}
-                onClick={() => setCreating(m.key)}
-                title={t(m.desc)}
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-semibold transition max-sm:px-2 ${
-                  m.key === "pro" ? "bg-text text-bg hover:opacity-85" : "text-text hover:bg-panel"
-                }`}
-              >
-                <Icon name="add" size={16} />
-                <Icon name={m.icon} size={16} className="max-sm:hidden" />
-                <span>{t(m.title)}</span>
-              </button>
-            ))}
-          </div>
+          <Button variant="primary" icon="add" onClick={() => setCreating("simple")} className="!h-9 !rounded-lg !px-3.5">
+            {t("New project")}
+          </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        {/* Hero */}
-        <section className={`grid items-center gap-10 ${has ? "py-8 sm:py-10" : "py-10 sm:py-16"} md:grid-cols-[1.2fr_1fr]`}>
-          <div>
-            <h1
-              className={`font-semibold leading-[1.05] tracking-[-0.035em] ${
-                has ? "text-[28px] sm:text-[34px]" : "text-[34px] sm:text-[48px]"
-              }`}
-            >
-              {t("Build Flutter apps")}
-              <br />
-              <span className="text-muted">{t("with blocks")}</span>
-              {/* Uzbek puts the verb last: "Flutter ilovalarni / bloklar bilan yarating." */}
-              {lang === "uz" && " yarating."}
-            </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
-              {t("Design by drag & drop, write logic with blocks, test instantly in real Flutter — then get clean Dart code or an APK.")}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Button variant="primary" icon="add" onClick={() => setCreating("pro")} className="!h-11 !rounded-xl !px-5">
-                {t("New project")}
-              </Button>
-              <Button icon="auto_awesome" onClick={() => openSample("design")} className="!h-11 !rounded-xl !px-5">
-                {t("Open a sample")}
-              </Button>
-            </div>
-            {error && <p className="mt-3 text-[13px] text-danger">{error}</p>}
-            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted">
-              {[
-                ["design_services", t("Visual design")],
-                ["extension", t("Blocks")],
-                ["bolt", t("Live preview")],
-                ["android", "APK"],
-              ].map(([i, t]) => (
-                <span key={t} className="flex items-center gap-1.5">
-                  <Icon name={i} size={17} className="text-text" /> {t}
-                </span>
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+        {error && (
+          <div className="mb-6 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger/5 px-3.5 py-2.5 text-[13px] text-danger">
+            <Icon name="error" size={17} />
+            <span className="flex-1">{error}</span>
+            <IconButton icon="close" title={t("Close")} onClick={() => setError(null)} size={26} />
+          </div>
+        )}
+
+        {/* Loading skeleton */}
+        {projects === null && (
+          <section className="mb-12" aria-busy="true">
+            <div className="shimmer mb-4 h-6 w-36 rounded" />
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="shimmer h-[108px] rounded-2xl border border-line" />
               ))}
             </div>
-          </div>
-          {!has && <HeroArt />}
-        </section>
+          </section>
+        )}
 
-        {/* Loyihalar */}
+        {/* First-time starter (shown only when there are 0 projects) */}
+        {projects !== null && !has && (
+          <section className="mb-12">
+            <div className="max-w-xl">
+              <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">
+                {t("Start a new app")}
+              </h1>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-muted">
+                {t("Pick a mode to begin — you can switch modes anytime in the editor without losing work.")}
+              </p>
+            </div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {MODES.map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => setCreating(m.key)}
+                  className="group flex flex-col items-start rounded-2xl border border-line bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
+                >
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-panel-2 text-text transition group-hover:bg-accent group-hover:text-white">
+                    <Icon name={m.icon} size={20} />
+                  </span>
+                  <div className="mt-3.5 flex items-center gap-1.5 text-[14.5px] font-semibold">
+                    {t(m.title)}
+                    {m.beta && <span className="rounded bg-accent-soft px-1 text-[10px] font-semibold uppercase text-accent">beta</span>}
+                    <Icon name="arrow_forward" size={15} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
+                  </div>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t(m.desc)}</p>
+                </button>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Button icon="auto_awesome" onClick={() => openSample("design")}>
+                {t("Open a sample")}
+              </Button>
+              <Button variant="ghost" icon="upload_file" onClick={importJson}>
+                {t("Import from file")}
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {/* Existing projects */}
         {has && (
           <section className="mb-12">
-            <div className="mb-4 flex items-center gap-3">
-              <h2 className="text-[17px] font-semibold tracking-tight">{t("My projects")}</h2>
-              <span className="rounded-full bg-panel-3 px-2 py-0.5 text-[12px] font-medium text-muted">{projects!.length}</span>
+            <div className="mb-5 flex flex-wrap items-center gap-3">
+              <h1 className="text-[22px] font-semibold tracking-[-0.025em]">{t("My projects")}</h1>
+              <span className="rounded-full bg-panel-3 px-2.5 py-0.5 text-[12px] font-medium text-muted">{projects!.length}</span>
               <div className="flex-1" />
-              {projects!.length > 3 && (
-                <label className="relative w-full max-w-[220px]">
+              {projects!.length > 2 && (
+                <label className="relative w-full max-w-[240px]">
                   <Icon name="search" size={17} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
                   <input className="field !h-9 !pl-8" placeholder={t("Search")} value={query} onChange={(e) => setQuery(e.target.value)} />
                 </label>
               )}
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <button
-                onClick={() => setCreating("pro")}
-                className="hidden min-h-[112px] flex-col items-center sm:flex justify-center gap-2 rounded-2xl border border-dashed border-line-strong text-[13px] font-medium text-muted transition hover:border-text hover:text-text"
-              >
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-panel-3">
-                  <Icon name="add" size={22} />
-                </span>
-                {t("New project")}
-              </button>
               {shown.map((p) => (
                 <ProjectCard
                   key={p.id}
                   p={p}
-                  onDuplicate={() => {
+                  onDuplicate={async () => {
                     const c = clone(p);
                     c.id = newId();
                     c.name = t("{name} (copy)", { name: p.name });
-                    saveProject(c);
+                    const ok = await saveProject(c);
+                    if (!ok) setError(t("Browser storage is full — could not save"));
                     refresh();
                   }}
                   onExport={() =>
@@ -179,10 +188,10 @@ export default function Dashboard() {
           </section>
         )}
 
-        {/* Namunalar */}
+        {/* Samples */}
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <h2 className="text-[17px] font-semibold tracking-tight">{t("Samples")}</h2>
+          <div className="mb-4 flex items-end justify-between gap-2">
+            <h2 className="text-[16px] font-semibold tracking-tight">{t("Samples")}</h2>
             <span className="text-[12px] text-muted">{t("Open in one click and make it yours")}</span>
           </div>
           <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
@@ -211,11 +220,8 @@ export default function Dashboard() {
         </section>
 
         {projects !== null && !has && (
-          <p className="mt-10 text-center text-[13px] text-muted">
-            {t("Your projects are stored in this browser.")}{" "}
-            <button onClick={importJson} className="font-medium text-text underline-offset-2 hover:underline">
-              {t("Import from file")}
-            </button>
+          <p className="mt-10 text-center text-[12.5px] text-muted">
+            {t("Your projects are stored locally in this browser.")}
           </p>
         )}
       </main>
@@ -242,8 +248,8 @@ export default function Dashboard() {
               <Button
                 variant="danger"
                 icon="delete"
-                onClick={() => {
-                  deleteProject(toDelete.id);
+                onClick={async () => {
+                  await deleteProject(toDelete.id);
                   setToDelete(null);
                   refresh();
                 }}
@@ -268,33 +274,6 @@ const SAMPLE_TINTS = [
   "linear-gradient(135deg,#fff7ed,#ffedd5)",
   "linear-gradient(135deg,#fdf2f8,#fce7f3)",
 ];
-
-/** Bosh sahifadagi sodda illyustratsiya: telefon va bloklar. */
-function HeroArt() {
-  return (
-    <div className="relative mx-auto hidden h-[340px] w-full max-w-[380px] md:block" aria-hidden>
-      <div className="absolute left-6 top-0 h-[330px] w-[176px] rounded-[30px] border-[6px] border-text bg-panel p-3 shadow-pop">
-        <div className="mx-auto h-1.5 w-12 rounded-full bg-panel-3" />
-        <div className="mt-4 h-16 rounded-xl bg-gradient-to-br from-[#1f6feb] to-[#a78bfa]" />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="h-12 rounded-lg border border-line bg-panel-2" />
-          <div className="h-12 rounded-lg border border-line bg-panel-2" />
-        </div>
-        <div className="mt-3 space-y-2">
-          <div className="h-2.5 w-3/4 rounded-full bg-panel-3" />
-          <div className="h-2.5 w-1/2 rounded-full bg-panel-3" />
-        </div>
-        <div className="mt-5 h-9 rounded-xl bg-text" />
-      </div>
-      <div className="absolute right-0 top-14 space-y-2">
-        <div className="w-fit rounded-t-[14px] rounded-b-[3px] bg-[#C88330] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">When button clicked</div>
-        <div className="ml-2 w-fit rounded-[3px] bg-[#EE7D16] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">set count to 1</div>
-        <div className="ml-2 w-fit rounded-[3px] bg-[#4A6CD4] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">Text setText</div>
-        <div className="ml-2 w-fit rounded-[3px] bg-[#8A55D7] px-3 py-1.5 text-[11px] font-semibold text-white shadow-card">showMessage</div>
-      </div>
-    </div>
-  );
-}
 
 function ago(at: number): string {
   const m = Math.floor((Date.now() - at) / 60000);
@@ -405,19 +384,25 @@ export function packageFromName(name: string): string {
   return `fluttersketch.example.${slug || "myapp"}`;
 }
 
-function NewProjectModal({ mode, onClose, onCreate }: { mode: ProjectMode; onClose: () => void; onCreate: (p: Project) => void }) {
+function NewProjectModal({ mode: initialMode, onClose, onCreate }: { mode: ProjectMode; onClose: () => void; onCreate: (p: Project) => void }) {
+  const [mode, setMode] = useState<ProjectMode>(initialMode);
   const [name, setName] = useState(t("My app"));
   const [pkg, setPkg] = useState(() => packageFromName(t("My app")));
   // Once the package name is edited by hand it no longer follows the app name.
   const [pkgTouched, setPkgTouched] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(initialMode !== "simple");
   const [err, setErr] = useState<string | null>(null);
   const submit = () => {
-    if (!isValidPackageId(pkg.trim())) return setErr(t("E.g. com.example.myapp (lowercase, dot-separated)"));
+    if (!isValidPackageId(pkg.trim())) {
+      setShowAdvanced(true);
+      return setErr(t("E.g. com.example.myapp (lowercase, dot-separated)"));
+    }
     onCreate(createProject(name.trim() || t("App"), pkg.trim(), mode));
   };
   return (
     <Modal
-      title={`${t("New project")} · ${t(MODES.find((m) => m.key === mode)!.title)}`}
+      title={t("New project")}
+      width={560}
       onClose={onClose}
       footer={
         <>
@@ -449,24 +434,33 @@ function NewProjectModal({ mode, onClose, onCreate }: { mode: ProjectMode; onClo
             autoFocus
           />
         </label>
-        <label className="block">
-          <span className="field-label">{t("Package name")}</span>
-          <input
-            className="field font-mono"
-            value={pkg}
-            onChange={(e) => {
-              setPkgTouched(true);
-              setPkg(e.target.value);
-            }}
-          />
-          {err && <span className="mt-1.5 block text-[12px] text-danger">{err}</span>}
-        </label>
-        <p className="flex items-start gap-2 rounded-lg bg-panel-2 p-2.5 text-[12px] text-muted">
-          <Icon name={MODES.find((m) => m.key === mode)!.icon} size={16} className="mt-px shrink-0 text-accent" />
-          <span>
-            {t(MODES.find((m) => m.key === mode)!.desc)} {t("The mode can be switched later in the editor's top bar.")}
-          </span>
-        </p>
+        <div>
+          <span className="field-label">{t("Mode")}</span>
+          <ModePicker value={mode} onChange={setMode} grid />
+          <p className="mt-2 text-[11.5px] text-faint">{t("The mode can be switched later in the editor's top bar.")}</p>
+        </div>
+        {mode === "simple" && !showAdvanced ? (
+          <button
+            type="button"
+            onClick={() => setShowAdvanced(true)}
+            className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-text"
+          >
+            <Icon name="tune" size={15} /> {t("Advanced (package name)")}
+          </button>
+        ) : (
+          <label className="block">
+            <span className="field-label">{t("Package name")}</span>
+            <input
+              className="field font-mono"
+              value={pkg}
+              onChange={(e) => {
+                setPkgTouched(true);
+                setPkg(e.target.value);
+              }}
+            />
+            {err && <span className="mt-1.5 block text-[12px] text-danger">{err}</span>}
+          </label>
+        )}
         <button type="submit" hidden />
       </form>
     </Modal>

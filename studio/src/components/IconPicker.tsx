@@ -80,11 +80,13 @@ export function IconPicker({
             key={n}
             title={n}
             onClick={() => onPick(n)}
-            className={`flex min-w-0 flex-col items-center gap-1 rounded-xl p-2 text-[10px] transition ${
+            className={`flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-xl p-2 text-[10px] transition ${
               value === n ? "bg-accent text-white" : "text-muted hover:bg-panel-3 hover:text-text"
             }`}
           >
-            <FlutterIcon name={n} size={24} />
+            <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden">
+              <FlutterIcon name={n} size={24} />
+            </span>
             <span className="w-full truncate text-center">{n}</span>
           </button>
         ))}

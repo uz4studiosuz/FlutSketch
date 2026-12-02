@@ -26,12 +26,18 @@ class DesignView extends StatefulWidget {
 
 class _DesignViewState extends State<DesignView> implements RenderHost {
   final Map<String, TextEditingController> _controllers = {};
+
+  /// The widget under the mouse (hover outline); a notifier so hovering does not rebuild the page.
+  final _hoverId = ValueNotifier<String?>(null);
+  String? _lastTapId;
+  DateTime? _lastTapAt;
   late PreviewState _state;
 
   ScreenModel get screen => (widget.screenId == null ? null : _state.project!.screenById(widget.screenId!)) ?? _state.screen!;
 
   @override
   void dispose() {
+    _hoverId.dispose();
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -46,6 +52,25 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   @override
   void listLongPress(WidgetNode n, int position, Object? item) {}
+
+  @override
+  void selectPart(String part) => _state.select(part, inScreen: widget.screenId);
+
+  @override
+  bool partSelected(String part) => _state.selectedId == part;
+
+  @override
+  void inlineEditPart(String part, Rect rect) {
+    if (part == '__appbar') {
+      _state.inlineEdit('__appbar', 'title', screen.title, rect, inScreen: widget.screenId);
+    }
+  }
+
+  static String? _inlineTextProp(WidgetNode n) => switch (n.type) {
+    'text' || 'button' || 'richtext' || 'listtile' || 'expansion' || 'bubble' => 'text',
+    'chip' || 'switch' || 'checkbox' || 'textfield' => 'label',
+    _ => null,
+  };
 
   @override
   String textOf(WidgetNode n, String template) => interpolate(template, (name) {
@@ -133,6 +158,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     final Widget content = specOf(n.type).isContainer ? w : IgnorePointer(child: w);
 
     final inside = hover?.pos == DropPos.inside;
+    final tag = isRoot ? (screen.title.isNotEmpty ? screen.title : screen.name) : (kFlutterNames[n.type] ?? n.type);
     Widget inner = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
@@ -153,15 +179,58 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         children: [
           inner,
           if (line) _insertLine(hover.pos == DropPos.before, horizontal),
-          if (selected && !isRoot)
+          if (selected)
             Positioned(
-              left: 0,
-              top: -18,
+              left: 2,
+              top: 2,
               child: IgnorePointer(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: _accent, borderRadius: BorderRadius.circular(4)),
-                  child: Text(n.name, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                  decoration: BoxDecoration(
+                    color: _accent,
+                    borderRadius: BorderRadius.circular(4),
+                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+                  ),
+                  child: Text(
+                    tag,
+                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
+                  ),
+                ),
+              ),
+            ),
+          // Hover (mouse): crisp outline + clean widget type tag on desktop.
+          if (!selected && !_state.touch)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: _hoverId,
+                  builder: (context, h, _) => h != n.id
+                      ? const SizedBox.shrink()
+                      : Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: _accent.withValues(alpha: 0.03),
+                                  border: Border.all(color: _accent.withValues(alpha: 0.7), width: 1),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 2,
+                              top: 2,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(color: _accent.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(3)),
+                                child: Text(
+                                  tag,
+                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ),
             ),
@@ -169,15 +238,44 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
       );
     }
 
-    inner = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _state.select(
-        n.id,
-        inScreen: widget.screenId,
-        add: HardwareKeyboard.instance.isShiftPressed && !isRoot,
+    if (!_state.touch) {
+      inner = MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => _hoverId.value = n.id,
+        onExit: (_) {
+          if (_hoverId.value == n.id) _hoverId.value = parent?.id;
+        },
+        child: inner,
+      );
+    }
+    final editProp = isRoot ? null : _inlineTextProp(n);
+    final wrappedInner = inner;
+    inner = Builder(
+      builder: (itemCtx) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          final add = HardwareKeyboard.instance.isShiftPressed && !isRoot;
+          _state.select(n.id, inScreen: widget.screenId, add: add);
+          if (!add && editProp != null) {
+            final now = DateTime.now();
+            if (_lastTapId == n.id && _lastTapAt != null && now.difference(_lastTapAt!) < const Duration(milliseconds: 350)) {
+              _lastTapId = null;
+              _lastTapAt = null;
+              final box = itemCtx.findRenderObject() as RenderBox?;
+              if (box != null && box.hasSize) {
+                final tl = box.localToGlobal(Offset.zero);
+                final rect = Rect.fromLTWH(tl.dx, tl.dy, box.size.width, box.size.height);
+                _state.inlineEdit(n.id, editProp, n.props[editProp]?.toString() ?? '', rect, inScreen: widget.screenId);
+              }
+            } else {
+              _lastTapId = n.id;
+              _lastTapAt = now;
+            }
+          }
+        },
+        onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition, inScreen: widget.screenId),
+        child: wrappedInner,
       ),
-      onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition, inScreen: widget.screenId),
-      child: inner,
     );
     // Children of a free canvas move by dragging (with snapping), not through the tree.
     if (parent?.type == 'canvas' && !_state.touch) {
@@ -191,21 +289,41 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
             cursor: SystemMouseCursors.move,
             child: GestureDetector(
               onPanStart: (_) {
-                _state.select(n.id, inScreen: widget.screenId);
+                final inMulti = _state.multi.isNotEmpty && (_state.selectedId == n.id || _state.multi.contains(n.id));
+                if (!inMulti) _state.select(n.id, inScreen: widget.screenId);
                 _dragStart = Offset((numProp(n.props, 'stX') ?? 0).toDouble(), (numProp(n.props, 'stY') ?? 0).toDouble());
                 _dragDelta = Offset.zero;
+                _dragStarts = {};
+                if (inMulti) {
+                  final sel = <String>{?_state.selectedId, ..._state.multi};
+                  for (final c in parent!.children) {
+                    if (sel.contains(c.id)) {
+                      _dragStarts[c.id] = Offset((numProp(c.props, 'stX') ?? 0).toDouble(), (numProp(c.props, 'stY') ?? 0).toDouble());
+                    }
+                  }
+                } else {
+                  _dragStarts[n.id] = _dragStart;
+                }
               },
               onPanUpdate: (d) {
                 _dragDelta += d.delta;
                 final snapped = _snap(n, parent!, _dragStart + _dragDelta);
-                _state.canvasDrag[n.id] = snapped - _dragStart;
+                final delta = snapped - _dragStart;
+                for (final id in _dragStarts.keys) {
+                  _state.canvasDrag[id] = delta;
+                }
                 setState(() {});
               },
               onPanEnd: (_) {
-                final o = _state.canvasDrag.remove(n.id) ?? Offset.zero;
+                final moves = <(String, Offset)>[];
+                for (final e in _dragStarts.entries) {
+                  final o = _state.canvasDrag.remove(e.key) ?? Offset.zero;
+                  if (o != Offset.zero) moves.add((e.key, e.value + o));
+                }
+                _dragStarts = {};
                 _state.guides = null;
                 setState(() {});
-                if (o != Offset.zero) _state.canvasMoved([(n.id, _dragStart + o)]);
+                if (moves.isNotEmpty) _state.canvasMoved(moves);
               },
               child: inner,
             ),
@@ -214,13 +332,17 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
       );
     }
     if (!isRoot) {
+      final multiCount = selected && _state.multi.isNotEmpty ? _state.multi.length + 1 : 1;
       final feedback = Material(
         elevation: 6,
         borderRadius: BorderRadius.circular(8),
         color: _accent,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text(n.name, style: const TextStyle(color: Colors.white, fontSize: 12)),
+          child: Text(
+            multiCount > 1 ? '$tag (+${multiCount - 1})' : tag,
+            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
         ),
       );
       // Telefonda: uzoq bosib sudrash (oddiy surish — sahifani scroll qiladi).
@@ -258,6 +380,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   Offset _dragStart = Offset.zero;
   Offset _dragDelta = Offset.zero;
+  Map<String, Offset> _dragStarts = {};
 
   @override
   void openScreen(String screenId) {}
@@ -394,6 +517,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
+    if (_state.project != null) kIos = _state.project!.isIos;
     if (!widget.mirror && (widget.screenId == null || widget.screenId == _state.screenId)) _state.onAlign = _align;
     if (_state.screen == null) return const SizedBox.shrink();
     // A component is drawn as itself (no Scaffold / AppBar), top-left in its frame.

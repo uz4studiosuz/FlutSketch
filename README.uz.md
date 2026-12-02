@@ -1,6 +1,6 @@
 <div align="center">
 
-# FlutterSketch
+# FlutterSketch 2.1
 
 **Bloklar bilan Flutter ilovalar yarating — kod yozmasdan..**
 

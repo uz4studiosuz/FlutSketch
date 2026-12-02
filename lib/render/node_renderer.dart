@@ -17,6 +17,8 @@ import 'flutter_bits.dart';
 import 'fs_app_theme.dart';
 import 'fs_extra.dart';
 import 'fs_video.dart';
+import 'fs_webview.dart';
+import 'fs_youtube.dart';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -86,6 +88,116 @@ abstract class RenderHost {
 
   /// Form check message under a text field (form_valid block).
   String? errorOf(WidgetNode n) => null;
+
+  /// Designer: a screen part was tapped ('__appbar', '__fab', '__nav', '__drawer').
+  void selectPart(String part) {}
+
+  /// Designer: is that screen part selected (outlined)?
+  bool partSelected(String part) => false;
+
+  /// Designer: double-tap on a screen part (e.g. AppBar) opens inline title editing.
+  void inlineEditPart(String part, Rect rect) {}
+}
+
+const _partAccent = Color(0xFF6E56F8);
+
+String _partLabel(String id) => switch (id) {
+  '__appbar' => 'AppBar',
+  '__fab' => 'FAB',
+  '__nav' => 'BottomNav',
+  '__drawer' => 'Drawer',
+  _ => 'Screen',
+};
+
+/// Designer only: a screen part (AppBar, FAB, bottom bar) shows hover & selection outlines and selects itself.
+Widget designPart(RenderHost host, String id, Widget child) {
+  if (!host.design) return child;
+  return _DesignPartWrap(host: host, id: id, child: child);
+}
+
+class _DesignPartWrap extends StatefulWidget {
+  const _DesignPartWrap({required this.host, required this.id, required this.child});
+  final RenderHost host;
+  final String id;
+  final Widget child;
+
+  @override
+  State<_DesignPartWrap> createState() => _DesignPartWrapState();
+}
+
+class _DesignPartWrapState extends State<_DesignPartWrap> {
+  bool _hover = false;
+  DateTime? _lastTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = widget.host.partSelected(widget.id);
+    final show = sel || _hover;
+    final label = _partLabel(widget.id);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          widget.host.selectPart(widget.id);
+          if (widget.id == '__appbar') {
+            final now = DateTime.now();
+            if (_lastTap != null && now.difference(_lastTap!) < const Duration(milliseconds: 350)) {
+              _lastTap = null;
+              final box = context.findRenderObject() as RenderBox?;
+              if (box != null && box.hasSize) {
+                final tl = box.localToGlobal(Offset.zero);
+                widget.host.inlineEditPart(widget.id, Rect.fromLTWH(tl.dx, tl.dy, box.size.width, box.size.height));
+              }
+            } else {
+              _lastTap = now;
+            }
+          }
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AbsorbPointer(child: widget.child),
+            if (show)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: sel ? _partAccent.withValues(alpha: 0.06) : _partAccent.withValues(alpha: 0.03),
+                      border: Border.all(
+                        color: sel ? _partAccent : _partAccent.withValues(alpha: 0.65),
+                        width: sel ? 2 : 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (show)
+              Positioned(
+                left: 6,
+                bottom: widget.id == '__appbar' ? 4 : null,
+                top: widget.id == '__appbar' ? null : 4,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: sel ? _partAccent : _partAccent.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      label,
+                      style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 
@@ -137,6 +249,10 @@ ThemeData projectTheme(Project p, {bool? dark}) {
   // iOS: Cupertino page transitions, bounce scrolling, adaptive widgets; grouped grey background.
   return theme.copyWith(
     platform: TargetPlatform.iOS,
+    cupertinoOverrideTheme: CupertinoThemeData(
+      brightness: theme.brightness,
+      primaryColor: theme.colorScheme.primary,
+    ),
     scaffoldBackgroundColor: t['surface'] == null ? (theme.brightness == Brightness.dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7)) : null,
   );
 }
@@ -397,6 +513,15 @@ class NodeRenderer {
 
     w = host.decorate(n, w, parent);
 
+    // Inside a stretched Column (tight width), align outside decorate so the selection outline hugs the Fixed width.
+    if (st != null && st.width != null && st.width!.isFinite) {
+      final inner = w;
+      final align = alignmentOf(st.align) ?? Alignment.centerLeft;
+      w = LayoutBuilder(
+        builder: (_, c) => c.maxWidth.isFinite && c.minWidth == c.maxWidth ? Align(alignment: align, child: inner) : inner,
+      );
+    }
+
     if (n.type == 'expanded' && expandedAllowed(screen, parent)) {
       w = Expanded(flex: (numProp(n.props, 'flex') ?? 1).toInt().clamp(1, 99), child: w);
     } else if (fillRow || fillCol) {
@@ -500,6 +625,21 @@ class NodeRenderer {
         final pad = numProp(p, 'padding') ?? 0;
         final r = numProp(p, 'radius');
         final styledBg = p['stBg'] is String && (p['stBg'] as String).isNotEmpty;
+        if (kIos) {
+          return Builder(
+            builder: (context) {
+              final dark = Theme.of(context).brightness == Brightness.dark;
+              return Container(
+                padding: EdgeInsets.all(pad),
+                decoration: BoxDecoration(
+                  color: styledBg ? Colors.transparent : (color ?? (dark ? const Color(0xFF1C1C1E) : Colors.white)),
+                  borderRadius: BorderRadius.circular(r ?? 12),
+                ),
+                child: _single(n),
+              );
+            },
+          );
+        }
         return Card(
           elevation: styledBg ? 0 : numProp(p, 'elevation') ?? 1,
           color: styledBg ? Colors.transparent : color,
@@ -807,6 +947,19 @@ class NodeRenderer {
         final options = dropdownOptions(n);
         final value = host.valueOf(n) as String?;
         final hint = p['hint']?.toString() ?? '';
+        if (kIos) {
+          return FsCupertinoDropdown(
+            options: options,
+            value: value,
+            hint: hint,
+            enabled: !host.design && host.enabledOf(n),
+            onChanged: (v) {
+              if (host.design) return;
+              host.setValue(n, v);
+              host.fire(n, 'changed');
+            },
+          );
+        }
         return DropdownButton<String>(
           isExpanded: true,
           value: options.contains(value) ? value : null,
@@ -820,6 +973,38 @@ class NodeRenderer {
         );
 
       case 'chip':
+        if (kIos) {
+          final sel = host.toggleOf(n);
+          return Builder(
+            builder: (context) {
+              final theme = Theme.of(context);
+              final dark = theme.brightness == Brightness.dark;
+              final accent = color ?? theme.colorScheme.primary;
+              return Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: GestureDetector(
+                  onTap: () {
+                    if (host.design) return;
+                    host.setToggle(n, !sel);
+                    host.fire(n, 'changed');
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: sel ? accent : (dark ? const Color(0xFF1C1C1E) : const Color(0xFFEFEFF4)),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      p['label']?.toString() ?? '',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: sel ? Colors.white : theme.colorScheme.onSurface),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        }
         return Align(
           alignment: Alignment.centerLeft,
           widthFactor: 1,
@@ -980,23 +1165,101 @@ class NodeRenderer {
         );
 
       case 'iconbutton':
-        final ic = Icon(_icon(p['icon']) ?? Icons.favorite);
+        final icData = _icon(p['icon']) ?? Icons.favorite;
+        final labelText = host.textOf(n, p['text']?.toString() ?? '').trim();
         final size = numProp(p, 'size');
         final onPressed = _press(n, 'pressed');
-        switch (p['style']) {
+        final stBtn = FsStyle.of(n);
+        final stW = stBtn?.width;
+        final stH = stBtn?.height;
+        final hasBox = stW != null || stH != null;
+        final style = p['style']?.toString() ?? 'standard';
+        if (kIos) {
+          return Builder(
+            builder: (context) {
+              final accent = color ?? Theme.of(context).colorScheme.primary;
+              final filled = style == 'filled';
+              final tonal = style == 'tonal';
+              final outlined = style == 'outlined';
+              final fg = filled ? Colors.white : accent;
+              final pill = labelText.isNotEmpty || hasBox;
+              return CupertinoButton(
+                padding: pill ? EdgeInsets.zero : const EdgeInsets.all(8),
+                minimumSize: Size(stW != null && stW.isFinite ? stW : 36, stH != null && stH.isFinite ? stH : 36),
+                onPressed: onPressed,
+                child: Container(
+                  width: stW,
+                  height: stH,
+                  alignment: pill ? Alignment.center : null,
+                  padding: pill
+                      ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
+                      : (filled || tonal || outlined ? const EdgeInsets.all(8) : EdgeInsets.zero),
+                  decoration: filled || tonal || outlined
+                      ? BoxDecoration(
+                          shape: pill ? BoxShape.rectangle : BoxShape.circle,
+                          borderRadius: pill ? BorderRadius.circular(12) : null,
+                          color: filled ? accent : (tonal ? accent.withValues(alpha: 0.14) : null),
+                          border: outlined ? Border.all(color: accent, width: 1.2) : null,
+                        )
+                      : null,
+                  child: labelText.isNotEmpty
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(icData, size: size ?? 20, color: fg),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                labelText,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Icon(icData, size: size ?? 22, color: fg),
+                ),
+              );
+            },
+          );
+        }
+        final ic = Icon(icData, size: size);
+        final minSz = hasBox ? Size(stW != null && stW.isFinite ? stW : 0, stH != null && stH.isFinite ? stH : 0) : null;
+        if (labelText.isNotEmpty) {
+          final lbl = Text(labelText);
+          final bStyle = ButtonStyle(
+            minimumSize: minSz != null ? WidgetStatePropertyAll(minSz) : null,
+            backgroundColor: style == 'filled' && color != null ? WidgetStatePropertyAll(color) : null,
+            foregroundColor: style != 'filled' && color != null ? WidgetStatePropertyAll(color) : null,
+          );
+          switch (style) {
+            case 'filled':
+              return FilledButton.icon(onPressed: onPressed, style: bStyle, icon: ic, label: lbl);
+            case 'tonal':
+              return FilledButton.tonalIcon(onPressed: onPressed, style: bStyle, icon: ic, label: lbl);
+            case 'outlined':
+              return OutlinedButton.icon(onPressed: onPressed, style: bStyle, icon: ic, label: lbl);
+            default:
+              return TextButton.icon(onPressed: onPressed, style: bStyle, icon: ic, label: lbl);
+          }
+        }
+        final icStyle = (color != null && style == 'filled') || minSz != null
+            ? IconButton.styleFrom(
+                backgroundColor: style == 'filled' ? color : null,
+                minimumSize: minSz,
+                shape: minSz != null ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)) : null,
+              )
+            : null;
+        switch (style) {
           case 'filled':
-            return IconButton.filled(
-              onPressed: onPressed,
-              iconSize: size,
-              style: color == null ? null : IconButton.styleFrom(backgroundColor: color),
-              icon: ic,
-            );
+            return IconButton.filled(onPressed: onPressed, iconSize: size, style: icStyle, icon: ic);
           case 'tonal':
-            return IconButton.filledTonal(onPressed: onPressed, iconSize: size, color: color, icon: ic);
+            return IconButton.filledTonal(onPressed: onPressed, iconSize: size, color: color, style: icStyle, icon: ic);
           case 'outlined':
-            return IconButton.outlined(onPressed: onPressed, iconSize: size, color: color, icon: ic);
+            return IconButton.outlined(onPressed: onPressed, iconSize: size, color: color, style: icStyle, icon: ic);
           default:
-            return IconButton(onPressed: onPressed, iconSize: size, color: color, icon: ic);
+            return IconButton(onPressed: onPressed, iconSize: size, color: color, style: icStyle, icon: ic);
         }
 
       case 'tabs':
@@ -1004,7 +1267,12 @@ class NodeRenderer {
         final cur = host.valueOf(n) as String?;
         return FsTabs(
           labels: labels,
-          index: cur == null ? 0 : labels.indexOf(cur).clamp(0, labels.length),
+          interactive: !host.design,
+          index: host.design
+              ? (numProp(p, 'designTab')?.toInt() ?? 0)
+              : cur == null
+              ? 0
+              : labels.indexOf(cur).clamp(0, labels.length),
           onChanged: (i) {
             if (host.design) return;
             host.setValue(n, labels[i]);
@@ -1015,11 +1283,12 @@ class NodeRenderer {
 
       case 'pageview':
         final kids = _children(n);
-        final page = fsNum(host.valueOf(n)).toInt() - 1;
+        final page = host.design ? (numProp(p, 'designPage')?.toInt() ?? 0) : fsNum(host.valueOf(n)).toInt() - 1;
         return FsPager(
           page: page.clamp(0, kids.isEmpty ? 0 : kids.length - 1),
           height: numProp(p, 'height') ?? 200,
           dots: p['dots'] != false,
+          interactive: !host.design,
           onChanged: (i) {
             if (host.design) return;
             host.setValue(n, i + 1);
@@ -1030,13 +1299,35 @@ class NodeRenderer {
 
       case 'expansion':
         final lead = _icon(p['leading']);
+        final titleText = _text(n, p['text']?.toString() ?? '');
+        if (host.design) {
+          // In design mode keep expanded and non-toggling so tapping the header selects the widget instead of collapsing.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IgnorePointer(
+                child: ListTile(
+                  leading: lead == null ? null : Icon(lead, color: color),
+                  title: Text(titleText),
+                  trailing: Icon(kIos ? CupertinoIcons.chevron_up : Icons.expand_less),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: _children(n)),
+              ),
+            ],
+          );
+        }
         return Material(
           type: MaterialType.transparency,
           child: ExpansionTile(
-            key: host.design ? ValueKey('exp-${n.id}') : null,
-            initiallyExpanded: host.design || p['expanded'] == true,
+            initiallyExpanded: p['expanded'] == true,
+            shape: kIos ? const Border() : null,
+            collapsedShape: kIos ? const Border() : null,
             leading: lead == null ? null : Icon(lead, color: color),
-            title: Text(_text(n, p['text']?.toString() ?? '')),
+            title: Text(titleText),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
             children: _children(n),
@@ -1098,15 +1389,18 @@ class NodeRenderer {
           type: p['horizontal'] == true ? StepperType.horizontal : StepperType.vertical,
           physics: const NeverScrollableScrollPhysics(),
           currentStep: cur,
-          onStepTapped: go,
-          onStepCancel: cur > 0 ? () => go(cur - 1) : null,
-          onStepContinue: () {
-            if (cur < steps.length - 1) {
-              go(cur + 1);
-            } else if (!host.design) {
-              host.fire(n, 'finished');
-            }
-          },
+          onStepTapped: host.design ? null : go,
+          onStepCancel: host.design || cur <= 0 ? null : () => go(cur - 1),
+          onStepContinue: host.design
+              ? null
+              : () {
+                  if (cur < steps.length - 1) {
+                    go(cur + 1);
+                  } else {
+                    host.fire(n, 'finished');
+                  }
+                },
+          controlsBuilder: host.design ? (_, _) => const SizedBox.shrink() : null,
           steps: [
             for (var i = 0; i < steps.length; i++)
               Step(
@@ -1227,32 +1521,29 @@ class NodeRenderer {
         return FsVideo(
           url: _text(n, p['url']?.toString() ?? ''),
           height: numProp(p, 'height') ?? 220,
+          controls: p['controls'] != false,
           autoplay: p['autoplay'] == true && !host.design,
           loop: p['loop'] == true,
           radius: numProp(p, 'radius') ?? 16,
         );
 
+      case 'youtube':
+        return FsYouTube(
+          url: _text(n, p['url']?.toString() ?? ''),
+          height: numProp(p, 'height') ?? 220,
+          autoplay: p['autoplay'] == true && !host.design,
+          controls: p['controls'] != false,
+          loop: p['loop'] == true,
+          mute: p['mute'] == true,
+          radius: numProp(p, 'radius') ?? 14,
+          design: host.design,
+        );
+
       case 'webview':
-        // webview_flutter has no web implementation — the preview shows a stand-in.
-        return Container(
+        return FsWebViewWidget(
+          url: _text(n, p['url']?.toString() ?? ''),
           height: numProp(p, 'height') ?? 400,
-          decoration: BoxDecoration(
-            color: Colors.grey.withValues(alpha: 0.08),
-            border: Border.all(color: Colors.grey.withValues(alpha: 0.4)),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.web, size: 36, color: Colors.grey),
-              const SizedBox(height: 8),
-              Text(_text(n, p['url']?.toString() ?? ''), textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
-              const SizedBox(height: 4),
-              const Text('WebView — ilovada (APK) ochiladi', style: TextStyle(fontSize: 11, color: Colors.grey)),
-            ],
-          ),
+          design: host.design,
         );
 
       case 'component':
@@ -1412,8 +1703,27 @@ class NodeRenderer {
 
       case 'radio':
         final opts = dropdownOptions(n);
+        final curVal = host.valueOf(n) as String?;
+        if (kIos) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final o in opts)
+                CupertinoListTile(
+                  title: Text(o),
+                  trailing: curVal == o ? const Icon(CupertinoIcons.check_mark, size: 18) : null,
+                  onTap: host.design
+                      ? null
+                      : () {
+                          host.setValue(n, o);
+                          host.fire(n, 'changed');
+                        },
+                ),
+            ],
+          );
+        }
         return RadioGroup<String>(
-          groupValue: host.valueOf(n) as String?,
+          groupValue: curVal,
           onChanged: (v) {
             if (host.design) return;
             host.setValue(n, v);
@@ -1475,6 +1785,7 @@ bool screenStatusLight(ScreenModel s, ThemeData theme, Color? bg) {
 }
 
 Widget buildScreenScaffold(ScreenModel s, RenderHost host, Project p) {
+  kIos = p.isIos;
   return Builder(
     builder: (context) {
       final theme = Theme.of(context);
@@ -1486,6 +1797,12 @@ Widget buildScreenScaffold(ScreenModel s, RenderHost host, Project p) {
   );
 }
 
+/// The AppBar, selectable in the designer (keeps its preferred size).
+PreferredSizeWidget? _designBar(RenderHost host, PreferredSizeWidget? bar) {
+  if (bar == null || !host.design) return bar;
+  return PreferredSize(preferredSize: bar.preferredSize, child: designPart(host, '__appbar', bar));
+}
+
 Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext context, Color? bg) {
   final nav = p.navFor(s);
   final drawer = p.drawerFor(s);
@@ -1493,17 +1810,27 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
   final navIndex = nav.indexWhere((i) => i.screen == s.id);
   final fabIcon = kIcons[s.fabIcon];
   void onFab() {
-    if (!host.design) host.screenEvent(screenFabEvent);
+    if (host.design) return host.selectPart('__fab');
+    host.screenEvent(screenFabEvent);
   }
 
   final edge = s.edgeToEdge && s.showAppBar;
   final scaffold = Scaffold(
     backgroundColor: image != null ? Colors.transparent : bg,
     extendBodyBehindAppBar: edge,
-    appBar: s.showAppBar && kIos && drawer.isEmpty
+    appBar: _designBar(host, s.showAppBar && kIos
         ? CupertinoNavigationBar(
             middle: Text(fsTr(host.titleOf(s))),
-            automaticallyImplyLeading: !host.design,
+            leading: drawer.isNotEmpty
+                ? Builder(
+                    builder: (c) => CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: host.design ? null : () => Scaffold.of(c).openDrawer(),
+                      child: const Icon(CupertinoIcons.bars, size: 22),
+                    ),
+                  )
+                : null,
+            automaticallyImplyLeading: !host.design && drawer.isEmpty,
             backgroundColor: edge ? const Color(0x00000000) : null,
             border: edge ? null : const Border(bottom: BorderSide(color: Color(0x4D000000), width: 0)),
           )
@@ -1515,7 +1842,7 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
             elevation: edge ? 0 : null,
             scrolledUnderElevation: edge ? 0 : null,
           )
-        : null,
+        : null),
     drawer: drawer.isEmpty
         ? null
         : NavigationDrawer(
@@ -1539,12 +1866,53 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
     body: SafeArea(child: NodeRenderer(s, host).buildBody()),
     floatingActionButton: fabIcon == null
         ? null
-        : s.fabLabel.isEmpty
-        ? FloatingActionButton(onPressed: onFab, child: Icon(fabIcon))
-        : FloatingActionButton.extended(onPressed: onFab, icon: Icon(fabIcon), label: Text(s.fabLabel)),
+        : designPart(
+            host,
+            '__fab',
+            kIos
+                ? _iosFab(context, fabIcon, s.fabLabel, onFab)
+                : s.fabLabel.isEmpty
+                ? FloatingActionButton(onPressed: onFab, child: Icon(fabIcon))
+                : FloatingActionButton.extended(onPressed: onFab, icon: Icon(fabIcon), label: Text(s.fabLabel)),
+          ),
     bottomNavigationBar: nav.isEmpty
         ? null
-        : kIos
+        : host.design
+        ? designPart(host, '__nav', _bottomBar(nav, navIndex, host, s))
+        : _bottomBar(nav, navIndex, host, s),
+  );
+  return _withBgImage(scaffold, image, bg, s, context);
+}
+
+Widget _iosFab(BuildContext context, IconData icon, String label, VoidCallback onPressed) {
+  final primary = Theme.of(context).colorScheme.primary;
+  return Container(
+    decoration: BoxDecoration(
+      color: primary,
+      borderRadius: BorderRadius.circular(28),
+      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 6))],
+    ),
+    child: CupertinoButton(
+      padding: label.isEmpty ? const EdgeInsets.all(15) : const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+      minimumSize: const Size(52, 52),
+      borderRadius: BorderRadius.circular(28),
+      onPressed: onPressed,
+      child: label.isEmpty
+          ? Icon(icon, color: Colors.white, size: 24)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+              ],
+            ),
+    ),
+  );
+}
+
+Widget _bottomBar(List<NavItem> nav, int navIndex, RenderHost host, ScreenModel s) {
+  return kIos
         ? CupertinoTabBar(
             currentIndex: navIndex < 0 ? 0 : navIndex,
             onTap: (i) {
@@ -1562,8 +1930,10 @@ Widget _screenScaffold(ScreenModel s, RenderHost host, Project p, BuildContext c
             destinations: [
               for (final i in nav) NavigationDestination(icon: Icon(kIcons[i.icon] ?? Icons.circle), label: fsTr(i.label)),
             ],
-          ),
-  );
+          );
+}
+
+Widget _withBgImage(Widget scaffold, ImageProvider? image, Color? bg, ScreenModel s, BuildContext context) {
   if (image == null) return scaffold;
   // Fon rasmi butun ekranni (status bar ostini ham) qoplaydi.
   return DecoratedBox(
