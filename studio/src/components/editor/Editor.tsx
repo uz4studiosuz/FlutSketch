@@ -612,52 +612,92 @@ function DeviceMenu({ onDevices }: { onDevices: () => void }) {
   );
 }
 
-/** Bottom status bar: save state, screen, selection, device, problems. */
+/** Returns the ancestor chain from root down to `id` (e.g. [root, column1, container1, iconButton1]). */
+function pathToNode(root: ReturnType<typeof findNode>, id: string | null): NonNullable<ReturnType<typeof findNode>>[] {
+  if (!root || !id) return [];
+  if (root.id === id) return [root];
+  for (const c of root.children) {
+    const sub = pathToNode(c, id);
+    if (sub.length) return [root, ...sub];
+  }
+  return [];
+}
+
+const PART_LABELS: Record<string, string> = {
+  __appbar: "AppBar",
+  __fab: "FAB",
+  __nav: "BottomNav",
+  __drawer: "Drawer",
+};
+
+/** Bottom status bar: save state, screen, clickable ancestor breadcrumbs, device, problems. */
 function StatusBar({ onPalette }: { onPalette: () => void }) {
   const saved = useEditor((s) => s.saved);
   const project = useEditor((s) => s.project)!;
   const screenId = useEditor((s) => s.screenId);
   const selectedId = useEditor((s) => s.selectedId);
+  const select = useEditor((s) => s.select);
   const device = useEditor((s) => s.device);
   const errors = useEditor((s) => s.console.filter((l) => l.error).length);
   const running = useEditor((s) => s.running);
   const screen = project.screens.find((s) => s.id === screenId) ?? project.screens[0];
   const widgets = [...walk(screen.root)].length - 1;
-  const sel = selectedId ? [...walk(screen.root)].find((n) => n.id === selectedId) : null;
+  const trail = selectedId && !selectedId.startsWith("__") ? pathToNode(screen.root, selectedId) : [];
+  const partLabel = selectedId && selectedId.startsWith("__") ? PART_LABELS[selectedId] ?? selectedId : null;
   const d = deviceOf(device);
   const simple = modeOf(project) === "simple";
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-line bg-panel px-3 text-[11.5px] text-muted">
-      <span className={`flex items-center gap-1 ${saved ? "" : "text-amber-500"}`}>
+    <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-line bg-panel px-3 text-[11.5px] text-muted">
+      <span className={`flex shrink-0 items-center gap-1 ${saved ? "" : "text-amber-500"}`}>
         <Icon name={saved ? "cloud_done" : "sync"} size={14} /> {saved ? t("Saved") : t("Saving…")}
       </span>
-      <span className="flex items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1">
         <Icon name="smartphone" size={14} /> {simple ? screen.title || screen.name : screen.name}
       </span>
-      <span>{t("{n} widgets", { n: widgets })}</span>
-      {sel && !simple && (
-        <span className="flex items-center gap-1 text-accent-ink">
-          <Icon name="ads_click" size={14} /> {sel.name}
+      <span className="shrink-0">{t("{n} widgets", { n: widgets })}</span>
+      {trail.length > 0 && (
+        <nav aria-label={t("Selection path")} className="flex min-w-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap">
+          <Icon name="ads_click" size={13} className="mr-0.5 shrink-0 text-accent" />
+          {trail.map((n, i) => {
+            const last = i === trail.length - 1;
+            return (
+              <span key={n.id} className="flex items-center gap-0.5">
+                {i > 0 && <Icon name="chevron_right" size={13} className="text-faint" />}
+                <button
+                  type="button"
+                  onClick={() => select(n.id)}
+                  className={`rounded px-1 transition hover:bg-panel-3 hover:text-text ${last ? "font-semibold text-accent-ink" : "text-muted"}`}
+                >
+                  {n.name}
+                </button>
+              </span>
+            );
+          })}
+        </nav>
+      )}
+      {partLabel && (
+        <span className="flex shrink-0 items-center gap-1 font-semibold text-accent-ink">
+          <Icon name="ads_click" size={13} className="text-accent" /> {screen.name} › {partLabel}
         </span>
       )}
       {running && (
-        <span className="flex items-center gap-1 text-ok">
+        <span className="flex shrink-0 items-center gap-1 text-ok">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" /> {t("Running")}
         </span>
       )}
       <span className="flex-1" />
       {!simple && (
-        <span className={`flex items-center gap-1 ${errors ? "text-danger" : ""}`}>
+        <span className={`flex shrink-0 items-center gap-1 ${errors ? "text-danger" : ""}`}>
           <Icon name="error" size={14} /> {errors}
         </span>
       )}
-      <span>
+      <span className="shrink-0">
         {d.label} · {d.w}×{d.h}
       </span>
       {!simple && (
         <>
-          <span>Flutter 3.44</span>
-          <button onClick={onPalette} className="hover:text-text">
+          <span className="shrink-0">Flutter 3.44</span>
+          <button onClick={onPalette} className="shrink-0 hover:text-text">
             Ctrl K
           </button>
         </>

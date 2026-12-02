@@ -10,7 +10,7 @@ import { validateIdentifier, type Collection, type DataSource, type FieldType } 
 import { downloadBlob, pickFile, pickFiles } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
-import { Button, Icon, IconButton } from "../ui";
+import { Button, Icon, IconButton, Modal } from "../ui";
 import { jsonRows, SourceEditor } from "./DataSources";
 import Localization from "./Localization";
 
@@ -284,6 +284,7 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
   const assets = useEditor((s) => s.project?.assets) ?? NO_ASSETS;
   const [field, setField] = useState("");
   const [ftype, setFtype] = useState<FieldType>("text");
+  const [editingRow, setEditingRow] = useState<number | null>(null);
   const [api, setApi] = useState(false);
   const [url, setUrl] = useState("https://dummyjson.com/products?limit=12");
   const [path, setPath] = useState("products");
@@ -419,7 +420,7 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
                   </div>
                 </th>
               ))}
-              <th className="w-10 border-b border-l border-line" />
+              <th className="w-16 border-b border-l border-line" />
             </tr>
           </thead>
           <tbody>
@@ -432,14 +433,33 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
                       type={f.type}
                       value={it[f.name]}
                       assets={assets.map((a) => a.name)}
+                      onExpand={() => setEditingRow(r)}
                       onChange={(v) => edit((x) => void (x.items[r][f.name] = v), `${c.name}.${r}.${f.name}`)}
                     />
                   </td>
                 ))}
-                <td className="border-b border-l border-line text-center">
-                  <button className="text-faint opacity-0 hover:text-danger group-hover:opacity-100" onClick={() => edit((x) => void x.items.splice(r, 1))}>
-                    <Icon name="delete" size={15} />
-                  </button>
+                <td className="border-b border-l border-line px-1 text-center">
+                  <div className="flex items-center justify-center gap-0.5">
+                    <button
+                      type="button"
+                      title={t("Edit row")}
+                      className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-panel-3 hover:text-text"
+                      onClick={() => setEditingRow(r)}
+                    >
+                      <Icon name="open_in_full" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      title={t("Delete")}
+                      className="grid h-7 w-7 place-items-center rounded-md text-faint opacity-0 transition hover:bg-panel-3 hover:text-danger group-hover:opacity-100"
+                      onClick={() => {
+                        if (editingRow === r) setEditingRow(null);
+                        edit((x) => void x.items.splice(r, 1));
+                      }}
+                    >
+                      <Icon name="delete" size={15} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -447,11 +467,25 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
         </table>
         <button
           className="flex h-9 w-full items-center gap-1.5 px-3 text-[13px] text-accent hover:bg-panel-2"
-          onClick={() => edit((x) => void x.items.push(Object.fromEntries(x.fields.map((f) => [f.name, blank(f.type)]))))}
+          onClick={() => {
+            const idx = c.items.length;
+            edit((x) => void x.items.push(Object.fromEntries(x.fields.map((f) => [f.name, blank(f.type)]))));
+            setEditingRow(idx);
+          }}
         >
           <Icon name="add" size={16} /> {t("Add row")}
         </button>
       </div>
+      {editingRow !== null && c.items[editingRow] && (
+        <RowEditorModal
+          collection={c}
+          rowIndex={editingRow}
+          assets={assets.map((a) => a.name)}
+          onChange={(fieldName, v) => edit((x) => void (x.items[editingRow][fieldName] = v), `${c.name}.${editingRow}.${fieldName}`)}
+          onNav={(next) => setEditingRow(next)}
+          onClose={() => setEditingRow(null)}
+        />
+      )}
       <form
         className="mt-3 flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
@@ -477,7 +511,19 @@ function CollectionTable({ c, onRenamed }: { c: Collection; onRenamed: (n: strin
   );
 }
 
-function Cell({ type, value, onChange, assets }: { type: FieldType; value: unknown; onChange: (v: unknown) => void; assets: string[] }) {
+function Cell({
+  type,
+  value,
+  onChange,
+  assets,
+  onExpand,
+}: {
+  type: FieldType;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  assets: string[];
+  onExpand: () => void;
+}) {
   const base = "h-9 w-full bg-transparent px-2 outline-none focus:bg-accent-soft/40";
   if (type === "bool")
     return (
@@ -496,7 +542,7 @@ function Cell({ type, value, onChange, assets }: { type: FieldType; value: unkno
     );
   if (type === "image")
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 pr-1">
         <input className={base} placeholder="https://… / asset:…" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} list="fs-assets" />
         <datalist id="fs-assets">
           {assets.map((a) => (
@@ -505,7 +551,129 @@ function Cell({ type, value, onChange, assets }: { type: FieldType; value: unkno
         </datalist>
       </div>
     );
-  return <input className={base} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
+  return (
+    <div className="group/cell relative flex items-center">
+      <input className={`${base} pr-7`} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
+      <button
+        type="button"
+        title={t("Expand editor")}
+        onClick={onExpand}
+        className="absolute right-1 grid h-6 w-6 place-items-center rounded text-faint opacity-0 transition hover:bg-panel-3 hover:text-text group-hover/cell:opacity-100"
+      >
+        <Icon name="open_in_full" size={13} />
+      </button>
+    </div>
+  );
+}
+
+/** Spacious vertical editor for a single CMS row (comfortable multiline editing for long text & images). */
+function RowEditorModal({
+  collection,
+  rowIndex,
+  assets,
+  onChange,
+  onNav,
+  onClose,
+}: {
+  collection: Collection;
+  rowIndex: number;
+  assets: string[];
+  onChange: (field: string, value: unknown) => void;
+  onNav: (next: number) => void;
+  onClose: () => void;
+}) {
+  const row = collection.items[rowIndex] ?? {};
+  const total = collection.items.length;
+  return (
+    <Modal
+      title={`${collection.name} · #${rowIndex + 1} / ${total}`}
+      width={580}
+      onClose={onClose}
+      footer={
+        <>
+          <div className="flex items-center gap-1">
+            <IconButton icon="chevron_left" title={t("Previous row")} disabled={rowIndex <= 0} onClick={() => onNav(rowIndex - 1)} size={32} />
+            <IconButton icon="chevron_right" title={t("Next row")} disabled={rowIndex >= total - 1} onClick={() => onNav(rowIndex + 1)} size={32} />
+          </div>
+          <div className="flex-1" />
+          <Button variant="primary" onClick={onClose}>
+            {t("Done")}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {collection.fields.map((f) => {
+          const val = row[f.name];
+          return (
+            <div key={f.name}>
+              <span className="field-label flex items-center gap-1.5">
+                <Icon name={TYPES.find((x) => x.v === f.type)?.icon ?? "title"} size={14} className="text-faint" />
+                <span className="font-mono normal-case tracking-normal text-text">{f.name}</span>
+                <span className="ml-auto font-mono text-[10.5px] font-normal normal-case tracking-normal text-faint">{`{item.${f.name}}`}</span>
+              </span>
+              {f.type === "bool" ? (
+                <label className="flex h-9 items-center gap-2 text-[13px]">
+                  <input type="checkbox" checked={val === true || val === "true"} onChange={(e) => onChange(f.name, e.target.checked)} />
+                  <span>{val === true || val === "true" ? t("Yes") : t("No")}</span>
+                </label>
+              ) : f.type === "number" ? (
+                <input
+                  type="number"
+                  className="field"
+                  value={String(val ?? "")}
+                  onChange={(e) => onChange(f.name, e.target.value === "" ? "" : Number(e.target.value))}
+                />
+              ) : f.type === "date" ? (
+                <input type="date" className="field" value={String(val ?? "")} onChange={(e) => onChange(f.name, e.target.value)} />
+              ) : f.type === "color" ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={String(val || "#6366F1").slice(0, 7)}
+                    onChange={(e) => onChange(f.name, e.target.value.toUpperCase())}
+                    className="h-9 w-12 cursor-pointer rounded-lg border border-line bg-panel p-0.5"
+                  />
+                  <input
+                    className="field font-mono"
+                    value={String(val ?? "")}
+                    placeholder="#6366F1"
+                    onChange={(e) => onChange(f.name, e.target.value)}
+                  />
+                </div>
+              ) : f.type === "image" ? (
+                <div className="space-y-2">
+                  <input
+                    className="field"
+                    placeholder="https://… / asset:…"
+                    value={String(val ?? "")}
+                    onChange={(e) => onChange(f.name, e.target.value)}
+                    list="fs-row-assets"
+                  />
+                  <datalist id="fs-row-assets">
+                    {assets.map((a) => (
+                      <option key={a} value={`asset:${a}`} />
+                    ))}
+                  </datalist>
+                  {typeof val === "string" && /^https?:\/\//i.test(val) && (
+                    // eslint-disable-next-line @next/next/no-img-element -- live user image URL preview
+                    <img src={val} alt="" className="h-32 w-full rounded-xl border border-line object-cover" />
+                  )}
+                </div>
+              ) : (
+                <textarea
+                  rows={f.type === "longtext" || String(val ?? "").length > 60 ? 5 : 2}
+                  className="field !h-auto py-2 leading-relaxed"
+                  value={String(val ?? "")}
+                  onChange={(e) => onChange(f.name, e.target.value)}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
+  );
 }
 
 function Assets() {

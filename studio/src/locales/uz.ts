@@ -1226,6 +1226,21 @@ const uz: Record<string, string> = {
   "Action": "Amal",
   "Editing component": "Komponent tahrirlanmoqda",
   "Done & back": "Tayyor va qaytish",
+  "Bind from CMS, API or variable ({ })": "CMS, API yoki o'zgaruvchidan ulash ({ })",
+  "Clear binding": "Ulanishni tozalash",
+  "Create a CMS table, API source, or list variable (+).": "CMS jadval, API manba yoki ro'yxat o'zgaruvchisi (+) yarating.",
+  "Current item": "Joriy element",
+  "Edit row": "Qatorni tahrirlash",
+  "Expand editor": "Katta muharrirda ochish",
+  "List item": "Ro'yxat elementi",
+  "Next row": "Keyingi qator",
+  "No": "Yo'q",
+  "No CMS fields or variables yet. Create a CMS table or connect a ListView first.": "Hali CMS maydonlari yoki o'zgaruvchilar yo'q. Avval CMS jadval yarating yoki ListView ulang.",
+  "Open CMS & API data": "CMS va API ma'lumotlarni ochish",
+  "Previous row": "Oldingi qator",
+  "Row number": "Qator raqami",
+  "Selection path": "Tanlov yo'li",
+  "Tip: drop this widget inside a ListView connected to your CMS or API to pick {item.field} here.": "Maslahat: bu widgetni CMS yoki API ulangan ListView ichiga joylashtiring — shunda bu yerda {item.field} tanlay olasiz.",
 };
 
 export default uz;

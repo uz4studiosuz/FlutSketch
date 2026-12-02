@@ -824,11 +824,13 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
   );
 }
 
-/** ListView manbasi: ekrandagi "ro'yxat" turidagi o'zgaruvchilar; kerak bo'lsa shu yerda yaratiladi. */
+/** ListView manbasi: CMS kolleksiyalar, API manbalar va ro'yxat o'zgaruvchilari. */
 function ListVariableField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const screen = useScreen();
   const project = useEditor((s) => s.project);
   const lists = allVars(project, screen).filter((v) => v.type === "list");
+  const cmsNames = new Set((project?.collections ?? []).map((c) => c.name));
+  const apiNames = new Set((project?.dataSources ?? []).map((d) => d.name));
   const create = () => {
     const used = tree.usedNames(screen);
     let i = 1;
@@ -847,14 +849,21 @@ function ListVariableField({ label, value, onChange }: { label: string; value: s
           <option value="">{t("— choose —")}</option>
           {lists.map((v) => (
             <option key={v.name} value={v.name}>
-              {v.name}
+              {cmsNames.has(v.name) ? `CMS · ${v.name}` : apiNames.has(v.name) ? `API · ${v.name}` : v.name}
             </option>
           ))}
         </select>
         <IconButton icon="add" title={t("New list variable")} onClick={create} size={34} className="border border-line-strong" />
+        <IconButton
+          icon="table_chart"
+          title={t("Open CMS & API data")}
+          onClick={() => useEditor.getState().setTab("data")}
+          size={34}
+          className="border border-line-strong text-accent"
+        />
       </div>
       {lists.length === 0 && (
-        <span className="mt-1.5 block text-[12px] text-muted">{t("This screen has no list variable — create one with +.")}</span>
+        <span className="mt-1.5 block text-[12px] text-muted">{t("Create a CMS table, API source, or list variable (+).")}</span>
       )}
     </div>
   );
@@ -970,11 +979,26 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
   switch (spec.type) {
     case "text":
     case "multiline":
-      if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) return <ImageUrlField label={label} value={String(value ?? "")} onChange={set} />;
+      if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) {
+        return <ImageUrlField node={node} label={label} value={String(value ?? "")} onChange={set} />;
+      }
       if (spec.key === "textStyle") return <TextStyleField value={String(value ?? "")} onChange={set} />;
       return (
         <Field label={label} hint={hint}>
-          <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />
+          <div className="flex items-start gap-1.5">
+            <div className="min-w-0 flex-1">
+              <TextInput value={String(value ?? "")} multiline={spec.type === "multiline"} onChange={set} />
+            </div>
+            <DataBindButton
+              node={node}
+              value={String(value ?? "")}
+              replace={spec.key === "url"}
+              onPick={(expr) => {
+                const cur = String(value ?? "");
+                set(spec.key === "url" || !cur || cur === String(spec.def ?? "") ? expr : `${cur}${cur.endsWith(" ") ? "" : " "}${expr}`);
+              }}
+            />
+          </div>
         </Field>
       );
     case "number":
@@ -1636,18 +1660,180 @@ function PrototypeLink({ node }: { node: WidgetNode }) {
   );
 }
 
-/** Image URL with a free image library picker. */
-function ImageUrlField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+/** Image URL with a free image library picker and 1-click CMS/API/variable binding. */
+function ImageUrlField({ node, label, value, onChange }: { node: WidgetNode; label: string; value: string; onChange: (v: string) => void }) {
   const [lib, setLib] = useState(false);
   return (
     <Field label={label}>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <div className="min-w-0 flex-1">
           <TextInput value={value} onChange={onChange} />
         </div>
+        <DataBindButton node={node} value={value} replace preferImage onPick={onChange} />
         <IconButton icon="photo_library" title={t("Image library")} onClick={() => setLib(true)} />
       </div>
       {lib && <ImageLibrary onPick={onChange} onClose={() => setLib(false)} />}
     </Field>
+  );
+}
+
+/** 1-click `{ }` dynamic data binding picker (CMS fields, API fields, ListView item/index, variables). */
+function DataBindButton({
+  node,
+  value,
+  onPick,
+  replace = false,
+  preferImage = false,
+}: {
+  node: WidgetNode;
+  value: string;
+  onPick: (expr: string) => void;
+  replace?: boolean;
+  preferImage?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const screen = useScreen();
+  const project = useEditor((s) => s.project);
+
+  // Find enclosing ListView (if this widget is inside a list template).
+  let listNode: WidgetNode | null = null;
+  let cur: WidgetNode | null = parentOf(screen, node.id);
+  while (cur) {
+    if (cur.type === "listview") {
+      listNode = cur;
+      break;
+    }
+    cur = parentOf(screen, cur.id);
+  }
+  const listSource = String(listNode?.props.source ?? "");
+  const cms = (project?.collections ?? []).find((c) => c.name === listSource);
+  const api = (project?.dataSources ?? []).find((d) => d.name === listSource);
+  const vars = allVars(project, screen).filter((v) => v.type !== "list");
+  const isBound = /\{[^}]+\}/.test(value);
+
+  const itemFields: { expr: string; label: string; icon: string }[] = [];
+  if (listNode) {
+    if (cms) {
+      const sorted = [...cms.fields].sort((a, b) => (preferImage ? Number(b.type === "image") - Number(a.type === "image") : 0));
+      for (const f of sorted) {
+        itemFields.push({
+          expr: `{item.${f.name}}`,
+          label: `${f.name} (${f.type})`,
+          icon: f.type === "image" ? "image" : f.type === "number" ? "tag" : f.type === "date" ? "event" : "title",
+        });
+      }
+    } else if (api?.fields?.length) {
+      for (const f of api.fields) {
+        itemFields.push({ expr: `{item.${f}}`, label: f, icon: /img|image|photo|avatar|thumb|icon|url/i.test(f) ? "image" : "cloud_sync" });
+      }
+    }
+    itemFields.push({ expr: "{item}", label: t("Current item"), icon: "list" });
+    itemFields.push({ expr: "{index}", label: t("Row number"), icon: "format_list_numbered" });
+  }
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        title={t("Bind from CMS, API or variable ({ })")}
+        className={`grid h-9 w-9 place-items-center rounded-lg border transition ${
+          isBound || open
+            ? "border-accent bg-accent-soft text-accent"
+            : "border-line-strong bg-panel text-muted hover:border-accent hover:text-accent"
+        }`}
+      >
+        <Icon name="data_object" size={18} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-10 z-40 max-h-[340px] w-64 overflow-auto rounded-xl border border-line bg-panel p-2 shadow-pop">
+            {itemFields.length > 0 && (
+              <div className="mb-2">
+                <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-accent">
+                  {cms ? `CMS · ${cms.name}` : api ? `API · ${api.name}` : t("List item")}
+                </div>
+                <div className="space-y-0.5">
+                  {itemFields.map((it) => (
+                    <button
+                      key={it.expr}
+                      type="button"
+                      onClick={() => {
+                        onPick(it.expr);
+                        setOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition hover:bg-panel-3"
+                    >
+                      <Icon name={it.icon} size={15} className="shrink-0 text-accent" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
+                      <code className="shrink-0 text-[10.5px] text-faint">{it.expr}</code>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {vars.length > 0 && (
+              <div className="mb-2">
+                <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{t("Variables")}</div>
+                <div className="space-y-0.5">
+                  {vars.map((v) => (
+                    <button
+                      key={v.name}
+                      type="button"
+                      onClick={() => {
+                        onPick(`{${v.name}}`);
+                        setOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition hover:bg-panel-3"
+                    >
+                      <Icon name="data_object" size={15} className="shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{v.name}</span>
+                      <code className="shrink-0 text-[10.5px] text-faint">{`{${v.name}}`}</code>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!listNode && (project?.collections?.length || project?.dataSources?.length) ? (
+              <div className="rounded-lg bg-panel-2 p-2 text-[11.5px] leading-snug text-muted">
+                {t("Tip: drop this widget inside a ListView connected to your CMS or API to pick {item.field} here.")}
+              </div>
+            ) : null}
+
+            {itemFields.length === 0 && vars.length === 0 && (
+              <p className="px-2 py-2 text-[12px] leading-snug text-muted">
+                {t("No CMS fields or variables yet. Create a CMS table or connect a ListView first.")}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                useEditor.getState().setTab("data");
+              }}
+              className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel-2 py-1.5 text-[12px] font-medium text-accent transition hover:bg-panel-3"
+            >
+              <Icon name="table_chart" size={15} /> {t("Open CMS & API data")}
+            </button>
+            {!replace && isBound && (
+              <button
+                type="button"
+                onClick={() => {
+                  onPick("");
+                  setOpen(false);
+                }}
+                className="mt-1 flex w-full items-center justify-center gap-1 rounded-lg py-1 text-[11.5px] text-muted hover:text-danger"
+              >
+                {t("Clear binding")}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 }

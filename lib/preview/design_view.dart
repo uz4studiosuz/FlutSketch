@@ -29,15 +29,36 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   /// The widget under the mouse (hover outline); a notifier so hovering does not rebuild the page.
   final _hoverId = ValueNotifier<String?>(null);
+  final _badgeTick = ValueNotifier<int>(0);
+  final _rootKey = GlobalKey();
+  final Map<String, Set<BuildContext>> _anchors = {};
+  bool _badgeScheduled = false;
   String? _lastTapId;
   DateTime? _lastTapAt;
   late PreviewState _state;
 
   ScreenModel get screen => (widget.screenId == null ? null : _state.project!.screenById(widget.screenId!)) ?? _state.screen!;
 
+  void _scheduleBadge() {
+    if (_badgeScheduled || !mounted) return;
+    _badgeScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _badgeScheduled = false;
+      if (mounted) _badgeTick.value++;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _hoverId.addListener(_scheduleBadge);
+  }
+
   @override
   void dispose() {
+    _hoverId.removeListener(_scheduleBadge);
     _hoverId.dispose();
+    _badgeTick.dispose();
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -179,26 +200,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         children: [
           inner,
           if (line) _insertLine(hover.pos == DropPos.before, horizontal),
-          if (selected)
-            Positioned(
-              left: 2,
-              top: 2,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: _accent,
-                    borderRadius: BorderRadius.circular(4),
-                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
-                  ),
-                  child: Text(
-                    tag,
-                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
-                  ),
-                ),
-              ),
-            ),
-          // Hover (mouse): crisp outline + clean widget type tag on desktop.
+          // Hover (mouse): crisp outline on desktop (floating tag is drawn in top-level overlay).
           if (!selected && !_state.touch)
             Positioned.fill(
               child: IgnorePointer(
@@ -206,36 +208,18 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
                   valueListenable: _hoverId,
                   builder: (context, h, _) => h != n.id
                       ? const SizedBox.shrink()
-                      : Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: _accent.withValues(alpha: 0.03),
-                                  border: Border.all(color: _accent.withValues(alpha: 0.7), width: 1),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 2,
-                              top: 2,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                decoration: BoxDecoration(color: _accent.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(3)),
-                                child: Text(
-                                  tag,
-                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
-                                ),
-                              ),
-                            ),
-                          ],
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: _accent.withValues(alpha: 0.03),
+                            border: Border.all(color: _accent.withValues(alpha: 0.7), width: 1),
+                          ),
                         ),
                 ),
               ),
             ),
         ],
       );
+      inner = _BadgeAnchor(id: n.id, registry: _anchors, child: inner);
     }
 
     if (!_state.touch) {
@@ -514,24 +498,155 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
           );
   }
 
+  Rect? _rectFor(String id) {
+    final rootBox = _rootKey.currentContext?.findRenderObject() as RenderBox?;
+    if (rootBox == null || !rootBox.hasSize) return null;
+    final set = _anchors[id];
+    if (set == null || set.isEmpty) return null;
+    for (final ctx in set) {
+      if (!ctx.mounted) continue;
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize || !box.attached) continue;
+      final tl = box.localToGlobal(Offset.zero, ancestor: rootBox);
+      return tl & box.size;
+    }
+    return null;
+  }
+
+  Widget _badgePill(String id, bool isSelected) {
+    final rootBox = _rootKey.currentContext?.findRenderObject() as RenderBox?;
+    final rect = _rectFor(id);
+    if (rootBox == null || rect == null) return const SizedBox.shrink();
+    final isRoot = id == screen.root.id;
+    final node = isRoot ? screen.root : screen.findNode(id);
+    if (node == null) return const SizedBox.shrink();
+    final tag = isRoot ? (screen.title.isNotEmpty ? screen.title : screen.name) : (kFlutterNames[node.type] ?? node.type);
+    final minTop = screen.isComponent ? 4.0 : (_state.safeTop + 4.0);
+    final maxTop = (rootBox.size.height - 24.0).clamp(minTop, double.infinity);
+    // Sit cleanly above the widget; clamp into the visible viewport when scrolled or near AppBar.
+    final rawTop = isRoot ? rect.top + 4.0 : rect.top - 20.0;
+    final top = rawTop.clamp(minTop, maxTop);
+    final maxLeft = (rootBox.size.width - 96.0).clamp(4.0, double.infinity);
+    final left = rect.left.clamp(4.0, maxLeft);
+    return Positioned(
+      left: left,
+      top: top,
+      child: IgnorePointer(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: isSelected ? _accent : _accent.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(4),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
+          ),
+          child: Text(
+            tag,
+            style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFloatingBadges() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ValueListenableBuilder<int>(
+          valueListenable: _badgeTick,
+          builder: (_, _, _) {
+            final sel = _state.selectedId;
+            final hov = _state.touch ? null : _hoverId.value;
+            final showSel = sel != null && !sel.startsWith('__');
+            final showHov = hov != null && hov != sel && !hov.startsWith('__');
+            if (!showSel && !showHov) return const SizedBox.shrink();
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (showHov) _badgePill(hov, false),
+                if (showSel) _badgePill(sel, true),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
     if (_state.project != null) kIos = _state.project!.isIos;
     if (!widget.mirror && (widget.screenId == null || widget.screenId == _state.screenId)) _state.onAlign = _align;
     if (_state.screen == null) return const SizedBox.shrink();
-    // A component is drawn as itself (no Scaffold / AppBar), top-left in its frame.
-    if (screen.isComponent) {
-      return Material(
-        type: MaterialType.transparency,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: NodeRenderer(screen, this).build(screen.root, null),
+    _scheduleBadge();
+    final content = screen.isComponent
+        ? Material(
+            type: MaterialType.transparency,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: NodeRenderer(screen, this).build(screen.root, null),
+            ),
+          )
+        : buildScreenScaffold(screen, this, _state.project!);
+    if (widget.mirror) return content;
+    return KeyedSubtree(
+      key: _rootKey,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (_) {
+          _scheduleBadge();
+          return false;
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [content, _buildFloatingBadges()],
         ),
-      );
-    }
-    return buildScreenScaffold(screen, this, _state.project!);
+      ),
+    );
   }
+}
+
+/// Registers a node's BuildContext without GlobalKey (safe even when a ListView template repeats a node).
+class _BadgeAnchor extends StatefulWidget {
+  const _BadgeAnchor({required this.id, required this.registry, required this.child});
+  final String id;
+  final Map<String, Set<BuildContext>> registry;
+  final Widget child;
+
+  @override
+  State<_BadgeAnchor> createState() => _BadgeAnchorState();
+}
+
+class _BadgeAnchorState extends State<_BadgeAnchor> {
+  void _reg(String id) => widget.registry.putIfAbsent(id, () => {}).add(context);
+  void _unreg(String id) {
+    final s = widget.registry[id];
+    s?.remove(context);
+    if (s != null && s.isEmpty) widget.registry.remove(id);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _reg(widget.id);
+  }
+
+  @override
+  void didUpdateWidget(covariant _BadgeAnchor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) {
+      _unreg(oldWidget.id);
+      _reg(widget.id);
+    }
+  }
+
+  @override
+  void dispose() {
+    _unreg(widget.id);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _GuidePainter extends CustomPainter {
