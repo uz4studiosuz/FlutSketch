@@ -724,7 +724,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
             )}
             {!propQuery && !designer && tapEvent && <QuickActionEditor eventKey={`${node.id}:${tapEvent.key}`} />}
             {!propQuery && designer && <PrototypeLink node={node} />}
-            {node.type === "listview" && !propQuery && (
+            {(node.type === "listview" || ((node.type === "grid" || node.type === "hscroll" || node.type === "carousel") && Boolean(node.props.source))) && !propQuery && (
               <div className="mx-4 mt-3 rounded-xl bg-accent-soft p-3 text-[12px] leading-relaxed text-accent-ink">
                 <b>{t("Template:")}</b> {t("drop a Card or Column inside — it repeats for every item. In text use")}{" "}
                 <code>{"{item}"}</code>{t(", a JSON field")} <code>{"{item.name}"}</code>{t(", the position")} <code>{"{index}"}</code>.
@@ -1695,11 +1695,11 @@ function DataBindButton({
   const screen = useScreen();
   const project = useEditor((s) => s.project);
 
-  // Find enclosing ListView (if this widget is inside a list template).
+  // Find enclosing data-bound container (ListView, GridView, HorizontalScroll, Carousel).
   let listNode: WidgetNode | null = null;
   let cur: WidgetNode | null = parentOf(screen, node.id);
   while (cur) {
-    if (cur.type === "listview") {
+    if (cur.type === "listview" || ((cur.type === "grid" || cur.type === "hscroll" || cur.type === "carousel") && cur.props.source)) {
       listNode = cur;
       break;
     }

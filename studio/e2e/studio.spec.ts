@@ -143,3 +143,34 @@ test("Simple mode hides technical tabs, supports Quick Actions, and switches cle
   await expect(page.getByRole("button", { name: /^Logic$|^Mantiq$/i })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("CMS collection binds cleanly to ListView and { } data binder inserts {item.field}", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+
+  await page.goto("/projects");
+  await page.getByRole("button", { name: /New project|Yangi loyiha/i }).click();
+  await page.getByRole("button", { name: /Create|Yaratish/i }).click();
+  await page.waitForURL(/\/editor\/[^/]+$/);
+
+  // 1. Open Data & assets and create a Products CMS collection in 1 click.
+  await page.getByRole("button", { name: /Data & assets|Ma'lumotlar va fayllar/i }).click();
+  await page.getByRole("button", { name: /Products|Mahsulotlar/i }).click();
+  await expect(page.getByRole("button", { name: /Add row|Qator qo'shish/i })).toBeVisible();
+
+  // 2. Back to Design, add a ListView and bind its source to CMS · products.
+  await page.getByRole("button", { name: /^Design$|^Dizayn$/i }).click();
+  await page.getByRole("button", { name: /^List$|^Ro'yxat$/i }).last().click();
+  const sourceSelect = page.locator("select").filter({ hasText: /CMS · products/i }).first();
+  await sourceSelect.selectOption("products");
+
+  // 3. Add a Text widget inside ListView and bind {item.title} via the { } button.
+  await page.getByRole("button", { name: /^Text$|^Matn$/i }).first().click();
+  await page.getByRole("button", { name: /Bind from CMS|CMS, API yoki o'zgaruvchidan ulash/i }).first().click();
+  await page.getByRole("button", { name: /title \(text\)/i }).click();
+  await expect(page.locator("aside textarea").first()).toHaveValue(/\{item\.title\}/);
+  expect(errors).toEqual([]);
+});

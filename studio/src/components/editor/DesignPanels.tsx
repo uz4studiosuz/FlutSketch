@@ -131,7 +131,7 @@ function TouchTile({ type, icon, label, hooks, onHint }: {
 const NO_COMPONENTS: never[] = [];
 
 const ESSENTIAL_WIDGETS = new Set([
-  "column", "row", "card", "container", "spacer", "divider", "tabs",
+  "column", "row", "card", "container", "spacer", "divider", "tabs", "listview", "grid",
   "text", "button", "iconbutton", "image", "icon", "listtile", "avatar",
   "youtube", "video",
   "textfield", "switch", "dropdown", "slider",

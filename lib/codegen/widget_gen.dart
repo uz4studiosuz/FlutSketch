@@ -228,6 +228,30 @@ extension _WidgetGen on _ScreenGen {
     return enabledOverride.contains(n.id) ? '_${n.name}Enabled ? $h : null' : h;
   }
 
+  VariableDef? _listSource(WidgetNode n) {
+    final name = n.props['source']?.toString() ?? '';
+    if (name.isEmpty || n.children.isEmpty || _inItem) return null;
+    final src = p.varFor(s, name);
+    return src != null && src.type == 'list' ? src : null;
+  }
+
+  String _sourceKids(WidgetNode n, int ind) {
+    final src = _listSource(n);
+    if (src == null) return _kids(n, ind);
+    _inItem = true;
+    final item = _w(n.children.first, n, ind + 5);
+    _inItem = false;
+    return 'children: [\n'
+        '${'  ' * (ind + 2)}for (var index = 0; index < ${src.name}.length; index++)\n'
+        '${'  ' * (ind + 3)}Builder(\n'
+        '${'  ' * (ind + 4)}builder: (context) {\n'
+        '${'  ' * (ind + 5)}final Object? item = ${src.name}[index];\n'
+        '${'  ' * (ind + 5)}return ${item.replaceAll('\n', '\n  ')};\n'
+        '${'  ' * (ind + 4)}},\n'
+        '${'  ' * (ind + 3)}),\n'
+        '${'  ' * (ind + 1)}]';
+  }
+
   String _kids(WidgetNode n, int inner) {
     final cpad = '  ' * (inner + 2);
     final kids = n.children.map((c) => '$cpad${_w(c, n, inner + 2)},').join('\n');
@@ -1040,7 +1064,7 @@ extension _WidgetGen on _ScreenGen {
             'itemExtent: ${_n(n, 'itemWidth') ?? '280'}',
             'shrinkExtent: 120',
             'shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(${_n(n, 'radius') ?? '20'}))',
-            _kids(n, ind),
+            _sourceKids(n, ind),
           ], ind))}',
         ], ind);
 
@@ -1212,7 +1236,7 @@ extension _WidgetGen on _ScreenGen {
         final row = _call('Row', [
           if (cross != 'center') 'crossAxisAlignment: CrossAxisAlignment.$cross',
           if (spacing > 0) 'spacing: ${numLit(spacing)}',
-          _kids(n, ind + 1),
+          _sourceKids(n, ind + 1),
         ], ind + 1);
         return _call('SingleChildScrollView', [
           'scrollDirection: Axis.horizontal',
@@ -1226,8 +1250,18 @@ extension _WidgetGen on _ScreenGen {
         final pad = numProp(p, 'padding') ?? 0;
         final cellH = _n(n, 'cellHeight');
         final sizing = gridSizing(p);
+        final gridSrc = _listSource(n);
         if (sizing == 'auto') {
           final cols = (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12);
+          if (gridSrc != null) {
+            var code = _call('FsGrid', [
+              'columns: $cols',
+              'gap: ${numLit(spacing)}',
+              _sourceKids(n, ind),
+            ], ind);
+            if (pad > 0) code = _call('Padding', ['padding: const EdgeInsets.all(${numLit(pad)})', 'child: $code'], ind);
+            return code;
+          }
           final inner = ind + (pad > 0 ? 1 : 0);
           final rows = <String>[];
           for (var i = 0; i < n.children.length; i += cols) {
@@ -1262,7 +1296,7 @@ extension _WidgetGen on _ScreenGen {
             if (pad > 0) 'padding: const EdgeInsets.all(${numLit(pad)})' else 'padding: EdgeInsets.zero',
             'shrinkWrap: true',
             'physics: const NeverScrollableScrollPhysics()',
-            _kids(n, ind),
+            _sourceKids(n, ind),
           ], ind);
         }
         return _call('GridView.count', [
@@ -1273,7 +1307,7 @@ extension _WidgetGen on _ScreenGen {
           if (pad > 0) 'padding: const EdgeInsets.all(${numLit(pad)})' else 'padding: EdgeInsets.zero',
           'shrinkWrap: true',
           'physics: const NeverScrollableScrollPhysics()',
-          _kids(n, ind),
+          _sourceKids(n, ind),
         ], ind);
 
       case 'listtile':

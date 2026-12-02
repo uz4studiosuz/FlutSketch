@@ -596,6 +596,7 @@ final List<WidgetSpec> widgetCatalog = [
     namePrefix: 'scroll',
     maxChildren: -1,
     props: [
+      PropSpec('source', 'Ma\'lumot (CMS / API / ro\'yxat)', PropType.variable, def: ''),
       PropSpec('spacing', 'Oraliq', PropType.number, def: 12),
       PropSpec('padding', 'Ichki chekka', PropType.number, def: 0),
       PropSpec(
@@ -617,6 +618,7 @@ final List<WidgetSpec> widgetCatalog = [
     namePrefix: 'grid',
     maxChildren: -1,
     props: [
+      PropSpec('source', 'Ma\'lumot (CMS / API / ro\'yxat)', PropType.variable, def: ''),
       PropSpec('columns', 'Ustunlar soni', PropType.number, def: 2),
       PropSpec(
         'sizing',
@@ -1041,6 +1043,7 @@ final List<WidgetSpec> widgetCatalog = [
     namePrefix: 'carousel',
     maxChildren: -1,
     props: [
+      PropSpec('source', 'Ma\'lumot (CMS / API / ro\'yxat)', PropType.variable, def: ''),
       PropSpec('height', 'Balandlik', PropType.number, def: 200),
       PropSpec('itemWidth', 'Element kengligi', PropType.number, def: 280),
       PropSpec('radius', 'Burchak radiusi', PropType.number, def: 20),

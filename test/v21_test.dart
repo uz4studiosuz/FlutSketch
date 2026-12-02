@@ -65,4 +65,38 @@ void main() {
     // Tab 2 has no child yet — shows drop placeholder in design mode!
     expect(find.textContaining('Two:'), findsOneWidget);
   });
+
+  test('CMS collection binds to ListView, GridView, HorizontalScroll, and Carousel in codegen', () {
+    final p = sampleCounterProject();
+    p.globals.add(VariableDef(name: 'products', type: 'list', initial: '[{"title":"Watch","price":"129"}]'));
+    final s = p.screens.first;
+    s.root.children.addAll([
+      WidgetNode(
+        id: 'g1',
+        type: 'grid',
+        name: 'prodGrid',
+        props: {'source': 'products', 'columns': 2, 'sizing': 'auto'},
+        children: [WidgetNode(id: 'gt1', type: 'text', name: 'gt1', props: {'text': '{item.title}'})],
+      ),
+      WidgetNode(
+        id: 'h1',
+        type: 'hscroll',
+        name: 'prodRow',
+        props: {'source': 'products'},
+        children: [WidgetNode(id: 'ht1', type: 'text', name: 'ht1', props: {'text': '{item.price}'})],
+      ),
+      WidgetNode(
+        id: 'c1',
+        type: 'carousel',
+        name: 'prodCar',
+        props: {'source': 'products'},
+        children: [WidgetNode(id: 'ct1', type: 'text', name: 'ct1', props: {'text': '{item.title}'})],
+      ),
+    ]);
+    final res = DartGenerator(p).generate();
+    final screenDart = res.files.firstWhere((f) => f.path.startsWith('lib/screens/main_')).content;
+    expect(screenDart, contains('for (var index = 0; index < products.length; index++)'));
+    expect(screenDart, contains("fsJsonGet(item, 'title')"));
+    expect(screenDart, contains("fsJsonGet(item, 'price')"));
+  });
 }

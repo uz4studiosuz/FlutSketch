@@ -554,6 +554,18 @@ class NodeRenderer {
     return children;
   }
 
+  /// When `source` is bound to a CMS/API/list variable, repeats the first child template for every item.
+  List<Widget> _sourceChildren(WidgetNode n) {
+    final src = p0(n, 'source');
+    if (src.isNotEmpty && n.children.isNotEmpty) {
+      final items = host.listOf(n);
+      final tpl = n.children.first;
+      final shown = host.design ? items.take(4).toList() : items;
+      return [for (var i = 0; i < shown.length; i++) _templateItem(n, tpl, shown[i], i + 1)];
+    }
+    return _children(n);
+  }
+
   Widget _placeholder(WidgetNode n) => Container(
     constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
     alignment: Alignment.center,
@@ -1098,7 +1110,7 @@ class NodeRenderer {
           child: Row(
             crossAxisAlignment: crossAxisOf(p['crossAxis']),
             spacing: numProp(p, 'spacing') ?? 0,
-            children: _children(n),
+            children: _sourceChildren(n),
           ),
         );
 
@@ -1108,10 +1120,10 @@ class NodeRenderer {
         final pad = numProp(p, 'padding') ?? 0;
         final cellH = numProp(p, 'cellHeight');
         final sizing = gridSizing(p);
+        final kids = _sourceChildren(n);
         if (sizing == 'auto') {
           // Kataklar kontent balandligida: qatorlar IntrinsicHeight + teng kenglikdagi ustunlar.
           final cols = (numProp(p, 'columns') ?? 2).toInt().clamp(1, 12);
-          final kids = _children(n);
           final rows = <Widget>[
             for (var i = 0; i < kids.length; i += cols)
               IntrinsicHeight(
@@ -1138,7 +1150,7 @@ class NodeRenderer {
           padding: EdgeInsets.all(pad),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          children: _children(n),
+          children: kids,
         );
 
       case 'listtile':
@@ -1657,7 +1669,7 @@ class NodeRenderer {
         );
 
       case 'carousel':
-        final kids = _children(n);
+        final kids = _sourceChildren(n);
         final r = numProp(p, 'radius') ?? 20;
         return SizedBox(
           height: numProp(p, 'height') ?? 200,
