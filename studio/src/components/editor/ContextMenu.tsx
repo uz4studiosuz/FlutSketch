@@ -106,7 +106,9 @@ export default function ContextMenu() {
             ]),
         { kind: "sep" },
         { kind: "item", icon: "crop_square", label: t("Wrap with Container"), run: act((s) => tree.wrapNode(s, node.id, "container")) },
-        { kind: "item", icon: "touch_app", label: t("Wrap with GestureDetector"), run: act((s) => tree.wrapNode(s, node.id, "gesture")) },
+        ...(node.type === "gesture" || parent?.type === "gesture"
+          ? []
+          : [{ kind: "item", icon: "touch_app", label: t("Wrap with GestureDetector"), run: act((s) => tree.wrapNode(s, node.id, "gesture")) } as Item]),
         { kind: "item", icon: "view_column", label: t("Wrap with Row"), run: act((s) => tree.wrapNode(s, node.id, "row")) },
         { kind: "item", icon: "view_agenda", label: t("Wrap with Column"), run: act((s) => tree.wrapNode(s, node.id, "column")) },
         { kind: "sep" },

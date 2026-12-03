@@ -627,7 +627,8 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const simple = mode === "simple";
   const [nameErr, setNameErr] = useState<string | null>(null);
   const [studio, setStudio] = useState(false);
-  const horizontal = parentOf(screen, node.id)?.type === "row";
+  const parent = parentOf(screen, node.id);
+  const horizontal = parent?.type === "row";
 
   const act = (fn: (s: typeof screen) => string | null | boolean) => {
     let res: string | null | boolean = null;
@@ -637,8 +638,14 @@ function NodeProps({ node }: { node: WidgetNode }) {
     if (typeof res === "string") select(res);
   };
 
-  const eventsCount = spec.events.reduce((a, e) => a + (screen.events[`${node.id}:${e.key}`]?.length ?? 0), 0);
   const tapEvent = spec.events.find((e) => e.key === "pressed" || e.key === "tap" || e.key === "itemTap");
+  const gestureParent = !tapEvent && parent?.type === "gesture" ? parent : null;
+  const gestureSpec = gestureParent ? specOf("gesture") : null;
+  const eventsCount =
+    spec.events.reduce((a, e) => a + (screen.events[`${node.id}:${e.key}`]?.length ?? 0), 0) +
+    (gestureParent && gestureSpec
+      ? gestureSpec.events.reduce((a, e) => a + (screen.events[`${gestureParent.id}:${e.key}`]?.length ?? 0), 0)
+      : 0);
   const activeTab = (designer || simple) && tab === "events" ? "props" : tab;
   const isComp = node.type === "component";
   const compDef = useEditor((s) => (isComp ? s.project?.screens.find((x) => x.id === node.props.ref) : null));
@@ -699,7 +706,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
             onClick={() => detachComponent(node.id)}
           />
         )}
-        {!simple && <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />}
+        {!simple && <WrapMenu hideGesture={node.type === "gesture" || parent?.type === "gesture"} onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />}
         <IconButton icon="arrow_upward_alt" title={t("Select parent")} onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
         <div className="flex-1" />
         <IconButton icon="delete" title={t("Delete (Delete)")} className="hover:!bg-red-50 hover:!text-danger" onClick={() => act((s) => tree.deleteNode(s, node.id))} />
@@ -755,7 +762,14 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 title={tapEvent.key === "itemTap" ? t("On item tap") : undefined}
               />
             )}
-            {!propQuery && !designer && !tapEvent && !isComp && screen.kind !== "component" && !["spacer", "divider", "expanded"].includes(node.type) && (
+            {!propQuery && !designer && gestureParent && (
+              <QuickActionEditor
+                eventKey={`${gestureParent.id}:tap`}
+                node={gestureParent}
+                title={`${t("On tap action")} · GestureDetector`}
+              />
+            )}
+            {!propQuery && !designer && !tapEvent && !gestureParent && !isComp && screen.kind !== "component" && !["spacer", "divider", "expanded"].includes(node.type) && (
               <Group title={t("On tap action")}>
                 <div className="space-y-2.5 rounded-xl border border-line bg-panel-2/60 p-3">
                   <p className="text-[12px] leading-snug text-muted">
@@ -831,7 +845,20 @@ function NodeProps({ node }: { node: WidgetNode }) {
           </>
         ) : (
           <Group title={t("Events")}>
-            {spec.events.length === 0 && (
+            {spec.events.length === 0 && gestureParent && gestureSpec ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between rounded-lg bg-panel-2 px-2.5 py-1.5 text-[11.5px] text-muted">
+                  <span>{t("Wrapped in GestureDetector")}</span>
+                  <button type="button" onClick={() => select(gestureParent.id)} className="font-medium text-accent hover:underline">
+                    {gestureParent.name}
+                  </button>
+                </div>
+                {gestureSpec.events.map((e) => {
+                  const key = `${gestureParent.id}:${e.key}`;
+                  return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
+                })}
+              </div>
+            ) : spec.events.length === 0 ? (
               <div className="space-y-2.5">
                 <p className="text-[13px] text-muted">{t("This widget has no events.")}</p>
                 {!isComp && (
@@ -845,7 +872,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                   </button>
                 )}
               </div>
-            )}
+            ) : null}
             {spec.events.map((e) => {
               const key = `${node.id}:${e.key}`;
               return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
@@ -857,7 +884,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
   );
 }
 
-function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
+function WrapMenu({ onPick, hideGesture = false }: { onPick: (type: string) => void; hideGesture?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -869,7 +896,7 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
             {(
               [
                 ["container", t("Wrap with Container")],
-                ["gesture", t("Wrap with GestureDetector")],
+                ...(hideGesture ? [] : ([["gesture", t("Wrap with GestureDetector")]] as const)),
                 ["card", t("Wrap with Card")],
                 ["row", t("Wrap with Row")],
                 ["column", t("Wrap with Column")],

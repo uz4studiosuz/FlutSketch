@@ -1271,6 +1271,7 @@ const uz: Record<string, string> = {
   "Custom widget": "Custom widget",
   "Wrap with GestureDetector": "GestureDetector ga o'rash",
   "To add tap, double-tap or long-press actions, wrap this widget in a GestureDetector.": "Bosish, ikki marta bosish yoki uzoq bosish amallarini qo'shish uchun bu widgetni GestureDetector ga o'rang.",
+  "Wrapped in GestureDetector": "GestureDetector ga o'ralgan",
 };
 
 export default uz;
