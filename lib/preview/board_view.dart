@@ -137,12 +137,23 @@ class _BoardViewState extends State<BoardView> {
     _setView(focal - scene * z, z);
   }
 
+  bool _lastSolo = false;
+  String _lastSoloScreen = '';
+
+  List<(ScreenModel, Rect)> _visibleFrames(Project p) {
+    final all = boardFrames(p);
+    if (!_state.boardSolo) return all;
+    final cur = _state.screenId;
+    final filtered = [for (final f in all) if (f.$1.id == cur || f.$1.variantOf == cur) f];
+    return filtered.isEmpty ? all : filtered;
+  }
+
   void _fit([Rect? only]) {
     final p = _state.project;
     if (p == null || _viewport.isEmpty) return;
     Rect? box = only;
     if (box == null) {
-      final frames = boardFrames(p);
+      final frames = _visibleFrames(p);
       for (final (_, r) in [...frames, ...boardMirrors(p, frames)]) {
         box = box == null ? r : box.expandToInclude(r);
       }
@@ -201,7 +212,7 @@ class _BoardViewState extends State<BoardView> {
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
     final p = _state.project!;
-    final frames = boardFrames(p);
+    final frames = _visibleFrames(p);
     final dark = _state.boardDark;
     final bg = dark ? const Color(0xFF0E0E12) : const Color(0xFFF2F2F5);
     final dot = dark ? const Color(0xFF26262E) : const Color(0xFFD3D3DB);
@@ -210,8 +221,11 @@ class _BoardViewState extends State<BoardView> {
     return LayoutBuilder(
       builder: (context, c) {
         _viewport = c.biggest;
-        if (!_fitted && !_viewport.isEmpty) {
+        final soloChanged = _state.boardSolo != _lastSolo || (_state.boardSolo && _state.screenId != _lastSoloScreen);
+        if ((!_fitted || soloChanged) && !_viewport.isEmpty) {
           _fitted = true;
+          _lastSolo = _state.boardSolo;
+          _lastSoloScreen = _state.screenId;
           WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
         }
         if (_state.boardLinks) WidgetsBinding.instance.addPostFrameCallback((_) => _measureLinks(p, frames));

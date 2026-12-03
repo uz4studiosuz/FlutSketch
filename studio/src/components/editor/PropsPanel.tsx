@@ -405,7 +405,7 @@ function ScreenProps() {
           </div>
         </div>
       )}
-      {designer && (
+      {(designer || screen.kind === "component") && (
         <div className="border-b border-line px-4 pb-4">
           <SectionTitle>{t("Frame size")}</SectionTitle>
           <FrameSizeFields />

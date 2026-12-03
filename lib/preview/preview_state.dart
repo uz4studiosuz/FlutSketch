@@ -230,6 +230,9 @@ class PreviewState extends ChangeNotifier {
   /// Board: show prototype link arrows.
   bool boardLinks = true;
 
+  /// Board: show only the currently edited component (and its variants) without other screens.
+  bool boardSolo = false;
+
   /// Board frames (RepaintBoundary) for PNG export of a single frame.
   final Map<String, GlobalKey> frameKeys = {};
 
@@ -288,6 +291,7 @@ class PreviewState extends ChangeNotifier {
         touch = m['touch'] as bool? ?? touch;
         boardDark = m['boardDark'] as bool? ?? boardDark;
         boardLinks = m['boardLinks'] as bool? ?? boardLinks;
+        boardSolo = m['boardSolo'] as bool? ?? false;
         notifyListeners();
       case 'repaint':
         notifyListeners();

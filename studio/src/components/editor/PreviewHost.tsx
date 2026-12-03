@@ -42,15 +42,17 @@ export const deviceInsets = (key: string) => {
 };
 
 /** Preview qayerda ko'rinishi kerakligini belgilaydigan joy (slot). */
-const useSlot = create<{ el: HTMLElement | null; bare: boolean; board: boolean; set: (el: HTMLElement | null, bare?: boolean, board?: boolean) => void }>((set) => ({
+const useSlot = create<{ el: HTMLElement | null; bare: boolean; board: boolean; solo: boolean; set: (el: HTMLElement | null, bare?: boolean, board?: boolean, solo?: boolean) => void }>((set) => ({
   el: null,
   bare: false,
   board: false,
-  set: (el, bare = false, board = false) => set({ el, bare, board }),
+  solo: false,
+  set: (el, bare = false, board = false, solo = false) => set({ el, bare, board, solo }),
 }));
 
 /** Designer board (infinite canvas): the iframe fills the slot, Flutter draws every screen as a frame. */
 let boardMode = false;
+let boardSoloMode = false;
 
 /** Board zoom (percent) reported by the preview, and commands to it. */
 export const useBoard = create<{ zoom: number; links: boolean }>(() => ({ zoom: 100, links: true }));
@@ -70,18 +72,20 @@ export function PreviewSlot({
   elevated = false,
   bare = false,
   board = false,
+  solo = false,
 }: {
   className?: string;
   elevated?: boolean;
   bare?: boolean;
   board?: boolean;
+  solo?: boolean;
 }) {
   const setEl = useSlot((s) => s.set);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    setEl(ref.current, bare, board);
+    setEl(ref.current, bare, board, solo);
     return () => setEl(null);
-  }, [setEl, bare, board]);
+  }, [setEl, bare, board, solo]);
   return (
     <div ref={ref} data-elevated={elevated ? "1" : undefined} className={`${bare ? "" : "relative "}min-h-0 min-w-0 ${className}`} />
   );
@@ -112,6 +116,7 @@ export default function PreviewHost() {
   const slot = useSlot((s) => s.el);
   const slotBare = useSlot((s) => s.bare);
   const slotBoard = useSlot((s) => s.board);
+  const slotSolo = useSlot((s) => s.solo);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
@@ -296,6 +301,7 @@ export default function PreviewHost() {
   const visible = rect !== null && rect.width > 0;
   const bare = (slotBare || slotBoard) && visible;
   const board = slotBoard && visible;
+  const solo = slotSolo && board;
   // Ramkasiz rejim: "qurilma" — slotning o'zi.
   const spec = deviceOf(device);
   const d: DeviceSpec = bare
@@ -309,11 +315,12 @@ export default function PreviewHost() {
   const scale = bare ? 1 : visible ? Math.min((rect.width - pad) / d.frameW, (rect.height - pad) / d.frameH, 1) : 1;
 
   useEffect(() => {
-    if (bareMode === bare && boardMode === board) return;
+    if (bareMode === bare && boardMode === board && boardSoloMode === solo) return;
     bareMode = bare;
     boardMode = board;
+    boardSoloMode = solo;
     sync(false);
-  }, [bare, board]);
+  }, [bare, board, solo]);
   const fw = d.frameW * scale;
   const fh = d.frameH * scale;
   const dragging = dragType !== null || dragMoveId !== null;
@@ -534,7 +541,7 @@ function sync(withProject = true) {
     multi: s.multi,
     runKey: s.runKey,
     ...(boardMode
-      ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark"), boardLinks: useBoard.getState().links }
+      ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark"), boardLinks: useBoard.getState().links, boardSolo: boardSoloMode }
       : bareMode
       ? { safeTop: BARE_STATUS, safeBottom: 0 }
       : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),

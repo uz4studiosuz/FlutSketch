@@ -26,7 +26,7 @@ function currentPayload(): tree.DropPayload | null {
 }
 
 /** Sudrash paytida katta kartochka o'rniga kichik "ikonka + nom" ko'rinadi. */
-function setSmallDragImage(e: React.DragEvent, icon: string, label: string) {
+export function setSmallDragImage(e: React.DragEvent, icon: string, label: string) {
   const el = document.createElement("div");
   el.style.cssText =
     "position:fixed;top:-100px;left:-100px;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;" +

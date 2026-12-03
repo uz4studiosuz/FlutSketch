@@ -35,7 +35,28 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   bool _badgeScheduled = false;
   String? _lastTapId;
   DateTime? _lastTapAt;
+  String? _lastSelectedId;
   late PreviewState _state;
+
+  void _scrollToSelected(String id) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final set = _anchors[id];
+      if (set == null || set.isEmpty) return;
+      for (final ctx in set) {
+        if (!ctx.mounted) continue;
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ).then((_) {
+          if (mounted) _scheduleBadge();
+        });
+        break;
+      }
+    });
+  }
 
   ScreenModel get screen => (widget.screenId == null ? null : _state.project!.screenById(widget.screenId!)) ?? _state.screen!;
 
@@ -593,6 +614,13 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     if (_state.project != null) kIos = _state.project!.isIos;
     if (!widget.mirror && (widget.screenId == null || widget.screenId == _state.screenId)) _state.onAlign = _align;
     if (_state.screen == null) return const SizedBox.shrink();
+    if (!widget.mirror && _state.selectedId != _lastSelectedId) {
+      _lastSelectedId = _state.selectedId;
+      final sel = _lastSelectedId;
+      if (sel != null && !sel.startsWith('__') && sel != screen.root.id) {
+        _scrollToSelected(sel);
+      }
+    }
     _scheduleBadge();
     final content = screen.isComponent
         ? Material(

@@ -84,6 +84,10 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
   };
   const links = useBoard((s) => s.links);
   const [menu, setMenu] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [cName, setCName] = useState("card");
+  const [cW, setCW] = useState("320");
+  const [cH, setCH] = useState("180");
   const btn = "grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-3 hover:text-text";
   return (
     <div className={`pointer-events-none absolute inset-x-0 z-20 flex ${compact ? "bottom-3 justify-start pl-3" : "bottom-4 justify-center"}`}>
@@ -148,18 +152,70 @@ export function BoardToolbar({ compact = false }: { compact?: boolean }) {
         </button>
         {menu && (
           <>
-            <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
-            <div className={`absolute bottom-11 z-40 w-60 ${compact ? "left-0" : "right-0"} rounded-xl border border-line bg-panel p-1 shadow-pop`}>
+            <div className="fixed inset-0 z-30" onClick={() => { setMenu(false); setCustomOpen(false); }} />
+            <div className={`absolute bottom-11 z-40 w-64 ${compact ? "left-0" : "right-0"} rounded-xl border border-line bg-panel p-1.5 shadow-pop`}>
               <button
-                onClick={() => {
-                  setMenu(false);
-                  addComponentFrame();
-                }}
-                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-accent hover:bg-panel-3"
+                type="button"
+                onClick={() => setCustomOpen((v) => !v)}
+                className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-purple-600 hover:bg-panel-3 dark:text-purple-300"
               >
                 <span className="w-[17px] text-center">◆</span>
-                <span className="flex-1">{t("New component")}</span>
+                <span className="flex-1">{t("New custom frame")}</span>
+                <Icon name={customOpen ? "expand_less" : "expand_more"} size={16} className="text-faint" />
               </button>
+              {customOpen && (
+                <form
+                  className="mx-1 mb-1.5 mt-1 space-y-2 rounded-lg border border-purple-500/30 bg-purple-500/5 p-2.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addComponentFrame(cName, Number(cW) || 320, Number(cH) || 180);
+                    setCustomOpen(false);
+                    setMenu(false);
+                  }}
+                >
+                  <input
+                    className="field !h-8 !text-[12px]"
+                    placeholder={t("Custom widget name")}
+                    value={cName}
+                    onChange={(e) => setCName(e.target.value)}
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <label className="flex items-center gap-1 rounded-lg border border-line bg-panel px-2">
+                      <span className="text-[11px] font-semibold text-faint">W</span>
+                      <input className="h-7 w-full bg-transparent text-[12px] outline-none" type="number" min={40} max={4000} value={cW} onChange={(e) => setCW(e.target.value)} />
+                    </label>
+                    <label className="flex items-center gap-1 rounded-lg border border-line bg-panel px-2">
+                      <span className="text-[11px] font-semibold text-faint">H</span>
+                      <input className="h-7 w-full bg-transparent text-[12px] outline-none" type="number" min={40} max={4000} value={cH} onChange={(e) => setCH(e.target.value)} />
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {(
+                      [
+                        ["Card", 320, 180],
+                        ["Banner", 360, 140],
+                        ["Tile", 360, 72],
+                        ["1:1", 180, 180],
+                      ] as const
+                    ).map(([lbl, pw, ph]) => (
+                      <button
+                        key={lbl}
+                        type="button"
+                        onClick={() => { setCW(String(pw)); setCH(String(ph)); }}
+                        className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[10.5px] font-medium text-muted hover:border-purple-500/40 hover:text-text"
+                      >
+                        {lbl} {pw}×{ph}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="submit"
+                    className="flex h-8 w-full items-center justify-center gap-1 rounded-lg bg-purple-600 text-[12px] font-semibold text-white transition hover:brightness-110"
+                  >
+                    <Icon name="add" size={15} /> {t("Create custom widget")}
+                  </button>
+                </form>
+              )}
               <button
                 onClick={async () => {
                   setMenu(false);

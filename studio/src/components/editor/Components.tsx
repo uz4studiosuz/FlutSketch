@@ -12,7 +12,7 @@ import { execTool } from "@/lib/agent/tools";
 import { SECTIONS, sectionDrag } from "@/lib/sections";
 import * as tree from "@/lib/tree";
 
-import { endAllDrags } from "./DesignPanels";
+import { endAllDrags, setSmallDragImage } from "./DesignPanels";
 import { FormBuilderModal } from "./FormBuilder";
 import { Icon, IconButton } from "../ui";
 import { boardCommand } from "./PreviewHost";
@@ -134,10 +134,10 @@ export function ComponentVariants() {
   );
 }
 
-/** A new, empty component frame on the board. */
-export function addComponentFrame() {
+/** A new, empty component frame on the board with custom name and size. */
+export function addComponentFrame(name = "card", w = 360, h = 240) {
   const st = useEditor.getState();
-  const s = newComponentScreen(st.project!.screens, "card");
+  const s = newComponentScreen(st.project!.screens, name.trim() || "card", Math.max(40, Math.min(4000, Math.round(w) || 360)), Math.max(40, Math.min(4000, Math.round(h) || 240)));
   st.mutate((p) => void p.screens.push(s));
   st.openScreen(s.id);
   setTimeout(() => boardCommand("focus", s.id), 400);
@@ -181,58 +181,97 @@ export function convertToComponent(nodeId: string) {
   st.log(t("\"{name}\" is now a component — edit it on its own frame; every instance updates.", { name: comp.name }));
 }
 
-/** Detaches a component instance back into regular editable widgets, preserving parameter values. */
+/** Replaces one component instance in-place with regular editable widgets. */
+function detachInstanceInPlace(screens: ScreenModel[], s: ScreenModel, inst: WidgetNode): WidgetNode | null {
+  const parent = parentOf(s, inst.id);
+  if (!parent || inst.type !== "component") return null;
+  const targetId = String(inst.props.variant || inst.props.ref || "");
+  const comp = screens.find((sc) => sc.id === targetId && sc.kind === "component");
+  if (!comp || comp.root.children.length === 0) return null;
+
+  const params = new Map<string, string>();
+  for (const v of comp.variables.filter(isParam)) {
+    const ov = inst.props[`p_${v.name}`];
+    params.set(v.name, ov !== undefined && ov !== "" ? String(ov) : v.initial);
+  }
+  const sub = (str: string) =>
+    str.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (m, k) => (params.has(k) ? params.get(k)! : m));
+
+  const tpl: WidgetNode =
+    comp.root.children.length === 1
+      ? structuredClone(comp.root.children[0])
+      : {
+          id: newId(),
+          type: "column",
+          name: comp.name,
+          props: structuredClone(comp.root.props),
+          children: structuredClone(comp.root.children),
+        };
+  if (params.size > 0) {
+    for (const n of walk(tpl)) {
+      for (const [k, v] of Object.entries(n.props)) {
+        if (typeof v === "string" && v.includes("{")) n.props[k] = sub(v);
+      }
+    }
+  }
+  for (const [k, v] of Object.entries(inst.props)) {
+    if (k.startsWith("st") && tpl.props[k] === undefined) tpl.props[k] = v;
+  }
+  const fresh = tree.instantiate(s, tpl);
+  const idx = parent.children.indexOf(inst);
+  if (idx < 0) return null;
+  parent.children[idx] = fresh;
+  return fresh;
+}
+
+/** Detaches a component instance back into regular editable widgets; removes the custom widget if no instances remain. */
 export function detachComponent(nodeId: string) {
   const st = useEditor.getState();
   let detachedId: string | null = null;
   st.mutate((pp, s) => {
     const inst = findNode(s, nodeId);
-    const parent = parentOf(s, nodeId);
-    if (!inst || !parent || inst.type !== "component") return;
-    const targetId = String(inst.props.variant || inst.props.ref || "");
-    const comp = pp.screens.find((sc) => sc.id === targetId && sc.kind === "component");
-    if (!comp || comp.root.children.length === 0) return;
-
-    // Resolve parameter values: instance override (`p_<name>`) wins over default `initial`.
-    const params = new Map<string, string>();
-    for (const v of comp.variables.filter(isParam)) {
-      const ov = inst.props[`p_${v.name}`];
-      params.set(v.name, ov !== undefined && ov !== "" ? String(ov) : v.initial);
-    }
-    const sub = (str: string) =>
-      str.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (m, k) => (params.has(k) ? params.get(k)! : m));
-
-    const tpl: WidgetNode =
-      comp.root.children.length === 1
-        ? structuredClone(comp.root.children[0])
-        : {
-            id: newId(),
-            type: "column",
-            name: comp.name,
-            props: structuredClone(comp.root.props),
-            children: structuredClone(comp.root.children),
-          };
-    if (params.size > 0) {
-      for (const n of walk(tpl)) {
-        for (const [k, v] of Object.entries(n.props)) {
-          if (typeof v === "string" && v.includes("{")) n.props[k] = sub(v);
-        }
+    if (!inst || inst.type !== "component") return;
+    const baseRef = String(inst.props.ref || "");
+    const fresh = detachInstanceInPlace(pp.screens, s, inst);
+    if (!fresh) return;
+    detachedId = fresh.id;
+    // Remove the component from Custom widgets if no other instance references it.
+    if (baseRef) {
+      const stillUsed = pp.screens.some((sc) =>
+        [...walk(sc.root)].some((n) => n.type === "component" && (n.props.ref === baseRef || n.props.variant === baseRef)),
+      );
+      if (!stillUsed) {
+        pp.screens = pp.screens.filter((sc) => sc.id !== baseRef && sc.variantOf !== baseRef);
       }
     }
-    // Preserve layout/style props that were set directly on the instance wrapper (st*).
-    for (const [k, v] of Object.entries(inst.props)) {
-      if (k.startsWith("st") && tpl.props[k] === undefined) tpl.props[k] = v;
-    }
-    const fresh = tree.instantiate(s, tpl);
-    const idx = parent.children.indexOf(inst);
-    if (idx < 0) return;
-    parent.children[idx] = fresh;
-    detachedId = fresh.id;
   });
   if (detachedId) {
     st.select(detachedId);
     st.log(t("Component detached — widgets can now be edited independently."));
   }
+}
+
+/** Deletes a custom widget definition (detaches any remaining instances so screens stay intact). */
+export function deleteComponent(compId: string) {
+  const st = useEditor.getState();
+  const editingIt = st.screenId === compId || st.project?.screens.find((s) => s.id === st.screenId)?.variantOf === compId;
+  st.mutate((pp) => {
+    const ids = new Set(pp.screens.filter((sc) => sc.id === compId || sc.variantOf === compId).map((sc) => sc.id));
+    for (const sc of pp.screens) {
+      if (ids.has(sc.id)) continue;
+      const instances = [...walk(sc.root)].filter(
+        (n) => n.type === "component" && (ids.has(String(n.props.ref ?? "")) || ids.has(String(n.props.variant ?? ""))),
+      );
+      for (const inst of instances) {
+        if (!detachInstanceInPlace(pp.screens, sc, inst)) {
+          tree.deleteNode(sc, inst.id);
+        }
+      }
+    }
+    pp.screens = pp.screens.filter((sc) => !ids.has(sc.id));
+  });
+  if (editingIt) st.closeComponent();
+  st.log(t("Custom widget deleted."));
 }
 
 /** Palette section: the project's components (tap to add an instance). */
@@ -268,6 +307,7 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
             onDragStart={(e) => {
               e.dataTransfer.setData("text/plain", `component:${c.id}`);
               e.dataTransfer.effectAllowed = "copy";
+              setSmallDragImage(e, "diamond", c.name);
               componentDrag.id = c.id;
               componentDrag.name = c.name;
               setTimeout(() => useEditor.getState().setDragType("component"), 0);
@@ -286,13 +326,24 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
             <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-[17px] text-purple-500 shadow-card ring-1 ring-purple-500/30">◆</span>
             <span className="w-full truncate">{c.name}</span>
           </button>
-          <button
-            onClick={() => openComponentInDesigner(c.id)}
-            title={t("Edit {name}", { name: c.name })}
-            className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-md bg-panel text-muted opacity-0 shadow-card transition hover:text-text group-hover:opacity-100"
-          >
-            <Icon name="edit" size={14} />
-          </button>
+          <div className="absolute right-1 top-1 flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => openComponentInDesigner(c.id)}
+              title={t("Edit {name}", { name: c.name })}
+              className="grid h-6 w-6 place-items-center rounded-md bg-panel text-muted shadow-card hover:text-text"
+            >
+              <Icon name="edit" size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => deleteComponent(c.id)}
+              title={t("Delete custom widget")}
+              className="grid h-6 w-6 place-items-center rounded-md bg-panel text-muted shadow-card hover:text-danger"
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
           </div>
         ))}
       </div>

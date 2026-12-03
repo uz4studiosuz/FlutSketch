@@ -369,18 +369,18 @@ export default function Editor() {
                 {designer || editingComponent ? (
                   // Above the fixed preview (z-10) so the toolbar shows; clicks pass through to the board.
                   <main className="pointer-events-none relative z-[11] flex min-w-0 flex-1 flex-col">
-                    <PreviewSlot board className="flex-1" />
+                    <PreviewSlot board solo={editingComponent} className="flex-1" />
                     {editingComponent && (
                       <div className="pointer-events-none absolute inset-x-0 top-3 z-[25] flex justify-center px-4">
-                        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-accent/35 bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
-                          <span className="text-[13px] font-semibold text-accent">◆</span>
+                        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-purple-500/40 bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
+                          <span className="text-[13px] font-semibold text-purple-500">◆</span>
                           <span className="text-[12.5px] font-semibold">
                             {t("Editing component")}: <span className="text-muted">{curScreen.name}</span>
                           </span>
                           <button
                             type="button"
                             onClick={closeComponent}
-                            className="flex h-7 items-center gap-1 rounded-full bg-accent px-3 text-[12px] font-semibold text-white transition hover:brightness-110"
+                            className="flex h-7 items-center gap-1 rounded-full bg-purple-600 px-3 text-[12px] font-semibold text-white transition hover:brightness-110"
                           >
                             <Icon name="check" size={15} />
                             {t("Done & back")}
@@ -388,7 +388,7 @@ export default function Editor() {
                         </div>
                       </div>
                     )}
-                    <BoardToolbar />
+                    {!editingComponent && <BoardToolbar />}
                     <MultiBar />
                   </main>
                 ) : (

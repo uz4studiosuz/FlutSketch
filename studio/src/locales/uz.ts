@@ -1263,6 +1263,11 @@ const uz: Record<string, string> = {
   "Component detached — widgets can now be edited independently.": "Komponentdan chiqarildi — widgetlarni endi alohida tahrirlash mumkin.",
   "Detach": "Chiqarish",
   "Detach into regular widgets": "Komponentdan chiqarib oddiy widgetlarga aylantirish",
+  "Create custom widget": "Custom widget yaratish",
+  "Custom widget deleted.": "Custom widget o'chirildi.",
+  "Custom widget name": "Custom widget nomi",
+  "Delete custom widget": "Custom widgetni o'chirish",
+  "New custom frame": "Yangi custom frame",
 };
 
 export default uz;
