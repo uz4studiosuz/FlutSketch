@@ -12,7 +12,7 @@ import '../model/block_catalog.dart' show screenFabEvent;
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
-import '../runtime/values.dart' show fsJsonGet, fsNum, fsStr, fsTr, initialValue, interpolate;
+import '../runtime/values.dart' show fsFilterList, fsJsonGet, fsNum, fsStr, fsTr, initialValue, interpolate;
 import 'flutter_bits.dart';
 import 'fs_app_theme.dart';
 import 'fs_extra.dart';
@@ -554,11 +554,23 @@ class NodeRenderer {
     return children;
   }
 
+  List<dynamic> _filteredItems(WidgetNode n, List<dynamic> items) {
+    if (host.design) return items;
+    final fId = p0(n, 'filterBy');
+    final cId = p0(n, 'categoryBy');
+    if (fId.isEmpty && cId.isEmpty) return items;
+    final fn = fId.isEmpty ? null : screen.findNode(fId);
+    final cn = cId.isEmpty ? null : screen.findNode(cId);
+    final q = fn == null ? '' : host.controllerOf(fn).text;
+    final cat = cn == null ? '' : host.valueOf(cn);
+    return fsFilterList(items, q, cat);
+  }
+
   /// When `source` is bound to a CMS/API/list variable, repeats the first child template for every item.
   List<Widget> _sourceChildren(WidgetNode n) {
     final src = p0(n, 'source');
     if (src.isNotEmpty && n.children.isNotEmpty) {
-      final items = host.listOf(n);
+      final items = _filteredItems(n, host.listOf(n));
       final tpl = n.children.first;
       final shown = host.design ? items.take(4).toList() : items;
       return [for (var i = 0; i < shown.length; i++) _templateItem(n, tpl, shown[i], i + 1)];
@@ -928,7 +940,7 @@ class NodeRenderer {
         return pad > 0 ? Padding(padding: EdgeInsets.all(pad), child: wrap) : wrap;
 
       case 'listview':
-        final items = host.listOf(n);
+        final items = _filteredItems(n, host.listOf(n));
         final height = numProp(p, 'height');
         if (n.children.isNotEmpty) {
           // Shablon: har bir element uchun bola widget daraxti chiziladi.

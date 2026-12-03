@@ -7,6 +7,7 @@ import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
 import 'package:flutsketch/render/fs_extra.dart';
 import 'package:flutsketch/render/fs_youtube.dart';
+import 'package:flutsketch/runtime/values.dart';
 
 void main() {
   test('YouTube URL parser extracts 11-char ID from all URL shapes', () {
@@ -95,8 +96,48 @@ void main() {
     ]);
     final res = DartGenerator(p).generate();
     final screenDart = res.files.firstWhere((f) => f.path.startsWith('lib/screens/main_')).content;
-    expect(screenDart, contains('for (var index = 0; index < products.length; index++)'));
+    expect(screenDart, contains('for (final (index, item) in (products).indexed)'));
     expect(screenDart, contains("fsJsonGet(item, 'title')"));
     expect(screenDart, contains("fsJsonGet(item, 'price')"));
+  });
+
+  test('{var.field} interpolation works in runtime and codegen (Master -> Detail)', () {
+    final vars = <String, Object?>{'selectedItem': '{"title":"Osh","price":35000}'};
+    expect(interpolate('{selectedItem.title} — {selectedItem.price}', (k) => vars.containsKey(k) ? vars[k] : missingVar), 'Osh — 35000');
+    expect(fsTpl('{selectedItem.title}', vars), 'Osh');
+
+    final p = sampleCounterProject();
+    p.globals.add(VariableDef(name: 'selectedItem', type: 'text', initial: '{}'));
+    p.screens.first.root.children.add(
+      WidgetNode(id: 'dt1', type: 'text', name: 'detailTitle', props: {'text': '{selectedItem.title}'}),
+    );
+    final res = DartGenerator(p).generate();
+    final screenDart = res.files.firstWhere((f) => f.path.startsWith('lib/screens/main_')).content;
+    expect(screenDart, contains("fsStr(fsJsonGet(selectedItem, 'title'))"));
+  });
+
+  test('fsFilterList and zero-block ListView filterBy/categoryBy work in runtime and codegen', () {
+    final items = [
+      '{"title":"Palov","category":"Taomlar"}',
+      '{"title":"Choy","category":"Ichimliklar"}',
+      '{"title":"Lagmon","category":"Taomlar"}',
+    ];
+    expect(fsFilterList(items, 'pal', '').length, 1);
+    expect(fsFilterList(items, '', 'Taomlar').length, 2);
+    expect(fsFilterList(items, '', 'Hammasi').length, 3);
+    expect(fsFilterList(items, 'lag', 'Taomlar').length, 1);
+
+    final p = sampleCounterProject();
+    p.globals.add(VariableDef(name: 'menu', type: 'list', initial: '[]'));
+    final s = p.screens.first;
+    s.root.children.addAll([
+      WidgetNode(id: 'sf1', type: 'textfield', name: 'searchInput', props: {'hint': 'Qidirish'}),
+      WidgetNode(id: 'cf1', type: 'choicechips', name: 'catChips', props: {'options': 'Hammasi, Taomlar, Ichimliklar'}),
+      WidgetNode(id: 'lv1', type: 'listview', name: 'menuList', props: {'source': 'menu', 'filterBy': 'sf1', 'categoryBy': 'cf1'}),
+    ]);
+    final res = DartGenerator(p).generate();
+    final screenDart = res.files.firstWhere((f) => f.path.startsWith('lib/screens/main_')).content;
+    expect(screenDart, contains('fsFilterList(menu, searchInput.text, catChips)'));
+    expect(screenDart, contains('setState(() {});'));
   });
 }

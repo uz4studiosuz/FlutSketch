@@ -8,36 +8,44 @@ extension _WidgetGen on _ScreenGen {
   String _lit(String t) => _translated(t) ? 'fsTr(${dartStr(t)})' : dartStr(t);
 
   String _template(String t) {
+    final varRe = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*(?:\.[A-Za-z0-9_.]+)?)\}');
     if (_translated(t) && !(_inItem && RegExp(r'\{(item|index)').hasMatch(t))) {
       final names = {
-        for (final m in RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}').allMatches(t))
-          if (p.varFor(s, m[1]!) != null) m[1]!,
+        for (final m in varRe.allMatches(t))
+          if (p.varFor(s, m[1]!.split('.').first) != null) m[1]!.split('.').first,
       };
       if (names.isEmpty) return 'fsTr(${dartStr(t)})';
       return "fsTpl(fsTr(${dartStr(t)}), {${names.map((n) => "'$n': $n").join(', ')}})";
     }
-    final re = RegExp(_inItem ? r'\{(item(?:\.[A-Za-z0-9_.]+)?|[a-zA-Z][a-zA-Z0-9_]*)\}' : r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
-    // Matn butunlay bitta o'zgaruvchi bo'lsa — interpolatsiyasiz.
-    final whole = RegExp(r'^\{([a-zA-Z][a-zA-Z0-9_]*)\}$').firstMatch(t);
-    if (whole != null && p.varFor(s, whole[1]!) != null) {
-      return p.varFor(s, whole[1]!)!.type == 'list' ? "'\${${whole[1]}.length}'" : 'fsStr(${whole[1]})';
-    }
-    if (_inItem) {
-      final it = RegExp(r'^\{(item(?:\.[A-Za-z0-9_.]+)?|index)\}$').firstMatch(t);
-      if (it != null) {
-        final k = it[1]!;
-        return k == 'index' ? "'\${index + 1}'" : k == 'item' ? 'fsStr(item)' : "fsStr(fsJsonGet(item, '${k.substring(5)}'))";
+    // Matn butunlay bitta o'zgaruvchi (yoki {var.maydon}) bo'lsa — interpolatsiyasiz.
+    final whole = RegExp(r'^\{([a-zA-Z][a-zA-Z0-9_]*(?:\.[A-Za-z0-9_.]+)?)\}$').firstMatch(t);
+    if (whole != null) {
+      final tok = whole[1]!;
+      final dot = tok.indexOf('.');
+      if (_inItem && (tok == 'index' || tok == 'item' || tok.startsWith('item.'))) {
+        return tok == 'index' ? "'\${index + 1}'" : tok == 'item' ? 'fsStr(item)' : "fsStr(fsJsonGet(item, '${tok.substring(5)}'))";
+      }
+      if (dot > 0) {
+        final base = tok.substring(0, dot);
+        if (p.varFor(s, base) != null) {
+          return "fsStr(fsJsonGet($base, '${tok.substring(dot + 1)}'))";
+        }
+      } else if (p.varFor(s, tok) != null) {
+        return p.varFor(s, tok)!.type == 'list' ? "'\${$tok.length}'" : 'fsStr($tok)';
       }
     }
     final sb = StringBuffer("'");
     var last = 0;
-    for (final m in re.allMatches(t)) {
+    for (final m in varRe.allMatches(t)) {
       sb.write(_esc(t.substring(last, m.start)));
       final name = m[1]!;
+      final dot = name.indexOf('.');
       if (_inItem && (name == 'index' || name == 'item')) {
         sb.write(name == 'index' ? '\${index + 1}' : '\${fsStr(item)}');
       } else if (_inItem && name.startsWith('item.')) {
         sb.write("\${fsStr(fsJsonGet(item, '${name.substring(5)}'))}");
+      } else if (dot > 0 && p.varFor(s, name.substring(0, dot)) != null) {
+        sb.write("\${fsStr(fsJsonGet(${name.substring(0, dot)}, '${name.substring(dot + 1)}'))}");
       } else if (p.varFor(s, name) != null) {
         sb.write(p.varFor(s, name)!.type == 'list' ? '\${$name.length}' : '\${fsStr($name)}');
       } else {
@@ -235,17 +243,36 @@ extension _WidgetGen on _ScreenGen {
     return src != null && src.type == 'list' ? src : null;
   }
 
+  bool _isFilterField(String nodeId) {
+    bool walk(WidgetNode n) {
+      if (n.props['filterBy'] == nodeId) return true;
+      return n.children.any(walk);
+    }
+    return walk(s.root);
+  }
+
+  String _filteredListExpr(WidgetNode n, String srcName) {
+    final fId = n.props['filterBy']?.toString() ?? '';
+    final cId = n.props['categoryBy']?.toString() ?? '';
+    final fn = fId.isEmpty ? null : s.findNode(fId);
+    final cn = cId.isEmpty ? null : s.findNode(cId);
+    final qExpr = fn != null && fn.type == 'textfield' ? '${fn.name}.text' : null;
+    final cExpr = cn != null && const {'choicechips', 'dropdown', 'segmented', 'radio'}.contains(cn.type) ? cn.name : null;
+    if (qExpr == null && cExpr == null) return srcName;
+    return "fsFilterList($srcName, ${qExpr ?? "''"}, ${cExpr ?? "''"})";
+  }
+
   String _sourceKids(WidgetNode n, int ind) {
     final src = _listSource(n);
     if (src == null) return _kids(n, ind);
+    final itemsExpr = _filteredListExpr(n, src.name);
     _inItem = true;
     final item = _w(n.children.first, n, ind + 5);
     _inItem = false;
     return 'children: [\n'
-        '${'  ' * (ind + 2)}for (var index = 0; index < ${src.name}.length; index++)\n'
+        '${'  ' * (ind + 2)}for (final (index, item) in ($itemsExpr).indexed)\n'
         '${'  ' * (ind + 3)}Builder(\n'
         '${'  ' * (ind + 4)}builder: (context) {\n'
-        '${'  ' * (ind + 5)}final Object? item = ${src.name}[index];\n'
         '${'  ' * (ind + 5)}return ${item.replaceAll('\n', '\n  ')};\n'
         '${'  ' * (ind + 4)}},\n'
         '${'  ' * (ind + 3)}),\n'
@@ -463,7 +490,12 @@ extension _WidgetGen on _ScreenGen {
             'controller: ${n.name}',
             if (enabledOverride.contains(n.id)) 'enabled: _${n.name}Enabled',
             if (ph.isNotEmpty) 'placeholder: ${_lit(ph)}',
-            if (_hasEvent(n, 'changed')) 'onChanged: (_) => ${_handler(n, 'changed')}()',
+            if (_isFilterField(n.id))
+              _hasEvent(n, 'changed')
+                  ? 'onChanged: (_) { setState(() {}); ${_handler(n, 'changed')}(); }'
+                  : 'onChanged: (_) => setState(() {})'
+            else if (_hasEvent(n, 'changed'))
+              'onChanged: (_) => ${_handler(n, 'changed')}()',
             if (_hasEvent(n, 'submitted')) 'onSubmitted: (_) => ${_handler(n, 'submitted')}()',
           ];
           if (variant0 == 'search') return _call('CupertinoSearchTextField', common, ind);
@@ -518,7 +550,12 @@ extension _WidgetGen on _ScreenGen {
             'leading: const Icon(${prefix.isEmpty ? 'Icons.search' : prefix})',
             'elevation: const WidgetStatePropertyAll(0)',
             if (fill.isNotEmpty) 'backgroundColor: const WidgetStatePropertyAll($fill)',
-            if (_hasEvent(n, 'changed')) 'onChanged: (_) => ${_handler(n, 'changed')}()',
+            if (_isFilterField(n.id))
+              _hasEvent(n, 'changed')
+                  ? 'onChanged: (_) { setState(() {}); ${_handler(n, 'changed')}(); }'
+                  : 'onChanged: (_) => setState(() {})'
+            else if (_hasEvent(n, 'changed'))
+              'onChanged: (_) => ${_handler(n, 'changed')}()',
             if (_hasEvent(n, 'submitted')) 'onSubmitted: (_) => ${_handler(n, 'submitted')}()',
           ], ind);
         }
@@ -541,13 +578,17 @@ extension _WidgetGen on _ScreenGen {
           args.add('decoration: const InputDecoration(${deco.join(', ')})');
         }
         final clearErr = usesForm && (p['validate'] ?? 'none') != 'none';
-        if (clearErr) {
-          // Typing clears the field's form error.
+        final filterLive = _isFilterField(n.id);
+        if (clearErr || filterLive) {
           final key = dartStr(n.name);
+          final lines2 = <String>[
+            if (clearErr) 'if (_fsErrors[$key] != null) _fsErrors[$key] = null;',
+            if (filterLive) 'setState(() {});' else if (clearErr) 'setState(() {});',
+            if (_hasEvent(n, 'changed')) '${_handler(n, 'changed')}();',
+          ];
           args.add(
             'onChanged: (_) {\n'
-            '${'  ' * (ind + 2)}if (_fsErrors[$key] != null) setState(() => _fsErrors[$key] = null);\n'
-            '${_hasEvent(n, 'changed') ? '${'  ' * (ind + 2)}${_handler(n, 'changed')}();\n' : ''}'
+            '${lines2.map((l) => '${'  ' * (ind + 2)}$l').join('\n')}\n'
             '${'  ' * (ind + 1)}}',
           );
         } else if (_hasEvent(n, 'changed')) {
@@ -649,6 +690,9 @@ extension _WidgetGen on _ScreenGen {
           return 'const SizedBox.shrink()';
         }
         final h = _n(n, 'height');
+        final listExpr = _filteredListExpr(n, src.name);
+        final isFiltered = listExpr != src.name;
+        final listRef = isFiltered ? '_items' : src.name;
         final refs = tapRefs[n.id] ?? const <String>{};
         final hasTap = _hasEvent(n, 'itemTap');
         final hasLong = _hasEvent(n, 'itemLongPress');
@@ -680,27 +724,30 @@ extension _WidgetGen on _ScreenGen {
             'columns: $cols',
             'gap: ${numLit(gap)}',
             'children: [\n'
-                '${'  ' * (ind + 2)}for (var index = 0; index < ${src.name}.length; index++)\n'
+                '${'  ' * (ind + 2)}for (var index = 0; index < $listRef.length; index++)\n'
                 '${'  ' * (ind + 3)}Builder(\n'
                 '${'  ' * (ind + 4)}builder: (context) {\n'
-                '${'  ' * (ind + 5)}final Object? item = ${src.name}[index];\n'
+                '${'  ' * (ind + 5)}final Object? item = $listRef[index];\n'
                 '${'  ' * (ind + 5)}return ${item.replaceAll('\n', '\n  ')};\n'
                 '${'  ' * (ind + 4)}},\n'
                 '${'  ' * (ind + 3)}),\n'
                 '${'  ' * (ind + 1)}]',
           ], ind);
           if (h != null) code = _call('SizedBox', ['height: $h', 'child: SingleChildScrollView(child: $code)'], ind);
+          if (isFiltered) {
+            code = 'Builder(builder: (context) { final _items = $listExpr; return $code; })';
+          }
           return code;
         }
         final tile = <String>[
           if (p['showIcon'] == true)
             'leading: const Icon(Icons.${kIconSet.contains(p['icon']) ? p['icon'] : 'check'})',
-          'title: Text(fsStr(${src.name}[index]))',
+          'title: Text(fsStr($listRef[index]))',
         ];
         if (hasTap || refs.isNotEmpty) {
           final body = <String>[
             if (refs.contains('position')) '_${n.name}Index = index + 1;',
-            if (refs.contains('item')) '_${n.name}Item = ${src.name}[index];',
+            if (refs.contains('item')) '_${n.name}Item = $listRef[index];',
             if (hasTap) '${_handler(n, 'itemTap')}();',
           ];
           tile.add(
@@ -710,7 +757,7 @@ extension _WidgetGen on _ScreenGen {
         if (hasLong) {
           final body = <String>[
             if (refs.contains('position')) '_${n.name}Index = index + 1;',
-            if (refs.contains('item')) '_${n.name}Item = ${src.name}[index];',
+            if (refs.contains('item')) '_${n.name}Item = $listRef[index];',
             '${_handler(n, 'itemLongPress')}();',
           ];
           tile.add('onLongPress: () {\n${body.map((l) => '${'  ' * (ind + 4)}$l').join('\n')}\n${'  ' * (ind + 3)}}');
@@ -718,11 +765,14 @@ extension _WidgetGen on _ScreenGen {
         var code = _call('ListView.separated', [
           'shrinkWrap: true',
           if (h == null) 'physics: const NeverScrollableScrollPhysics()',
-          'itemCount: ${src.name}.length',
+          'itemCount: $listRef.length',
           'separatorBuilder: (context, index) => ${p['dividers'] == false ? 'const SizedBox.shrink()' : 'const Divider(height: 1)'}',
           'itemBuilder: (context, index) => ${_call('ListTile', tile, ind + 2)}',
         ], ind + (h == null ? 0 : 1));
         if (h != null) code = _call('SizedBox', ['height: $h', 'child: $code'], ind);
+        if (isFiltered) {
+          code = 'Builder(builder: (context) { final _items = $listExpr; return $code; })';
+        }
         return code;
 
       case 'dropdown':

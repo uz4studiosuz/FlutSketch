@@ -172,5 +172,15 @@ test("CMS collection binds cleanly to ListView and { } data binder inserts {item
   await page.getByRole("button", { name: /Bind from CMS|CMS, API yoki o'zgaruvchidan ulash/i }).first().click();
   await page.getByRole("button", { name: /title \(text\)/i }).click();
   await expect(page.locator("aside textarea").first()).toHaveValue(/\{item\.title\}/);
+
+  // 4. Select parent ListView, add multi-step On item tap Quick Actions (Open detail screen + Create detail screen + Vibrate).
+  await page.getByRole("button", { name: /Select parent|Otani tanlash/i }).click();
+  await expect(page.getByText(/On item tap|Element bosilganda/i)).toBeVisible();
+  await page.getByRole("button", { name: /Add tap action|Bosish amalini qo'shish/i }).click();
+  await page.getByRole("button", { name: /Open detail screen|Tafsilot ekranini ochish/i }).click();
+  await page.getByRole("button", { name: /Create detail screen|Tafsilot ekranini yaratish/i }).click();
+  await page.getByRole("button", { name: /Add another action|Yana amal qo'shish/i }).click();
+  await page.getByRole("button", { name: /Vibrate|Tebranish/i }).click();
+  await expect(page.getByText(/2\. Vibrate|2\. Tebranish/i)).toBeVisible();
   expect(errors).toEqual([]);
 });

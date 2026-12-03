@@ -275,13 +275,23 @@ class _RuntimeScreenState extends State<RuntimeScreen> implements RuntimeScope, 
 
   // ---------------- RuntimeScope
 
+  bool _isFilterTarget(String nodeId) {
+    bool walk(WidgetNode n) {
+      if (n.props['filterBy'] == nodeId) return true;
+      return n.children.any(walk);
+    }
+    return walk(screen.root);
+  }
+
   @override
   TextEditingController controllerById(String nodeId) => _controllers.putIfAbsent(nodeId, () {
     final n = screen.findNode(nodeId);
     final c = TextEditingController(text: n?.props['initial']?.toString() ?? '');
-    // Typing in a field clears its form error (form_valid shows it again if still wrong).
+    // Typing in a field clears its form error (form_valid shows it again if still wrong),
+    // and live-filters any ListView/GridView whose filterBy points to this field.
     c.addListener(() {
-      if (fieldErrors.remove(nodeId) != null && mounted) setState(() {});
+      final cleared = fieldErrors.remove(nodeId) != null;
+      if ((cleared || _isFilterTarget(nodeId)) && mounted) setState(() {});
     });
     return c;
   });

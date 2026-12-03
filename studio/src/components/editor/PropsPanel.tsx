@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { specOf, symbolName, type PropSpec } from "@/lib/catalog";
 import { CANVAS_COLORS, setCanvasPref, useCanvasPref } from "@/lib/canvasBg";
-import { allVars, findNode, modeOf, newId, parentOf, validateIdentifier, walk, type Block, type WidgetNode, isOverridden, overrideCount, propsAt, setPropAt, type Breakpoint } from "@/lib/model";
+import { allVars, findNode, modeOf, parentOf, validateIdentifier, walk, type WidgetNode, isOverridden, overrideCount, propsAt, setPropAt, type Breakpoint } from "@/lib/model";
 import { imageToDataUrl } from "@/lib/image";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
@@ -13,10 +13,11 @@ import { openWidgetCode } from "@/lib/widgetCode";
 import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
+import { DataBindButton } from "./DataBindButton";
+import QuickActionEditor from "./QuickActionEditor";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
 import ImageLibrary from "./ImageLibrary";
-import { setMode } from "./Modes";
 import { ComponentParams, ComponentVariants, InstanceProps, convertToComponent } from "./Components";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
@@ -621,7 +622,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
   };
 
   const eventsCount = spec.events.reduce((a, e) => a + (screen.events[`${node.id}:${e.key}`]?.length ?? 0), 0);
-  const tapEvent = spec.events.find((e) => e.key === "pressed" || e.key === "tap");
+  const tapEvent = spec.events.find((e) => e.key === "pressed" || e.key === "tap" || e.key === "itemTap");
   const activeTab = (designer || simple) && tab === "events" ? "props" : tab;
 
   return (
@@ -722,7 +723,13 @@ function NodeProps({ node }: { node: WidgetNode }) {
             {(node.type === "dropdown" || node.type === "radio" || node.type === "choicechips" || node.type === "segmented") && !propQuery && (
               <OptionsEditor node={node} />
             )}
-            {!propQuery && !designer && tapEvent && <QuickActionEditor eventKey={`${node.id}:${tapEvent.key}`} />}
+            {!propQuery && !designer && tapEvent && (
+              <QuickActionEditor
+                eventKey={`${node.id}:${tapEvent.key}`}
+                node={node}
+                title={tapEvent.key === "itemTap" ? t("On item tap") : undefined}
+              />
+            )}
             {!propQuery && designer && <PrototypeLink node={node} />}
             {(node.type === "listview" || ((node.type === "grid" || node.type === "hscroll" || node.type === "carousel") && Boolean(node.props.source))) && !propQuery && (
               <div className="mx-4 mt-3 rounded-xl bg-accent-soft p-3 text-[12px] leading-relaxed text-accent-ink">
@@ -979,6 +986,12 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
   switch (spec.type) {
     case "text":
     case "multiline":
+      if (spec.key === "filterBy") {
+        return <FilterWidgetField kind="search" label={label} value={String(value ?? "")} onChange={set} />;
+      }
+      if (spec.key === "categoryBy") {
+        return <FilterWidgetField kind="category" label={label} value={String(value ?? "")} onChange={set} />;
+      }
       if (spec.key === "url" && (node.type === "image" || node.type === "avatar")) {
         return <ImageUrlField node={node} label={label} value={String(value ?? "")} onChange={set} />;
       }
@@ -1260,368 +1273,40 @@ function AxisAlignBar({
 }
 
 const EMPTY_SCREENS: never[] = [];
-const EMPTY_BLOCKS: Block[] = [];
 
-type QuickActionKind =
-  | "none"
-  | "navigate"
-  | "go_back"
-  | "snackbar"
-  | "dialog"
-  | "bottom_sheet"
-  | "open_url"
-  | "call_phone"
-  | "set_text"
-  | "set_visible"
-  | "set_theme"
-  | "vibrate";
-
-const QUICK_BLOCK_TYPES = new Set<string>([
-  "navigate",
-  "go_back",
-  "snackbar",
-  "dialog",
-  "bottom_sheet",
-  "open_url",
-  "set_text",
-  "set_visible",
-  "set_theme",
-  "vibrate",
-]);
-
-const QUICK_ACTIONS: { kind: Exclude<QuickActionKind, "none">; icon: string; label: string }[] = [
-  { kind: "navigate", icon: "open_in_new", label: "Open screen" },
-  { kind: "go_back", icon: "arrow_back", label: "Go back" },
-  { kind: "snackbar", icon: "chat_bubble_outline", label: "Show message" },
-  { kind: "dialog", icon: "web_asset", label: "Show popup" },
-  { kind: "bottom_sheet", icon: "call_to_action", label: "Bottom sheet" },
-  { kind: "open_url", icon: "link", label: "Open link" },
-  { kind: "call_phone", icon: "call", label: "Call phone" },
-  { kind: "set_text", icon: "edit_note", label: "Change text" },
-  { kind: "set_visible", icon: "visibility", label: "Show / hide" },
-  { kind: "set_theme", icon: "dark_mode", label: "Switch theme" },
-  { kind: "vibrate", icon: "vibration", label: "Vibrate" },
-];
-
-const TEXT_TARGET_TYPES = new Set(["text", "button", "textfield", "listtile"]);
-
-function isQuickBlock(b: Block): boolean {
-  if (!QUICK_BLOCK_TYPES.has(b.type)) return false;
-  const inputKeys = Object.keys(b.inputs);
-  if (inputKeys.length === 0) return true;
-  // set_visible stores its boolean literal as a bool_lit block in inputs.value.
-  if (b.type === "set_visible" && inputKeys.length === 1 && inputKeys[0] === "value" && b.inputs.value?.type === "bool_lit") {
-    return true;
-  }
-  return false;
-}
-
-/** Visual, no-Blockly action picker that reads & writes real FlutterSketch blocks in screen.events. */
-function QuickActionEditor({ eventKey, title }: { eventKey: string; title?: string }) {
+/** Zero-block search/category filter picker for ListView & GridView. */
+function FilterWidgetField({
+  kind,
+  label,
+  value,
+  onChange,
+}: {
+  kind: "search" | "category";
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
   const screen = useScreen();
-  const screens = useEditor((s) => s.project?.screens) ?? EMPTY_SCREENS;
-  const currentScreenId = useEditor((s) => s.screenId);
-  const simple = useEditor((s) => modeOf(s.project) === "simple");
-  const { mutate, openEvent } = useEditor.getState();
-  const [picking, setPicking] = useState(false);
-
-  const stack = screen.events[eventKey] ?? EMPTY_BLOCKS;
-  const otherScreens = screens.filter((s) => s.kind !== "component" && s.id !== currentScreenId);
-  const screenWidgets = [...walk(screen.root)].filter((n) => n.id !== screen.root.id);
-  const textWidgets = screenWidgets.filter((n) => TEXT_TARGET_TYPES.has(n.type));
-
-  const isCustom = stack.length > 1 || (stack.length === 1 && !isQuickBlock(stack[0]));
-  const block = !isCustom && stack.length === 1 ? stack[0] : null;
-  const kind: QuickActionKind = !block
-    ? "none"
-    : block.type === "open_url" && String(block.fields.url ?? "").startsWith("tel:")
-      ? "call_phone"
-      : (block.type as QuickActionKind);
-  const meta = QUICK_ACTIONS.find((a) => a.kind === kind);
-
-  const writeStack = (next: Block[], coalesce?: string) =>
-    mutate((p, s) => {
-      if (next.length === 0) delete s.events[eventKey];
-      else s.events[eventKey] = next;
-      if (p.blockly) delete p.blockly[`${s.id}|${eventKey}`];
-    }, coalesce);
-
-  const pickKind = (next: QuickActionKind) => {
-    setPicking(false);
-    switch (next) {
-      case "none":
-        writeStack([]);
-        break;
-      case "navigate":
-        writeStack([{ id: newId(), type: "navigate", fields: { screen: otherScreens[0]?.id ?? "" }, inputs: {}, stacks: {} }]);
-        break;
-      case "go_back":
-        writeStack([{ id: newId(), type: "go_back", fields: {}, inputs: {}, stacks: {} }]);
-        break;
-      case "snackbar":
-        writeStack([{ id: newId(), type: "snackbar", fields: { text: t("Done!") }, inputs: {}, stacks: {} }]);
-        break;
-      case "dialog":
-        writeStack([{ id: newId(), type: "dialog", fields: { title: t("Notice"), text: t("Action completed.") }, inputs: {}, stacks: {} }]);
-        break;
-      case "bottom_sheet":
-        writeStack([{ id: newId(), type: "bottom_sheet", fields: { title: t("Details"), text: t("More information here.") }, inputs: {}, stacks: {} }]);
-        break;
-      case "open_url":
-        writeStack([{ id: newId(), type: "open_url", fields: { url: "https://t.me/" }, inputs: {}, stacks: {} }]);
-        break;
-      case "call_phone":
-        writeStack([{ id: newId(), type: "open_url", fields: { url: "tel:+998901234567" }, inputs: {}, stacks: {} }]);
-        break;
-      case "set_text":
-        writeStack([{ id: newId(), type: "set_text", fields: { widget: textWidgets[0]?.id ?? "", value: t("Updated!") }, inputs: {}, stacks: {} }]);
-        break;
-      case "set_visible":
-        writeStack([
-          {
-            id: newId(),
-            type: "set_visible",
-            fields: { widget: screenWidgets[0]?.id ?? "" },
-            inputs: { value: { id: newId(), type: "bool_lit", fields: { value: "false" }, inputs: {}, stacks: {} } },
-            stacks: {},
-          },
-        ]);
-        break;
-      case "set_theme":
-        writeStack([{ id: newId(), type: "set_theme", fields: { mode: "toggle" }, inputs: {}, stacks: {} }]);
-        break;
-      case "vibrate":
-        writeStack([{ id: newId(), type: "vibrate", fields: {}, inputs: {}, stacks: {} }]);
-        break;
-    }
-  };
-
-  const setField = (key: string, val: string) => {
-    if (!block) return;
-    writeStack([{ ...block, fields: { ...block.fields, [key]: val } }], `quick.${eventKey}.${key}`);
-  };
-
-  const setVisibleBool = (show: boolean) => {
-    if (!block) return;
-    writeStack([
-      {
-        ...block,
-        inputs: { value: { id: block.inputs.value?.id ?? newId(), type: "bool_lit", fields: { value: show ? "true" : "false" }, inputs: {}, stacks: {} } },
-      },
-    ]);
-  };
-
-  const openInLogic = () => {
-    if (simple) setMode("pro");
-    openEvent(eventKey);
-  };
-
+  const allowed = kind === "search" ? new Set(["textfield"]) : new Set(["choicechips", "dropdown", "segmented", "radio"]);
+  const candidates = [...walk(screen.root)].filter((n) => allowed.has(n.type));
   return (
-    <Group title={title ?? t("On tap action")}>
-      {isCustom ? (
-        <div className="rounded-xl border border-line bg-panel-2 p-3">
-          <div className="flex items-center gap-2 text-[12.5px] font-medium">
-            <Icon name="bolt" size={16} fill className="text-amber-500" />
-            <span className="flex-1">{t("Custom logic ({n} blocks)", { n: stack.length })}</span>
-          </div>
-          <div className="mt-2.5 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={openInLogic}
-              className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-panel text-[12px] font-medium text-text shadow-card ring-1 ring-line transition hover:border-accent"
-            >
-              <Icon name="extension" size={15} /> {t("Open in Logic editor")}
-            </button>
-            <button
-              type="button"
-              onClick={() => writeStack([])}
-              title={t("Clear")}
-              className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-3 hover:text-danger"
-            >
-              <Icon name="delete" size={16} />
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {kind === "none" ? (
-            <button
-              type="button"
-              onClick={() => setPicking((v) => !v)}
-              className={`flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border text-[12.5px] font-medium transition ${
-                picking
-                  ? "border-accent bg-accent-soft text-accent-ink"
-                  : "border-dashed border-line-strong bg-panel-2/50 text-muted hover:border-accent hover:text-text"
-              }`}
-            >
-              <Icon name={picking ? "close" : "bolt"} size={16} />
-              {picking ? t("Close") : t("Add tap action")}
-            </button>
-          ) : (
-            <div className="flex items-center gap-2 rounded-xl border border-accent/35 bg-accent-soft/50 px-2.5 py-2">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-white">
-                <Icon name={meta?.icon ?? "bolt"} size={16} />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-text">
-                {t(meta?.label ?? "Action")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPicking((v) => !v)}
-                className="rounded-md px-2 py-1 text-[11.5px] font-medium text-accent hover:bg-panel/70"
-              >
-                {picking ? t("Close") : t("Change")}
-              </button>
-              <button
-                type="button"
-                onClick={() => pickKind("none")}
-                title={t("Clear")}
-                className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-panel/70 hover:text-danger"
-              >
-                <Icon name="close" size={15} />
-              </button>
-            </div>
-          )}
-
-          {picking && (
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-panel-2/60 p-2">
-              {QUICK_ACTIONS.map((a) => {
-                const active = kind === a.kind;
-                return (
-                  <button
-                    key={a.kind}
-                    type="button"
-                    onClick={() => pickKind(a.kind)}
-                    className={`flex items-center gap-2 rounded-lg border px-2 py-2 text-left text-[12px] font-medium transition ${
-                      active
-                        ? "border-accent bg-accent-soft text-accent-ink"
-                        : "border-line bg-panel text-text hover:border-line-strong hover:bg-panel-3"
-                    }`}
-                  >
-                    <Icon name={a.icon} size={16} className={active ? "text-accent" : "text-muted"} />
-                    <span className="truncate">{t(a.label)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {kind === "navigate" && (
-            <Field label={t("Target screen")}>
-              {otherScreens.length === 0 ? (
-                <p className="rounded-lg bg-panel-2 px-3 py-2 text-[12px] text-muted">
-                  {t("Create a second screen in the top bar first.")}
-                </p>
-              ) : (
-                <select className="field" value={String(block?.fields.screen ?? "")} onChange={(e) => setField("screen", e.target.value)}>
-                  <option value="">{t("— choose —")}</option>
-                  {otherScreens.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      → {s.title || s.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          )}
-
-          {kind === "snackbar" && (
-            <Field label={t("Message")}>
-              <TextInput value={String(block?.fields.text ?? "")} onChange={(v) => setField("text", v)} />
-            </Field>
-          )}
-
-          {(kind === "dialog" || kind === "bottom_sheet") && (
-            <>
-              <Field label={t("Title")}>
-                <TextInput value={String(block?.fields.title ?? "")} onChange={(v) => setField("title", v)} />
-              </Field>
-              <Field label={t("Message")}>
-                <TextInput value={String(block?.fields.text ?? "")} onChange={(v) => setField("text", v)} />
-              </Field>
-            </>
-          )}
-
-          {kind === "open_url" && (
-            <Field label={t("Link, Telegram or email")}>
-              <TextInput
-                value={String(block?.fields.url ?? "")}
-                placeholder="https://t.me/... · mailto:..."
-                onChange={(v) => setField("url", v)}
-              />
-            </Field>
-          )}
-
-          {kind === "call_phone" && (
-            <Field label={t("Phone number")}>
-              <TextInput
-                value={String(block?.fields.url ?? "").replace(/^tel:/, "")}
-                placeholder="+998 90 123 45 67"
-                onChange={(v) => setField("url", `tel:${v.replace(/^tel:/, "").trim()}`)}
-              />
-            </Field>
-          )}
-
-          {kind === "set_text" && (
-            <>
-              <Field label={t("Widget")}>
-                <select className="field" value={String(block?.fields.widget ?? "")} onChange={(e) => setField("widget", e.target.value)}>
-                  <option value="">{t("— choose —")}</option>
-                  {textWidgets.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {String(w.props.text ?? w.props.label ?? w.name).slice(0, 28)} ({w.name})
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("New text")}>
-                <TextInput value={String(block?.fields.value ?? "")} onChange={(v) => setField("value", v)} />
-              </Field>
-            </>
-          )}
-
-          {kind === "set_visible" && (
-            <>
-              <Field label={t("Widget")}>
-                <select className="field" value={String(block?.fields.widget ?? "")} onChange={(e) => setField("widget", e.target.value)}>
-                  <option value="">{t("— choose —")}</option>
-                  {screenWidgets.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {shortLabel(specOf(w.type).hint || specOf(w.type).label)} · {w.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <ToggleRow
-                label={t("Show widget")}
-                value={block?.inputs.value?.fields.value === "true"}
-                onChange={setVisibleBool}
-              />
-            </>
-          )}
-
-          {kind === "set_theme" && (
-            <Field label={t("Theme mode")}>
-              <select className="field" value={String(block?.fields.mode ?? "toggle")} onChange={(e) => setField("mode", e.target.value)}>
-                <option value="toggle">{t("Toggle dark / light")}</option>
-                <option value="dark">{t("Dark")}</option>
-                <option value="light">{t("Light")}</option>
-              </select>
-            </Field>
-          )}
-
-          {!simple && (
-            <button
-              type="button"
-              onClick={openInLogic}
-              className="flex items-center gap-1.5 text-[12px] font-medium text-muted transition hover:text-accent"
-            >
-              <Icon name="extension" size={14} /> {t("More logic in Blocks…")}
-            </button>
-          )}
-        </>
+    <Field label={label}>
+      <select className="field" value={candidates.some((c) => c.id === value) ? value : ""} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t("— none —")}</option>
+        {candidates.map((c) => (
+          <option key={c.id} value={c.id}>
+            {String(c.props.label || c.props.hint || shortLabel(specOf(c.type).hint || specOf(c.type).label))} ({c.name})
+          </option>
+        ))}
+      </select>
+      {candidates.length === 0 && (
+        <span className="mt-1 block text-[11px] text-muted">
+          {kind === "search"
+            ? t("Add a TextField to this screen to filter the list as you type.")
+            : t("Add ChoiceChips, Dropdown or Segmented to filter by category.")}
+        </span>
       )}
-    </Group>
+    </Field>
   );
 }
 
@@ -1674,166 +1359,5 @@ function ImageUrlField({ node, label, value, onChange }: { node: WidgetNode; lab
       </div>
       {lib && <ImageLibrary onPick={onChange} onClose={() => setLib(false)} />}
     </Field>
-  );
-}
-
-/** 1-click `{ }` dynamic data binding picker (CMS fields, API fields, ListView item/index, variables). */
-function DataBindButton({
-  node,
-  value,
-  onPick,
-  replace = false,
-  preferImage = false,
-}: {
-  node: WidgetNode;
-  value: string;
-  onPick: (expr: string) => void;
-  replace?: boolean;
-  preferImage?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const screen = useScreen();
-  const project = useEditor((s) => s.project);
-
-  // Find enclosing data-bound container (ListView, GridView, HorizontalScroll, Carousel).
-  let listNode: WidgetNode | null = null;
-  let cur: WidgetNode | null = parentOf(screen, node.id);
-  while (cur) {
-    if (cur.type === "listview" || ((cur.type === "grid" || cur.type === "hscroll" || cur.type === "carousel") && cur.props.source)) {
-      listNode = cur;
-      break;
-    }
-    cur = parentOf(screen, cur.id);
-  }
-  const listSource = String(listNode?.props.source ?? "");
-  const cms = (project?.collections ?? []).find((c) => c.name === listSource);
-  const api = (project?.dataSources ?? []).find((d) => d.name === listSource);
-  const vars = allVars(project, screen).filter((v) => v.type !== "list");
-  const isBound = /\{[^}]+\}/.test(value);
-
-  const itemFields: { expr: string; label: string; icon: string }[] = [];
-  if (listNode) {
-    if (cms) {
-      const sorted = [...cms.fields].sort((a, b) => (preferImage ? Number(b.type === "image") - Number(a.type === "image") : 0));
-      for (const f of sorted) {
-        itemFields.push({
-          expr: `{item.${f.name}}`,
-          label: `${f.name} (${f.type})`,
-          icon: f.type === "image" ? "image" : f.type === "number" ? "tag" : f.type === "date" ? "event" : "title",
-        });
-      }
-    } else if (api?.fields?.length) {
-      for (const f of api.fields) {
-        itemFields.push({ expr: `{item.${f}}`, label: f, icon: /img|image|photo|avatar|thumb|icon|url/i.test(f) ? "image" : "cloud_sync" });
-      }
-    }
-    itemFields.push({ expr: "{item}", label: t("Current item"), icon: "list" });
-    itemFields.push({ expr: "{index}", label: t("Row number"), icon: "format_list_numbered" });
-  }
-
-  return (
-    <div className="relative shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        title={t("Bind from CMS, API or variable ({ })")}
-        className={`grid h-9 w-9 place-items-center rounded-lg border transition ${
-          isBound || open
-            ? "border-accent bg-accent-soft text-accent"
-            : "border-line-strong bg-panel text-muted hover:border-accent hover:text-accent"
-        }`}
-      >
-        <Icon name="data_object" size={18} />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-40 max-h-[340px] w-64 overflow-auto rounded-xl border border-line bg-panel p-2 shadow-pop">
-            {itemFields.length > 0 && (
-              <div className="mb-2">
-                <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-accent">
-                  {cms ? `CMS · ${cms.name}` : api ? `API · ${api.name}` : t("List item")}
-                </div>
-                <div className="space-y-0.5">
-                  {itemFields.map((it) => (
-                    <button
-                      key={it.expr}
-                      type="button"
-                      onClick={() => {
-                        onPick(it.expr);
-                        setOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition hover:bg-panel-3"
-                    >
-                      <Icon name={it.icon} size={15} className="shrink-0 text-accent" />
-                      <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
-                      <code className="shrink-0 text-[10.5px] text-faint">{it.expr}</code>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {vars.length > 0 && (
-              <div className="mb-2">
-                <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{t("Variables")}</div>
-                <div className="space-y-0.5">
-                  {vars.map((v) => (
-                    <button
-                      key={v.name}
-                      type="button"
-                      onClick={() => {
-                        onPick(`{${v.name}}`);
-                        setOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition hover:bg-panel-3"
-                    >
-                      <Icon name="data_object" size={15} className="shrink-0 text-muted" />
-                      <span className="min-w-0 flex-1 truncate font-medium">{v.name}</span>
-                      <code className="shrink-0 text-[10.5px] text-faint">{`{${v.name}}`}</code>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {!listNode && (project?.collections?.length || project?.dataSources?.length) ? (
-              <div className="rounded-lg bg-panel-2 p-2 text-[11.5px] leading-snug text-muted">
-                {t("Tip: drop this widget inside a ListView connected to your CMS or API to pick {item.field} here.")}
-              </div>
-            ) : null}
-
-            {itemFields.length === 0 && vars.length === 0 && (
-              <p className="px-2 py-2 text-[12px] leading-snug text-muted">
-                {t("No CMS fields or variables yet. Create a CMS table or connect a ListView first.")}
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                useEditor.getState().setTab("data");
-              }}
-              className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel-2 py-1.5 text-[12px] font-medium text-accent transition hover:bg-panel-3"
-            >
-              <Icon name="table_chart" size={15} /> {t("Open CMS & API data")}
-            </button>
-            {!replace && isBound && (
-              <button
-                type="button"
-                onClick={() => {
-                  onPick("");
-                  setOpen(false);
-                }}
-                className="mt-1 flex w-full items-center justify-center gap-1 rounded-lg py-1 text-[11.5px] text-muted hover:text-danger"
-              >
-                {t("Clear binding")}
-              </button>
-            )}
-          </div>
-        </>
-      )}
-    </div>
   );
 }

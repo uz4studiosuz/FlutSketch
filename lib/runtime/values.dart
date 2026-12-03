@@ -253,13 +253,38 @@ String fsTr(String s) {
   return t == null || t.isEmpty ? s : t;
 }
 
-/// Fills {name} placeholders of a (translated) template.
+/// Fills {name} and {name.field} placeholders of a (translated) template.
 String fsTpl(String template, Map<String, Object?> vars) =>
-    template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}'), (m) {
-      if (!vars.containsKey(m[1])) return m[0]!;
-      final v = vars[m[1]];
+    template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*(?:\.[A-Za-z0-9_.]+)?)\}'), (m) {
+      final token = m[1]!;
+      final dot = token.indexOf('.');
+      if (dot > 0) {
+        final base = token.substring(0, dot);
+        if (!vars.containsKey(base)) return m[0]!;
+        return fsStr(fsJsonGet(vars[base], token.substring(dot + 1)));
+      }
+      if (!vars.containsKey(token)) return m[0]!;
+      final v = vars[token];
       return v is List ? '${v.length}' : fsStr(v);
     });
+
+/// Filters a list by search query and/or category (empty or All/Hammasi/Barchasi skips).
+List<dynamic> fsFilterList(List<dynamic> items, Object? query, Object? category) {
+  final q = fsStr(query).trim().toLowerCase();
+  final c = fsStr(category).trim().toLowerCase();
+  final skipCat = c.isEmpty || c == 'all' || c == 'hammasi' || c == 'barchasi';
+  if (q.isEmpty && skipCat) return items;
+  return [
+    for (final it in items)
+      if ((q.isEmpty || fsStr(it).toLowerCase().contains(q)) && (skipCat || _fsCatMatch(it, c))) it,
+  ];
+}
+
+bool _fsCatMatch(Object? it, String c) {
+  final cat = fsStr(fsJsonGet(it, 'category')).trim().toLowerCase();
+  if (cat.isNotEmpty) return cat == c;
+  return fsStr(it).toLowerCase().contains(c);
+}
 
 void fsSetLang(Object? lang) {
   final l = fsStr(lang).trim();
@@ -725,13 +750,38 @@ String fsTr(String s) {
   return t == null || t.isEmpty ? s : t;
 }
 
-/// Fills {name} placeholders of a (translated) template.
+/// Fills {name} and {name.field} placeholders of a (translated) template.
 String fsTpl(String template, Map<String, Object?> vars) =>
-    template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}'), (m) {
-      if (!vars.containsKey(m[1])) return m[0]!;
-      final v = vars[m[1]];
+    template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*(?:\.[A-Za-z0-9_.]+)?)\}'), (m) {
+      final token = m[1]!;
+      final dot = token.indexOf('.');
+      if (dot > 0) {
+        final base = token.substring(0, dot);
+        if (!vars.containsKey(base)) return m[0]!;
+        return fsStr(fsJsonGet(vars[base], token.substring(dot + 1)));
+      }
+      if (!vars.containsKey(token)) return m[0]!;
+      final v = vars[token];
       return v is List ? '${v.length}' : fsStr(v);
     });
+
+/// Filters a list by search query and/or category (empty or All/Hammasi/Barchasi skips).
+List<dynamic> fsFilterList(List<dynamic> items, Object? query, Object? category) {
+  final q = fsStr(query).trim().toLowerCase();
+  final c = fsStr(category).trim().toLowerCase();
+  final skipCat = c.isEmpty || c == 'all' || c == 'hammasi' || c == 'barchasi';
+  if (q.isEmpty && skipCat) return items;
+  return [
+    for (final it in items)
+      if ((q.isEmpty || fsStr(it).toLowerCase().contains(q)) && (skipCat || _fsCatMatch(it, c))) it,
+  ];
+}
+
+bool _fsCatMatch(Object? it, String c) {
+  final cat = fsStr(fsJsonGet(it, 'category')).trim().toLowerCase();
+  if (cat.isNotEmpty) return cat == c;
+  return fsStr(it).toLowerCase().contains(c);
+}
 
 void fsSetLang(Object? lang) {
   final l = fsStr(lang).trim();
@@ -967,10 +1017,17 @@ Object? initialValue(String type, String initial) {
   }
 }
 
-/// `{nom}` shablonlarini o'zgaruvchi qiymatlari bilan almashtiradi.
+/// `{nom}` va `{nom.maydon}` shablonlarini o'zgaruvchi qiymatlari bilan almashtiradi.
 String interpolate(String template, Object? Function(String name) lookup) {
-  return template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}'), (m) {
-    final v = lookup(m[1]!);
+  return template.replaceAllMapped(RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*(?:\.[A-Za-z0-9_.]+)?)\}'), (m) {
+    final token = m[1]!;
+    final dot = token.indexOf('.');
+    if (dot > 0) {
+      final v = lookup(token.substring(0, dot));
+      if (v == _missing) return m[0]!;
+      return fsStr(fsJsonGet(v, token.substring(dot + 1)));
+    }
+    final v = lookup(token);
     if (v is List) return '${v.length}';
     return v == _missing ? m[0]! : fsStr(v);
   });

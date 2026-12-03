@@ -486,6 +486,8 @@ final List<WidgetSpec> widgetCatalog = [
     maxChildren: 1,
     props: [
       PropSpec('source', 'Ma\'lumot (ro\'yxat o\'zgaruvchisi)', PropType.variable, def: ''),
+      PropSpec('filterBy', 'Qidiruv maydoni', PropType.text, def: ''),
+      PropSpec('categoryBy', 'Kategoriya filtri', PropType.text, def: ''),
       PropSpec('columns', 'Ustunlar (shablon bilan)', PropType.number, def: 1),
       PropSpec('gap', 'Oraliq (shablon bilan)', PropType.number, def: 8),
       PropSpec('showIcon', 'Ikonka ko\'rsatish', PropType.boolean, def: false),
@@ -619,6 +621,8 @@ final List<WidgetSpec> widgetCatalog = [
     maxChildren: -1,
     props: [
       PropSpec('source', 'Ma\'lumot (CMS / API / ro\'yxat)', PropType.variable, def: ''),
+      PropSpec('filterBy', 'Qidiruv maydoni', PropType.text, def: ''),
+      PropSpec('categoryBy', 'Kategoriya filtri', PropType.text, def: ''),
       PropSpec('columns', 'Ustunlar soni', PropType.number, def: 2),
       PropSpec(
         'sizing',

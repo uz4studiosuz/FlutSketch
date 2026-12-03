@@ -345,6 +345,9 @@ const catalogEn: Record<string, string> = {
   "format": "format",
   "rows of": "rows of",
   "at": "at",
+  "Qidiruv maydoni": "Search field",
+  "Kategoriya filtri": "Category filter",
+  "Ma'lumot (CMS / API / ro'yxat)": "Data (CMS / API / list)",
 };
 
 export default catalogEn;
