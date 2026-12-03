@@ -354,6 +354,10 @@ const catalogEn: Record<string, string> = {
   "Bosilganda (onTap)": "On tap (onTap)",
   "Ikki marta bosilganda (onDoubleTap)": "On double tap (onDoubleTap)",
   "Uzoq bosilganda (onLongPress)": "On long press (onLongPress)",
+  "Boshlang'ich qadam (1 dan)": "Starting step (from 1)",
+  "Davom etish tugmasi": "Continue button label",
+  "Tugatish tugmasi": "Finish button label",
+  "Orqaga tugmasi": "Back button label",
 };
 
 export default catalogEn;

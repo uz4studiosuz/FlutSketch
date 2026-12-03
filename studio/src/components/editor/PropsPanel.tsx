@@ -24,6 +24,23 @@ import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 import { t } from "@/lib/i18n";
 
 const shortLabel = (label: string) => label.replace(/\s*\(.*\)$/, "");
+/** Widgets where wrapping in GestureDetector for tap/double-tap/long-press makes logical sense. */
+const GESTURE_WRAP_TYPES = new Set([
+  "container",
+  "column",
+  "row",
+  "stack",
+  "wrap",
+  "center",
+  "align",
+  "icon",
+  "image",
+  "avatar",
+  "badge",
+  "ring",
+  "qr",
+  "lottie",
+]);
 export default function PropsPanel() {
   const screen = useScreen();
   const selectedId = useEditor((s) => s.selectedId);
@@ -32,12 +49,15 @@ export default function PropsPanel() {
   return node && node.id !== screen.root.id ? <NodeProps key={node.id} node={node} /> : <ScreenProps />;
 }
 
-/** Tabs / PageView: pick active page on canvas, add, rename, or remove pages right here. */
+/** Tabs / PageView / Stepper: pick active page/step on canvas, add, rename, or remove items right here. */
 function PagesEditor({ node }: { node: WidgetNode }) {
   const mutate = useEditor((s) => s.mutate);
   const tabs = node.type === "tabs";
-  const key = tabs ? "designTab" : "designPage";
-  const labels = tabs
+  const stepper = node.type === "stepper";
+  const hasLabels = tabs || stepper;
+  const key = tabs ? "designTab" : stepper ? "designStep" : "designPage";
+  const childSuffix = stepper ? "Step" : "Page";
+  const labels = hasLabels
     ? String(node.props.options ?? "")
         .split(",")
         .map((x) => x.trim())
@@ -45,14 +65,14 @@ function PagesEditor({ node }: { node: WidgetNode }) {
     : Array.from({ length: Math.max(1, node.children.length) }, (_, i) => `${t("Page")} ${i + 1}`);
   const shown = Math.min(Math.max(0, Number(node.props[key] ?? 0)), Math.max(0, labels.length - 1));
 
-  /** Every tab gets its own page (a Column), so each one can be filled on the canvas. */
+  /** Every tab/page/step gets its own Column, so each one can be filled on the canvas. */
   const show = (i: number) =>
     mutate((_, s) => {
       const n = findNode(s, node.id);
       if (!n) return;
       while (n.children.length <= i) {
         const page = tree.createNode(s, "column");
-        page.name = tree.uniqueName(s, `${n.name}Page`);
+        page.name = tree.uniqueName(s, `${n.name}${childSuffix}`);
         n.children.push(page);
       }
       n.props[key] = i;
@@ -61,7 +81,7 @@ function PagesEditor({ node }: { node: WidgetNode }) {
   const rename = (i: number, value: string) =>
     mutate((_, s) => {
       const n = findNode(s, node.id);
-      if (!n || !tabs) return;
+      if (!n || !hasLabels) return;
       const next = [...labels];
       next[i] = value.replace(/,/g, "");
       n.props.options = next.filter(Boolean).join(", ");
@@ -73,13 +93,13 @@ function PagesEditor({ node }: { node: WidgetNode }) {
       if (!n) return;
       while (n.children.length < labels.length) {
         const filler = tree.createNode(s, "column");
-        filler.name = tree.uniqueName(s, `${n.name}Page`);
+        filler.name = tree.uniqueName(s, `${n.name}${childSuffix}`);
         n.children.push(filler);
       }
       const page = tree.createNode(s, "column");
-      page.name = tree.uniqueName(s, `${n.name}Page`);
+      page.name = tree.uniqueName(s, `${n.name}${childSuffix}`);
       n.children.push(page);
-      if (tabs) n.props.options = [...labels, `Tab ${labels.length + 1}`].join(", ");
+      if (hasLabels) n.props.options = [...labels, `${stepper ? t("Step") : "Tab"} ${labels.length + 1}`].join(", ");
       n.props[key] = n.children.length - 1;
     });
 
@@ -89,7 +109,7 @@ function PagesEditor({ node }: { node: WidgetNode }) {
       const n = findNode(s, node.id);
       if (!n) return;
       if (i < n.children.length) n.children.splice(i, 1);
-      if (tabs) {
+      if (hasLabels) {
         const next = labels.filter((_, idx) => idx !== i);
         n.props.options = next.join(", ");
       }
@@ -100,9 +120,9 @@ function PagesEditor({ node }: { node: WidgetNode }) {
   return (
     <div className="mx-4 mt-3 rounded-xl border border-line bg-panel-2/60 p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[12px] font-semibold">{tabs ? t("Tabs") : t("Pages")}</span>
+        <span className="text-[12px] font-semibold">{tabs ? t("Tabs") : stepper ? t("Steps") : t("Pages")}</span>
         <button type="button" className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-accent-soft" onClick={addPage}>
-          <Icon name="add" size={15} /> {tabs ? t("Add tab") : t("Add page")}
+          <Icon name="add" size={15} /> {tabs ? t("Add tab") : stepper ? t("Add step") : t("Add page")}
         </button>
       </div>
       <div className="space-y-1.5">
@@ -119,9 +139,13 @@ function PagesEditor({ node }: { node: WidgetNode }) {
               title={t("Pick a tab to show and fill it on the canvas. Tapping the tab bar there selects it — it does not switch.")}
               className={`grid h-6 w-6 shrink-0 place-items-center rounded ${shown === i ? "bg-accent text-white" : "text-muted hover:text-text"}`}
             >
-              <Icon name={shown === i ? "visibility" : "tab"} size={14} />
+              {stepper ? (
+                <span className="text-[11px] font-bold">{i + 1}</span>
+              ) : (
+                <Icon name={shown === i ? "visibility" : "tab"} size={14} />
+              )}
             </button>
-            {tabs ? (
+            {hasLabels ? (
               <input
                 className="min-w-0 flex-1 bg-transparent text-[12.5px] font-medium outline-none"
                 value={l}
@@ -149,7 +173,11 @@ function PagesEditor({ node }: { node: WidgetNode }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-muted">{t("Pick a tab to show and fill it on the canvas. Tapping the tab bar there selects it — it does not switch.")}</p>
+      <p className="mt-2 text-[11px] leading-snug text-muted">
+        {stepper
+          ? t("Pick a step to show and drop widgets inside it on the canvas.")
+          : t("Pick a tab to show and fill it on the canvas. Tapping the tab bar there selects it — it does not switch.")}
+      </p>
     </div>
   );
 }
@@ -751,9 +779,12 @@ function NodeProps({ node }: { node: WidgetNode }) {
           <StyleEditor key={node.id} node={node} />
         ) : activeTab === "props" ? (
           <>
-            {(node.type === "tabs" || node.type === "pageview") && !propQuery && <PagesEditor node={node} />}
+            {(node.type === "tabs" || node.type === "pageview" || node.type === "stepper") && !propQuery && <PagesEditor node={node} />}
             {(node.type === "dropdown" || node.type === "radio" || node.type === "choicechips" || node.type === "segmented") && !propQuery && (
               <OptionsEditor node={node} />
+            )}
+            {!propQuery && !designer && node.type === "stepper" && (
+              <QuickActionEditor eventKey={`${node.id}:finished`} node={node} title={t("On finish")} />
             )}
             {!propQuery && !designer && tapEvent && (
               <QuickActionEditor
@@ -769,7 +800,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 title={`${t("On tap action")} · GestureDetector`}
               />
             )}
-            {!propQuery && !designer && !tapEvent && !gestureParent && !isComp && screen.kind !== "component" && !["spacer", "divider", "expanded"].includes(node.type) && (
+            {!propQuery && !designer && !tapEvent && !gestureParent && !isComp && screen.kind !== "component" && GESTURE_WRAP_TYPES.has(node.type) && (
               <Group title={t("On tap action")}>
                 <div className="space-y-2.5 rounded-xl border border-line bg-panel-2/60 p-3">
                   <p className="text-[12px] leading-snug text-muted">
@@ -861,7 +892,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
             ) : spec.events.length === 0 ? (
               <div className="space-y-2.5">
                 <p className="text-[13px] text-muted">{t("This widget has no events.")}</p>
-                {!isComp && (
+                {!isComp && GESTURE_WRAP_TYPES.has(node.type) && (
                   <button
                     type="button"
                     onClick={() => act((s) => tree.wrapNode(s, node.id, "gesture"))}
@@ -1072,6 +1103,14 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
       const n = findNode(s, node.id)!;
       const empty = v === null || v === undefined || (v === "" && spec.key !== "text" && spec.def !== "");
       setPropAt(n, spec.key, empty ? undefined : v, bp);
+      // Keep native width/height in sync with Style -> Size & Layout (stW/stH).
+      if (spec.key === "height") {
+        setPropAt(n, "stHMode", empty ? undefined : "fixed", bp);
+        setPropAt(n, "stH", empty ? undefined : v, bp);
+      } else if (spec.key === "width") {
+        setPropAt(n, "stWMode", empty ? undefined : "fixed", bp);
+        setPropAt(n, "stW", empty ? undefined : v, bp);
+      }
       // Eski "bold" xususiyati yangi "weight" bilan almashadi.
       if (spec.key === "weight" && bp === "phone") delete n.props.bold;
     }, `${node.id}.${bp}.${spec.key}`);

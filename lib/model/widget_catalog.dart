@@ -838,7 +838,10 @@ final List<WidgetSpec> widgetCatalog = [
     maxChildren: -1,
     props: [
       PropSpec('options', 'Qadamlar (vergul bilan; har biriga bitta bola)', PropType.text, def: 'Ma\'lumot, Manzil, To\'lov'),
-      PropSpec('value', 'Joriy qadam (1 dan)', PropType.number, def: 1),
+      PropSpec('value', 'Boshlang\'ich qadam (1 dan)', PropType.number, def: 1),
+      PropSpec('continueLabel', 'Davom etish tugmasi', PropType.text, def: 'Davom'),
+      PropSpec('finishLabel', 'Tugatish tugmasi', PropType.text, def: 'Tugatish'),
+      PropSpec('cancelLabel', 'Orqaga tugmasi', PropType.text, def: 'Orqaga'),
       PropSpec('horizontal', 'Gorizontal', PropType.boolean, def: false),
       _visible,
     ],

@@ -46,15 +46,15 @@ export function createNode(s: ScreenModel, type: string): WidgetNode {
   return node;
 }
 
-/** Ensures a TabBar / PageView has a Column container for its currently active tab/page and returns it. */
+/** Ensures a TabBar / PageView / Stepper has a Column container for its currently active tab/page/step and returns it. */
 export function activePageContainer(s: ScreenModel, target: WidgetNode): WidgetNode {
-  const key = target.type === "tabs" ? "designTab" : "designPage";
+  const key = target.type === "tabs" ? "designTab" : target.type === "stepper" ? "designStep" : "designPage";
   const idx = Math.max(0, Number(target.props[key] ?? 0));
   while (target.children.length <= idx) {
     const page: WidgetNode = {
       id: newId(),
       type: "column",
-      name: uniqueName(s, `${target.name}Page`),
+      name: uniqueName(s, `${target.name}${target.type === "stepper" ? "Step" : "Page"}`),
       props: widgetDefaults("column"),
       children: [],
     };
@@ -91,7 +91,7 @@ export function drop(s: ScreenModel, targetId: string, payload: DropPayload, pos
   let parent: WidgetNode;
   let index: number;
   if (pos === "inside") {
-    if (target.type === "tabs" || target.type === "pageview") {
+    if (target.type === "tabs" || target.type === "pageview" || target.type === "stepper") {
       parent = activePageContainer(s, target);
       index = parent.children.length;
     } else {

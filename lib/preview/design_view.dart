@@ -108,6 +108,15 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     }
   }
 
+  static WidgetNode? _parentOf(WidgetNode root, String targetId) {
+    for (final c in root.children) {
+      if (c.id == targetId) return root;
+      final found = _parentOf(c, targetId);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
   static String? _inlineTextProp(WidgetNode n) => switch (n.type) {
     'text' || 'button' || 'richtext' || 'listtile' || 'expansion' || 'bubble' => 'text',
     'chip' || 'switch' || 'checkbox' || 'textfield' => 'label',
@@ -266,23 +275,31 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         behavior: HitTestBehavior.opaque,
         onTap: () {
           final add = HardwareKeyboard.instance.isShiftPressed && !isRoot;
-          _state.select(n.id, inScreen: widget.screenId, add: add);
-          if (!add && editProp != null) {
-            final now = DateTime.now();
-            if (_lastTapId == n.id && _lastTapAt != null && now.difference(_lastTapAt!) < const Duration(milliseconds: 350)) {
-              _lastTapId = null;
-              _lastTapAt = null;
-              final box = itemCtx.findRenderObject() as RenderBox?;
-              if (box != null && box.hasSize) {
-                final tl = box.localToGlobal(Offset.zero);
-                final rect = Rect.fromLTWH(tl.dx, tl.dy, box.size.width, box.size.height);
-                _state.inlineEdit(n.id, editProp, n.props[editProp]?.toString() ?? '', rect, inScreen: widget.screenId);
-              }
-            } else {
-              _lastTapId = n.id;
+          final now = DateTime.now();
+          final rapid = !add && _lastTapId == n.id && _lastTapAt != null && now.difference(_lastTapAt!) < const Duration(milliseconds: 420);
+          if (rapid && editProp != null && _state.selectedId == n.id) {
+            _lastTapId = null;
+            _lastTapAt = null;
+            final box = itemCtx.findRenderObject() as RenderBox?;
+            if (box != null && box.hasSize) {
+              final tl = box.localToGlobal(Offset.zero);
+              final rect = Rect.fromLTWH(tl.dx, tl.dy, box.size.width, box.size.height);
+              _state.inlineEdit(n.id, editProp, n.props[editProp]?.toString() ?? '', rect, inScreen: widget.screenId);
+            }
+            return;
+          }
+          if (rapid && editProp == null) {
+            final curId = _state.selectedId ?? n.id;
+            final up = _parentOf(screen.root, curId);
+            if (up != null) {
+              _state.select(up.id, inScreen: widget.screenId);
               _lastTapAt = now;
+              return;
             }
           }
+          _state.select(n.id, inScreen: widget.screenId, add: add);
+          _lastTapId = n.id;
+          _lastTapAt = now;
         },
         onSecondaryTapUp: (d) => _state.contextMenu(n.id, d.globalPosition, inScreen: widget.screenId),
         child: wrappedInner,

@@ -920,6 +920,9 @@ extension _WidgetGen on _ScreenGen {
         if (steps.isEmpty) return 'const SizedBox.shrink()';
         final changed = _hasEvent(n, 'changed') ? '\n$pad1  ${_handler(n, 'changed')}();' : '';
         final finish = _hasEvent(n, 'finished') ? ' else {\n$pad1    ${_handler(n, 'finished')}();\n$pad1  }' : '';
+        final contLbl = (p['continueLabel']?.toString().trim().isNotEmpty ?? false) ? p['continueLabel'].toString() : 'Davom';
+        final finLbl = (p['finishLabel']?.toString().trim().isNotEmpty ?? false) ? p['finishLabel'].toString() : 'Tugatish';
+        final backLbl = (p['cancelLabel']?.toString().trim().isNotEmpty ?? false) ? p['cancelLabel'].toString() : 'Orqaga';
         final stepList = <String>[];
         for (var i = 0; i < steps.length; i++) {
           final content = i < n.children.length ? _w(n.children[i], n, ind + 3) : 'const SizedBox.shrink()';
@@ -935,6 +938,7 @@ extension _WidgetGen on _ScreenGen {
           'onStepTapped: (i) {\n$pad1  setState(() => ${n.name} = i + 1);$changed\n$pad1}',
           'onStepCancel: ${n.name} > 1 ? () {\n$pad1  setState(() => ${n.name}--);$changed\n$pad1} : null',
           'onStepContinue: () {\n$pad1  if (${n.name} < ${steps.length}) {\n$pad1    setState(() => ${n.name}++);${changed.replaceAll('\n', '\n  ')}\n$pad1  }$finish\n$pad1}',
+          'controlsBuilder: (_, details) => Padding(\n$pad1  padding: const EdgeInsets.only(top: 12),\n$pad1  child: Row(children: [\n$pad1    FilledButton(onPressed: details.onStepContinue, child: Text(${n.name} == ${steps.length} ? ${_lit(finLbl)} : ${_lit(contLbl)})),\n$pad1    if (${n.name} > 1) ...[const SizedBox(width: 8), TextButton(onPressed: details.onStepCancel, child: Text(${_lit(backLbl)}))],\n$pad1  ]),\n$pad1)',
           'steps: [\n${stepList.map((e) => '$pad1  $e,').join('\n')}\n$pad1]',
         ], ind);
 

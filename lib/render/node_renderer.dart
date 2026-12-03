@@ -1431,9 +1431,114 @@ class NodeRenderer {
       case 'stepper':
         final steps = dropdownOptions(n);
         if (steps.isEmpty) return host.design ? _placeholder(n) : const SizedBox.shrink();
-        final cur = (fsNum(host.valueOf(n)).toInt() - 1).clamp(0, steps.length - 1);
+        final cur = host.design
+            ? (numProp(p, 'designStep')?.toInt() ?? (fsNum(host.valueOf(n)).toInt() - 1)).clamp(0, steps.length - 1)
+            : (fsNum(host.valueOf(n)).toInt() - 1).clamp(0, steps.length - 1);
+        final contLbl = fsTr((p['continueLabel']?.toString().trim().isNotEmpty ?? false) ? p['continueLabel'].toString() : 'Davom');
+        final finLbl = fsTr((p['finishLabel']?.toString().trim().isNotEmpty ?? false) ? p['finishLabel'].toString() : 'Tugatish');
+        final backLbl = fsTr((p['cancelLabel']?.toString().trim().isNotEmpty ?? false) ? p['cancelLabel'].toString() : 'Orqaga');
+        if (host.design) {
+          // Non-clickable headers in design mode so tapping selects the Stepper; active step's children stay editable.
+          final activeBody = cur < n.children.length ? build(n.children[cur], n) : _placeholder(n);
+          return Builder(
+            builder: (context) {
+              final accent = Theme.of(context).colorScheme.primary;
+              final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45);
+              if (p['horizontal'] == true) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IgnorePointer(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < steps.length; i++) ...[
+                              if (i > 0) Expanded(child: Container(height: 1.5, margin: const EdgeInsets.symmetric(horizontal: 6), color: muted.withValues(alpha: 0.35))),
+                              CircleAvatar(
+                                radius: 12,
+                                backgroundColor: i <= cur ? accent : muted.withValues(alpha: 0.25),
+                                child: i < cur
+                                    ? const Icon(Icons.check, size: 14, color: Colors.white)
+                                    : Text('${i + 1}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: i <= cur ? Colors.white : muted)),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  steps[i],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12.5, fontWeight: i == cur ? FontWeight.w600 : FontWeight.w400),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(padding: const EdgeInsets.only(top: 8), child: activeBody),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < steps.length; i++) ...[
+                    IgnorePointer(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 13,
+                              backgroundColor: i <= cur ? accent : muted.withValues(alpha: 0.25),
+                              child: i < cur
+                                  ? const Icon(Icons.check, size: 15, color: Colors.white)
+                                  : Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: i <= cur ? Colors.white : muted)),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                steps[i],
+                                style: TextStyle(fontSize: 14, fontWeight: i == cur ? FontWeight.w600 : FontWeight.w400),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (i == cur)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 24, top: 4, bottom: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            activeBody,
+                            const SizedBox(height: 8),
+                            IgnorePointer(
+                              child: Row(
+                                children: [
+                                  FilledButton(onPressed: null, child: Text(cur == steps.length - 1 ? finLbl : contLbl)),
+                                  if (cur > 0) ...[
+                                    const SizedBox(width: 8),
+                                    TextButton(onPressed: null, child: Text(backLbl)),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              );
+            },
+          );
+        }
         void go(int i) {
-          if (host.design) return;
           host.setValue(n, i + 1);
           host.fire(n, 'changed');
         }
@@ -1441,27 +1546,37 @@ class NodeRenderer {
           type: p['horizontal'] == true ? StepperType.horizontal : StepperType.vertical,
           physics: const NeverScrollableScrollPhysics(),
           currentStep: cur,
-          onStepTapped: host.design ? null : go,
-          onStepCancel: host.design || cur <= 0 ? null : () => go(cur - 1),
-          onStepContinue: host.design
-              ? null
-              : () {
-                  if (cur < steps.length - 1) {
-                    go(cur + 1);
-                  } else {
-                    host.fire(n, 'finished');
-                  }
-                },
-          controlsBuilder: host.design ? (_, _) => const SizedBox.shrink() : null,
+          onStepTapped: go,
+          onStepCancel: cur <= 0 ? null : () => go(cur - 1),
+          onStepContinue: () {
+            if (cur < steps.length - 1) {
+              go(cur + 1);
+            } else {
+              host.fire(n, 'finished');
+            }
+          },
+          controlsBuilder: (_, details) => Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                FilledButton(
+                  onPressed: details.onStepContinue,
+                  child: Text(cur == steps.length - 1 ? finLbl : contLbl),
+                ),
+                if (cur > 0) ...[
+                  const SizedBox(width: 8),
+                  TextButton(onPressed: details.onStepCancel, child: Text(backLbl)),
+                ],
+              ],
+            ),
+          ),
           steps: [
             for (var i = 0; i < steps.length; i++)
               Step(
                 title: Text(steps[i]),
                 isActive: i <= cur,
                 state: i < cur ? StepState.complete : StepState.indexed,
-                content: i < n.children.length
-                    ? build(n.children[i], n)
-                    : (host.design ? _placeholder(n) : const SizedBox.shrink()),
+                content: i < n.children.length ? build(n.children[i], n) : const SizedBox.shrink(),
               ),
           ],
         );

@@ -4,6 +4,7 @@
 // burchaklar, chegara, soya va shaffoflik. Kalitlar Dart dagi `kStyleKeys` bilan bir xil.
 import { useRef, useState, type ReactNode } from "react";
 
+import { specOf } from "@/lib/catalog";
 import { findNode, parentOf, type WidgetNode, propsAt, setPropAt } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 
@@ -267,8 +268,16 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
   });
   const [allPad, setAllPad] = useState(false);
 
-  const wMode = (p.stWMode as string) ?? "auto";
-  const hMode = (p.stHMode as string) ?? "auto";
+  const spec = specOf(node.type);
+  const hasNativeW = spec.props.some((pr) => pr.key === "width");
+  const hasNativeH = spec.props.some((pr) => pr.key === "height");
+  const nativeW = hasNativeW ? num(p.width) : null;
+  const nativeH = hasNativeH ? num(p.height) : null;
+
+  const wMode = (p.stWMode as string) ?? (nativeW !== null ? "fixed" : "auto");
+  const hMode = (p.stHMode as string) ?? (nativeH !== null ? "fixed" : "auto");
+  const shownW = num(p.stW) ?? nativeW;
+  const shownH = num(p.stH) ?? nativeH;
   const radii = CORNERS.map(([k]) => num(p[k]) ?? 0);
   const uniform = radii.every((x) => x === radii[0]);
   const hasStyle = STYLE_KEYS.some((k) => k in p);
@@ -313,7 +322,14 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               <div className="flex-1">
                 <Segmented
                   value={wMode as "auto" | "fixed" | "fill"}
-                  onChange={(v) => patch({ stWMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stW: null } : { stW: num(p.stW) ?? 120 }) })}
+                  onChange={(v) => {
+                    const nextW = v === "fixed" ? (shownW ?? 120) : null;
+                    patch({
+                      stWMode: v === "auto" ? null : v,
+                      stW: nextW,
+                      ...(hasNativeW ? { width: nextW } : {}),
+                    });
+                  }}
                   items={[
                     { value: "auto", label: t("Auto"), title: t("Fit content") },
                     { value: "fixed", label: t("Fixed"), title: t("Fixed width") },
@@ -323,14 +339,25 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               </div>
             </div>
             {wMode === "fixed" && (
-              <NumField label="W" value={num(p.stW)} onChange={(v) => patch({ stW: v }, `${node.id}.stW`)} />
+              <NumField
+                label="W"
+                value={shownW}
+                onChange={(v) => patch({ stW: v, ...(hasNativeW ? { width: v } : {}) }, `${node.id}.stW`)}
+              />
             )}
             <div className="flex items-center gap-1.5">
               <span className="w-5 text-[12px] font-semibold text-muted">H</span>
               <div className="flex-1">
                 <Segmented
                   value={hMode as "auto" | "fixed" | "fill"}
-                  onChange={(v) => patch({ stHMode: v === "auto" ? null : v, ...(v !== "fixed" ? { stH: null } : { stH: num(p.stH) ?? 48 }) })}
+                  onChange={(v) => {
+                    const nextH = v === "fixed" ? (shownH ?? 48) : null;
+                    patch({
+                      stHMode: v === "auto" ? null : v,
+                      stH: nextH,
+                      ...(hasNativeH ? { height: nextH } : {}),
+                    });
+                  }}
                   items={[
                     { value: "auto", label: t("Auto"), title: t("Fit content") },
                     { value: "fixed", label: t("Fixed"), title: t("Fixed height") },
@@ -340,7 +367,11 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               </div>
             </div>
             {hMode === "fixed" && (
-              <NumField label="H" value={num(p.stH)} onChange={(v) => patch({ stH: v }, `${node.id}.stH`)} />
+              <NumField
+                label="H"
+                value={shownH}
+                onChange={(v) => patch({ stH: v, ...(hasNativeH ? { height: v } : {}) }, `${node.id}.stH`)}
+              />
             )}
           </div>
           <div className="flex flex-col items-center gap-1">
