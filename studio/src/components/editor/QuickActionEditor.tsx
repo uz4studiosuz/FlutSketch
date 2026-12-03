@@ -531,6 +531,9 @@ function buildDetailScreen(project: Project, listNode: WidgetNode | null): Scree
   return s;
 }
 
+/** One-shot hint to auto-open the action picker right after wrapping a widget in GestureDetector. */
+export const autoOpenQuickPicker: { nodeId: string | null } = { nodeId: null };
+
 /** Visual, no-Blockly multi-step action editor with { } data binding, Master->Detail, and Form save. */
 export default function QuickActionEditor({
   eventKey,
@@ -549,7 +552,13 @@ export default function QuickActionEditor({
   const { mutate, openEvent } = useEditor.getState();
 
   const [open, setOpen] = useState(true);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => {
+    if (node && autoOpenQuickPicker.nodeId === node.id) {
+      autoOpenQuickPicker.nodeId = null;
+      return true;
+    }
+    return false;
+  });
   const [replacingIdx, setReplacingIdx] = useState<number | null>(null);
 
   const stack = screen.events[eventKey] ?? EMPTY_BLOCKS;

@@ -14,7 +14,7 @@ import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import { DataBindButton } from "./DataBindButton";
-import QuickActionEditor from "./QuickActionEditor";
+import QuickActionEditor, { autoOpenQuickPicker } from "./QuickActionEditor";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
 import ImageLibrary from "./ImageLibrary";
@@ -756,16 +756,30 @@ function NodeProps({ node }: { node: WidgetNode }) {
               />
             )}
             {!propQuery && !designer && !tapEvent && !isComp && screen.kind !== "component" && !["spacer", "divider", "expanded"].includes(node.type) && (
-              <div className="border-b border-line px-4 py-3">
-                <button
-                  type="button"
-                  onClick={() => act((s) => tree.wrapNode(s, node.id, "gesture"))}
-                  className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong bg-panel-2/50 text-[12px] font-medium text-muted transition hover:border-accent hover:text-accent"
-                >
-                  <Icon name="touch_app" size={16} />
-                  {t("Wrap with GestureDetector")}
-                </button>
-              </div>
+              <Group title={t("On tap action")}>
+                <div className="space-y-2.5 rounded-xl border border-line bg-panel-2/60 p-3">
+                  <p className="text-[12px] leading-snug text-muted">
+                    {t("To add tap, double-tap or long-press actions, wrap this widget in a GestureDetector.")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      let wrappedId: string | null = null;
+                      mutate((_, s) => {
+                        wrappedId = tree.wrapNode(s, node.id, "gesture");
+                      });
+                      if (wrappedId) {
+                        autoOpenQuickPicker.nodeId = wrappedId;
+                        select(wrappedId);
+                      }
+                    }}
+                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-white transition hover:brightness-110"
+                  >
+                    <Icon name="touch_app" size={16} />
+                    {t("Wrap with GestureDetector")}
+                  </button>
+                </div>
+              </Group>
             )}
             {!propQuery && designer && <PrototypeLink node={node} />}
             {(node.type === "listview" || ((node.type === "grid" || node.type === "hscroll" || node.type === "carousel") && Boolean(node.props.source))) && !propQuery && (
