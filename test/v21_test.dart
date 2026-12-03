@@ -1,12 +1,16 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutsketch/codegen/dart_generator.dart';
 import 'package:flutsketch/model/project.dart';
 import 'package:flutsketch/model/samples.dart';
+import 'package:flutsketch/preview/bridge.dart';
+import 'package:flutsketch/preview/preview_state.dart';
 import 'package:flutsketch/render/fs_extra.dart';
 import 'package:flutsketch/render/fs_youtube.dart';
+import 'package:flutsketch/runtime/runtime_screen.dart';
 import 'package:flutsketch/runtime/values.dart';
 
 void main() {
@@ -139,5 +143,38 @@ void main() {
     final screenDart = res.files.firstWhere((f) => f.path.startsWith('lib/screens/main_')).content;
     expect(screenDart, contains('fsFilterList(menu, searchInput.text, catChips)'));
     expect(screenDart, contains('setState(() {});'));
+  });
+
+  testWidgets('RunPreviewApp supports desktop mouse drag-swipe on PageView', (tester) async {
+    final p = sampleCounterProject();
+    final s = p.screens.first;
+    s.root.children
+      ..clear()
+      ..add(
+        WidgetNode(
+          id: 'pv1',
+          type: 'pageview',
+          name: 'pager1',
+          props: {'height': 240, 'dots': true},
+          children: [
+            WidgetNode(id: 'pg1', type: 'text', name: 'pg1', props: {'text': 'Slide One'}),
+            WidgetNode(id: 'pg2', type: 'text', name: 'pg2', props: {'text': 'Slide Two'}),
+          ],
+        ),
+      );
+    final st = PreviewState(MemoryBridge())
+      ..project = p
+      ..screenId = s.id
+      ..mode = 'run';
+    await tester.pumpWidget(PreviewScope(state: st, child: RunPreviewApp(state: st)));
+    await tester.pumpAndSettle();
+    expect(find.text('Slide One'), findsOneWidget);
+
+    // Drag left with a desktop mouse pointer (PointerDeviceKind.mouse) past 50% of 800px viewport.
+    final g = await tester.startGesture(tester.getCenter(find.byType(PageView)), kind: PointerDeviceKind.mouse);
+    await g.moveBy(const Offset(-500, 0));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Slide Two'), findsOneWidget);
   });
 }

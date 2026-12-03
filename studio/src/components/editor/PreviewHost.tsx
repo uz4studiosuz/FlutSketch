@@ -363,7 +363,15 @@ export default function PreviewHost() {
             className={`absolute overflow-hidden ${board ? "bg-transparent" : "bg-white"}`}
             style={{ left: d.screenX, top: d.screenY, width: d.w, height: d.h, borderRadius: d.radius }}
           >
-            <iframe key={previewEpoch} ref={frameRef} src="/preview/index.html" title="Flutter preview" allow="camera; clipboard-write" className="block border-0" style={{ width: d.w, height: d.h - kb }} />
+            <iframe
+              key={previewEpoch}
+              ref={frameRef}
+              src={previewEpoch ? `/preview/index.html?r=${previewEpoch}` : "/preview/index.html"}
+              title="Flutter preview"
+              allow="camera; clipboard-write"
+              className="block border-0"
+              style={{ width: d.w, height: d.h - kb }}
+            />
             {kb > 0 && <SoftKeyboard width={d.w} height={kb} dark={dark} ios={d.ios === true} />}
 
             {inlineEdit && !board && (
