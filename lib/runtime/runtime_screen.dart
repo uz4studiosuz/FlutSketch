@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -130,6 +131,20 @@ class FsVars extends MapBase<String, Object?> {
 /// Current app language in run mode (set_language block); the app rebuilds when it changes.
 final runtimeLang = ValueNotifier<String>('');
 
+/// Enables finger-style drag & swipe with a desktop mouse in Run preview (PageView, Carousel, ListView, HScroll).
+class _MouseTouchScrollBehavior extends MaterialScrollBehavior {
+  const _MouseTouchScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.invertedStylus,
+  };
+}
+
 class RunPreviewApp extends StatelessWidget {
   const RunPreviewApp({super.key, required this.state});
   final PreviewState state;
@@ -155,6 +170,7 @@ class RunPreviewApp extends StatelessWidget {
         builder: (context, dark, _) => MaterialApp(
           key: ValueKey('run-${state.runKey}-${state.screenId}-$lang'),
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const _MouseTouchScrollBehavior(),
           theme: projectTheme(project, dark: dark),
           builder: applyDeviceInsets,
           home: _withSplash(project, RuntimeScreen(screenId: state.screenId)),
