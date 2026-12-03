@@ -261,56 +261,78 @@ export function FrameSizeFields() {
   const mutate = useEditor((s) => s.mutate);
   const comp = screen.kind === "component";
   const w = screen.board?.w ?? (comp ? 360 : FRAME_W);
-  const h = screen.board?.h ?? (comp ? 240 : FRAME_H);
-  const set = (patch: { w?: number; h?: number }) =>
-    mutate((_, s) => void (s.board = { ...s.board, ...patch }), `${screen.id}.board`);
+  const h = comp ? (screen.board?.h ?? 0) : (screen.board?.h ?? FRAME_H);
+  const set = (patch: { w?: number; h?: number | null }) =>
+    mutate((_, s) => {
+      const next = { ...s.board };
+      if (patch.w !== undefined) next.w = patch.w;
+      if (patch.h === null) delete next.h;
+      else if (patch.h !== undefined) next.h = patch.h;
+      s.board = next;
+    }, `${screen.id}.board`);
   const preset = FRAME_PRESETS.find((f) => f.w === w && f.h === h)?.key ?? "custom";
   return (
     <div className="space-y-2.5">
-      <select
-        className="field"
-        value={preset}
-        onChange={(e) => {
-          const f = FRAME_PRESETS.find((x) => x.key === e.target.value);
-          if (f) set({ w: f.w, h: f.h });
-        }}
-      >
-        {FRAME_PRESETS.map((f) => (
-          <option key={f.key} value={f.key}>
-            {f.label} · {f.w}×{f.h}
-          </option>
-        ))}
-        <option value="custom">{t("Custom size")}</option>
-      </select>
+      {!comp && (
+        <select
+          className="field"
+          value={preset}
+          onChange={(e) => {
+            const f = FRAME_PRESETS.find((x) => x.key === e.target.value);
+            if (f) set({ w: f.w, h: f.h });
+          }}
+        >
+          {FRAME_PRESETS.map((f) => (
+            <option key={f.key} value={f.key}>
+              {f.label} · {f.w}×{f.h}
+            </option>
+          ))}
+          <option value="custom">{t("Custom size")}</option>
+        </select>
+      )}
       <div className="grid grid-cols-2 gap-2">
-        {(
-          [
-            ["W", w, (v: number) => set({ w: v })],
-            ["H", h, (v: number) => set({ h: v })],
-          ] as const
-        ).map(([label, v, fn]) => (
-          <label key={label} className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[13px]">
-            <span className="text-faint">{label}</span>
-            <input
-              type="number"
-              min={40}
-              max={4000}
-              className="w-full bg-transparent outline-none"
-              value={v}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (n >= 40 && n <= 4000) fn(n);
-              }}
-            />
-          </label>
-        ))}
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[13px]">
+          <span className="text-faint">W</span>
+          <input
+            type="number"
+            min={40}
+            max={4000}
+            className="w-full bg-transparent outline-none"
+            value={w}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (n >= 40 && n <= 4000) set({ w: n });
+            }}
+          />
+        </label>
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[13px]">
+          <span className="text-faint">H</span>
+          <input
+            type="number"
+            min={40}
+            max={4000}
+            placeholder={comp ? t("Auto") : undefined}
+            className="w-full bg-transparent outline-none"
+            value={comp && !h ? "" : h}
+            onChange={(e) => {
+              if (comp && e.target.value.trim() === "") {
+                set({ h: null });
+                return;
+              }
+              const n = Number(e.target.value);
+              if (n >= 40 && n <= 4000) set({ h: n });
+            }}
+          />
+        </label>
       </div>
-      <button
-        className="flex items-center gap-1.5 text-[12px] text-accent hover:underline"
-        onClick={() => set({ w: h, h: w })}
-      >
-        <Icon name="screen_rotation" size={15} /> {t("Rotate")}
-      </button>
+      {!comp && (
+        <button
+          className="flex items-center gap-1.5 text-[12px] text-accent hover:underline"
+          onClick={() => set({ w: h, h: w })}
+        >
+          <Icon name="screen_rotation" size={15} /> {t("Rotate")}
+        </button>
+      )}
       {!comp && <MirrorToggles />}
     </div>
   );

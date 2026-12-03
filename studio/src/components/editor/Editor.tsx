@@ -206,35 +206,81 @@ export default function Editor() {
           <Link href="/projects" title={t("Projects")} className="mb-2.5 transition hover:opacity-80">
             <Logo size={32} />
           </Link>
-          {ACTIVITY.map(([k, icon, label]) => (
-            <ActivityButton key={k} icon={icon} label={label} active={tab === k} onClick={() => setTab(k)} />
-          ))}
-          <div className="my-1 h-px w-7 bg-line" />
-          <ActivityButton icon="auto_awesome" label="SketchAgent" active={agent} onClick={() => setAgent(!agent)} />
-          {!simple && (
+          {editingComponent ? (
             <>
-              <div className="relative">
-                <ActivityButton icon="forum" label={t("Comments")} active={comments} onClick={() => setComments(!comments)} />
-                {openComments > 0 && (
-                  <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
-                    {openComments}
-                  </span>
-                )}
-              </div>
-              <ActivityButton icon="palette" label={t("Design system")} active={tab === "system"} onClick={() => setTab("system")} />
+              <ActivityButton icon="design_services" label={t("Design")} active onClick={() => {}} />
+              <div className="flex-1" />
+              <PrefsMenu placement="right-end" themeOnly />
+              <ActivityButton icon="arrow_back" label={t("Done & back")} active={false} onClick={closeComponent} />
+            </>
+          ) : (
+            <>
+              {ACTIVITY.map(([k, icon, label]) => (
+                <ActivityButton key={k} icon={icon} label={label} active={tab === k} onClick={() => setTab(k)} />
+              ))}
+              <div className="my-1 h-px w-7 bg-line" />
+              <ActivityButton icon="auto_awesome" label="SketchAgent" active={agent} onClick={() => setAgent(!agent)} />
+              {!simple && (
+                <>
+                  <div className="relative">
+                    <ActivityButton icon="forum" label={t("Comments")} active={comments} onClick={() => setComments(!comments)} />
+                    {openComments > 0 && (
+                      <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+                        {openComments}
+                      </span>
+                    )}
+                  </div>
+                  <ActivityButton icon="palette" label={t("Design system")} active={tab === "system"} onClick={() => setTab("system")} />
+                </>
+              )}
+              <div className="flex-1" />
+              <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
+              <PrefsMenu placement="right-end" themeOnly />
+              <Link href="/projects" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text">
+                <Icon name="logout" size={19} />
+              </Link>
             </>
           )}
-          <div className="flex-1" />
-          <ActivityButton icon="settings" label={t("App Settings")} active={tab === "settings"} onClick={() => setTab("settings")} />
-          <PrefsMenu placement="right-end" themeOnly />
-          <Link href="/projects" title={t("Back to projects")} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text">
-            <Icon name="logout" size={19} />
-          </Link>
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Title bar */}
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
+            {editingComponent ? (
+              <>
+                <button
+                  type="button"
+                  onClick={closeComponent}
+                  className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 text-[12.5px] font-medium text-text transition hover:border-line-strong hover:bg-panel-3"
+                >
+                  <Icon name="arrow_back" size={16} />
+                  {t("Done & back")}
+                </button>
+                <div className="flex items-center gap-1.5 text-[13px]">
+                  <span className="text-purple-500">◆</span>
+                  <span className="font-semibold">{curScreen.name}</span>
+                  <span className="rounded-md bg-purple-500/15 px-1.5 py-0.5 text-[11px] font-medium text-purple-600 dark:text-purple-300">
+                    {t("Custom widget")}
+                  </span>
+                </div>
+                <div className="flex-1" />
+                <div className="flex items-center gap-0.5">
+                  <IconButton icon="undo" title={t("Undo (Ctrl+Z)")} onClick={undo} disabled={!canUndo} size={34} />
+                  <IconButton icon="redo" title={t("Redo (Ctrl+Y)")} onClick={redo} disabled={!canRedo} size={34} />
+                  <TreeToggleButton open={treeOpen} onClick={toggleTree} />
+                  <IconButton icon="refresh" title={t("Reload preview")} onClick={reloadPreview} size={34} />
+                </div>
+                <button
+                  type="button"
+                  onClick={closeComponent}
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-purple-600 px-3 text-[12.5px] font-semibold text-white transition hover:brightness-110"
+                >
+                  <Icon name="check" size={16} />
+                  {t("Done & back")}
+                </button>
+              </>
+            ) : (
+            <>
             <nav className="flex min-w-0 items-center gap-1.5 text-[13px]">
               <span className="truncate font-semibold">{project.name}</span>
               <span className="text-faint">/</span>
@@ -311,6 +357,8 @@ export default function Editor() {
                 {t("Build APK")}
               </Button>
             )}
+            </>
+            )}
           </header>
 
           {/* Body */}
@@ -370,24 +418,6 @@ export default function Editor() {
                   // Above the fixed preview (z-10) so the toolbar shows; clicks pass through to the board.
                   <main className="pointer-events-none relative z-[11] flex min-w-0 flex-1 flex-col">
                     <PreviewSlot board solo={editingComponent} className="flex-1" />
-                    {editingComponent && (
-                      <div className="pointer-events-none absolute inset-x-0 top-3 z-[25] flex justify-center px-4">
-                        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-purple-500/40 bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
-                          <span className="text-[13px] font-semibold text-purple-500">◆</span>
-                          <span className="text-[12.5px] font-semibold">
-                            {t("Editing component")}: <span className="text-muted">{curScreen.name}</span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={closeComponent}
-                            className="flex h-7 items-center gap-1 rounded-full bg-purple-600 px-3 text-[12px] font-semibold text-white transition hover:brightness-110"
-                          >
-                            <Icon name="check" size={15} />
-                            {t("Done & back")}
-                          </button>
-                        </div>
-                      </div>
-                    )}
                     {!editingComponent && <BoardToolbar />}
                     <MultiBar />
                   </main>

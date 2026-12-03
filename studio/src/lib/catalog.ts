@@ -75,7 +75,7 @@ interface Catalog {
 
 /** Widgets are named like in Flutter code (Column, not "Ustun") in every UI language; the translated name is the hint. */
 export const FLUTTER_NAMES: Record<string, string> = {
-  column: "Column", row: "Row", container: "Container", card: "Card", expanded: "Expanded", spacer: "SizedBox",
+  column: "Column", row: "Row", container: "Container", card: "Card", expanded: "Expanded", gesture: "GestureDetector", spacer: "SizedBox",
   divider: "Divider", text: "Text", button: "Button", textfield: "TextField", image: "Image", icon: "Icon",
   switch: "Switch", checkbox: "Checkbox", progress: "ProgressIndicator", center: "Center", wrap: "Wrap",
   listview: "ListView", dropdown: "DropdownButton", chip: "Chip", slider: "Slider", avatar: "CircleAvatar",

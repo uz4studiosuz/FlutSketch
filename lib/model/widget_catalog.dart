@@ -231,6 +231,24 @@ final List<WidgetSpec> widgetCatalog = [
     props: [PropSpec('flex', 'Ulush (flex)', PropType.number, def: 1)],
   ),
   const WidgetSpec(
+    type: 'gesture',
+    label: 'Bosish detektori (GestureDetector)',
+    icon: 'touch_app',
+    category: 'Joylashuv',
+    namePrefix: 'gesture',
+    maxChildren: 1,
+    props: [
+      PropSpec('ripple', 'Bosilganda effekt (InkWell)', PropType.boolean, def: false),
+      PropSpec('radius', 'Effekt burchagi', PropType.number, def: 8),
+      _visible,
+    ],
+    events: [
+      EventSpec('tap', 'Bosilganda (onTap)'),
+      EventSpec('doubleTap', 'Ikki marta bosilganda (onDoubleTap)'),
+      EventSpec('longPress', 'Uzoq bosilganda (onLongPress)'),
+    ],
+  ),
+  const WidgetSpec(
     type: 'spacer',
     label: 'Bo\'shliq (SizedBox)',
     icon: 'space_bar',
@@ -1116,7 +1134,7 @@ bool isHorizontalParent(String? type) => const {'row', 'hscroll', 'grid', 'wrap'
 
 /// The Flutter class a widget type stands for (shown on the designer's selection tag).
 const kFlutterNames = <String, String>{
-  'column': 'Column', 'row': 'Row', 'container': 'Container', 'card': 'Card', 'expanded': 'Expanded', 'spacer': 'SizedBox',
+  'column': 'Column', 'row': 'Row', 'container': 'Container', 'card': 'Card', 'expanded': 'Expanded', 'gesture': 'GestureDetector', 'spacer': 'SizedBox',
   'divider': 'Divider', 'text': 'Text', 'button': 'Button', 'textfield': 'TextField', 'image': 'Image', 'icon': 'Icon',
   'switch': 'Switch', 'checkbox': 'Checkbox', 'progress': 'ProgressIndicator', 'center': 'Center', 'wrap': 'Wrap',
   'listview': 'ListView', 'dropdown': 'DropdownButton', 'chip': 'Chip', 'slider': 'Slider', 'avatar': 'CircleAvatar',

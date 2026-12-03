@@ -166,6 +166,8 @@ export function convertToComponent(nodeId: string) {
   if (!node || node.type === "component" || screen.kind === "component") return;
   const comp = newComponentScreen(p.screens, node.name);
   comp.root.props = { padding: 0, spacing: 0, crossAxis: "stretch" };
+  // Auto-height by default so the frame hugs the converted widget without empty vertical space.
+  comp.board = { w: 360, x: nextFrameX(p.screens), y: 0 };
   let instanceId: string | null = null;
   st.mutate((pp, s) => {
     const n = findNode(s, nodeId);

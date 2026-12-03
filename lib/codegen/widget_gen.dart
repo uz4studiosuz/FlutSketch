@@ -387,6 +387,29 @@ extension _WidgetGen on _ScreenGen {
       case 'expanded':
         return _single(n, ind + 1) ?? 'const SizedBox.shrink()';
 
+      case 'gesture':
+        final ch = _single(n, ind + 1) ?? 'const SizedBox.shrink()';
+        final onTap = _hasEvent(n, 'tap') ? _onPress(n, 'tap') : null;
+        final onDoubleTap = _hasEvent(n, 'doubleTap') ? _onPress(n, 'doubleTap') : null;
+        final onLongPress = _hasEvent(n, 'longPress') ? _onPress(n, 'longPress') : null;
+        if (p['ripple'] == true) {
+          final r = _n(n, 'radius') ?? '8';
+          return _call('InkWell', [
+            'borderRadius: BorderRadius.circular($r)',
+            if (onTap != null) 'onTap: $onTap',
+            if (onDoubleTap != null) 'onDoubleTap: $onDoubleTap',
+            if (onLongPress != null) 'onLongPress: $onLongPress',
+            'child: $ch',
+          ], ind);
+        }
+        return _call('GestureDetector', [
+          'behavior: HitTestBehavior.opaque',
+          if (onTap != null) 'onTap: $onTap',
+          if (onDoubleTap != null) 'onDoubleTap: $onDoubleTap',
+          if (onLongPress != null) 'onLongPress: $onLongPress',
+          'child: $ch',
+        ], ind);
+
       case 'spacer':
         final args = <String>[
           if (_n(n, 'width') != null) 'width: ${_n(n, 'width')}',

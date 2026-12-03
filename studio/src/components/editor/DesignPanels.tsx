@@ -279,6 +279,7 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
   const [showAll, setShowAll] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed);
   const simple = useEditor((s) => modeOf(s.project) === "simple");
+  const isCompScreen = useScreen().kind === "component";
   const toggleCat = (cat: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -367,9 +368,9 @@ export function Palette({ touch }: { touch?: TouchPaletteHooks } = {}) {
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-3.5 pb-4">
-        <PageElements query={query} listView={listView && !touch} />
+        {!isCompScreen && <PageElements query={query} listView={listView && !touch} />}
         <SectionPalette query={query} touch={!!touch} />
-        {!simple && <ComponentPalette query={query} touch={!!touch} />}
+        {!simple && !isCompScreen && <ComponentPalette query={query} touch={!!touch} />}
         {shownComponents.length > 0 && (
           <div className="mb-4">
             <SectionTitle>{t("My components")}</SectionTitle>

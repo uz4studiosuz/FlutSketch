@@ -627,6 +627,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
             type: MaterialType.transparency,
             child: Align(
               alignment: Alignment.topLeft,
+              heightFactor: 1,
               child: NodeRenderer(screen, this).build(screen.root, null),
             ),
           )

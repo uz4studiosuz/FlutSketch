@@ -1268,6 +1268,8 @@ const uz: Record<string, string> = {
   "Custom widget name": "Custom widget nomi",
   "Delete custom widget": "Custom widgetni o'chirish",
   "New custom frame": "Yangi custom frame",
+  "Custom widget": "Custom widget",
+  "Wrap with GestureDetector": "GestureDetector ga o'rash",
 };
 
 export default uz;

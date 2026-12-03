@@ -675,6 +675,34 @@ class NodeRenderer {
       case 'expanded':
         return _single(n) ?? const SizedBox.shrink();
 
+      case 'gesture':
+        final child = _single(n) ?? const SizedBox.shrink();
+        if (host.design) return child;
+        final en = host.enabledOf(n);
+        final onTap = en && host.hasEvent(n, 'tap') ? () => host.fire(n, 'tap') : null;
+        final onDoubleTap = en && host.hasEvent(n, 'doubleTap') ? () => host.fire(n, 'doubleTap') : null;
+        final onLongPress = en && host.hasEvent(n, 'longPress') ? () => host.fire(n, 'longPress') : null;
+        if (p['ripple'] == true) {
+          final r = numProp(p, 'radius') ?? 8;
+          return Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(r),
+              onTap: onTap,
+              onDoubleTap: onDoubleTap,
+              onLongPress: onLongPress,
+              child: child,
+            ),
+          );
+        }
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onDoubleTap: onDoubleTap,
+          onLongPress: onLongPress,
+          child: child,
+        );
+
       case 'spacer':
         return SizedBox(width: numProp(p, 'width'), height: numProp(p, 'height'));
 

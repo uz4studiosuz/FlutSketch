@@ -348,6 +348,12 @@ const catalogEn: Record<string, string> = {
   "Qidiruv maydoni": "Search field",
   "Kategoriya filtri": "Category filter",
   "Ma'lumot (CMS / API / ro'yxat)": "Data (CMS / API / list)",
+  "Bosish detektori (GestureDetector)": "Gesture detector (GestureDetector)",
+  "Bosilganda effekt (InkWell)": "Tap ripple effect (InkWell)",
+  "Effekt burchagi": "Ripple radius",
+  "Bosilganda (onTap)": "On tap (onTap)",
+  "Ikki marta bosilganda (onDoubleTap)": "On double tap (onDoubleTap)",
+  "Uzoq bosilganda (onLongPress)": "On long press (onLongPress)",
 };
 
 export default catalogEn;

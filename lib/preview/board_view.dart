@@ -366,6 +366,7 @@ class _BoardViewState extends State<BoardView> {
     final current = s.id == _state.screenId;
     final inv = 1 / _zoom;
     final mq = MediaQuery.of(context);
+    final autoH = s.isComponent && ((s.board['h'] as num?)?.toDouble() ?? 0) <= 0;
     final title = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _state.frameSelected(s.id),
@@ -383,7 +384,7 @@ class _BoardViewState extends State<BoardView> {
         child: Padding(
           padding: EdgeInsets.only(bottom: 6 * inv),
           child: Text(
-            '${s.isComponent ? '◆ ' : ''}${s.variantOf.isNotEmpty ? '${p.screenById(s.variantOf)?.name ?? ''} / ${s.variantName}' : s.name}  ${r.width.round()}×${r.height.round()}',
+            '${s.isComponent ? '◆ ' : ''}${s.variantOf.isNotEmpty ? '${p.screenById(s.variantOf)?.name ?? ''} / ${s.variantName}' : s.name}  ${r.width.round()}×${autoH ? 'auto' : r.height.round()}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -399,9 +400,10 @@ class _BoardViewState extends State<BoardView> {
       left: _origin + r.left,
       top: _origin + r.top - 24 * inv,
       width: r.width,
-      height: r.height + 24 * inv,
+      height: autoH ? null : r.height + 24 * inv,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
             height: 24 * inv,
@@ -409,7 +411,7 @@ class _BoardViewState extends State<BoardView> {
           ),
           Container(
             width: r.width,
-            height: r.height,
+            height: autoH ? null : r.height,
             foregroundDecoration: BoxDecoration(
               border: Border.all(
                 color: current ? _accent : Colors.transparent,

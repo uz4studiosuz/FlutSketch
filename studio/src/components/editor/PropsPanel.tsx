@@ -388,10 +388,16 @@ function ScreenProps() {
   const designer = mode === "designer";
   const simple = mode === "simple";
   const rootSpec = specOf("column");
+  const isCompScreen = screen.kind === "component";
   return (
     <div className="flex h-full flex-col">
-      <Header icon="smartphone" title={screen.title || screen.name} subtitle={t("Screen · {name}", { name: simple ? t("Page") : screen.name })} />
-      {screen.kind === "component" && (
+      <Header
+        icon="smartphone"
+        isComponent={isCompScreen}
+        title={isCompScreen ? `◆ ${screen.name}` : screen.title || screen.name}
+        subtitle={isCompScreen ? t("Custom widget") : t("Screen · {name}", { name: simple ? t("Page") : screen.name })}
+      />
+      {isCompScreen && (
         <div className="border-b border-line px-4 pb-4">
           <SectionTitle>◆ {t("Parameters")}</SectionTitle>
           <div className="mt-2.5">
@@ -405,26 +411,30 @@ function ScreenProps() {
           </div>
         </div>
       )}
-      {(designer || screen.kind === "component") && (
-        <div className="border-b border-line px-4 pb-4">
+      {(designer || isCompScreen) && (
+        <div className="border-b border-line px-4 pb-4 pt-3">
           <SectionTitle>{t("Frame size")}</SectionTitle>
-          <FrameSizeFields />
+          <div className="mt-2">
+            <FrameSizeFields />
+          </div>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto border-t border-line">
-        <Group title={t("Screen")}>
-          <Field label={t("Title")}>
-            <TextInput value={screen.title} onChange={(v) => mutate((_, s) => void (s.title = v), "screen.title")} />
-          </Field>
-          <ToggleRow label="AppBar" value={screen.showAppBar} onChange={(v) => mutate((_, s) => void (s.showAppBar = v))} />
-          <ToggleRow
-            label={t("Scrollable")}
-            hint={t("When off, Expanded works inside the column")}
-            value={screen.scrollable}
-            onChange={(v) => mutate((_, s) => void (s.scrollable = v))}
-          />
-          <ColorField label={t("Background color")} value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
-        </Group>
+        {!isCompScreen && (
+          <Group title={t("Screen")}>
+            <Field label={t("Title")}>
+              <TextInput value={screen.title} onChange={(v) => mutate((_, s) => void (s.title = v), "screen.title")} />
+            </Field>
+            <ToggleRow label="AppBar" value={screen.showAppBar} onChange={(v) => mutate((_, s) => void (s.showAppBar = v))} />
+            <ToggleRow
+              label={t("Scrollable")}
+              hint={t("When off, Expanded works inside the column")}
+              value={screen.scrollable}
+              onChange={(v) => mutate((_, s) => void (s.scrollable = v))}
+            />
+            <ColorField label={t("Background color")} value={screen.bgColor} onChange={(v) => mutate((_, s) => void (s.bgColor = v))} />
+          </Group>
+        )}
         <Group title={t("Layout")}>
           {rootSpec.props
             .filter((p) => p.key !== "visible")
@@ -432,9 +442,9 @@ function ScreenProps() {
               <PropEditor key={p.key} node={screen.root} spec={p} />
             ))}
         </Group>
-        <BackgroundEditor />
+        {!isCompScreen && <BackgroundEditor />}
         <CanvasBgGroup />
-        {!designer && !simple && (
+        {!designer && !simple && !isCompScreen && (
           <Group title={t("Events")} defaultOpen={false}>
             <EventButton label={t("On screen open")} count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
             {screen.fabIcon && (
@@ -745,6 +755,18 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 title={tapEvent.key === "itemTap" ? t("On item tap") : undefined}
               />
             )}
+            {!propQuery && !designer && !tapEvent && !isComp && screen.kind !== "component" && !["spacer", "divider", "expanded"].includes(node.type) && (
+              <div className="border-b border-line px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => act((s) => tree.wrapNode(s, node.id, "gesture"))}
+                  className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong bg-panel-2/50 text-[12px] font-medium text-muted transition hover:border-accent hover:text-accent"
+                >
+                  <Icon name="touch_app" size={16} />
+                  {t("Wrap with GestureDetector")}
+                </button>
+              </div>
+            )}
             {!propQuery && designer && <PrototypeLink node={node} />}
             {(node.type === "listview" || ((node.type === "grid" || node.type === "hscroll" || node.type === "carousel") && Boolean(node.props.source))) && !propQuery && (
               <div className="mx-4 mt-3 rounded-xl bg-accent-soft p-3 text-[12px] leading-relaxed text-accent-ink">
@@ -795,7 +817,21 @@ function NodeProps({ node }: { node: WidgetNode }) {
           </>
         ) : (
           <Group title={t("Events")}>
-            {spec.events.length === 0 && <p className="text-[13px] text-muted">{t("This widget has no events.")}</p>}
+            {spec.events.length === 0 && (
+              <div className="space-y-2.5">
+                <p className="text-[13px] text-muted">{t("This widget has no events.")}</p>
+                {!isComp && (
+                  <button
+                    type="button"
+                    onClick={() => act((s) => tree.wrapNode(s, node.id, "gesture"))}
+                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3 text-[12.5px] font-semibold text-accent-ink transition hover:brightness-95"
+                  >
+                    <Icon name="touch_app" size={16} />
+                    {t("Wrap with GestureDetector")}
+                  </button>
+                )}
+              </div>
+            )}
             {spec.events.map((e) => {
               const key = `${node.id}:${e.key}`;
               return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
@@ -819,6 +855,7 @@ function WrapMenu({ onPick }: { onPick: (type: string) => void }) {
             {(
               [
                 ["container", t("Wrap with Container")],
+                ["gesture", t("Wrap with GestureDetector")],
                 ["card", t("Wrap with Card")],
                 ["row", t("Wrap with Row")],
                 ["column", t("Wrap with Column")],
