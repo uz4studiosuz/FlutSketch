@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ComponentPalette, SectionPalette } from "./Components";
+import { ComponentPalette, SectionPalette, componentDrag, makeComponentInstance } from "./Components";
 
 import { bridge } from "@/lib/bridge";
 import { haptic } from "@/lib/haptics";
@@ -646,7 +646,14 @@ function TreeRow({
         setHover(null);
         endAllDrags();
         if (p && pos) {
-          useEditor.getState().applyDrop(node.id, p, pos);
+          if ("newType" in p && p.newType === "component" && componentDrag.id) {
+            const inst = makeComponentInstance(screen, componentDrag.id, componentDrag.name ?? "component");
+            componentDrag.id = null;
+            componentDrag.name = null;
+            useEditor.getState().applyDrop(node.id, { node: inst }, pos);
+          } else {
+            useEditor.getState().applyDrop(node.id, p, pos);
+          }
           onDropped(node.id, pos);
         }
       }}
@@ -679,8 +686,16 @@ function TreeRow({
       ) : (
         <span className="w-5" />
       )}
-      <Icon name={symbolName(spec.icon)} size={17} className={selected ? "text-accent" : "text-muted"} />
-      <span className={`flex-1 truncate ${hidden ? "text-faint line-through" : ""} ${selected ? "font-medium" : ""}`}>
+      {node.type === "component" ? (
+        <span className="grid h-[17px] w-[17px] shrink-0 place-items-center text-[13px] font-bold text-purple-500">◆</span>
+      ) : (
+        <Icon name={symbolName(spec.icon)} size={17} className={selected ? "text-accent" : "text-muted"} />
+      )}
+      <span
+        className={`flex-1 truncate ${hidden ? "text-faint line-through" : ""} ${
+          node.type === "component" ? "font-medium text-purple-600 dark:text-purple-300" : selected ? "font-medium" : ""
+        }`}
+      >
         {isRoot ? t("Screen") : node.name}
       </span>
       {hasLogic && <Icon name="bolt" size={15} fill className="text-amber-500" />}

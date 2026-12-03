@@ -179,13 +179,19 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     final Widget content = specOf(n.type).isContainer ? w : IgnorePointer(child: w);
 
     final inside = hover?.pos == DropPos.inside;
-    final tag = isRoot ? (screen.title.isNotEmpty ? screen.title : screen.name) : (kFlutterNames[n.type] ?? n.type);
+    final isComp = n.type == 'component';
+    final outlineColor = isComp ? _compAccent : _accent;
+    final tag = isRoot
+        ? (screen.title.isNotEmpty ? screen.title : screen.name)
+        : isComp
+            ? '◆ ${n.name}'
+            : (kFlutterNames[n.type] ?? n.type);
     Widget inner = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        color: inside ? _accent.withValues(alpha: 0.08) : null,
+        color: inside ? outlineColor.withValues(alpha: 0.08) : null,
         borderRadius: BorderRadius.circular(2),
-        border: Border.all(color: inside || selected ? _accent : Colors.transparent, width: inside ? 2 : 1.5),
+        border: Border.all(color: inside || selected ? outlineColor : Colors.transparent, width: inside ? 2 : 1.5),
       ),
       child: content,
     );
@@ -210,8 +216,8 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
                       ? const SizedBox.shrink()
                       : DecoratedBox(
                           decoration: BoxDecoration(
-                            color: _accent.withValues(alpha: 0.03),
-                            border: Border.all(color: _accent.withValues(alpha: 0.7), width: 1),
+                            color: outlineColor.withValues(alpha: 0.03),
+                            border: Border.all(color: outlineColor.withValues(alpha: 0.7), width: 1),
                           ),
                         ),
                 ),
@@ -513,6 +519,8 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     return null;
   }
 
+  static const _compAccent = Color(0xFF9333EA);
+
   Widget _badgePill(String id, bool isSelected) {
     final rootBox = _rootKey.currentContext?.findRenderObject() as RenderBox?;
     final rect = _rectFor(id);
@@ -520,7 +528,14 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     final isRoot = id == screen.root.id;
     final node = isRoot ? screen.root : screen.findNode(id);
     if (node == null) return const SizedBox.shrink();
-    final tag = isRoot ? (screen.title.isNotEmpty ? screen.title : screen.name) : (kFlutterNames[node.type] ?? node.type);
+    final isComp = node.type == 'component';
+    final compScreen = isComp ? _state.project?.screenById(node.props['ref']?.toString() ?? '') : null;
+    final tag = isRoot
+        ? (screen.title.isNotEmpty ? screen.title : screen.name)
+        : isComp
+            ? '◆ ${node.name}${compScreen != null && !node.name.toLowerCase().startsWith(compScreen.name.toLowerCase()) ? ' · ${compScreen.name}' : ''}'
+            : (kFlutterNames[node.type] ?? node.type);
+    final pillColor = isComp ? _compAccent : _accent;
     final minTop = screen.isComponent ? 4.0 : (_state.safeTop + 4.0);
     final maxTop = (rootBox.size.height - 24.0).clamp(minTop, double.infinity);
     // Sit cleanly above the widget; clamp into the visible viewport when scrolled or near AppBar.
@@ -535,7 +550,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: isSelected ? _accent : _accent.withValues(alpha: 0.9),
+            color: isSelected ? pillColor : pillColor.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(4),
             boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
           ),

@@ -1260,6 +1260,9 @@ const uz: Record<string, string> = {
   "Target list / CMS": "Maqsad ro'yxat / CMS",
   "Text field": "Matn maydoni",
   "— skip —": "— o'tkazib yuborish —",
+  "Component detached — widgets can now be edited independently.": "Komponentdan chiqarildi — widgetlarni endi alohida tahrirlash mumkin.",
+  "Detach": "Chiqarish",
+  "Detach into regular widgets": "Komponentdan chiqarib oddiy widgetlarga aylantirish",
 };
 
 export default uz;

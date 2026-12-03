@@ -18,7 +18,7 @@ import QuickActionEditor from "./QuickActionEditor";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
 import ImageLibrary from "./ImageLibrary";
-import { ComponentParams, ComponentVariants, InstanceProps, convertToComponent } from "./Components";
+import { ComponentParams, ComponentVariants, InstanceProps, convertToComponent, detachComponent } from "./Components";
 import StyleEditor, { ALIGNMENTS, AlignGrid, NumField } from "./StyleEditor";
 
 import { t } from "@/lib/i18n";
@@ -303,14 +303,20 @@ function ScreenPartProps({ part }: { part: string }) {
   );
 }
 
-function Header({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
+function Header({ icon, title, subtitle, isComponent = false }: { icon: string; title: string; subtitle: string; isComponent?: boolean }) {
   return (
     <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-      <span className="grid h-10 w-10 place-items-center rounded-lg bg-accent-soft text-accent">
-        <Icon name={icon} size={22} />
+      <span
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
+          isComponent ? "bg-purple-500/15 text-purple-500" : "bg-accent-soft text-accent"
+        }`}
+      >
+        {isComponent ? <span className="text-[18px] font-bold">◆</span> : <Icon name={icon} size={22} />}
       </span>
       <div className="min-w-0">
-        <div className="truncate text-[14px] font-semibold tracking-tight">{title}</div>
+        <div className={`truncate text-[14px] font-semibold tracking-tight ${isComponent ? "text-purple-600 dark:text-purple-300" : ""}`}>
+          {title}
+        </div>
         <div className="truncate text-[12px] text-muted">{subtitle}</div>
       </div>
     </div>
@@ -624,13 +630,17 @@ function NodeProps({ node }: { node: WidgetNode }) {
   const eventsCount = spec.events.reduce((a, e) => a + (screen.events[`${node.id}:${e.key}`]?.length ?? 0), 0);
   const tapEvent = spec.events.find((e) => e.key === "pressed" || e.key === "tap" || e.key === "itemTap");
   const activeTab = (designer || simple) && tab === "events" ? "props" : tab;
+  const isComp = node.type === "component";
+  const compDef = useEditor((s) => (isComp ? s.project?.screens.find((x) => x.id === node.props.ref) : null));
+  const canMakeComponent = !simple && !isComp && screen.kind !== "component";
 
   return (
     <div className="flex h-full flex-col">
       <Header
         icon={symbolName(spec.icon)}
-        title={simple ? shortLabel(spec.hint || spec.label) : node.name}
-        subtitle={simple ? spec.category : spec.label}
+        isComponent={isComp}
+        title={isComp ? `◆ ${node.name}` : simple ? shortLabel(spec.hint || spec.label) : node.name}
+        subtitle={isComp ? `${t("Component")} · ${compDef?.name ?? node.id}` : simple ? spec.category : spec.label}
       />
       {node.type === "canvas" && (
         <button
@@ -662,19 +672,24 @@ function NodeProps({ node }: { node: WidgetNode }) {
         <span className="mx-1 h-5 w-px bg-line" />
         {!simple && <IconButton icon="code" title={t("Edit code")} onClick={() => openWidgetCode(node.id)} />}
         <IconButton icon="content_copy" title={t("Duplicate (Ctrl+D)")} onClick={() => act((s) => tree.duplicateNode(s, node.id))} />
-        {!simple && (
-          <>
-            <IconButton
-              icon="diamond"
-              title={t("Make a custom widget (◆): reuse it anywhere (lists too), edit once — every copy updates")}
-              onClick={() => {
-                convertToComponent(node.id);
-                useEditor.getState().log(t("◆ Custom widget created — find it in the palette (Custom widgets); add parameters to fill it per use"));
-              }}
-            />
-            <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />
-          </>
+        {canMakeComponent && (
+          <IconButton
+            icon="diamond"
+            title={t("Make a custom widget (◆): reuse it anywhere (lists too), edit once — every copy updates")}
+            onClick={() => {
+              convertToComponent(node.id);
+              useEditor.getState().log(t("◆ Custom widget created — find it in the palette (Custom widgets); add parameters to fill it per use"));
+            }}
+          />
         )}
+        {isComp && (
+          <IconButton
+            icon="link_off"
+            title={t("Detach into regular widgets")}
+            onClick={() => detachComponent(node.id)}
+          />
+        )}
+        {!simple && <WrapMenu onPick={(t) => act((s) => tree.wrapNode(s, node.id, t))} />}
         <IconButton icon="arrow_upward_alt" title={t("Select parent")} onClick={() => select(parentOf(screen, node.id)?.id ?? null)} />
         <div className="flex-1" />
         <IconButton icon="delete" title={t("Delete (Delete)")} className="hover:!bg-red-50 hover:!text-danger" onClick={() => act((s) => tree.deleteNode(s, node.id))} />

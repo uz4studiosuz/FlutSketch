@@ -10,6 +10,7 @@ import { deviceOf, keyboardHeight, type DeviceSpec } from "@/lib/devices";
 import { execTool } from "@/lib/agent/tools";
 import { findNode, newId, parentOf } from "@/lib/model";
 import { SECTIONS, sectionDrag } from "@/lib/sections";
+import { componentDrag, makeComponentInstance } from "./Components";
 import { useEditor } from "@/lib/store";
 import { useDark } from "@/lib/theme";
 
@@ -226,6 +227,16 @@ export default function PreviewHost() {
           if (sectionDrag.key && m.newType) {
             dropSection(sectionDrag.key, m.targetId as string, (m.position as "before" | "after" | "inside") ?? "inside");
             sectionDrag.key = null;
+            break;
+          }
+          if (componentDrag.id && m.newType === "component") {
+            const cur = st.project?.screens.find((x) => x.id === st.screenId);
+            if (cur) {
+              const inst = makeComponentInstance(cur, componentDrag.id, componentDrag.name ?? "component");
+              st.applyDrop(m.targetId as string, { node: inst }, (m.position as "before" | "after" | "inside") ?? "inside");
+            }
+            componentDrag.id = null;
+            componentDrag.name = null;
             break;
           }
           st.applyDrop(

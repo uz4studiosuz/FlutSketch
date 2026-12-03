@@ -143,28 +143,96 @@ export function addComponentFrame() {
   setTimeout(() => boardCommand("focus", s.id), 400);
 }
 
+/** Currently dragged custom widget from the palette (consumed on drop). */
+export const componentDrag: { id: string | null; name: string | null } = { id: null, name: null };
+
+/** Creates a component instance node for a given component screen id. */
+export function makeComponentInstance(s: ScreenModel, compId: string, compName: string): WidgetNode {
+  return {
+    id: newId(),
+    type: "component",
+    name: tree.uniqueName(s, `${compName}Instance`),
+    props: { ref: compId },
+    children: [],
+  };
+}
+
 /** Turns the selected widget into a component; the widget is replaced by an instance of it. */
 export function convertToComponent(nodeId: string) {
   const st = useEditor.getState();
   const p = st.project!;
   const screen = p.screens.find((s) => s.id === st.screenId)!;
   const node = findNode(screen, nodeId);
-  if (!node) return;
+  if (!node || node.type === "component" || screen.kind === "component") return;
   const comp = newComponentScreen(p.screens, node.name);
   comp.root.props = { padding: 0, spacing: 0, crossAxis: "stretch" };
   let instanceId: string | null = null;
   st.mutate((pp, s) => {
     const n = findNode(s, nodeId);
     const parent = parentOf(s, nodeId);
-    if (!n || !parent) return;
+    if (!n || !parent || n.type === "component" || s.kind === "component") return;
     comp.root.children = [structuredClone(n)];
     pp.screens.push(comp);
-    const inst: WidgetNode = { id: newId(), type: "component", name: tree.uniqueName(s, `${n.name}Instance`), props: { ref: comp.id }, children: [] };
+    const inst = makeComponentInstance(s, comp.id, n.name);
     parent.children[parent.children.indexOf(n)] = inst;
     instanceId = inst.id;
   });
   if (instanceId) st.select(instanceId);
   st.log(t("\"{name}\" is now a component — edit it on its own frame; every instance updates.", { name: comp.name }));
+}
+
+/** Detaches a component instance back into regular editable widgets, preserving parameter values. */
+export function detachComponent(nodeId: string) {
+  const st = useEditor.getState();
+  let detachedId: string | null = null;
+  st.mutate((pp, s) => {
+    const inst = findNode(s, nodeId);
+    const parent = parentOf(s, nodeId);
+    if (!inst || !parent || inst.type !== "component") return;
+    const targetId = String(inst.props.variant || inst.props.ref || "");
+    const comp = pp.screens.find((sc) => sc.id === targetId && sc.kind === "component");
+    if (!comp || comp.root.children.length === 0) return;
+
+    // Resolve parameter values: instance override (`p_<name>`) wins over default `initial`.
+    const params = new Map<string, string>();
+    for (const v of comp.variables.filter(isParam)) {
+      const ov = inst.props[`p_${v.name}`];
+      params.set(v.name, ov !== undefined && ov !== "" ? String(ov) : v.initial);
+    }
+    const sub = (str: string) =>
+      str.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (m, k) => (params.has(k) ? params.get(k)! : m));
+
+    const tpl: WidgetNode =
+      comp.root.children.length === 1
+        ? structuredClone(comp.root.children[0])
+        : {
+            id: newId(),
+            type: "column",
+            name: comp.name,
+            props: structuredClone(comp.root.props),
+            children: structuredClone(comp.root.children),
+          };
+    if (params.size > 0) {
+      for (const n of walk(tpl)) {
+        for (const [k, v] of Object.entries(n.props)) {
+          if (typeof v === "string" && v.includes("{")) n.props[k] = sub(v);
+        }
+      }
+    }
+    // Preserve layout/style props that were set directly on the instance wrapper (st*).
+    for (const [k, v] of Object.entries(inst.props)) {
+      if (k.startsWith("st") && tpl.props[k] === undefined) tpl.props[k] = v;
+    }
+    const fresh = tree.instantiate(s, tpl);
+    const idx = parent.children.indexOf(inst);
+    if (idx < 0) return;
+    parent.children[idx] = fresh;
+    detachedId = fresh.id;
+  });
+  if (detachedId) {
+    st.select(detachedId);
+    st.log(t("Component detached — widgets can now be edited independently."));
+  }
 }
 
 /** Palette section: the project's components (tap to add an instance). */
@@ -196,11 +264,26 @@ export function ComponentPalette({ query, touch }: { query: string; touch: boole
         {comps.map((c) => (
           <div key={c.id} className="group relative">
           <button
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData("text/plain", `component:${c.id}`);
+              e.dataTransfer.effectAllowed = "copy";
+              componentDrag.id = c.id;
+              componentDrag.name = c.name;
+              setTimeout(() => useEditor.getState().setDragType("component"), 0);
+            }}
+            onDragEnd={() => {
+              endAllDrags();
+              setTimeout(() => {
+                componentDrag.id = null;
+                componentDrag.name = null;
+              }, 1500);
+            }}
             onClick={() => add(c)}
-            title={t("{name} — tap to add", { name: c.name })}
-            className="flex w-full flex-col items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-accent-ink transition hover:brightness-95"
+            title={t("{name} — drag or tap", { name: c.name })}
+            className="flex w-full cursor-grab flex-col items-center gap-2 rounded-xl border border-purple-500/35 bg-purple-500/10 px-2 pb-3 pt-3.5 text-center text-[12px] font-medium text-purple-600 transition hover:brightness-95 active:cursor-grabbing dark:text-purple-300"
           >
-            <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-[17px] text-accent shadow-card ring-1 ring-line">◆</span>
+            <span className="grid h-9 w-9 place-items-center rounded-md bg-panel text-[17px] text-purple-500 shadow-card ring-1 ring-purple-500/30">◆</span>
             <span className="w-full truncate">{c.name}</span>
           </button>
           <button
@@ -292,12 +375,23 @@ export function InstanceProps({ node }: { node: WidgetNode }) {
               </label>
             );
           })}
-          <button
-            className="flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
-            onClick={() => openComponentInDesigner(comp.id)}
-          >
-            <Icon name="open_in_new" size={15} /> {t("Edit the component")}
-          </button>
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-purple-500/35 bg-purple-500/10 px-2.5 text-[12px] font-medium text-purple-600 transition hover:bg-purple-500/20 dark:text-purple-300"
+              onClick={() => openComponentInDesigner(comp.id)}
+            >
+              <Icon name="open_in_new" size={14} /> {t("Edit the component")}
+            </button>
+            <button
+              type="button"
+              title={t("Detach into regular widgets")}
+              className="flex h-8 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[12px] font-medium text-muted transition hover:border-line-strong hover:text-text"
+              onClick={() => detachComponent(node.id)}
+            >
+              <Icon name="link_off" size={14} /> {t("Detach")}
+            </button>
+          </div>
         </>
       )}
     </div>
