@@ -203,7 +203,6 @@ final List<WidgetSpec> widgetCatalog = [
       ),
       _visible,
     ],
-    events: [_tap],
   ),
   const WidgetSpec(
     type: 'card',
