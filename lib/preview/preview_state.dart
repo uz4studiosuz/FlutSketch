@@ -80,6 +80,12 @@ class PreviewState extends ChangeNotifier {
   /// Sensorli ekran: kanvasda widget uzoq bosib sudraladi.
   bool touch = false;
 
+  /// Simple mode: "+" buttons around the selection and plain element names.
+  bool simple = false;
+
+  /// Plain element names in Simple mode (type → name; "heading" for big text).
+  Map<String, String> simpleLabels = const {};
+
   double safeTop = 0;
   double safeBottom = 0;
 
@@ -289,6 +295,8 @@ class PreviewState extends ChangeNotifier {
         safeTop = (m['safeTop'] as num?)?.toDouble() ?? safeTop;
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
+        simple = m['simple'] as bool? ?? false;
+        if (m['labels'] is Map) simpleLabels = {for (final e in (m['labels'] as Map).entries) '${e.key}': '${e.value}'};
         boardDark = m['boardDark'] as bool? ?? boardDark;
         boardLinks = m['boardLinks'] as bool? ?? boardLinks;
         boardSolo = m['boardSolo'] as bool? ?? false;

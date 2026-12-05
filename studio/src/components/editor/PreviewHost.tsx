@@ -8,7 +8,9 @@ import { handleDebugMessage, useDebug } from "@/lib/debug";
 import { haptic, type HapticKind } from "@/lib/haptics";
 import { deviceOf, keyboardHeight, type DeviceSpec } from "@/lib/devices";
 import { execTool } from "@/lib/agent/tools";
-import { findNode, newId, parentOf } from "@/lib/model";
+import { findNode, modeOf, newId, parentOf } from "@/lib/model";
+import { simpleDrag, useInsertMenu } from "@/lib/insertMenu";
+import { simpleCanvasLabels } from "@/lib/simpleLabels";
 import { SECTIONS, sectionDrag } from "@/lib/sections";
 import { componentDrag, makeComponentInstance } from "./Components";
 import { useEditor } from "@/lib/store";
@@ -234,6 +236,11 @@ export default function PreviewHost() {
             sectionDrag.key = null;
             break;
           }
+          if (simpleDrag.id && simpleDrag.place && m.newType) {
+            simpleDrag.place(simpleDrag.id, m.targetId as string, (m.position as "before" | "after" | "inside") ?? "inside");
+            simpleDrag.id = null;
+            break;
+          }
           if (componentDrag.id && m.newType === "component") {
             const cur = st.project?.screens.find((x) => x.id === st.screenId);
             if (cur) {
@@ -253,6 +260,19 @@ export default function PreviewHost() {
         case "haptic":
           haptic(m.kind as HapticKind);
           break;
+        case "insertAt": {
+          // Simple mode "+" on the canvas: open the element menu at that spot (page coordinates).
+          const r = frameEl?.getBoundingClientRect();
+          if (!r || !frameEl) break;
+          const scale = r.width / (frameEl.offsetWidth || r.width);
+          useInsertMenu.getState().open({
+            id: m.id as string,
+            pos: m.pos === "before" ? "before" : "after",
+            x: r.left + Number(m.x) * scale,
+            y: r.top + Number(m.y) * scale,
+          });
+          break;
+        }
         case "console":
           st.log(m.text as string, m.error as boolean);
           break;
@@ -554,6 +574,7 @@ function sync(withProject = true) {
       ? { safeTop: BARE_STATUS, safeBottom: 0 }
       : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),
     touch: isTouch(),
+    ...(modeOf(s.project) === "simple" ? { simple: true, labels: simpleCanvasLabels() } : {}),
   });
 }
 

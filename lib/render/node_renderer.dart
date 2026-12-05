@@ -742,12 +742,14 @@ class NodeRenderer {
         final pad = r == null ? null : const EdgeInsets.symmetric(horizontal: 8);
         final size = h == null ? null : Size(64, h);
         final ts = fs == null ? null : TextStyle(fontSize: fs);
+        // The icon follows the text size (smaller button → smaller icon).
+        final iconSize = buttonIconSize(fs);
         final side = style == 'outlined' && color != null ? BorderSide(color: color) : null;
         final bg = solid ? color : null;
         if (kIos) {
           // iOS: CupertinoButton — filled for primary actions, plain (tinted text) otherwise.
           final label = Text(_text(n, p['text']?.toString() ?? ''), maxLines: 1, softWrap: false, style: TextStyle(color: fg, fontSize: fs?.toDouble()));
-          final child = icon == null ? label : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 20, color: fg), const SizedBox(width: 6), label]);
+          final child = icon == null ? label : Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: iconSize ?? 20, color: fg), const SizedBox(width: 6), label]);
           final radius = r == null ? null : BorderRadius.circular(r.toDouble());
           final Widget b = solid
               ? (color == null
@@ -770,7 +772,7 @@ class NodeRenderer {
             );
             return icon == null
                 ? ElevatedButton(onPressed: onPressed, style: s, child: text)
-                : ElevatedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
+                : ElevatedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon, size: iconSize), label: text);
           case 'outlined':
             final s = OutlinedButton.styleFrom(
               foregroundColor: fg,
@@ -782,12 +784,12 @@ class NodeRenderer {
             );
             return icon == null
                 ? OutlinedButton(onPressed: onPressed, style: s, child: text)
-                : OutlinedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
+                : OutlinedButton.icon(onPressed: onPressed, style: s, icon: Icon(icon, size: iconSize), label: text);
           case 'text':
             final s = TextButton.styleFrom(foregroundColor: fg, shape: shape, padding: pad, minimumSize: size, textStyle: ts);
             return icon == null
                 ? TextButton(onPressed: onPressed, style: s, child: text)
-                : TextButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
+                : TextButton.icon(onPressed: onPressed, style: s, icon: Icon(icon, size: iconSize), label: text);
           default:
             final s = FilledButton.styleFrom(
               backgroundColor: bg,
@@ -799,7 +801,7 @@ class NodeRenderer {
             );
             return icon == null
                 ? FilledButton(onPressed: onPressed, style: s, child: text)
-                : FilledButton.icon(onPressed: onPressed, style: s, icon: Icon(icon), label: text);
+                : FilledButton.icon(onPressed: onPressed, style: s, icon: Icon(icon, size: iconSize), label: text);
         }
 
       case 'textfield':

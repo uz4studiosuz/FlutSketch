@@ -2,18 +2,20 @@
 
 // Simple mode: plain-language building for everyone. No Column/Row/axis — the page is a
 // list of elements from top to bottom; each element shows only a few clear settings.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { specOf, symbolName } from "@/lib/catalog";
 import { t } from "@/lib/i18n";
-import { findNode, parentOf, walk, type ScreenModel, type WidgetNode } from "@/lib/model";
+import { findNode, parentOf, walk, type Project, type ScreenModel, type WidgetNode } from "@/lib/model";
+import { simpleDrag, useInsertMenu } from "@/lib/insertMenu";
+import { SIMPLE_TYPE_LABELS } from "@/lib/simpleLabels";
 import { useEditor, useScreen } from "@/lib/store";
 import * as tree from "@/lib/tree";
 
 import { IconField } from "../IconPicker";
 import { Icon, Toggle } from "../ui";
 import { SectionPalette } from "./Components";
-import { Palette } from "./DesignPanels";
+import { Palette, endAllDrags } from "./DesignPanels";
 import QuickActionEditor from "./QuickActionEditor";
 
 type Props = Record<string, unknown>;
@@ -25,7 +27,7 @@ interface SimpleItem {
   label: string;
   desc: string;
   props?: () => Props;
-  build?: (s: ScreenModel) => WidgetNode;
+  build?: (s: ScreenModel, p: Project) => WidgetNode;
 }
 
 /** What a beginner can add, in plain words. */
@@ -53,6 +55,54 @@ export const SIMPLE_ITEMS: SimpleItem[] = [
       return card;
     },
   },
+  {
+    id: "row",
+    type: "row",
+    icon: "view_column",
+    label: "Side by side",
+    desc: "Two things next to each other",
+    build: (s) => {
+      const row = tree.createNode(s, "row");
+      Object.assign(row.props, { spacing: 12, crossAxis: "start" });
+      for (const label of [t("Left side"), t("Right side")]) {
+        const exp = tree.createNode(s, "expanded");
+        const col = tree.createNode(s, "column");
+        Object.assign(col.props, { crossAxis: "start", spacing: 6 });
+        const txt = tree.createNode(s, "text");
+        Object.assign(txt.props, { text: label, fontSize: 15 });
+        col.children.push(txt);
+        exp.children.push(col);
+        row.children.push(exp);
+      }
+      return row;
+    },
+  },
+  {
+    id: "list",
+    type: "listview",
+    icon: "format_list_bulleted",
+    label: "List",
+    desc: "Repeats for every record",
+    build: (s, p) => {
+      // A small data table + a list that shows one row per record.
+      let name = "items";
+      for (let i = 2; (p.collections ?? []).some((c) => c.name === name) || (p.globals ?? []).some((g) => g.name === name); i++) name = `items${i}`;
+      (p.collections ??= []).push({
+        name,
+        fields: [
+          { name: "title", type: "text" },
+          { name: "note", type: "text" },
+        ],
+        items: [1, 2, 3].map((i) => ({ title: `${t("Item")} ${i}`, note: t("A short note") })),
+      });
+      const list = tree.createNode(s, "listview");
+      Object.assign(list.props, { source: name, dividers: true });
+      const tile = tree.createNode(s, "listtile");
+      Object.assign(tile.props, { text: "{item.title}", subtitle: "{item.note}", leading: "circle", trailing: "chevron_right" });
+      list.children.push(tile);
+      return list;
+    },
+  },
   { id: "input", type: "textfield", icon: "edit_note", label: "Input field", desc: "The user types text", props: () => ({ label: t("Your name") }) },
   { id: "item", type: "listtile", icon: "list", label: "List item", desc: "Icon, title and note" },
   { id: "icon", type: "icon", icon: "star", label: "Icon", desc: "A small symbol" },
@@ -63,25 +113,42 @@ export const SIMPLE_ITEMS: SimpleItem[] = [
 ];
 
 /** Adds a Simple item after the selection (or inside a selected card), selects it. */
+function makeItem(item: SimpleItem, s: ScreenModel, p: Project): WidgetNode {
+  if (item.build) return item.build(s, p);
+  const node = tree.createNode(s, item.type);
+  if (item.props) Object.assign(node.props, item.props());
+  return node;
+}
+
 export function addSimpleItem(item: SimpleItem) {
   const st = useEditor.getState();
   let added: string | null = null;
-  st.mutate((_, s) => {
-    let node: WidgetNode;
-    if (item.build) node = item.build(s);
-    else {
-      node = tree.createNode(s, item.type);
-      if (item.props) Object.assign(node.props, item.props());
-    }
-    added = tree.addSmart(s, simpleTarget(s, st.selectedId), node);
+  st.mutate((p, s) => {
+    added = tree.addSmart(s, simpleTarget(s, st.selectedId), makeItem(item, s, p));
   });
   if (added) st.select(added);
 }
+
+/** Inserts an item right before / after (or into) an element: the canvas "+" buttons and drops. */
+function insertSimpleItem(item: SimpleItem, id: string, pos: "before" | "after" | "inside") {
+  const st = useEditor.getState();
+  let added: string | null = null;
+  st.mutate((p, s) => {
+    added = tree.drop(s, id, { node: makeItem(item, s, p) }, pos);
+  });
+  if (added) st.select(added);
+}
+
+simpleDrag.place = (id, targetId, pos) => {
+  const item = SIMPLE_ITEMS.find((i) => i.id === id);
+  if (item) insertSimpleItem(item, targetId, pos);
+};
 
 /** In Simple mode an element goes inside a selected card / box, otherwise right after the selected element. */
 function simpleTarget(s: ScreenModel, selectedId: string | null): string | null {
   const sel = findNode(s, selectedId);
   if (!sel || sel.id === s.root.id) return null;
+  if (sel.type === "row") return sel.id;
   if (sel.type === "card" || sel.type === "container") {
     // Cards hold a column: add into it.
     const inner = sel.children[0];
@@ -93,8 +160,8 @@ function simpleTarget(s: ScreenModel, selectedId: string | null): string | null 
 /** Plain name of a node for lists and headers. */
 export function simpleLabel(n: WidgetNode): string {
   if (n.type === "text") return Number(n.props.fontSize ?? 16) >= 20 ? t("Heading") : t("Text");
-  const item = SIMPLE_ITEMS.find((i) => i.type === n.type);
-  if (item) return t(item.label);
+  const known = SIMPLE_TYPE_LABELS[n.type];
+  if (known) return t(known);
   const spec = specOf(n.type);
   return (spec.hint || spec.label).replace(/\s*\(.*\)$/, "");
 }
@@ -108,16 +175,25 @@ const preview = (n: WidgetNode) => String(n.props.text ?? n.props.label ?? n.pro
 
 /** Elements a beginner sees in the page list (layout wrappers are skipped). */
 function visibleChildren(n: WidgetNode): WidgetNode[] {
-  return n.children.flatMap((c) => (c.type === "column" || c.type === "row" || c.type === "gesture" ? visibleChildren(c) : [c]));
+  return n.children.flatMap((c) => (c.type === "column" || c.type === "gesture" || c.type === "expanded" ? visibleChildren(c) : [c]));
 }
 
 /** Left panel in Simple mode. */
 export function SimplePalette() {
   const screen = useScreen();
   const selectedId = useEditor((s) => s.selectedId);
-  const [sections, setSections] = useState(false);
   const [all, setAll] = useState(false);
   const items = visibleChildren(screen.root);
+  // Narrow panel → smaller icons, no descriptions.
+  const box = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setCompact(el.clientWidth < 270));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [all]);
   const act = (fn: (s: ScreenModel) => string | null | boolean) => {
     let res: string | null | boolean = null;
     useEditor.getState().mutate((_, s) => {
@@ -164,23 +240,34 @@ export function SimplePalette() {
     );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={box} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-auto px-3.5 pb-4 pt-3.5">
         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{t("Add to the page")}</h3>
         <div className="grid grid-cols-2 gap-1.5">
           {SIMPLE_ITEMS.map((it) => (
             <button
               key={it.id}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData("text/plain", `simple:${it.id}`);
+                e.dataTransfer.effectAllowed = "copy";
+                simpleDrag.id = it.id;
+                setTimeout(() => useEditor.getState().setDragType(it.type), 0);
+              }}
+              onDragEnd={() => {
+                endAllDrags();
+                setTimeout(() => (simpleDrag.id = null), 1500);
+              }}
               onClick={() => addSimpleItem(it)}
               title={t(it.desc)}
-              className="group flex items-center gap-2.5 rounded-xl border border-line bg-panel-2 px-2.5 py-2.5 text-left transition hover:border-accent/50 hover:bg-accent-soft"
+              className={`group flex items-center rounded-xl border border-line bg-panel-2 text-left transition hover:border-accent/50 hover:bg-accent-soft ${compact ? "gap-2 px-2 py-2" : "gap-2.5 px-2.5 py-2.5"}`}
             >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-panel text-muted shadow-card ring-1 ring-line transition group-hover:text-accent">
-                <Icon name={it.icon} size={18} />
+              <span className={`grid shrink-0 place-items-center text-muted transition group-hover:text-accent ${compact ? "h-6 w-6" : "h-8 w-8"}`}>
+                <Icon name={it.icon} size={compact ? 20 : 24} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[12.5px] font-semibold leading-tight">{t(it.label)}</span>
-                <span className="block truncate text-[10.5px] text-faint">{t(it.desc)}</span>
+                <span className={`block font-semibold leading-tight ${compact ? "text-[12px]" : "text-[12.5px]"}`}>{t(it.label)}</span>
+                {!compact && <span className="block truncate text-[10.5px] text-faint">{t(it.desc)}</span>}
               </span>
             </button>
           ))}
@@ -189,19 +276,9 @@ export function SimplePalette() {
           <Icon name="apps" size={15} /> {t("More widgets")}
         </button>
 
-        <button
-          className="mt-3 flex w-full items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint hover:text-text"
-          onClick={() => setSections(!sections)}
-        >
-          <Icon name="dashboard_customize" size={15} />
-          {t("Ready sections")}
-          <Icon name={sections ? "expand_less" : "expand_more"} size={16} className="ml-auto" />
-        </button>
-        {sections && (
-          <div className="mt-2">
-            <SectionPalette query="" touch={false} />
-          </div>
-        )}
+        <div className="mt-4">
+          <SectionPalette query="" touch={false} />
+        </div>
 
         <h3 className="mb-1.5 mt-5 flex items-center text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
           {t("On this page")}
@@ -341,7 +418,9 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
   };
   const str = (k: string) => String(p[k] ?? "");
   const num = (k: string, d: number) => (typeof p[k] === "number" ? (p[k] as number) : d);
-  const tapKey = specOf(node.type).events.find((e) => e.key === "pressed" || e.key === "tap")?.key;
+  const events = specOf(node.type).events;
+  const tapKey = events.find((e) => e.key === "pressed" || e.key === "tap" || e.key === "itemTap")?.key;
+  const changeKey = events.find((e) => e.key === "changed")?.key;
   const parent = parentOf(screen, node.id);
 
   let body: ReactNode = null;
@@ -396,6 +475,17 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
                 { value: "text", label: t("Text only") },
               ]}
               onChange={(v) => set("style", v === "filled" ? undefined : v)}
+            />
+          </Row>
+          <Row label={t("Size")}>
+            <Choice
+              value={num("fontSize", 15)}
+              options={[
+                { value: 13, label: t("Small") },
+                { value: 15, label: t("Medium") },
+                { value: 17, label: t("Large") },
+              ]}
+              onChange={(v) => setMany({ fontSize: v === 15 ? undefined : v, height: v === 13 ? 36 : v === 17 ? 52 : undefined })}
             />
           </Row>
           <Row label={t("Color")}>
@@ -462,7 +552,7 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
             <IconField value={str("icon")} onChange={(v) => set("icon", v)} />
           </Row>
           <Row label={t("Size")}>
-            <Choice value={num("size", 32)} options={[{ value: 24, label: t("Small") }, { value: 32, label: t("Medium") }, { value: 48, label: t("Large") }]} onChange={(v) => set("size", v)} />
+            <Choice value={num("size", 32)} options={[{ value: 24, label: "24 × 24" }, { value: 32, label: "32 × 32" }]} onChange={(v) => set("size", v)} />
           </Row>
           <Row label={t("Color")}>
             <Colors value={str("color")} onChange={(v) => set("color", v)} />
@@ -516,6 +606,44 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
         </>
       );
       break;
+    case "row":
+      body = (
+        <>
+          <p className="rounded-lg bg-panel-2 px-3 py-2 text-[12px] leading-snug text-muted">{t("Tap a side on the phone and use + to add more next to it.")}</p>
+          <Row label={t("Gap")}>
+            <Choice value={num("spacing", 12)} options={[{ value: 6, label: t("Small") }, { value: 12, label: t("Medium") }, { value: 24, label: t("Large") }]} onChange={(v) => set("spacing", v)} />
+          </Row>
+        </>
+      );
+      break;
+    case "listview":
+    case "grid": {
+      const project = useEditor.getState().project;
+      const lists = [...(project?.collections ?? []).map((c) => c.name), ...(project?.globals ?? []).filter((g) => g.type === "list").map((g) => g.name)];
+      body = (
+        <>
+          <Row label={t("Data")}>
+            <select className="field" value={str("source")} onChange={(e) => set("source", e.target.value)}>
+              <option value="">—</option>
+              {[...new Set(lists)].map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </Row>
+          <button
+            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line text-[12.5px] font-medium hover:bg-panel-3"
+            onClick={() => useEditor.getState().setTab("data")}
+          >
+            <Icon name="table_view" size={16} /> {t("Edit the records")}
+          </button>
+          <Row label={t("Layout")}>
+            <Choice value={num("columns", 1)} options={[{ value: 1, label: t("One column") }, { value: 2, label: t("Two columns") }]} onChange={(v) => set("columns", v)} />
+          </Row>
+          <p className="rounded-lg bg-panel-2 px-3 py-2 text-[12px] leading-snug text-muted">{t("Change the first row on the phone — every row follows. {item.title} shows a field of the record.")}</p>
+        </>
+      );
+      break;
+    }
     case "youtube":
       body = (
         <Row label={t("YouTube link")}>
@@ -580,7 +708,12 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
         {body}
         {tapKey && (
           <div className="-mx-4 border-t border-line">
-            <QuickActionEditor eventKey={`${node.id}:${tapKey}`} node={node} title={t("When tapped")} />
+            <QuickActionEditor eventKey={`${node.id}:${tapKey}`} node={node} title={tapKey === "itemTap" ? t("When a row is tapped") : t("When tapped")} />
+          </div>
+        )}
+        {changeKey && (
+          <div className="-mx-4 border-t border-line">
+            <QuickActionEditor eventKey={`${node.id}:${changeKey}`} node={node} title={t("When changed")} />
           </div>
         )}
       </div>
@@ -648,6 +781,51 @@ export function SimpleEmptyState() {
             >
               <Icon name={it.icon} size={20} className="text-accent" />
               {t(it.label)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The element menu opened by a canvas "+" button. */
+export function SimpleInsertMenu() {
+  const at = useInsertMenu((s) => s.at);
+  const close = useInsertMenu((s) => s.close);
+  useEffect(() => {
+    if (!at) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [at, close]);
+  if (!at) return null;
+  const W = 300;
+  const H = 330;
+  const left = Math.min(Math.max(8, at.x - W / 2), window.innerWidth - W - 8);
+  const top = at.y + 14 + H > window.innerHeight ? Math.max(8, at.y - H - 14) : at.y + 14;
+  return (
+    <div className="fixed inset-0 z-[80]" onPointerDown={close}>
+      <div
+        className="absolute rounded-2xl border border-line bg-panel p-2 shadow-pop"
+        style={{ left, top, width: W }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <div className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
+          {t("Add here")}
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {SIMPLE_ITEMS.map((it) => (
+            <button
+              key={it.id}
+              onClick={() => {
+                insertSimpleItem(it, at.id, at.pos);
+                close();
+              }}
+              className="flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition hover:bg-accent-soft hover:text-accent-ink"
+            >
+              <Icon name={it.icon} size={22} className="text-muted" />
+              <span className="w-full truncate text-center">{t(it.label)}</span>
             </button>
           ))}
         </div>

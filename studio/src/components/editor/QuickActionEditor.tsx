@@ -1106,7 +1106,7 @@ export default function QuickActionEditor({
                 }`}
               >
                 <Icon name={adding ? "close" : steps.length === 0 ? "bolt" : "add"} size={16} />
-                {adding ? t("Close") : steps.length === 0 ? t("Add tap action") : t("Add another action")}
+                {adding ? t("Close") : steps.length === 0 ? (eventKey.endsWith(":changed") ? t("Add an action") : t("Add tap action")) : t("Add another action")}
               </button>
 
               {adding && <ActionGrid actions={availableActions} onPick={pickAction} />}

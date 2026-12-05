@@ -215,7 +215,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         ? (screen.title.isNotEmpty ? screen.title : screen.name)
         : isComp
             ? '◆ ${n.name}'
-            : (kFlutterNames[n.type] ?? n.type);
+            : _typeTag(n);
     Widget inner = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
@@ -559,6 +559,57 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
 
   static const _compAccent = Color(0xFF9333EA);
 
+  /// The selection tag: plain names in Simple mode, Flutter class names otherwise.
+  String _typeTag(WidgetNode n) {
+    if (_state.simple) {
+      if (n.type == 'text' && (numProp(n.props, 'fontSize') ?? 16) >= 20) return _state.simpleLabels['heading'] ?? 'Heading';
+      final l = _state.simpleLabels[n.type];
+      if (l != null) return l;
+    }
+    return kFlutterNames[n.type] ?? n.type;
+  }
+
+  /// Simple mode: round "+" buttons before / after the selected element (left / right inside a Row).
+  List<Widget> _plusButtons(String id) {
+    final rect = _rectFor(id);
+    final parent = screen.parentOf(id);
+    if (rect == null || parent == null) return const [];
+    final horizontal = isHorizontalParent(parent.type);
+    Widget plus(String pos, Offset c) => Positioned(
+      left: c.dx - 11,
+      top: c.dy - 11,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) => _state.bridge.send({
+            'type': 'insertAt',
+            'id': id,
+            'pos': pos,
+            'x': d.globalPosition.dx,
+            'y': d.globalPosition.dy,
+          }),
+          child: Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: _accent,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 1))],
+            ),
+            child: const Icon(Icons.add, size: 14, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+    // Small elements: push the two buttons apart so they never overlap.
+    final gap = ((28 - (horizontal ? rect.width : rect.height)) / 2).clamp(0.0, 14.0);
+    return horizontal
+        ? [plus('before', rect.centerLeft - Offset(gap, 0)), plus('after', rect.centerRight + Offset(gap, 0))]
+        : [plus('before', rect.topCenter - Offset(0, gap)), plus('after', rect.bottomCenter + Offset(0, gap))];
+  }
+
   Widget _badgePill(String id, bool isSelected) {
     final rootBox = _rootKey.currentContext?.findRenderObject() as RenderBox?;
     final rect = _rectFor(id);
@@ -572,7 +623,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         ? (screen.title.isNotEmpty ? screen.title : screen.name)
         : isComp
             ? '◆ ${node.name}${compScreen != null && !node.name.toLowerCase().startsWith(compScreen.name.toLowerCase()) ? ' · ${compScreen.name}' : ''}'
-            : (kFlutterNames[node.type] ?? node.type);
+            : _typeTag(node);
     final pillColor = isComp ? _compAccent : _accent;
     final minTop = screen.isComponent ? 4.0 : (_state.safeTop + 4.0);
     final maxTop = (rootBox.size.height - 24.0).clamp(minTop, double.infinity);
@@ -625,6 +676,19 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     );
   }
 
+  Widget _buildPlusButtons() {
+    return Positioned.fill(
+      child: ValueListenableBuilder<int>(
+        valueListenable: _badgeTick,
+        builder: (_, _, _) {
+          final sel = _state.selectedId;
+          if (sel == null || sel.startsWith('__') || sel == screen.root.id) return const SizedBox.shrink();
+          return Stack(clipBehavior: Clip.none, children: _plusButtons(sel));
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _state = PreviewScope.of(context);
@@ -659,7 +723,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
         },
         child: Stack(
           clipBehavior: Clip.none,
-          children: [content, _buildFloatingBadges()],
+          children: [content, _buildFloatingBadges(), if (_state.simple && !screen.isComponent) _buildPlusButtons()],
         ),
       ),
     );

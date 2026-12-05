@@ -23,7 +23,7 @@ import DataManager from "./DataManager";
 import CommentsPanel from "./Comments";
 import DesignSystemModal from "./DesignSystem";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
-import { SimpleEmptyState, SimplePalette } from "./SimpleMode";
+import { SimpleEmptyState, SimpleInsertMenu, SimplePalette } from "./SimpleMode";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
 import WidgetCodeHost from "./WidgetCode";
@@ -435,6 +435,7 @@ export default function Editor() {
                       <MultiBar />
                     </div>
                     {simple && <SimpleEmptyState />}
+                    {simple && <SimpleInsertMenu />}
                   </main>
                 )}
                 <Resizer width={right} sign={-1} onChange={setRight} />

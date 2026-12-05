@@ -63,6 +63,12 @@ extension _WidgetGen on _ScreenGen {
     return textOverride.contains(n.id) ? '_${n.name}Text ?? $tpl' : tpl;
   }
 
+  /// Button icon size that follows its text size.
+  String? _btnIcon(WidgetNode n) {
+    final v = buttonIconSize(numProp(n.props, 'fontSize'));
+    return v == null ? null : numLit(v);
+  }
+
   String? _n(WidgetNode n, String k) {
     final v = numProp(n.props, k);
     return v == null ? null : _numRef(n.props[k], v);
@@ -503,7 +509,7 @@ extension _WidgetGen on _ScreenGen {
           final label = 'Text(${_textOf(n)}, maxLines: 1, softWrap: false${ts.isEmpty ? '' : ', style: TextStyle(${ts.join(', ')})'})';
           final child = icon0.isEmpty
               ? label
-              : 'Row(mainAxisSize: MainAxisSize.min, children: [Icon($icon0, size: 20${fg.isEmpty ? '' : ', color: $fg'}), const SizedBox(width: 6), $label])';
+              : 'Row(mainAxisSize: MainAxisSize.min, children: [Icon($icon0, size: ${_btnIcon(n) ?? '20'}${fg.isEmpty ? '' : ', color: $fg'}), const SizedBox(width: 6), $label])';
           final rad = r == null ? <String>[] : ['borderRadius: const BorderRadius.all(Radius.circular($r))'];
           final b = solid
               ? (color.isEmpty
@@ -515,7 +521,7 @@ extension _WidgetGen on _ScreenGen {
         if (so.isNotEmpty) args.add('style: $cls.styleFrom(${so.join(', ')})');
         final icon = _iconLit(p['icon']);
         if (icon.isNotEmpty) {
-          args.add('icon: const Icon($icon)');
+          args.add('icon: const Icon($icon${_btnIcon(n) == null ? '' : ', size: ${_btnIcon(n)}'})');
           args.add('label: Text(${_textOf(n)}, maxLines: 1, softWrap: false)');
           return _call('$cls.icon', args, ind);
         }

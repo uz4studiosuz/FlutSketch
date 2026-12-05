@@ -1384,6 +1384,9 @@ int? parseHexArgb(dynamic v) {
   return int.tryParse(s, radix: 16);
 }
 
+/// A button's icon size for its text size (null — the theme default): the icon scales with the text.
+double? buttonIconSize(double? fontSize) => fontSize == null ? null : (fontSize * 1.25).roundToDouble().clamp(12, 48);
+
 double? numProp(Map<String, dynamic> p, String k) {
   final v = p[k];
   if (v is num) return v.toDouble();
