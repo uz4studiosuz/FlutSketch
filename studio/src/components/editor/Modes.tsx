@@ -131,8 +131,8 @@ export function ModeMenu({ compact = false }: { compact?: boolean }) {
             }`}
           >
             <Icon name={m.icon} size={16} fill={m.key === mode} />
-            <span className="max-xl:hidden">{t(m.title)}</span>
-            {m.beta && <span className="text-[10px] text-accent max-xl:hidden">β</span>}
+            <span className="max-[1600px]:hidden">{t(m.title)}</span>
+            {m.beta && <span className="text-[10px] text-accent max-[1600px]:hidden">β</span>}
           </button>
         ))}
       </div>

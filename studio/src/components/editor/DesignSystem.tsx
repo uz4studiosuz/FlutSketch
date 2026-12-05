@@ -12,8 +12,8 @@ import { useEditor } from "@/lib/store";
 import { Button, Icon, IconButton, Modal } from "../ui";
 import { boardCommand } from "./PreviewHost";
 import ThemeManager from "./ThemeManager";
+import { ColorVariables, NumberVariables } from "./Variables";
 
-const css = (v: string) => (v.length === 9 ? `#${v.slice(3)}` : v);
 
 interface DesignSystemFile {
   format: "flutsketch-design-system";
@@ -24,6 +24,8 @@ interface DesignSystemFile {
   radius?: number;
   theme?: Project["theme"];
   colorTokens: Record<string, string>;
+  colorTokensDark?: Record<string, string>;
+  numberTokens?: Record<string, number>;
   textStyles?: Record<string, TextStyleDef>;
   components: ScreenModel[];
 }
@@ -69,6 +71,8 @@ const WEIGHTS = ["w300", "w400", "w500", "w600", "w700", "w900"];
 function TextStylesSection() {
   const styles = useEditor((s) => s.project?.textStyles) ?? {};
   const font = useEditor((s) => s.project?.fontFamily ?? "");
+  const colorVars = useEditor((s) => s.project?.colorTokens);
+  const colorOf = (c?: string) => (c?.startsWith("@") ? colorVars?.[c.slice(1)] : c);
   const mutate = useEditor((s) => s.mutate);
   const [newName, setNewName] = useState("");
   const set = (name: string, patch: TextStyleDef) => mutate((p) => void ((p.textStyles ??= {})[name] = { ...(p.textStyles?.[name] ?? {}), ...patch }), `tstyle.${name}`);
@@ -88,7 +92,7 @@ function TextStylesSection() {
       <div className="space-y-1.5">
         {Object.entries(styles).map(([name, st]) => (
           <div key={name} className="flex items-center gap-2 rounded-xl border border-line p-2">
-            <div className="min-w-0 flex-1 truncate" style={{ fontSize: Math.min(st.fontSize ?? 15, 26), fontWeight: Number((st.weight ?? "w400").slice(1)), color: st.color, fontStyle: st.italic ? "italic" : undefined, letterSpacing: st.letterSpacing, fontFamily: font && !font.startsWith("asset:") ? font : undefined }}>
+            <div className="min-w-0 flex-1 truncate" style={{ fontSize: Math.min(st.fontSize ?? 15, 26), fontWeight: Number((st.weight ?? "w400").slice(1)), color: colorOf(st.color), fontStyle: st.italic ? "italic" : undefined, letterSpacing: st.letterSpacing, fontFamily: font && !font.startsWith("asset:") ? font : undefined }}>
               {name}
               <span className="ml-2 align-middle text-[11px] font-normal not-italic text-faint">
                 {t("{n} uses", { n: used(name) })}
@@ -100,11 +104,35 @@ function TextStylesSection() {
                 <option key={w}>{w}</option>
               ))}
             </select>
-            <label className="relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md border border-line" style={{ background: st.color || "transparent" }} title={t("Color")}>
-              <input type="color" className="absolute inset-0 opacity-0" value={(st.color || "#111111").slice(0, 7)} onChange={(e) => set(name, { color: e.target.value.toUpperCase() })} />
+            <label className="relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md border border-line" style={{ background: colorOf(st.color) || "transparent" }} title={t("Color")}>
+              <input type="color" className="absolute inset-0 opacity-0" value={(colorOf(st.color) || "#111111").slice(0, 7)} onChange={(e) => set(name, { color: e.target.value.toUpperCase() })} />
               {!st.color && <span className="grid h-full place-items-center text-[10px] text-faint">auto</span>}
             </label>
+            {colorVars && Object.keys(colorVars).length > 0 && (
+              <select
+                className="field !h-8 !w-[88px] !px-1 text-[12px]"
+                title={t("Color variable")}
+                value={st.color?.startsWith("@") ? st.color : ""}
+                onChange={(e) => set(name, { color: e.target.value || undefined })}
+              >
+                <option value="">◇ —</option>
+                {Object.keys(colorVars).map((v) => (
+                  <option key={v} value={`@${v}`}>
+                    ◆ {v}
+                  </option>
+                ))}
+              </select>
+            )}
             <input type="number" step={0.1} className={num} title={t("Letter spacing")} value={st.letterSpacing ?? ""} onChange={(e) => set(name, { letterSpacing: e.target.value ? Number(e.target.value) : undefined })} />
+            <input type="number" step={0.05} min={0.8} max={3} className={num} title={t("Line height")} placeholder="1.0" value={st.lineHeight ?? ""} onChange={(e) => set(name, { lineHeight: e.target.value ? Number(e.target.value) : undefined })} />
+            <button
+              type="button"
+              title={t("Italic")}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line font-serif text-[14px] italic ${st.italic ? "bg-accent-soft text-accent" : "text-muted hover:bg-panel-3"}`}
+              onClick={() => set(name, { italic: !st.italic || undefined })}
+            >
+              I
+            </button>
             <IconButton
               icon="delete"
               title={t("Delete")}
@@ -160,7 +188,8 @@ function ThemeSection() {
 
 const PAGE_SECTIONS: [string, string, string][] = [
   ["ds-theme", "palette", "Theme"],
-  ["ds-colors", "format_color_fill", "Color styles"],
+  ["ds-colors", "format_color_fill", "Color variables"],
+  ["ds-numbers", "straighten", "Number variables"],
   ["ds-text", "text_fields", "Text styles"],
   ["ds-components", "widgets", "Components"],
 ];
@@ -170,8 +199,6 @@ export default function DesignSystemModal({ onClose, page = false }: { onClose: 
   const mutate = useEditor((s) => s.mutate);
   const tokens = project.colorTokens ?? {};
   const comps = project.screens.filter((s) => s.kind === "component" && !s.variantOf);
-  const [newName, setNewName] = useState("");
-  const [newColor, setNewColor] = useState("#6366F1");
   const [msg, setMsg] = useState<string | null>(null);
 
   const instances = (id: string) =>
@@ -187,6 +214,8 @@ export default function DesignSystemModal({ onClose, page = false }: { onClose: 
       radius: project.radius,
       theme: project.theme,
       colorTokens: tokens,
+      colorTokensDark: project.colorTokensDark ?? {},
+      numberTokens: project.numberTokens ?? {},
       textStyles: project.textStyles ?? {},
       components: project.screens.filter((s) => s.kind === "component"),
     };
@@ -201,6 +230,8 @@ export default function DesignSystemModal({ onClose, page = false }: { onClose: 
       if (d.format !== "flutsketch-design-system") throw new Error("format");
       mutate((p) => {
         p.colorTokens = { ...(p.colorTokens ?? {}), ...d.colorTokens };
+        if (d.colorTokensDark) p.colorTokensDark = { ...(p.colorTokensDark ?? {}), ...d.colorTokensDark };
+        if (d.numberTokens) p.numberTokens = { ...(p.numberTokens ?? {}), ...d.numberTokens };
         if (d.textStyles) p.textStyles = { ...(p.textStyles ?? {}), ...d.textStyles };
         if (d.theme) p.theme = { ...(p.theme ?? {}), ...d.theme };
         if (d.primaryColor) p.primaryColor = d.primaryColor;
@@ -226,53 +257,9 @@ export default function DesignSystemModal({ onClose, page = false }: { onClose: 
   );
   const sections = (
     <>
-        <section id="ds-colors">
-          <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Color styles")}</h3>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {Object.entries(tokens).map(([name, color]) => (
-              <div key={name} className="flex items-center gap-2 rounded-xl border border-line p-2">
-                <label className="relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-black/10" style={{ background: css(color) }}>
-                  <input
-                    type="color"
-                    className="absolute inset-0 opacity-0"
-                    value={css(color).slice(0, 7)}
-                    onChange={(e) => mutate((p) => void ((p.colorTokens ??= {})[name] = e.target.value.toUpperCase()), `token.${name}`)}
-                  />
-                </label>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium">◆ {name}</div>
-                  <div className="font-mono text-[11px] text-muted">{color}</div>
-                </div>
-                <IconButton
-                  icon="delete"
-                  title={t("Delete")}
-                  size={30}
-                  onClick={() =>
-                    mutate((p) => {
-                      const next = { ...(p.colorTokens ?? {}) };
-                      delete next[name];
-                      p.colorTokens = next;
-                    })
-                  }
-                />
-              </div>
-            ))}
-          </div>
-          <form
-            className="mt-2 flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const n = newName.trim().replace(/[^A-Za-z0-9_-]/g, "");
-              if (!n) return;
-              mutate((p) => void ((p.colorTokens ??= {})[n] = newColor.toUpperCase()));
-              setNewName("");
-            }}
-          >
-            <input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-line bg-transparent" />
-            <input className="field !h-8 flex-1" placeholder={t("e.g. brand")} value={newName} onChange={(e) => setNewName(e.target.value)} />
-            <Button icon="add">{t("Add")}</Button>
-          </form>
-        </section>
+        <ColorVariables />
+
+        <NumberVariables />
 
         <div id="ds-text">
           <TextStylesSection />

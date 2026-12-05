@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutsketch/codegen/dart_generator.dart';
 import 'package:flutsketch/model/block_catalog.dart';
 import 'package:flutsketch/model/project.dart';
+import 'package:flutsketch/model/widget_catalog.dart' show numProp, parseHexArgb, responsiveProps;
 import 'package:flutsketch/model/samples.dart';
-import 'package:flutsketch/model/widget_catalog.dart' show responsiveProps;
 import 'package:flutsketch/preview/board_view.dart';
 import 'package:flutsketch/render/fs_app_theme_source.dart';
 import 'package:flutsketch/render/fs_extra_source.dart';
@@ -260,8 +260,52 @@ void main() {
     p.screens.first.root.children.add(WidgetNode(id: 'tk', type: 'text', name: 'brandText', props: {'text': 'Hi', 'color': '@brand'}));
     final back = Project.fromJson(jsonDecode(jsonEncode({...p.toJson(), 'colorTokens': {'brand': '#E53935'}})) as Map<String, dynamic>);
     expect(back.colorTokens['brand'], '#E53935');
-    final main = DartGenerator(back).generate().files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
-    expect(main, contains('Color(0xFFE53935)'));
+    final files = DartGenerator(back).generate().files;
+    final main = files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('color: AppColors.brand'));
+    expect(main, contains("import '../theme/app_tokens.dart';"));
+    final tokens = files.firstWhere((f) => f.path == 'lib/theme/app_tokens.dart').content;
+    expect(tokens, contains('static const Color brand = Color(0xFFE53935);'));
+  });
+
+  test('Variables: dark mode color values, number variables and AppTextStyles', () {
+    final p = sampleCounterProject()..dark = true;
+    p.screens.first.root.children.addAll([
+      WidgetNode(id: 'c1', type: 'container', name: 'card', props: {'stBg': '@surface', 'stPadT': '@space-md', 'stPadR': '@space-md', 'stPadB': '@space-md', 'stPadL': '@space-md', 'stRadTL': '@radius', 'stRadTR': '@radius', 'stRadBR': '@radius', 'stRadBL': '@radius'}),
+      WidgetNode(id: 't1', type: 'text', name: 'heading', props: {'text': 'Hi', 'textStyle': 'title', 'decoration': 'underline'}),
+      WidgetNode(id: 't2', type: 'text', name: 'plain', props: {'text': 'Yo', 'textStyle': 'title'}),
+    ]);
+    final json = {
+      ...p.toJson(),
+      'colorTokens': {'surface': '#FFFFFF', 'ink': '#111111'},
+      'colorTokensDark': {'surface': '#1C1B1F'},
+      'numberTokens': {'space-md': 16, 'radius': 12},
+      'textStyles': {'title': {'fontSize': 20, 'weight': 'w600', 'color': '@ink'}},
+    };
+    final back = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+    expect(back.toJson()['colorTokensDark'], {'surface': '#1C1B1F'});
+    expect(back.toJson()['numberTokens'], {'space-md': 16.0, 'radius': 12.0});
+    // Renderer: the dark value wins in dark mode, "@space-md" resolves to a number.
+    expect(parseHexArgb('@surface'), 0xFF1C1B1F);
+    expect(parseHexArgb('@ink'), 0xFF111111);
+    expect(numProp({'x': '@space-md'}, 'x'), 16);
+    expect(numProp({'x': '@missing'}, 'x'), isNull);
+    final result = DartGenerator(back).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('variables', result);
+    final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
+    expect(main, contains('color: AppColors.surface'));
+    expect(main, contains('EdgeInsets.all(AppSpacing.spaceMd)'));
+    expect(main, contains('Radius.circular(AppSpacing.radius)'));
+    expect(main, contains('style: AppTextStyles.title,'));
+    expect(main, contains('AppTextStyles.title.copyWith(decoration: TextDecoration.underline)'));
+    final tokens = result.files.firstWhere((f) => f.path == 'lib/theme/app_tokens.dart').content;
+    expect(tokens, contains('static const Color surface = Color(0xFF1C1B1F);'));
+    expect(tokens, contains('static const double spaceMd = 16;'));
+    expect(tokens, contains('static const TextStyle title = TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink);'));
+    expect(tokenIdent('Primary/500'), 'primary500');
+    expect(tokenIdent('2xl'), 't2xl');
+    expect(tokenIdent('default'), 'defaultToken');
   });
 
   test('Component variants and prototype links', () {
@@ -613,8 +657,10 @@ void main() {
     expect(result.warnings, isEmpty);
     writeOut('textstyles', result);
     final main = result.files.firstWhere((f) => f.path == 'lib/screens/main_screen.dart').content;
-    expect(main, contains('fontSize: 32'));
-    expect(main, contains('FontWeight.w900'));
+    expect(main, contains('style: AppTextStyles.h1'));
+    final tokens = result.files.firstWhere((f) => f.path == 'lib/theme/app_tokens.dart').content;
+    expect(tokens, contains('fontSize: 32'));
+    expect(tokens, contains('FontWeight.w900'));
     final app = result.files.firstWhere((f) => f.path == 'lib/main.dart').content;
     expect(app, contains("font: (t) => t.apply(fontFamily: 'Inter')"));
     final pub = result.files.firstWhere((f) => f.path == 'pubspec.yaml').content;

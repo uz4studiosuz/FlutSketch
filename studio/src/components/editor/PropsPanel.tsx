@@ -1161,6 +1161,8 @@ function PropEditorBody({ node, spec, bp }: { node: WidgetNode; spec: PropSpec; 
             value={typeof value === "number" ? value : value === undefined || value === null || value === "" ? null : Number(value)}
             placeholder="avto"
             onChange={set}
+            raw={value}
+            onBind={set}
           />
         </div>
       );

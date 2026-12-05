@@ -65,7 +65,7 @@ extension _WidgetGen on _ScreenGen {
 
   String? _n(WidgetNode n, String k) {
     final v = numProp(n.props, k);
-    return v == null ? null : numLit(v);
+    return v == null ? null : _numRef(n.props[k], v);
   }
 
   String _w(WidgetNode n, WidgetNode? parent, int ind) {
@@ -158,22 +158,28 @@ extension _WidgetGen on _ScreenGen {
   /// O'raladigan (allaqachon generatsiya qilingan) kodni bir pog'ona ichkariga suradi.
   String _shift(String code) => code.replaceAll('\n', '\n  ');
 
-  /// `EdgeInsets` literali (eng qisqa shakl).
-  String _insets(double t, double r, double b, double l) {
-    if (t == r && r == b && b == l) return 'EdgeInsets.all(${numLit(t)})';
-    if (t == b && l == r) {
-      return 'EdgeInsets.symmetric(${[if (l > 0) 'horizontal: ${numLit(l)}', if (t > 0) 'vertical: ${numLit(t)}'].join(', ')})';
+  /// `EdgeInsets` literali (eng qisqa shakl); [keys] — T, R, B, L style keys (number variables → AppSpacing).
+  String _insets(FsStyle st, List<String> keys) {
+    final v = [for (final k in keys) (numProp(st.p, k) ?? 0).clamp(0, 100000)];
+    final e = [for (var i = 0; i < 4; i++) _numRef(st.p[keys[i]], v[i])];
+    bool same(int a, int b) => v[a] == v[b] && e[a] == e[b];
+    if (same(0, 1) && same(1, 2) && same(2, 3)) return 'EdgeInsets.all(${e[0]})';
+    if (same(0, 2) && same(1, 3)) {
+      return 'EdgeInsets.symmetric(${[if (v[3] > 0) 'horizontal: ${e[3]}', if (v[0] > 0) 'vertical: ${e[0]}'].join(', ')})';
     }
-    return 'EdgeInsets.fromLTRB(${numLit(l)}, ${numLit(t)}, ${numLit(r)}, ${numLit(b)})';
+    return 'EdgeInsets.fromLTRB(${e[3]}, ${e[0]}, ${e[1]}, ${e[2]})';
   }
 
   String _radiusLit(FsStyle st) {
-    if (st.uniformRadius) return 'BorderRadius.all(Radius.circular(${numLit(st.radTL)}))';
+    String r(String k) => _numRef(st.p[k], numProp(st.p, k) ?? 0);
+    if (st.uniformRadius && {r('stRadTL'), r('stRadTR'), r('stRadBR'), r('stRadBL')}.length == 1) {
+      return 'BorderRadius.all(Radius.circular(${r('stRadTL')}))';
+    }
     final parts = <String>[
-      if (st.radTL > 0) 'topLeft: Radius.circular(${numLit(st.radTL)})',
-      if (st.radTR > 0) 'topRight: Radius.circular(${numLit(st.radTR)})',
-      if (st.radBR > 0) 'bottomRight: Radius.circular(${numLit(st.radBR)})',
-      if (st.radBL > 0) 'bottomLeft: Radius.circular(${numLit(st.radBL)})',
+      if (st.radTL > 0) 'topLeft: Radius.circular(${r('stRadTL')})',
+      if (st.radTR > 0) 'topRight: Radius.circular(${r('stRadTR')})',
+      if (st.radBR > 0) 'bottomRight: Radius.circular(${r('stRadBR')})',
+      if (st.radBL > 0) 'bottomLeft: Radius.circular(${r('stRadBL')})',
     ];
     return 'BorderRadius.only(${parts.join(', ')})';
   }
@@ -185,25 +191,24 @@ extension _WidgetGen on _ScreenGen {
       if (st.width != null) args.add('width: ${numLit(st.width!)}');
       if (st.height != null) args.add('height: ${numLit(st.height!)}');
       if (st.align != null) args.add('alignment: Alignment.${st.align}');
-      if (st.hasPadding) args.add('padding: const ${_insets(st.padT, st.padR, st.padB, st.padL)}');
-      if (st.hasMargin) args.add('margin: const ${_insets(st.marT, st.marR, st.marB, st.marL)}');
+      if (st.hasPadding) args.add('padding: const ${_insets(st, const ['stPadT', 'stPadR', 'stPadB', 'stPadL'])}');
+      if (st.hasMargin) args.add('margin: const ${_insets(st, const ['stMarT', 'stMarR', 'stMarB', 'stMarL'])}');
       if (st.hasDecoration) {
         final deco = <String>[];
         final bg = st.bg;
         final bg2 = st.bg2;
-        if (bg != null && bg2 == null) deco.add('color: ${_colorLit('#${bg.toRadixString(16).padLeft(8, '0')}')}');
+        if (bg != null && bg2 == null) deco.add('color: ${_colorRef(st.p['stBg'])}');
         if (bg != null && bg2 != null) {
           final ends = gradientEnds(st.gradient);
           deco.add(
             'gradient: LinearGradient(begin: Alignment.${ends.$1}, end: Alignment.${ends.$2}, '
-            'colors: [${_colorLit('#${bg.toRadixString(16).padLeft(8, '0')}')}, '
-            '${_colorLit('#${bg2.toRadixString(16).padLeft(8, '0')}')}])',
+            'colors: [${_colorRef(st.p['stBg'])}, ${_colorRef(st.p['stBg2'])}])',
           );
         }
         if (st.hasRadius) deco.add('borderRadius: ${_radiusLit(st)}');
         if (st.borderW > 0) {
           deco.add(
-            'border: Border.fromBorderSide(BorderSide(color: ${_colorLit('#${st.borderColor.toRadixString(16).padLeft(8, '0')}')}, width: ${numLit(st.borderW)}))',
+            'border: Border.fromBorderSide(BorderSide(color: ${parseHexArgb(st.p['stBorderC']) == null ? _colorLit('#${st.borderColor.toRadixString(16).padLeft(8, '0')}') : _colorRef(st.p['stBorderC'])}, width: ${_numRef(st.p['stBorderW'], st.borderW)}))',
           );
         }
         final sh = st.shadow;
@@ -289,7 +294,7 @@ extension _WidgetGen on _ScreenGen {
 
   String _core(WidgetNode n, int ind) {
     final p = withTextStyle(n);
-    final lit = _colorLit(p['color']);
+    final lit = _colorRef(p['color']);
     // setColor bloki ishlatilgan bo'lsa rang o'zgaruvchidan keladi — `const` bo'lmaydi.
     final dyn = colorOverride.contains(n.id);
     final color = dyn ? (lit.isEmpty ? '_${n.name}Color' : '(_${n.name}Color ?? $lit)') : lit;
@@ -435,6 +440,24 @@ extension _WidgetGen on _ScreenGen {
         }
         final weight = fontWeightOf(p);
         final deco = p['decoration']?.toString() ?? 'none';
+        final tsName = n.props['textStyle']?.toString() ?? '';
+        final linked = kTextStyles[tsName];
+        if (linked != null) {
+          // Linked text style → AppTextStyles.name (+ only what the style leaves open).
+          bool has(String k) => linked[k] != null && linked[k] != '';
+          final extra = <String>[
+            if ((dyn || !has('color')) && color.isNotEmpty) 'color: $color',
+            if (!has('weight') && weight != 'w400') 'fontWeight: FontWeight.$weight',
+            if (!has('fontSize') && _n(n, 'fontSize') != null) 'fontSize: ${_n(n, 'fontSize')}',
+            if (!has('italic') && p['italic'] == true) 'fontStyle: FontStyle.italic',
+            if (deco == 'underline' || deco == 'lineThrough') 'decoration: TextDecoration.$deco',
+            if (!has('letterSpacing') && _n(n, 'letterSpacing') != null) 'letterSpacing: ${_n(n, 'letterSpacing')}',
+            if (!has('lineHeight') && _n(n, 'lineHeight') != null) 'height: ${_n(n, 'lineHeight')}',
+          ];
+          final ref = 'AppTextStyles.${_tokenIds(kTextStyles.keys)[tsName]}';
+          args.add('style: ${extra.isEmpty ? ref : '$ref.copyWith(${extra.join(', ')})'}');
+          return _call('Text', args, ind);
+        }
         final style = <String>[
           'fontSize: ${_n(n, 'fontSize') ?? '16'}',
           if (color.isNotEmpty) 'color: $color',
@@ -457,7 +480,7 @@ extension _WidgetGen on _ScreenGen {
         };
         final solid = style == 'filled' || style == 'elevated';
         final args = <String>['onPressed: ${_onPress(n, 'pressed')}'];
-        final textColor = _colorLit(p['textColor']);
+        final textColor = _colorRef(p['textColor']);
         final fg = textColor.isNotEmpty ? textColor : (color.isEmpty ? '' : (solid ? 'Colors.white' : color));
         final r = _n(n, 'radius');
         final h = _n(n, 'height');
@@ -523,7 +546,7 @@ extension _WidgetGen on _ScreenGen {
           ];
           if (variant0 == 'search') return _call('CupertinoSearchTextField', common, ind);
           final validated = usesForm && (p['validate'] ?? 'none') != 'none';
-          final fill0 = _colorLit(p['fillColor']);
+          final fill0 = _colorRef(p['fillColor']);
           final pre = _iconLit(p['prefixIcon']);
           final field = _call('CupertinoTextField', [
             ...common,
@@ -562,7 +585,7 @@ extension _WidgetGen on _ScreenGen {
         if (maxLength != null && maxLength > 0) args.add('maxLength: $maxLength');
         final variant = p['variant']?.toString() ?? 'outlined';
         final r = numLit(numProp(p, 'radius') ?? 4);
-        final fill = _colorLit(p['fillColor']);
+        final fill = _colorRef(p['fillColor']);
         final prefix = _iconLit(p['prefixIcon']);
         if (variant == 'search') {
           final sHint = hint.isNotEmpty ? hint : label;
@@ -1274,7 +1297,7 @@ extension _WidgetGen on _ScreenGen {
         final w = numProp(p, 'width') ?? 320;
         final h = numProp(p, 'height') ?? 200;
         final r = numProp(p, 'radius') ?? 0;
-        final bg = _colorLit(p['color']);
+        final bg = _colorRef(p['color']);
         final pad = '  ' * (ind + 2);
         final kids = n.children
             .map((c) {

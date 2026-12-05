@@ -340,20 +340,20 @@ export default function Editor() {
             <div className="mx-1 h-6 w-px bg-line" />
             {tab === "design" &&
               (running ? (
-                <Button icon="stop" onClick={() => setRunning(false)}>
+                <Button icon="stop" onClick={() => setRunning(false)} className="shrink-0 whitespace-nowrap">
                   {t("Stop")}
                 </Button>
               ) : (
-                <Button icon="play_arrow" onClick={() => setRunning(true)}>
+                <Button icon="play_arrow" onClick={() => setRunning(true)} className="shrink-0 whitespace-nowrap">
                   {t("Run")}
                 </Button>
               ))}
             {designer ? (
-              <Button variant="primary" icon="ios_share" onClick={() => setTool("uiExport")}>
+              <Button variant="primary" icon="ios_share" onClick={() => setTool("uiExport")} className="shrink-0 whitespace-nowrap">
                 {t("Export UI")}
               </Button>
             ) : (
-              <Button variant="primary" icon="android" onClick={() => setBuilding(true)}>
+              <Button variant="primary" icon="android" onClick={() => setBuilding(true)} className="shrink-0 whitespace-nowrap">
                 {t("Build APK")}
               </Button>
             )}
@@ -366,9 +366,8 @@ export default function Editor() {
             {tab === "design" && running && (
               <>
                 <main className="dots relative flex min-w-0 flex-1 flex-col">
-                  <PreviewSlot className="min-w-0 flex-1" />
-                  <div className="pointer-events-none absolute inset-x-0 top-3 z-[25] flex justify-center px-4">
-                    <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
+                  <div className="flex shrink-0 justify-center px-4 pt-3 pb-1">
+                    <div className="flex items-center gap-2 rounded-full border border-line bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
                       <span className="relative flex h-2 w-2">
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
@@ -392,6 +391,7 @@ export default function Editor() {
                       </button>
                     </div>
                   </div>
+                  <PreviewSlot className="min-h-0 min-w-0 flex-1" />
                 </main>
                 <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="flex shrink-0 flex-col border-l border-line bg-panel" style={{ width: Math.max(right, 340) }}>

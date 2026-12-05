@@ -52,7 +52,7 @@ const num = (v: unknown): number | null => {
  * mumkin (sichqoncha va barmoq bilan). Bo'sh — qiymat yo'q.
  */
 export function NumField({
-  value,
+  value: value0,
   onChange,
   label,
   icon,
@@ -63,6 +63,8 @@ export function NumField({
   className = "",
   iconClassName = "",
   title,
+  raw,
+  onBind,
 }: {
   value: number | null;
   onChange: (v: number | null) => void;
@@ -75,16 +77,26 @@ export function NumField({
   className?: string;
   iconClassName?: string;
   title?: string;
+  /** The stored prop value: "@name" when linked to a number variable. */
+  raw?: unknown;
+  /** Links the field to a number variable ("@name"). */
+  onBind?: (v: string) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const vars = useEditor((s) => s.project?.numberTokens);
+  const bound = typeof raw === "string" && raw.startsWith("@") ? raw.slice(1) : null;
+  const value = bound !== null ? (vars?.[bound] ?? null) : value0;
   const drag = useRef<{ x: number; start: number; moved: boolean } | null>(null);
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
   const shown = text ?? (value === null ? "" : String(+value.toFixed(2)));
 
+  const canBind = !!onBind && !!vars && Object.keys(vars).length > 0;
   return (
+    <div className={`group/num relative min-w-0 ${className}`}>
     <label
       title={title}
-      className={`flex h-9 min-w-0 items-center gap-1 rounded-md border border-line-strong bg-panel pl-1.5 pr-1 text-[13px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 ${className}`}
+      className="flex h-9 min-w-0 items-center gap-1 rounded-md border border-line-strong bg-panel pl-1.5 pr-1 text-[13px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15"
     >
       {(icon || label) && (
         <span
@@ -109,33 +121,86 @@ export function NumField({
           {icon ? <Icon name={icon} size={15} className={iconClassName} /> : label}
         </span>
       )}
-      <input
-        inputMode="decimal"
-        className="h-full min-w-0 flex-1 bg-transparent text-[13px] tabular-nums outline-none placeholder:text-faint"
-        value={shown}
-        placeholder={placeholder}
-        onFocus={(e) => {
-          setText(shown);
-          e.target.select();
-        }}
-        onChange={(e) => {
-          setText(e.target.value);
-          const t = e.target.value.trim();
-          if (t === "") onChange(null);
-          else if (!Number.isNaN(Number(t))) onChange(clamp(Number(t)));
-        }}
-        onBlur={() => setText(null)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      {bound !== null ? (
+        <span className="flex h-full min-w-0 flex-1 items-center gap-1 text-[12.5px]" title={t("Linked to a number variable")}>
+          <span className="text-accent">◆</span>
+          <span className="truncate font-medium">{bound}</span>
+          <span className="ml-auto shrink-0 tabular-nums text-faint">{value ?? "?"}</span>
+          <button
+            type="button"
+            className="grid h-5 w-5 shrink-0 place-items-center rounded text-faint hover:bg-panel-3 hover:text-text"
+            title={t("Detach variable")}
+            onClick={(e) => {
+              e.preventDefault();
+              onChange(value);
+            }}
+          >
+            <Icon name="link_off" size={13} />
+          </button>
+        </span>
+      ) : (
+        <input
+          inputMode="decimal"
+          className="h-full min-w-0 flex-1 bg-transparent text-[13px] tabular-nums outline-none placeholder:text-faint"
+          value={shown}
+          placeholder={placeholder}
+          onFocus={(e) => {
+            setText(shown);
+            e.target.select();
+          }}
+          onChange={(e) => {
+            setText(e.target.value);
+            const t = e.target.value.trim();
+            if (t === "") onChange(null);
+            else if (!Number.isNaN(Number(t))) onChange(clamp(Number(t)));
+          }}
+          onBlur={() => setText(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              const nv = clamp((value ?? 0) + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
+              setText(String(nv));
+              onChange(nv);
+            }
+          }}
+        />
+      )}
+      {canBind && bound === null && (
+        <button
+          type="button"
+          title={t("Apply variable")}
+          className={`grid h-6 w-5 shrink-0 place-items-center rounded text-[12px] text-faint hover:bg-panel-3 hover:text-accent ${picking ? "text-accent" : "opacity-0 group-hover/num:opacity-100"}`}
+          onClick={(e) => {
             e.preventDefault();
-            const nv = clamp((value ?? 0) + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
-            setText(String(nv));
-            onChange(nv);
-          }
-        }}
-      />
+            setPicking(!picking);
+          }}
+        >
+          ◇
+        </button>
+      )}
     </label>
+      {picking && canBind && (
+        <div className="absolute right-0 top-full z-40 mt-1 max-h-60 w-48 overflow-auto rounded-lg border border-line bg-panel p-1 shadow-pop" onMouseLeave={() => setPicking(false)}>
+          <div className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{t("Number variables")}</div>
+          {Object.entries(vars!).map(([n, v]) => (
+            <button
+              key={n}
+              type="button"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-panel-3"
+              onClick={() => {
+                onBind!(`@${n}`);
+                setPicking(false);
+              }}
+            >
+              <span className="text-accent">◆</span>
+              <span className="min-w-0 flex-1 truncate">{n}</span>
+              <span className="tabular-nums text-faint">{v}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -212,13 +277,16 @@ function Section({ title, right, children }: { title: string; right?: ReactNode;
 /** Box model: tashqi (margin) va ichki (padding) chekkalar, har tomon alohida. */
 function BoxModel({ node, patch }: { node: WidgetNode; patch: (p: Patch, c?: string) => void }) {
   const p = node.props;
+  const vars = useEditor((s) => s.project?.numberTokens);
+  const linked = (key: string) => (typeof p[key] === "string" && (p[key] as string).startsWith("@") ? (p[key] as string).slice(1) : null);
   const side = (key: string, cls: string) => (
     <input
       inputMode="decimal"
       aria-label={key}
-      className={`h-6 w-9 rounded-md bg-transparent text-center text-[12px] tabular-nums outline-none placeholder:text-faint focus:bg-panel focus:ring-2 focus:ring-accent/30 ${cls}`}
+      title={linked(key) ? `◆ ${linked(key)}` : undefined}
+      className={`h-6 w-9 rounded-md bg-transparent text-center text-[12px] tabular-nums outline-none placeholder:text-faint focus:bg-panel focus:ring-2 focus:ring-accent/30 ${linked(key) ? "font-semibold text-accent underline decoration-dotted" : ""} ${cls}`}
       placeholder="0"
-      value={num(p[key]) ?? ""}
+      value={linked(key) ? (vars?.[linked(key)!] ?? "") : (num(p[key]) ?? "")}
       onChange={(e) => {
         const t = e.target.value.trim();
         if (t === "" || t === "0") patch({ [key]: null }, `${node.id}.${key}`);
@@ -283,8 +351,10 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
   const hasStyle = STYLE_KEYS.some((k) => k in p);
   const pads = ["stPadT", "stPadR", "stPadB", "stPadL"].map((k) => num(p[k]) ?? 0);
   const mars = ["stMarT", "stMarR", "stMarB", "stMarL"].map((k) => num(p[k]) ?? 0);
-  const setAll = (keys: string[], v: number | null) =>
+  const setAll = (keys: string[], v: number | string | null) =>
     patch(Object.fromEntries(keys.map((k) => [k, v === null || v === 0 ? null : v])), `${node.id}.${keys[0]}*`);
+  /** "@name" when every key links to the same number variable. */
+  const sameRaw = (keys: string[]) => (keys.every((k) => p[k] === p[keys[0]]) ? p[keys[0]] : undefined);
 
   const inCanvas = (() => {
     const scr = useEditor.getState().project?.screens.find((x) => x.id === useEditor.getState().screenId);
@@ -400,6 +470,8 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               value={pads.every((x) => x === pads[0]) ? pads[0] || null : null}
               placeholder={pads.every((x) => x === pads[0]) ? "0" : t("Mixed")}
               onChange={(v) => setAll(["stPadT", "stPadR", "stPadB", "stPadL"], v)}
+              raw={sameRaw(["stPadT", "stPadR", "stPadB", "stPadL"])}
+              onBind={(v) => setAll(["stPadT", "stPadR", "stPadB", "stPadL"], v)}
             />
             <NumField
               icon="margin"
@@ -407,6 +479,8 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               value={mars.every((x) => x === mars[0]) ? mars[0] || null : null}
               placeholder={mars.every((x) => x === mars[0]) ? "0" : t("Mixed")}
               onChange={(v) => setAll(["stMarT", "stMarR", "stMarB", "stMarL"], v)}
+              raw={sameRaw(["stMarT", "stMarR", "stMarB", "stMarL"])}
+              onBind={(v) => setAll(["stMarT", "stMarR", "stMarB", "stMarL"], v)}
             />
           </div>
         ) : (
@@ -464,6 +538,8 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                 value={num(p[k])}
                 placeholder="0"
                 onChange={(v) => patch({ [k]: v === 0 ? null : v }, `${node.id}.${k}`)}
+                raw={p[k]}
+                onBind={(v) => patch({ [k]: v })}
               />
             ))}
           </div>
@@ -475,6 +551,8 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
               value={uniform ? radii[0] || null : null}
               placeholder={uniform ? "0" : t("Mixed")}
               onChange={(v) => setAll(CORNERS.map(([k]) => k), v)}
+              raw={sameRaw(CORNERS.map(([k]) => k))}
+              onBind={(v) => setAll(CORNERS.map(([k]) => k), v)}
             />
             <div className="flex gap-1">
               {[0, 8, 16, 999].map((r) => (
@@ -495,7 +573,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
 
       <Section title={t("Border")}>
         <div className="grid grid-cols-[96px_1fr] items-end gap-2">
-          <NumField icon="line_weight" title={t("Width")} value={num(p.stBorderW)} placeholder="0" max={40} onChange={(v) => patch({ stBorderW: v === 0 ? null : v }, `${node.id}.stBorderW`)} />
+          <NumField icon="line_weight" title={t("Width")} value={num(p.stBorderW)} placeholder="0" max={40} onChange={(v) => patch({ stBorderW: v === 0 ? null : v }, `${node.id}.stBorderW`)} raw={p.stBorderW} onBind={(v) => patch({ stBorderW: v })} />
           <ColorField label={t("Color")} value={String(p.stBorderC ?? "")} onChange={(v) => patch({ stBorderC: v })} />
         </div>
       </Section>

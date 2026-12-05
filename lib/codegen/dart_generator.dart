@@ -76,6 +76,71 @@ String _colorLit(dynamic hex) {
   return 'Color(0x${c.toRadixString(16).padLeft(8, '0').toUpperCase()})';
 }
 
+const _dartReserved = {
+  'abstract', 'as', 'assert', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'default', //
+  'do', 'dynamic', 'else', 'enum', 'export', 'extends', 'external', 'false', 'final', 'finally', 'for', 'get', 'if',
+  'implements', 'import', 'in', 'is', 'late', 'new', 'null', 'operator', 'return', 'set', 'static', 'super', 'switch',
+  'this', 'throw', 'true', 'try', 'var', 'void', 'while', 'with', 'yield', 'hashCode', 'runtimeType', 'toString',
+};
+
+/// Dart identifier of a design token: "space-md" → spaceMd, "Primary/500" → primary500, "2xl" → t2xl.
+String tokenIdent(String name) {
+  final parts = name.split(RegExp(r'[^A-Za-z0-9]+')).where((x) => x.isNotEmpty).toList();
+  if (parts.isEmpty) return 'token';
+  var id = parts.first[0].toLowerCase() + parts.first.substring(1);
+  for (final x in parts.skip(1)) {
+    id += x[0].toUpperCase() + x.substring(1);
+  }
+  if (RegExp(r'^[0-9]').hasMatch(id)) id = 't$id';
+  return _dartReserved.contains(id) ? '${id}Token' : id;
+}
+
+/// Token names → unique Dart identifiers (in insertion order).
+Map<String, String> _tokenIds(Iterable<String> names) {
+  final out = <String, String>{};
+  final taken = <String>{};
+  for (final n in names) {
+    var id = tokenIdent(n);
+    for (var i = 2; taken.contains(id); i++) {
+      id = '${tokenIdent(n)}$i';
+    }
+    taken.add(id);
+    out[n] = id;
+  }
+  return out;
+}
+
+/// A color prop as Dart: a color token → `AppColors.name`, otherwise a `Color(...)` literal.
+String _colorRef(dynamic raw) {
+  if (raw is String && raw.startsWith('@')) {
+    final id = _tokenIds(kColorTokens.keys)[raw.substring(1)];
+    if (id != null && parseHexArgb(raw) != null) return 'AppColors.$id';
+  }
+  return _colorLit(raw);
+}
+
+/// A number prop as Dart: a number variable → `AppSpacing.name`, otherwise the literal [v].
+String _numRef(dynamic raw, num v) {
+  if (raw is String && raw.startsWith('@')) {
+    final id = _tokenIds(kNumberTokens.keys)[raw.substring(1)];
+    if (id != null) return 'AppSpacing.$id';
+  }
+  return numLit(v);
+}
+
+/// `TextStyle(...)` arguments of a text style definition.
+List<String> _textStyleArgs(Map<String, dynamic> st) {
+  final w = st['weight'];
+  return [
+    'fontSize: ${numLit(numProp(st, 'fontSize') ?? 16)}',
+    if (w is String && kWeights.contains(w) && w != 'w400') 'fontWeight: FontWeight.$w',
+    if (_colorRef(st['color']).isNotEmpty) 'color: ${_colorRef(st['color'])}',
+    if (st['italic'] == true) 'fontStyle: FontStyle.italic',
+    if (numProp(st, 'letterSpacing') != null) 'letterSpacing: ${numLit(numProp(st, 'letterSpacing')!)}',
+    if (numProp(st, 'lineHeight') != null) 'height: ${numLit(numProp(st, 'lineHeight')!)}',
+  ];
+}
+
 class DartGenerator {
   /// [published]: CMS collections use their published version (APK / export), not the draft.
   DartGenerator(this.project, {this.published = false});
@@ -124,9 +189,53 @@ class DartGenerator {
               "/// true — qorong'i tema. MaterialApp shu qiymatga qarab qayta chiziladi.\n"
               'final ValueNotifier<bool> fsDarkMode = ValueNotifier<bool>(${project.dark});\n',
         ),
+      if (hasTokens) GeneratedFile('lib/theme/app_tokens.dart', _tokensSource()),
       GeneratedFile('README.md', _readme()),
     ];
     return GenerationResult(files, warnings);
+  }
+
+  bool get hasTokens => project.colorTokens.isNotEmpty || project.numberTokens.isNotEmpty || project.textStyles.isNotEmpty;
+
+  /// lib/theme/app_tokens.dart: the design system (color styles, number variables, text styles) as Dart.
+  String _tokensSource() {
+    final b = StringBuffer()
+      ..writeln('// FlutterSketch: design tokens (Design system → Variables, Text styles).')
+      ..writeln('// Widgets refer to these names, so changing a value here restyles the whole app.')
+      ..writeln("import 'package:flutter/material.dart';")
+      ..writeln();
+    final colors = project.resolvedColorTokens;
+    if (colors.isNotEmpty) {
+      final ids = _tokenIds(colors.keys);
+      b.writeln('/// Color styles${project.colorTokensDark.isNotEmpty ? ' (${project.dark ? 'dark' : 'light'} mode values)' : ''}.');
+      b.writeln('abstract final class AppColors {');
+      for (final e in colors.entries) {
+        final lit = _colorLit(e.value);
+        if (lit.isNotEmpty) b.writeln('  static const Color ${ids[e.key]} = $lit;');
+      }
+      b.writeln('}');
+      b.writeln();
+    }
+    if (project.numberTokens.isNotEmpty) {
+      final ids = _tokenIds(project.numberTokens.keys);
+      b.writeln('/// Number variables: spacing, radius and sizes.');
+      b.writeln('abstract final class AppSpacing {');
+      for (final e in project.numberTokens.entries) {
+        b.writeln('  static const double ${ids[e.key]} = ${numLit(e.value)};');
+      }
+      b.writeln('}');
+      b.writeln();
+    }
+    if (project.textStyles.isNotEmpty) {
+      final ids = _tokenIds(project.textStyles.keys);
+      b.writeln('/// Text styles.');
+      b.writeln('abstract final class AppTextStyles {');
+      for (final e in project.textStyles.entries) {
+        b.writeln('  static const TextStyle ${ids[e.key]} = TextStyle(${_textStyleArgs(e.value).join(', ')});');
+      }
+      b.writeln('}');
+    }
+    return '${b.toString().trimRight()}\n';
   }
 
   /// One widget's Dart code (the "</> Code" editor). [props] replaces the node's props first.

@@ -159,6 +159,8 @@ Qoidalar:
      "calendar" — oy kalendari (value, marked — sanalar ro'yxati, changed hodisasi, get_value). "bubble" — chat xabari (text, mine, time).
      Sana bloklari: date_add(sana, kun), date_diff(a, b) — kunlar, date_format(sana, "d MMM"). list_sort_by(ro'yxat, "price", desc).
      Rang uslubi: projectdagi colorTokens nomi bilan rang "@brand" ko'rinishida yoziladi.
+     Son o'zgaruvchisi: projectdagi numberTokens nomi bilan son "@space-md" ko'rinishida (padding, radius, gap).
+     Qorong'i rejim ranglari colorTokensDark da (o'sha nomlar bilan).
      Matn uslubi: text widgetida textStyle="h1" (loyihadagi textStyles) — o'lcham/qalinlik/rang uslubdan olinadi.
      FORMALAR: textfield da validate = required | email | phone | number | minlen (minLen=8, errorText="…").
        Yuborish tugmasi: if form_valid(formKarta): data = form_data(formKarta) … form_clear(formKarta) — formKarta maydonlarni o'z ichiga olgan widget.

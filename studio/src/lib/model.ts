@@ -256,6 +256,10 @@ export interface Project {
   textStyles?: Record<string, TextStyleDef>;
   /** Color styles: a color prop "@name" uses the token's current value. */
   colorTokens?: Record<string, string>;
+  /** Dark-mode values of color tokens (Figma "modes"); a missing one keeps the light value. */
+  colorTokensDark?: Record<string, string>;
+  /** Number variables (spacing, radius …): a number prop "@name" uses the value. */
+  numberTokens?: Record<string, number>;
   /** Studio mode (default "pro"). */
   mode?: ProjectMode;
   /** Faqat studiya uchun: Blockly ish maydoni holati (joylashuv, bo'sh bloklar). */

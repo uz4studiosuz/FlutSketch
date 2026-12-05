@@ -379,6 +379,9 @@ class CustomBlockDef {
 /// Color tokens of the project being rendered / generated (see [Project.colorTokens]).
 final Map<String, String> kColorTokens = {};
 
+/// Number variables (spacing, radius …) of the project being rendered: a number prop "@name" uses them.
+final Map<String, double> kNumberTokens = {};
+
 /// Uploaded files of the project being rendered (name -> data URL); images use `asset:name`.
 final Map<String, String> kAssets = {};
 
@@ -431,12 +434,16 @@ class Project {
     this.supabaseKey = '',
     int? updatedAt,
     Map<String, String>? colorTokens,
+    Map<String, String>? colorTokensDark,
+    Map<String, double>? numberTokens,
     Map<String, String>? assets,
     Map<String, Map<String, dynamic>>? textStyles,
     Map<String, dynamic>? l10n,
     List<Map<String, dynamic>>? dataSources,
     Map<String, String>? publishedLists,
   }) : colorTokens = colorTokens ?? {},
+       colorTokensDark = colorTokensDark ?? {},
+       numberTokens = numberTokens ?? {},
        publishedLists = publishedLists ?? {},
        dataSources = dataSources ?? [],
        l10n = l10n ?? {},
@@ -453,7 +460,10 @@ class Project {
        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch {
     kColorTokens
       ..clear()
-      ..addAll(this.colorTokens);
+      ..addAll(resolvedColorTokens);
+    kNumberTokens
+      ..clear()
+      ..addAll(this.numberTokens);
     kAssets
       ..clear()
       ..addAll(this.assets);
@@ -498,6 +508,20 @@ class Project {
 
   /// Named colors ("color styles"): a color prop "@name" uses the token's current value.
   final Map<String, String> colorTokens;
+
+  /// Dark-mode values of color tokens (Figma "modes"); a missing one keeps its light value.
+  final Map<String, String> colorTokensDark;
+
+  /// Number variables: "space-md" → 16, "radius-lg" → 20 (a number prop "@name").
+  final Map<String, double> numberTokens;
+
+  /// Color tokens in the project's current mode (light / dark).
+  Map<String, String> get resolvedColorTokens => {
+    ...colorTokens,
+    if (dark)
+      for (final e in colorTokensDark.entries)
+        if (colorTokens.containsKey(e.key) && e.value.isNotEmpty) e.key: e.value,
+  };
 
   /// Asset manager: file name -> data URL (exported into the app's assets/ folder).
   final Map<String, String> assets;
@@ -652,6 +676,15 @@ class Project {
         if (a is Map && a['name'] is String && a['data'] is String) a['name'] as String: a['data'] as String,
     },
     colorTokens: j['colorTokens'] is Map ? {for (final e in (j['colorTokens'] as Map).entries) '${e.key}': '${e.value}'} : null,
+    colorTokensDark: j['colorTokensDark'] is Map
+        ? {for (final e in (j['colorTokensDark'] as Map).entries) '${e.key}': '${e.value}'}
+        : null,
+    numberTokens: j['numberTokens'] is Map
+        ? {
+            for (final e in (j['numberTokens'] as Map).entries)
+              if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+          }
+        : null,
     l10n: j['l10n'] is Map ? Map<String, dynamic>.from(j['l10n'] as Map) : null,
     publishedLists: {
       for (final c in _list(j['collections']))
@@ -673,6 +706,8 @@ class Project {
   Map<String, dynamic> toJson() => {
     'format': 'flutsketch',
     if (colorTokens.isNotEmpty) 'colorTokens': colorTokens,
+    if (colorTokensDark.isNotEmpty) 'colorTokensDark': colorTokensDark,
+    if (numberTokens.isNotEmpty) 'numberTokens': numberTokens,
     if (textStyles.isNotEmpty) 'textStyles': textStyles,
     if (l10n.isNotEmpty) 'l10n': l10n,
     if (dataSources.isNotEmpty) 'dataSources': dataSources,

@@ -1387,6 +1387,8 @@ int? parseHexArgb(dynamic v) {
 double? numProp(Map<String, dynamic> p, String k) {
   final v = p[k];
   if (v is num) return v.toDouble();
+  // "@name" — a number variable (spacing, radius …) of the project.
+  if (v is String && v.startsWith('@')) return kNumberTokens[v.substring(1)];
   if (v is String) return double.tryParse(v);
   return null;
 }

@@ -31,7 +31,8 @@ export default function ColorField({
   const [open, setOpen] = useState(false);
   const tokens = useEditor((s) => s.project?.colorTokens) ?? NO_TOKENS;
   const token = value.startsWith("@") ? value.slice(1) : null;
-  const resolved = token ? (tokens[token] ?? "") : value;
+  const darkVals = useEditor((s) => (s.project?.dark ? s.project.colorTokensDark : undefined));
+  const resolved = token ? (darkVals?.[token] || tokens[token] || "") : value;
   const [hex, setHex] = useState(resolved);
   const [naming, setNaming] = useState<string | null>(null);
   const css = cssOf(resolved);

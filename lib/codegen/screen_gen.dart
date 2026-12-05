@@ -293,6 +293,7 @@ class _ScreenGen {
       imports.add("import '../fs_widgets.dart';");
     }
     if (code.contains('fsDarkMode')) imports.add("import '../fs_theme.dart';");
+    if (RegExp(r'\bApp(Colors|Spacing|TextStyles)\.').hasMatch(code)) imports.add("import '../theme/app_tokens.dart';");
     if (code.contains('Cupertino')) imports.insert(0, "import 'package:flutter/cupertino.dart';");
     if (p.globals.any((g) => RegExp(r'\b' + RegExp.escape(g.name) + r'\b').hasMatch(code))) imports.add("import '../fs_globals.dart';");
     if (code.contains('fsHttp')) imports.add("import '../fs_net.dart';");
@@ -420,7 +421,7 @@ class _ScreenGen {
   String _scaffold() {
     const ind = 2;
     final args = <String>[];
-    final bg = _colorLit(s.bgColor);
+    final bg = _colorRef(s.bgColor);
     final hasImage = s.bgImage.isNotEmpty;
     final edge = s.edgeToEdge && s.showAppBar;
     final light = _statusLight;

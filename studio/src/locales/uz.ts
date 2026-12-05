@@ -1276,6 +1276,21 @@ const uz: Record<string, string> = {
   "On finish": "Tugaganda",
   "Pick a step to show and drop widgets inside it on the canvas.": "Qadamni tanlang va kanvasda uning ichiga widget tashlang.",
   "Steps": "Qadamlar",
+  "Add a spacing & radius scale": "Bo'shliq va radius shkalasini qo'shish",
+  "Add a starter palette (light + dark)": "Boshlang'ich palitra qo'shish (yorug' + qorong'i)",
+  "Apply variable": "O'zgaruvchini qo'llash",
+  "Color variable": "Rang o'zgaruvchisi",
+  "Color variables": "Rang o'zgaruvchilari",
+  "Detach variable": "O'zgaruvchidan ajratish",
+  "Italic": "Kursiv",
+  "Line height": "Qator balandligi",
+  "Linked to a number variable": "Son o'zgaruvchisiga bog'langan",
+  "Number variables": "Son o'zgaruvchilari",
+  "Preview this mode on the canvas": "Bu rejimni canvasda ko'rish",
+  "Rename": "Nomini o'zgartirish",
+  "Use the light value": "Yorug' qiymatdan foydalanish",
+  "e.g. gap": "masalan gap",
+  "same": "bir xil",
 };
 
 export default uz;
