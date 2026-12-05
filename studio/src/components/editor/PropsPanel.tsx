@@ -15,6 +15,7 @@ import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
 import ColorField from "./ColorField";
 import { DataBindButton } from "./DataBindButton";
 import QuickActionEditor, { autoOpenQuickPicker } from "./QuickActionEditor";
+import { SimpleProps, SimpleScreenProps } from "./SimpleMode";
 import WidgetStudio from "./WidgetStudio";
 import { FrameSizeFields } from "./Board";
 import ImageLibrary from "./ImageLibrary";
@@ -44,9 +45,27 @@ const GESTURE_WRAP_TYPES = new Set([
 export default function PropsPanel() {
   const screen = useScreen();
   const selectedId = useEditor((s) => s.selectedId);
+  const simple = useEditor((s) => modeOf(s.project) === "simple");
+  const [full, setFull] = useState(false);
   const node = findNode(screen, selectedId);
   if (selectedId?.startsWith("__")) return <ScreenPartProps part={selectedId} />;
-  return node && node.id !== screen.root.id ? <NodeProps key={node.id} node={node} /> : <ScreenProps />;
+  const isNode = node && node.id !== screen.root.id;
+  if (simple && !full) {
+    return isNode ? <SimpleProps key={node.id} node={node} onFull={() => setFull(true)} /> : <SimpleScreenProps onFull={() => setFull(true)} />;
+  }
+  const panel = isNode ? <NodeProps key={node.id} node={node} /> : <ScreenProps />;
+  if (!simple) return panel;
+  return (
+    <div className="flex h-full flex-col">
+      <button
+        onClick={() => setFull(false)}
+        className="flex shrink-0 items-center gap-1.5 border-b border-line bg-accent-soft px-4 py-2 text-[12.5px] font-medium text-accent-ink hover:brightness-95"
+      >
+        <Icon name="arrow_back" size={16} /> {t("Back to simple settings")}
+      </button>
+      <div className="min-h-0 flex-1">{panel}</div>
+    </div>
+  );
 }
 
 /** Tabs / PageView / Stepper: pick active page/step on canvas, add, rename, or remove items right here. */

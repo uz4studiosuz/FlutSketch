@@ -23,6 +23,7 @@ import DataManager from "./DataManager";
 import CommentsPanel from "./Comments";
 import DesignSystemModal from "./DesignSystem";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
+import { SimpleEmptyState, SimplePalette } from "./SimpleMode";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PropsPanel from "./PropsPanel";
 import WidgetCodeHost from "./WidgetCode";
@@ -403,6 +404,10 @@ export default function Editor() {
               <>
                 <aside className="flex shrink-0 flex-col bg-panel" style={{ width: left }}>
                   {/* While a new widget is dragged the palette hides — the whole tree is visible. */}
+                  {simple ? (
+                    <SimplePalette />
+                  ) : (
+                    <>
                   <div className={`flex min-h-0 flex-col ${dragType ? "hidden" : treeOpen ? "flex-[1.15]" : "flex-1"}`}>
                     <Palette />
                   </div>
@@ -412,6 +417,8 @@ export default function Editor() {
                     </div>
                   )}
                   <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
+                    </>
+                  )}
                 </aside>
                 <Resizer width={left} sign={1} onChange={setLeft} />
                 {designer || editingComponent ? (
@@ -427,6 +434,7 @@ export default function Editor() {
                     <div className="pointer-events-none absolute inset-0 z-[11]">
                       <MultiBar />
                     </div>
+                    {simple && <SimpleEmptyState />}
                   </main>
                 )}
                 <Resizer width={right} sign={-1} onChange={setRight} />
