@@ -1,0 +1,8 @@
+{"project": {"name": "Ikki ekran", "packageId": "uz.test.nav", "mode": "pro"}}
+{"tool": "add_screen", "args": {"name": "details", "title": "Batafsil"}, "expect": {"ok": true}}
+{"tool": "add_ui_script", "args": {"screen": "main", "script": "text hello \"Salom\" fontSize=24\nbutton openBtn \"Ochish\""}, "expect": {"ok": true}}
+{"tool": "set_event_script", "args": {"screen": "main", "widget": "openBtn", "event": "pressed", "script": "navigate(details)"}, "expect": {"ok": true}}
+{"tool": "add_ui_script", "args": {"screen": "details", "script": "text info \"Bu batafsil sahifa\"\nbutton backBtn \"Orqaga\""}, "expect": {"ok": true}}
+{"tool": "set_event_script", "args": {"screen": "details", "widget": "backBtn", "event": "pressed", "script": "go_back"}, "expect": {"ok": true}}
+{"tool": "set_event_script", "args": {"screen": "main", "widget": "openBtn", "event": "pressed", "script": "navigate(nowhere)"}, "expect": {"ok": false}}
+{"check": true, "expect": {"screens": ["main", "details"], "widgets": ["hello", "openBtn", "info", "backBtn"], "events": ["openBtn:pressed", "backBtn:pressed"]}}

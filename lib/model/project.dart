@@ -778,3 +778,15 @@ String pascal(String s) {
   final parts = s.split(RegExp(r'[_\s]+')).where((e) => e.isNotEmpty);
   return parts.map((p) => p[0].toUpperCase() + p.substring(1)).join();
 }
+
+/// HTTP method of a data source (GET when not set).
+String sourceMethod(Map<String, dynamic> src) {
+  final m = src['method']?.toString().toUpperCase() ?? '';
+  return m.isEmpty ? 'GET' : m;
+}
+
+/// Request headers of a data source: [{k, v}, …] → map (empty names skipped).
+Map<String, String> sourceHeaders(Map<String, dynamic> src) => {
+  for (final h in (src['headers'] as List?) ?? const [])
+    if (h is Map && '${h['k'] ?? ''}'.trim().isNotEmpty) '${h['k']}'.trim(): '${h['v'] ?? ''}',
+};

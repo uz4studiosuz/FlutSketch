@@ -1,0 +1,83 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The editor's everyday flows on a ready-made app: pages panel, go-to, script editor,
+// keyboard shortcuts and the API tester.
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+const statusBar = (page: Page) => page.locator("footer").filter({ hasText: "widgets" });
+
+async function openRecipes(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("fs.theme", "light");
+    localStorage.setItem("fs.whatsnew", "2.3");
+  });
+  await page.goto("/projects");
+  await page.getByRole("button", { name: /Retseptlar/ }).first().click();
+  await page.waitForURL(/\/editor\/[^/]+$/);
+  await expect(page.locator("aside").getByText("PAGES", { exact: false }).first()).toBeVisible();
+}
+
+test("pages panel lists every screen and opens one", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await openRecipes(page);
+  for (const title of ["Retseptlar", "Retsept", "Sevimlilar", "Xaridlar"]) await expect(page.locator(`aside >> text="${title}"`).first()).toBeVisible();
+  await page.locator('aside >> text="Sevimlilar"').first().click();
+  await expect(statusBar(page)).toContainText("favorites");
+  expect(errors).toEqual([]);
+});
+
+test("Ctrl+P jumps to a widget on another screen", async ({ page }) => {
+  await openRecipes(page);
+  await page.keyboard.press("Control+p");
+  await page.keyboard.type("shopBtn");
+  await page.keyboard.press("Enter");
+  await expect(statusBar(page)).toContainText("shopBtn");
+});
+
+test("event script editor highlights and reports errors on the line", async ({ page }) => {
+  await openRecipes(page);
+  await page.locator('aside >> text="Retsept"').first().click();
+  await page.locator('text="shopBtn"').first().click();
+  await page.getByRole("button", { name: /^Events/ }).click();
+  await page.getByText("On tap").first().click();
+  const editor = page.locator(".cm-editor").first();
+  await expect(editor).toBeVisible();
+  await expect(editor.locator(".cm-content")).toContainText("text_split");
+  await editor.locator(".cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\nif (");
+  await expect(page.locator(".cm-lintRange-error, .cm-lint-marker-error").first()).toBeVisible();
+});
+
+test("keyboard shortcuts can be changed and reset", async ({ page }) => {
+  await openRecipes(page);
+  await page.keyboard.press("Control+/");
+  const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByText("Build APK").click();
+  await page.keyboard.press("Alt+B");
+  await expect(dialog.getByText("Alt B")).toBeVisible();
+  await dialog.getByRole("button", { name: /Reset all/ }).click();
+  await expect(dialog.getByText("Alt B")).toHaveCount(0);
+});
+
+test("API source sends a request with a method and shows the answer", async ({ page }) => {
+  await page.route("https://api.test.local/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ name: "Olma", price: 9 }, { name: "Nok", price: 12 }] }) }),
+  );
+  await openRecipes(page);
+  await page.getByRole("button", { name: "Data & assets" }).click();
+  await page.getByText("New API source").click();
+  await page.getByRole("combobox", { name: "Method" }).selectOption("POST");
+  await page.getByPlaceholder("https://api.example.com/products").fill("https://api.test.local/list");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("200", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /List & refresh/ }).click();
+  await page.getByRole("button", { name: "items", exact: true }).click();
+  await page.getByRole("button", { name: /Rows/ }).click();
+  await expect(page.getByRole("cell", { name: "Olma" })).toBeVisible();
+  await page.getByRole("button", { name: "Make a collection" }).click();
+  await expect(page.getByText(/Collection .* created/)).toBeVisible();
+});

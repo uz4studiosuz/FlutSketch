@@ -149,6 +149,12 @@ export const liveItems = (c: Collection) => c.published?.items ?? c.items;
 export interface DataSource {
   name: string;
   url: string;
+  /** HTTP method (default GET). */
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Request headers (e.g. Authorization, an API key). */
+  headers?: { k: string; v: string }[];
+  /** Request body for POST / PUT / PATCH (JSON or text). */
+  body?: string;
   /** Where the list is in the answer ("hourly", "data.items"); empty — the answer itself. */
   path: string;
   /** Fields seen in the last test (for {item.field} hints). */

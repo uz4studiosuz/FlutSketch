@@ -119,7 +119,7 @@ class FsFill extends StatelessWidget {
             ..writeln('      }');
         }
         sb
-          ..writeln("      final body = await fsHttp('GET', ${dartStr(d['url'].toString())}, '');")
+          ..writeln('      final body = await fsHttp(${dartStr(sourceMethod(d))}, ${dartStr(d['url'].toString())}, ${dartStr(d['body']?.toString() ?? '')}${_headersArg(d)});')
           ..writeln('      if (fsHttpStatus >= 200 && fsHttpStatus < 300) {')
           ..writeln("        $name = fsJsonRows(body, ${dartStr(d['path']?.toString() ?? '')});")
           ..writeln("        fsSourceStatus[${dartStr(name)}] = 'live';")
@@ -471,4 +471,11 @@ flutter build apk --release
 - `lib/fs_runtime.dart` — helpers used by the blocks
 ''';
   }
+}
+
+/// `, headers: {...}` for a data source with request headers (nothing when it has none).
+String _headersArg(Map<String, dynamic> d) {
+  final h = sourceHeaders(d);
+  if (h.isEmpty) return '';
+  return ', headers: const {${h.entries.map((e) => '${dartStr(e.key)}: ${dartStr(e.value)}').join(', ')}}';
 }

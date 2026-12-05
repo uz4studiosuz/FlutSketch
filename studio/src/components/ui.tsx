@@ -136,6 +136,9 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-[1px]" onMouseDown={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className="max-h-[90vh] w-full overflow-auto rounded-xl border border-line bg-panel shadow-pop"
         style={{ maxWidth: width }}
         onMouseDown={(e) => e.stopPropagation()}

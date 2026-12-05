@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { blocksToScript } from "@/lib/agent/script";
 import { execTool } from "@/lib/agent/tools";
 import { t } from "@/lib/i18n";
-import { findNode } from "@/lib/model";
+import { findNode, walk } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 
 import { Icon } from "../ui";
+import ScriptEditor, { type ScriptNames } from "./ScriptEditor";
 
 /**
  * An event of the selected widget, editable right in the properties panel as FlutScript
@@ -25,7 +26,14 @@ export default function EventInline({ label, eventKey, widget, event }: { label:
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(script);
   const [error, setError] = useState<string | null>(null);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const names = useMemo<ScriptNames>(
+    () => ({
+      widgets: [...walk(screen.root)].filter((n) => n !== screen.root && n.name).map((n) => ({ name: n.name, type: n.type })),
+      vars: [...(screen.variables ?? []).map((v) => v.name), ...(project.globals ?? []).map((v) => v.name)],
+      screens: project.screens.filter((s) => s.kind !== "component").map((s) => s.name),
+    }),
+    [screen, project.globals, project.screens],
+  );
   const dirty = draft !== script;
 
   // Follow outside changes (undo, Logic tab) while there are no local edits.
@@ -54,7 +62,7 @@ export default function EventInline({ label, eventKey, widget, event }: { label:
   return (
     <div className={`rounded-lg border ${open ? "border-line-strong" : "border-line"} bg-panel`}>
       <div className="flex items-center gap-2 px-3 py-2">
-        <button onClick={() => (setOpen(!open), setTimeout(() => area.current?.focus(), 0))} className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px] font-medium">
+        <button onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px] font-medium">
           <Icon name="bolt" size={17} fill={blocks.length > 0} className={blocks.length ? "text-amber-500" : "text-faint"} />
           <span className="flex-1 truncate">{label}</span>
           {blocks.length > 0 && <span className="text-[11px] font-normal tabular-nums text-faint">{t("{n} steps", { n: blocks.length })}</span>}
@@ -69,27 +77,7 @@ export default function EventInline({ label, eventKey, widget, event }: { label:
       )}
       {open && (
         <div className="border-t border-line p-2.5">
-          <textarea
-            ref={area}
-            value={draft}
-            spellCheck={false}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                e.preventDefault();
-                save();
-              } else if (e.key === "Tab") {
-                e.preventDefault();
-                const el = e.currentTarget;
-                const a = el.selectionStart;
-                setDraft(draft.slice(0, a) + "  " + draft.slice(el.selectionEnd));
-                setTimeout(() => el.setSelectionRange(a + 2, a + 2), 0);
-              }
-            }}
-            placeholder={'snackbar("Saved")\nnavigate(details)'}
-            rows={Math.min(14, Math.max(4, draft.split("\n").length + 1))}
-            className="w-full resize-y rounded-md border border-line bg-panel-2 p-2 font-mono text-[12px] leading-[1.55] outline-none focus:border-accent"
-          />
+          <ScriptEditor value={draft} onChange={setDraft} onSave={save} names={names} autoFocus placeholder={'snackbar("Saved")\nnavigate(details)'} />
           {error && <p className="mt-1.5 rounded bg-danger/10 px-2 py-1 text-[12px] text-danger">{error}</p>}
           <div className="mt-2 flex items-center gap-2">
             <span className="flex-1 text-[11px] text-faint">{t("Ctrl+Enter to save")}</span>

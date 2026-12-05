@@ -10,6 +10,7 @@
  */
 :root {
   --bg: #f6f6f7;
+  --frame: #ebebee;
   --panel: #ffffff;
   --panel-2: #fafafa;
   --panel-3: #f0f0f2;
@@ -37,6 +38,7 @@
 
 .dark {
   --bg: #0a0a0b;
+  --frame: #070708;
   --panel: #111113;
   --panel-2: #151517;
   --panel-3: #1c1c1f;
@@ -64,6 +66,7 @@
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-frame: var(--frame);
   --color-panel: var(--panel);
   --color-panel-2: var(--panel-2);
   --color-panel-3: var(--panel-3);
@@ -411,4 +414,21 @@ code,
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;
+}
+
+/*
+ * Islands: the editor's panels are rounded sheets on a grey frame (title bar, rail and
+ * status bar sit on the frame itself), so each area reads as its own place.
+ */
+.island {
+  background-color: var(--panel);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.dark .island {
+  box-shadow: 0 0 0 1px #1a1a1d;
+}
+.island.dots {
+  background-color: var(--canvas, var(--bg));
 }

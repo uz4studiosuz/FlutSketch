@@ -1,6 +1,6 @@
 {
   "name": "studio",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,9 +11,17 @@
     "preview:build": "node scripts/build-preview.mjs",
     "typecheck": "tsc --noEmit",
     "i18n:check": "node scripts/i18n-check.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:agent": "node scripts/agent-replay.cjs"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "blockly": "^13.5.0",
     "jszip": "^3.10.2",
     "next": "16.4.6",

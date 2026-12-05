@@ -604,6 +604,33 @@ void main() {
     expect(result.files.firstWhere((f) => f.path == 'pubspec.yaml').content, contains('http:'));
   });
 
+  test('Live data sources: method, headers and body go into the request', () {
+    final json = sampleCounterProject().toJson();
+    json['dataSources'] = [
+      {
+        'name': 'search',
+        'url': 'https://api.example.com/search',
+        'path': 'items',
+        'method': 'POST',
+        'body': '{"q": "phones"}',
+        'headers': [
+          {'k': 'X-Api-Key', 'v': 'public-123'},
+          {'k': '', 'v': 'ignored'},
+        ],
+      },
+    ];
+    final p = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+    expect(sourceMethod(p.dataSources.first), 'POST');
+    expect(sourceHeaders(p.dataSources.first), {'X-Api-Key': 'public-123'});
+    final result = DartGenerator(p).generate();
+    expect(result.warnings, isEmpty);
+    writeOut('sources_post', result);
+    final g = result.files.firstWhere((f) => f.path == 'lib/fs_globals.dart').content;
+    expect(g, contains("final body = await fsHttp('POST', 'https://api.example.com/search', '{\"q\": \"phones\"}', headers: const {'X-Api-Key': 'public-123'});"));
+    final net = result.files.firstWhere((f) => f.path == 'lib/fs_net.dart').content;
+    expect(net, contains('req.headers.addAll(headers);'));
+  });
+
   test('Localization: translations, set_language and the generated app', () {
     final p = sampleCounterProject();
     final s = p.screens.first;

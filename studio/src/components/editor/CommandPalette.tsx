@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { catalog, specOf } from "@/lib/catalog";
 import { DEVICES } from "@/lib/devices";
+import { formatCombo, keysFor } from "@/lib/keymap";
 import { t } from "@/lib/i18n";
 import { walk } from "@/lib/model";
 import { useEditor } from "@/lib/store";
@@ -21,6 +22,12 @@ export interface Command {
   run: () => void;
   /** Shown in the Ctrl+P "go to" switcher (screens, elements, variables, data). */
   goto?: boolean;
+  /** Keyboard actions: also fires while typing in a field. */
+  typing?: boolean;
+  /** Keyboard actions: only when this holds (e.g. a widget is selected). */
+  when?: () => boolean;
+  /** A keyboard-only action, left out of the palette list. */
+  hidden?: boolean;
 }
 
 /** VS Code-style command palette (Ctrl+K / Ctrl+Shift+P / F1). */
@@ -96,7 +103,7 @@ export default function CommandPalette({ open, onClose, extra, goto = false }: {
   }, [project, extra]);
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = commands.filter((c) => (!goto || c.goto) && words.every((w) => `${c.label} ${c.hint ?? ""} ${c.group}`.toLowerCase().includes(w))).slice(0, 80);
+  const shown = commands.filter((c) => !c.hidden && (!goto || c.goto) && words.every((w) => `${c.label} ${c.hint ?? ""} ${c.group}`.toLowerCase().includes(w))).slice(0, 80);
 
   useEffect(() => {
     if (!open) return;
@@ -155,8 +162,9 @@ export default function CommandPalette({ open, onClose, extra, goto = false }: {
             >
               <Icon name={c.icon} size={17} className={k === i ? "" : "text-muted"} />
               <span className="min-w-0 flex-1 truncate">{c.label}</span>
-              {c.hint && <span className={`truncate font-mono text-[11px] ${k === i ? "text-white/70" : "text-faint"}`}>{c.hint}</span>}
-              <span className={`text-[11px] ${k === i ? "text-white/70" : "text-faint"}`}>{c.group}</span>
+              {c.hint && <span className="truncate font-mono text-[11px] text-faint">{c.hint}</span>}
+              {keysFor(c.id)[0] && <kbd className="rounded border border-line bg-panel px-1.5 font-mono text-[10.5px] text-muted">{formatCombo(keysFor(c.id)[0])}</kbd>}
+              <span className="w-24 shrink-0 truncate text-right text-[11px] text-faint">{c.group}</span>
             </button>
           ))}
           {shown.length === 0 && <p className="p-6 text-center text-[13px] text-muted">{t("Nothing found.")}</p>}

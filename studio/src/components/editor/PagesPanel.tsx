@@ -129,7 +129,7 @@ export default function PagesPanel({ simple = false }: { simple?: boolean }) {
   };
 
   return (
-    <section className="shrink-0 border-b border-line">
+    <section className="shrink-0">
       <div className="flex h-10 items-center gap-1.5 pl-4 pr-2">
         <button onClick={toggle} className="flex flex-1 items-center gap-1.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-muted hover:text-text">
           <Icon name={open ? "expand_more" : "chevron_right"} size={16} />

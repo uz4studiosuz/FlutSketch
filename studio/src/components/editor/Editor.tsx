@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { DEVICES, GROUP_ICON, deviceOf, type DeviceGroup } from "@/lib/devices";
 import { t } from "@/lib/i18n";
+import { comboOf, keysFor, useKeymap } from "@/lib/keymap";
 import { findNode, modeOf, walk } from "@/lib/model";
 import { useEditor, type Tab } from "@/lib/store";
 import * as tree from "@/lib/tree";
@@ -15,6 +16,9 @@ import { Button, Icon, IconButton, Logo } from "../ui";
 import BuildModal, { BuildPill } from "./BuildModal";
 import CommandPalette, { type Command } from "./CommandPalette";
 import ContextMenu from "./ContextMenu";
+import KeymapModal from "./KeymapModal";
+import PackageModal from "./PackageModal";
+import WhatsNewModal, { useWhatsNew } from "./WhatsNew";
 import MobileEditor from "./MobileEditor";
 import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
@@ -57,7 +61,7 @@ const CodeView = dynamic(() => import("../code/CodeView"), { ssr: false });
 const AgentPanel = dynamic(() => import("../agent/AgentPanel"), { ssr: false });
 
 const TREE_KEY = "fs.ui.tree";
-type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "release" | "uiExport" | "system";
+type Tool = null | "history" | "share" | "web" | "devices" | "phone" | "figma" | "store" | "release" | "uiExport" | "system" | "package";
 
 /** Ask the AI agent from anywhere (e.g. "Fix with AI" in the console). */
 export const askAgent = (text: string, images?: string[]) =>
@@ -84,6 +88,8 @@ export default function Editor() {
   const openComments = useEditor((s) => (s.project?.comments ?? []).filter((c) => !c.resolved).length);
   const [palette, setPalette] = useState(false);
   const [gotoMode, setGotoMode] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [whatsNew, setWhatsNew] = useWhatsNew();
   const [treeOpen, setTreeOpen] = useState(true);
   const [left, setLeft] = usePanelWidth("fs.ui.left", 288, 220, 460);
   const [right, setRight] = usePanelWidth("fs.ui.right", 320, 260, 520);
@@ -124,10 +130,27 @@ export default function Editor() {
     };
   }, []);
 
-  useShortcuts(
-    useCallback(() => (setGotoMode(false), setPalette((v) => !v)), []),
-    useCallback(() => (setGotoMode(true), setPalette(true)), []),
-  );
+  const coreActions = (): Command[] => [
+    { id: "palette", label: t("Command palette"), group: t("Actions"), icon: "terminal", typing: true, hidden: true, run: () => (setGotoMode(false), setPalette((v) => !v)) },
+    { id: "goto", label: t("Go to screen, element or variable"), group: t("Actions"), icon: "search", typing: true, run: () => (setGotoMode(true), setPalette(true)) },
+    { id: "restart", label: t("Restart preview"), group: t("Actions"), icon: "restart_alt", typing: true, run: () => useEditor.getState().restart() },
+    { id: "undo", label: t("Undo"), group: t("Edit"), icon: "undo", run: () => useEditor.getState().undo() },
+    { id: "redo", label: t("Redo"), group: t("Edit"), icon: "redo", run: () => useEditor.getState().redo() },
+    { id: "delete", label: t("Delete selected widget"), group: t("Edit"), icon: "delete", hidden: true, when: () => designSel(), run: deleteSelection },
+    { id: "duplicate", label: t("Duplicate selected widget"), group: t("Edit"), icon: "content_copy", when: () => designSel(), run: duplicateSelection },
+    {
+      id: "escape",
+      label: t("Stop preview / clear selection"),
+      group: t("Edit"),
+      icon: "close",
+      hidden: true,
+      run: () => {
+        const st = useEditor.getState();
+        if (st.running) st.setRunning(false);
+        else st.select(null);
+      },
+    },
+  ];
   useThumbCapture();
 
   // Drop outside the studio still ends the drag; suppress native browser right-click menu outside text inputs.
@@ -157,9 +180,9 @@ export default function Editor() {
       { id: "tab:tasks", label: t("Tasks"), group: t("Go to"), icon: "view_kanban", run: () => setTab("tasks") },
       { id: "tab:data", label: t("Data & assets"), group: t("Go to"), icon: "database", run: () => setTab("data") },
       { id: "tab:settings", label: t("App Settings"), group: t("Go to"), icon: "settings", run: () => setTab("settings") },
-      { id: "run", label: t("Run"), group: t("Actions"), icon: "play_arrow", hint: "F5", run: () => (setTab("design"), setRunning(true)) },
+      { id: "run", label: t("Run / stop"), group: t("Actions"), icon: "play_arrow", run: () => { const r = useEditor.getState().running; setTab("design"); setRunning(!r); } },
       { id: "apk", label: t("Build APK"), group: t("Actions"), icon: "android", run: () => setBuilding(true) },
-      { id: "agent", label: "SketchAgent", group: t("Actions"), icon: "auto_awesome", run: () => setAgent(true) },
+      { id: "agent", label: "SketchAgent", group: t("Actions"), icon: "auto_awesome", typing: true, run: () => setAgent((v) => !v) },
       { id: "phone", label: t("Test on your phone (QR)"), group: t("Actions"), icon: "qr_code_2", run: () => setTool("phone") },
       { id: "figma", label: t("Import from Figma"), group: t("Actions"), icon: "deployed_code", run: () => setTool("figma") },
       { id: "store", label: t("Store screenshots"), group: t("Actions"), icon: "photo_library", run: () => setTool("store") },
@@ -170,9 +193,15 @@ export default function Editor() {
       { id: "devices", label: t("Device preview"), group: t("Actions"), icon: "devices", run: () => setTool("devices") },
       { id: "system", label: t("Design system"), group: t("Actions"), icon: "palette", run: () => setTab("system") },
       { id: "comments", label: t("Comments"), group: t("Actions"), icon: "forum", run: () => setComments(true) },
+      { id: "shortcuts", label: t("Keyboard shortcuts"), group: t("Actions"), icon: "keyboard", typing: true, run: () => setShortcuts(true) },
+      { id: "packages", label: t("Import / export a package"), group: t("Actions"), icon: "inventory_2", run: () => setTool("package") },
+      { id: "whatsnew", label: t("What's new"), group: t("Actions"), icon: "campaign", run: () => setWhatsNew(true) },
+      ...coreActions(),
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the other setters are stable state setters
     [setTab, setRunning],
   );
+  useActionKeys(commands);
 
   const mode = modeOf(project);
   const designer = mode === "designer";
@@ -206,10 +235,10 @@ export default function Editor() {
       ).filter(([k]) => !(designer && k === "logic"));
 
   return (
-    <div className="flex h-full flex-col bg-bg">
+    <div className="flex h-full flex-col bg-frame">
       <div className="flex min-h-0 flex-1">
         {/* Activity bar */}
-        <nav className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2.5">
+        <nav className="flex w-[52px] shrink-0 flex-col items-center gap-1 py-2.5">
           <Link href="/projects" title={t("Projects")} className="mb-2.5 transition hover:opacity-80">
             <Logo size={32} />
           </Link>
@@ -252,7 +281,7 @@ export default function Editor() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Title bar */}
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
+          <header className="flex h-12 shrink-0 items-center gap-2 pl-1 pr-2">
             {editingComponent ? (
               <>
                 <button
@@ -369,10 +398,10 @@ export default function Editor() {
           </header>
 
           {/* Body */}
-          <div className="flex min-h-0 flex-1">
+          <div className="flex min-h-0 flex-1 pr-1.5">
             {tab === "design" && running && (
               <>
-                <main className="dots relative flex min-w-0 flex-1 flex-col">
+                <main className="island dots relative flex min-w-0 flex-1 flex-col">
                   <div className="flex shrink-0 justify-center px-4 pt-3 pb-1">
                     <div className="flex items-center gap-2 rounded-full border border-line bg-panel/95 py-1.5 pl-3.5 pr-1.5 shadow-pop backdrop-blur">
                       <span className="relative flex h-2 w-2">
@@ -401,14 +430,14 @@ export default function Editor() {
                   <PreviewSlot className="min-h-0 min-w-0 flex-1" />
                 </main>
                 <Resizer width={right} sign={-1} onChange={setRight} />
-                <aside className="flex shrink-0 flex-col border-l border-line bg-panel" style={{ width: Math.max(right, 340) }}>
+                <aside className="island flex shrink-0 flex-col" style={{ width: Math.max(right, 340) }}>
                   <RunPanel />
                 </aside>
               </>
             )}
             {tab === "design" && !running && (
               <>
-                <aside className="flex shrink-0 flex-col bg-panel" style={{ width: left }}>
+                <aside className="island flex shrink-0 flex-col" style={{ width: left }}>
                   {/* While a new widget is dragged the palette hides — the whole tree is visible. */}
                   {simple ? (
                     <SimplePalette />
@@ -435,7 +464,7 @@ export default function Editor() {
                     <MultiBar />
                   </main>
                 ) : (
-                  <main className="dots relative flex min-w-0 flex-1 flex-col">
+                  <main className="island dots relative flex min-w-0 flex-1 flex-col">
                     <PreviewSlot className="flex-1" />
                     <div className="pointer-events-none absolute inset-0 z-[11]">
                       <MultiBar />
@@ -445,9 +474,13 @@ export default function Editor() {
                   </main>
                 )}
                 <Resizer width={right} sign={-1} onChange={setRight} />
-                <aside className="flex shrink-0 flex-col bg-panel" style={{ width: right }}>
-                  {!editingComponent && !designer && <PagesPanel simple={simple} />}
-                  <div className="min-h-0 flex-1">
+                <aside className="flex shrink-0 flex-col gap-1.5" style={{ width: right }}>
+                  {!editingComponent && !designer && (
+                    <div className="island shrink-0">
+                      <PagesPanel simple={simple} />
+                    </div>
+                  )}
+                  <div className="island min-h-0 flex-1">
                     <PropsPanel />
                   </div>
                 </aside>
@@ -455,11 +488,11 @@ export default function Editor() {
             )}
             {tab === "logic" && (
               <>
-                <main className="min-w-0 flex-1">
+                <main className="island min-w-0 flex-1">
                   <LogicEditor />
                 </main>
                 <Resizer width={logicRight} sign={-1} onChange={setLogicRight} />
-                <aside className="flex shrink-0 flex-col bg-panel" style={{ width: logicRight }}>
+                <aside className="island flex shrink-0 flex-col" style={{ width: logicRight }}>
                   <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4 text-[13px]">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-50" />
@@ -475,13 +508,17 @@ export default function Editor() {
                 </aside>
               </>
             )}
-            {tab === "code" && <CodeView />}
-            {tab === "map" && <ScreenMap />}
-            {tab === "tasks" && <TasksBoard />}
-            {tab === "data" && <DataManager />}
-            {tab === "system" && <DesignSystemModal page onClose={() => setTab("design")} />}
+            {tab !== "design" && tab !== "logic" && tab !== "settings" && (
+              <div className="island flex min-w-0 flex-1">
+                {tab === "code" && <CodeView />}
+                {tab === "map" && <ScreenMap />}
+                {tab === "tasks" && <TasksBoard />}
+                {tab === "data" && <DataManager />}
+                {tab === "system" && <DesignSystemModal page onClose={() => setTab("design")} />}
+              </div>
+            )}
             {tab === "settings" && (
-              <div className="min-w-0 flex-1">
+              <div className="island min-w-0 flex-1">
                 <ProjectSettingsModal page onClose={() => setTab("design")} onBuild={() => setBuilding(true)} />
               </div>
             )}
@@ -524,6 +561,9 @@ export default function Editor() {
         />
       )}
       {tool === "uiExport" && <UiExportModal onClose={() => setTool(null)} />}
+      {tool === "package" && <PackageModal onClose={() => setTool(null)} />}
+      {shortcuts && <KeymapModal actions={commands} onClose={() => setShortcuts(false)} />}
+      {whatsNew && <WhatsNewModal onClose={() => setWhatsNew(false)} />}
       <CommandPalette open={palette} goto={gotoMode} onClose={() => setPalette(false)} extra={commands} />
       <ContextMenu />
     </div>
@@ -547,7 +587,7 @@ function ActivityButton({ icon, label, active, onClick }: { icon: string; label:
 function Resizer({ width, sign, onChange }: { width: number; sign: 1 | -1; onChange: (w: number) => void }) {
   return (
     <div
-      className="group relative z-20 w-px shrink-0 cursor-col-resize touch-none bg-line"
+      className="group relative z-20 w-1.5 shrink-0 cursor-col-resize touch-none"
       onPointerDown={(e) => {
         e.preventDefault();
         // Width is computed from the start point — no drift while dragging.
@@ -572,7 +612,7 @@ function Resizer({ width, sign, onChange }: { width: number; sign: 1 | -1; onCha
         el.addEventListener("pointercancel", up);
       }}
     >
-      <div className="absolute inset-y-0 -left-1.5 -right-1.5 transition group-hover:bg-accent/40 group-data-[active]:bg-accent/60" />
+      <div className="absolute inset-y-3 left-1/2 w-0.5 -translate-x-1/2 rounded-full transition group-hover:bg-accent/50 group-data-[active]:bg-accent" />
     </div>
   );
 }
@@ -703,7 +743,7 @@ function StatusBar({ onPalette }: { onPalette: () => void }) {
   const d = deviceOf(device);
   const simple = modeOf(project) === "simple";
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-line bg-panel px-3 text-[11.5px] text-muted">
+    <footer className="flex h-7 shrink-0 items-center gap-3 px-3 text-[11.5px] text-muted">
       <span className={`flex shrink-0 items-center gap-1 ${saved ? "" : "text-amber-500"}`}>
         <Icon name={saved ? "cloud_done" : "sync"} size={14} /> {saved ? t("Saved") : t("Saving…")}
       </span>
@@ -762,65 +802,63 @@ function StatusBar({ onPalette }: { onPalette: () => void }) {
   );
 }
 
-function useShortcuts(togglePalette: () => void, openGoto: () => void) {
+const designSel = () => {
+  const st = useEditor.getState();
+  return st.tab === "design" && !!st.selectedId && !st.selectedId.startsWith("__");
+};
+
+function deleteSelection() {
+  const st = useEditor.getState();
+  if (!st.selectedId) return;
+  if (st.multi.length) {
+    const ids = [st.selectedId, ...st.multi];
+    st.mutate((_, s) => void ids.forEach((id) => findNode(s, id) && tree.deleteNode(s, id)));
+    st.select(null);
+    return;
+  }
+  const id = st.selectedId;
+  let next: string | null = null;
+  st.mutate((_, s) => {
+    next = tree.deleteNode(s, id);
+  });
+  st.select(next);
+}
+
+function duplicateSelection() {
+  const st = useEditor.getState();
+  const id = st.selectedId;
+  if (!id) return;
+  let copy: string | null = null;
+  st.mutate((_, s) => {
+    copy = tree.duplicateNode(s, id);
+  });
+  if (copy) st.select(copy);
+}
+
+/** One key listener for every action: the key → action id map comes from the keymap (defaults + the user's own). */
+function useActionKeys(actions: Command[]) {
+  const ref = useRef(actions);
+  useEffect(() => {
+    ref.current = actions;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const typing = target.closest("input, textarea, select, [contenteditable=true], .blocklyDiv, .blocklyWidgetDiv");
-      const st = useEditor.getState();
-      const mod = e.ctrlKey || e.metaKey;
-      if (e.key === "F5") {
+      if (useKeymap.getState().recording) return;
+      const combo = comboOf(e);
+      if (!combo) return;
+      const typing = !!(e.target as HTMLElement).closest("input, textarea, select, [contenteditable=true], .cm-editor, .blocklyDiv, .blocklyWidgetDiv");
+      for (const a of ref.current) {
+        if (!keysFor(a.id).includes(combo)) continue;
+        if (typing && !a.typing) continue;
+        if (a.when && !a.when()) continue;
         e.preventDefault();
-        st.restart();
+        a.run();
         return;
-      }
-      if ((mod && e.key.toLowerCase() === "k") || (mod && e.shiftKey && e.key.toLowerCase() === "p") || e.key === "F1") {
-        e.preventDefault();
-        togglePalette();
-        return;
-      }
-      if (mod && !e.shiftKey && e.key.toLowerCase() === "p") {
-        e.preventDefault();
-        openGoto();
-        return;
-      }
-      if (typing) return;
-      if (mod && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) st.redo();
-        else st.undo();
-      } else if (mod && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        st.redo();
-      } else if (st.tab === "design" && st.selectedId && st.multi.length && (e.key === "Delete" || e.key === "Backspace")) {
-        e.preventDefault();
-        const ids = [st.selectedId, ...st.multi];
-        st.mutate((_, s) => void ids.forEach((id) => findNode(s, id) && tree.deleteNode(s, id)));
-        st.select(null);
-      } else if (st.tab === "design" && st.selectedId && (e.key === "Delete" || e.key === "Backspace")) {
-        e.preventDefault();
-        const id = st.selectedId;
-        let next: string | null = null;
-        st.mutate((_, s) => {
-          next = tree.deleteNode(s, id);
-        });
-        st.select(next);
-      } else if (st.tab === "design" && st.selectedId && mod && e.key.toLowerCase() === "d") {
-        e.preventDefault();
-        const id = st.selectedId;
-        let copy: string | null = null;
-        st.mutate((_, s) => {
-          copy = tree.duplicateNode(s, id);
-        });
-        if (copy) st.select(copy);
-      } else if (e.key === "Escape") {
-        if (st.running) st.setRunning(false);
-        else st.select(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePalette, openGoto]);
+  }, []);
 }
 
 /** Narrower than 1024px — the mobile editor. */

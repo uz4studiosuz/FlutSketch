@@ -1,0 +1,7 @@
+{"project": {"name": "Katalog", "packageId": "uz.test.catalog", "mode": "pro"}}
+{"tool": "add_collection", "args": {"name": "products", "fields": "title:text, price:number, image:image", "items_json": "[{\"title\":\"Choynak\",\"price\":120000,\"image\":\"\"},{\"title\":\"Piyola\",\"price\":25000,\"image\":\"\"}]"}, "expect": {"ok": true}}
+{"tool": "add_ui_script", "args": {"screen": "main", "script": "listview productList source=products\n  row productRow spacing=10\n    text productTitle \"{item.title}\" weight=w600\n    text productPrice \"{item.price} so'm\""}, "expect": {"ok": true}}
+{"tool": "update_widget", "args": {"screen": "main", "widget": "productTitle", "props_json": "{\"fontSize\": 17}"}, "expect": {"ok": true}}
+{"tool": "delete_widget", "args": {"screen": "main", "widget": "productPrice"}, "expect": {"ok": true}}
+{"tool": "delete_widget", "args": {"screen": "main", "widget": "missingWidget"}, "expect": {"ok": false}}
+{"check": true, "expect": {"collections": ["products"], "widgets": ["productList", "productRow", "productTitle"], "noWidgets": ["productPrice"]}}

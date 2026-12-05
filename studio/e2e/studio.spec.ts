@@ -112,7 +112,8 @@ test("creating a blank new project opens editor with zero console or page errors
   await page.getByRole("button", { name: /Create|Yaratish/i }).click();
   await page.waitForURL(/\/editor\/[^/]+$/);
 
-  await expect(page.getByText(/Page elements|Sahifa elementlari/i)).toBeVisible();
+  // New projects open in Simple mode: its palette offers "Add to the page".
+  await expect(page.getByText(/Add to the page|Sahifaga qo'shish/i).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -130,17 +131,17 @@ test("Simple mode hides technical tabs, supports Quick Actions, and switches cle
   await page.getByRole("button", { name: /Create|Yaratish/i }).click();
   await page.waitForURL(/\/editor\/[^/]+$/);
 
-  // Simple mode shows essentials toggle and hides Logic/Code activity tabs.
-  await expect(page.getByRole("button", { name: /Show all widgets|Barcha widgetlarni ko'rsatish/i })).toBeVisible();
+  // Simple mode shows the plain palette and hides Logic/Code activity tabs.
+  await expect(page.getByText(/Add to the page|Sahifaga qo'shish/i).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Logic$|^Mantiq$/i })).toHaveCount(0);
 
-  // Clicking AppBar in Page elements opens AppBar details in the right panel.
-  await page.getByRole("button", { name: "AppBar" }).click();
-  await expect(page.getByText(/Over the content|Kontent ustida/i)).toBeVisible();
-
   // Switch to Pro mode via top mode bar and confirm Logic tab appears.
-  await page.getByRole("tab", { name: /Pro/i }).click();
+  await page.getByRole("tab", { name: /full studio/i }).click();
   await expect(page.getByRole("button", { name: /^Logic$|^Mantiq$/i })).toBeVisible();
+
+  // Clicking AppBar in Page elements opens AppBar details in the right panel.
+  await page.getByRole("button", { name: "AppBar", exact: true }).click();
+  await expect(page.getByText(/Over the content|Kontent ustida/i)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -155,6 +156,7 @@ test("CMS collection binds cleanly to ListView and { } data binder inserts {item
   await page.getByRole("button", { name: /New project|Yangi loyiha/i }).click();
   await page.getByRole("button", { name: /Create|Yaratish/i }).click();
   await page.waitForURL(/\/editor\/[^/]+$/);
+  await page.getByRole("tab", { name: /full studio/i }).click();
 
   // 1. Open Data & assets and create a Products CMS collection in 1 click.
   await page.getByRole("button", { name: /Data & assets|Ma'lumotlar va fayllar/i }).click();
@@ -163,7 +165,7 @@ test("CMS collection binds cleanly to ListView and { } data binder inserts {item
 
   // 2. Back to Design, add a ListView and bind its source to CMS · products.
   await page.getByRole("button", { name: /^Design$|^Dizayn$/i }).click();
-  await page.getByRole("button", { name: /^List$|^Ro'yxat$/i }).last().click();
+  await page.getByRole("button", { name: "ListView", exact: true }).first().click();
   const sourceSelect = page.locator("select").filter({ hasText: /CMS · products/i }).first();
   await sourceSelect.selectOption("products");
 

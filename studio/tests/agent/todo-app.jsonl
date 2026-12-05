@@ -1,0 +1,6 @@
+{"project": {"name": "Vazifalar", "packageId": "uz.test.todo", "mode": "pro"}}
+{"tool": "add_variable", "args": {"screen": "main", "name": "tasks", "type": "list"}, "expect": {"ok": true}}
+{"tool": "add_variable", "args": {"screen": "main", "name": "draft", "type": "text"}, "expect": {"ok": true}}
+{"tool": "add_ui_script", "args": {"screen": "main", "script": "text title \"Vazifalar\" fontSize=26 weight=w700\nrow inputRow spacing=8\n  textfield taskInput \"Yangi vazifa\"\n  button addBtn \"Qo'shish\"\nlistview taskList source=tasks\n  text taskText \"{item}\""}, "expect": {"ok": true, "includes": "taskList"}}
+{"tool": "set_event_script", "args": {"screen": "main", "widget": "addBtn", "event": "pressed", "script": "draft = get_text(taskInput)\nif not text_is_empty(draft):\n  list_add(draft, tasks)\n  set_text(taskInput, \"\")\nelse:\n  snackbar(\"Vazifa yozing\")"}, "expect": {"ok": true}}
+{"check": true, "expect": {"screens": ["main"], "widgets": ["title", "taskInput", "addBtn", "taskList", "taskText"], "events": ["addBtn:pressed"]}}

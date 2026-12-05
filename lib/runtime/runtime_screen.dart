@@ -52,7 +52,7 @@ Future<void> loadRuntimeSource(Project p, String name, {void Function(String)? o
     }
   }
   runtimeSourceStatus.putIfAbsent(name, () => 'loading');
-  final body = await fsHttp('GET', src['url'].toString(), '');
+  final body = await fsHttp(sourceMethod(src), src['url'].toString(), src['body']?.toString() ?? '', headers: sourceHeaders(src));
   if (fsHttpStatus < 200 || fsHttpStatus >= 300) {
     final has = runtimeGlobals[name] is List && (runtimeGlobals[name] as List).isNotEmpty;
     runtimeSourceStatus[name] = has ? 'cached' : 'error';
