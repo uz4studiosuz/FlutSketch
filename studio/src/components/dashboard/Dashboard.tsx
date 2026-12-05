@@ -125,15 +125,12 @@ export default function Dashboard() {
                 <button
                   key={m.key}
                   onClick={() => setCreating(m.key)}
-                  className="group flex flex-col items-start rounded-2xl border border-line bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
+                  className="group flex flex-col items-start rounded-lg border border-line bg-panel p-4 text-left transition-colors hover:border-line-strong"
                 >
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-panel-2 text-text transition group-hover:bg-accent group-hover:text-accent-fg">
-                    <Icon name={m.icon} size={20} />
-                  </span>
-                  <div className="mt-3.5 flex items-center gap-1.5 text-[14.5px] font-semibold">
+                  <Icon name={m.icon} size={20} className="text-muted group-hover:text-text" />
+                  <div className="mt-3 flex items-center gap-1.5 text-[14.5px] font-semibold">
                     {t(m.title)}
-                    {m.beta && <span className="rounded bg-accent-soft px-1 text-[10px] font-semibold uppercase text-accent">beta</span>}
-                    <Icon name="arrow_forward" size={15} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
+                    {m.beta && <span className="text-[11px] font-medium text-faint">beta</span>}
                   </div>
                   <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t(m.desc)}</p>
                 </button>
@@ -188,32 +185,42 @@ export default function Dashboard() {
           </section>
         )}
 
-        {/* Samples */}
+        {/* Ready apps (multi-screen templates) and small examples */}
         <section>
-          <div className="mb-4 flex items-end justify-between gap-2">
-            <h2 className="text-[16px] font-semibold tracking-tight">{t("Samples")}</h2>
-            <span className="text-[12px] text-muted">{t("Open in one click and make it yours")}</span>
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <h2 className="text-[16px] font-semibold tracking-tight">{t("Ready apps")}</h2>
+            <span className="text-[12.5px] text-faint">{t("Open in one click and make it yours")}</span>
           </div>
-          <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {samples.map((x, i) => (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {TEMPLATES.map((x) => (
               <button
                 key={x.key}
                 onClick={() => openSample(x.key)}
-                className="group w-[70%] shrink-0 snap-start overflow-hidden rounded-2xl border border-line bg-panel text-left transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop sm:w-auto"
+                className="group flex flex-col rounded-lg border border-line bg-panel p-4 text-left transition-colors hover:border-line-strong"
               >
-                <div className="grid h-24 place-items-center" style={{ background: SAMPLE_TINTS[i % SAMPLE_TINTS.length] }}>
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-panel/90 text-text shadow-card">
-                    <Icon name={x.icon} size={23} />
+                <div className="flex items-center gap-2.5">
+                  <Icon name={x.icon} size={20} className="text-muted group-hover:text-text" />
+                  <span className="text-[14.5px] font-semibold">{x.title}</span>
+                  {x.isNew && <span className="text-[11px] font-medium text-accent">{t("New")}</span>}
+                  <span className="ml-auto text-[12px] tabular-nums text-faint">
+                    {x.project.screens.length === 1 ? t("1 screen") : t("{n} screens", { n: x.project.screens.length })}
                   </span>
                 </div>
-                <div className="p-3.5">
-                  <div className="flex items-center gap-1 text-[14px] font-semibold">
-                    {x.title}
-                    {"isNew" in x && x.isNew === true && <span className="rounded-full bg-accent-soft px-1.5 text-[10px] font-semibold uppercase text-accent">{t("New")}</span>}
-                    <Icon name="arrow_forward" size={15} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
-                  </div>
-                  <div className="mt-1 line-clamp-2 text-[12px] leading-snug text-muted">{x.description}</div>
-                </div>
+                <p className="mt-2 text-[13px] leading-snug text-muted">{x.description}</p>
+              </button>
+            ))}
+          </div>
+
+          <h2 className="mb-3 mt-10 text-[14px] font-semibold tracking-tight text-muted">{t("Small examples")}</h2>
+          <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+            {catalog.samples.map((x) => (
+              <button
+                key={x.key}
+                onClick={() => openSample(x.key)}
+                className="flex items-baseline gap-2 border-b border-line py-2.5 text-left text-[13.5px] hover:text-text"
+              >
+                <span className="shrink-0 font-medium">{x.title}</span>
+                <span className="truncate text-[12.5px] text-faint">{x.description}</span>
               </button>
             ))}
           </div>
@@ -268,9 +275,6 @@ export default function Dashboard() {
   );
 }
 
-// Theme-aware tints (mix a hue into the panel colour) so cards stay calm in dark mode.
-const tint = (c: string) => `linear-gradient(135deg, color-mix(in oklab, ${c} 10%, var(--panel-2)), color-mix(in oklab, ${c} 22%, var(--panel-2)))`;
-const SAMPLE_TINTS = [tint("#eb5424"), tint("#3f9b6e"), tint("#d49a1e"), tint("#5b6cd6")];
 
 function ago(at: number): string {
   const m = Math.floor((Date.now() - at) / 60000);

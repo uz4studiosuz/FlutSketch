@@ -112,8 +112,13 @@ class PreviewState extends ChangeNotifier {
         // Buzilgan app.json — oddiy preview kabi davom etamiz.
       }
     }
+    _started = true;
     bridge.send({'type': 'ready'});
   }
+
+  /// Set once start() has announced 'ready'; a later 'ping' re-announces it
+  /// (the studio may have attached after the first 'ready' was posted).
+  bool _started = false;
 
   void log(String text, {bool error = false}) =>
       bridge.send({'type': 'console', 'text': text, 'error': error});
@@ -281,6 +286,9 @@ class PreviewState extends ChangeNotifier {
 
   void _onMessage(Map<String, dynamic> m) {
     switch (m['type']) {
+      case 'ping':
+        if (_started && !standalone) bridge.send({'type': 'ready'});
+        return;
       case 'sync':
         final p = m['project'];
         if (p is Map) {

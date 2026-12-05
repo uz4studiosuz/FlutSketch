@@ -78,7 +78,7 @@ class FsConstants extends Blockly.zelos.ConstantProvider {
     this.TOP_ROW_PRECEDES_STATEMENT_MIN_HEIGHT = 6;
     this.START_HAT_HEIGHT = 14;
     this.START_HAT_WIDTH = 80;
-    this.SELECTED_GLOW_COLOUR = "#eb5424";
+    this.SELECTED_GLOW_COLOUR = "#2b59ff";
   }
 }
 
@@ -120,7 +120,7 @@ export const blocklyTheme = (dark: boolean) =>
           scrollbarOpacity: 0.7,
           insertionMarkerColour: "#000000",
           insertionMarkerOpacity: 0.2,
-          cursorColour: "#eb5424",
+          cursorColour: "#2b59ff",
         },
     fontStyle: { family: "var(--font-ui), Inter, 'Segoe UI', Roboto, sans-serif", weight: "600", size: 10.5 },
   });

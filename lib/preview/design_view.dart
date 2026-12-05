@@ -197,7 +197,7 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   ScreenModel? screenById(String id) => _state.project!.screenById(id);
 
   /// Studiya aksent rangi (tanlash va tashlash ko'rsatkichi).
-  static const _accent = Color(0xFFEB5424);
+  static const _accent = Color(0xFF2B59FF);
 
   @override
   Widget decorate(WidgetNode n, Widget w, WidgetNode? parent) {

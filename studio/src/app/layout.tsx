@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Onest } from "next/font/google";
 
 import { SITE_URL, SITE } from "@/lib/site";
 import { THEME_BOOT } from "@/lib/themeBoot";
 
 import "./globals.css";
 
-// FlutterSketch 2.2 type: Instrument Sans (UI), Instrument Serif (display accents), JetBrains Mono (code).
-const ui = Instrument_Sans({ variable: "--font-ui", subsets: ["latin", "latin-ext"] });
-const display = Instrument_Serif({ variable: "--font-display-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
+// FlutterSketch 2.2 type: Onest (UI, Latin + Cyrillic) and JetBrains Mono (code).
+const ui = Onest({ variable: "--font-ui", subsets: ["latin", "latin-ext", "cyrillic"] });
 const code = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -32,8 +31,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f3ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0e0c" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
   ],
 };
 
@@ -54,7 +53,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${ui.variable} ${display.variable} ${code.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${ui.variable} ${code.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* Theme before first paint — no light flash in dark mode. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />

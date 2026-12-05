@@ -114,6 +114,9 @@ function dropSection(key: string, targetId: string, pos: "before" | "after" | "i
   if (added && pos !== "inside") useEditor.getState().applyDrop(targetId, { moveId: added.id }, pos);
 }
 
+/** Automatic iframe reloads used by the boot watchdog (per page load). */
+let autoReloads = 0;
+
 export default function PreviewHost() {
   const slot = useSlot((s) => s.el);
   const slotBare = useSlot((s) => s.bare);
@@ -295,6 +298,29 @@ export default function PreviewHost() {
       window.removeEventListener("focus", wake);
     };
   }, [previewEpoch]);
+
+  // Watchdog: the Flutter boot occasionally misses the handshake (e.g. 'ready' posted before the
+  // studio attached, or a stalled engine load). Ping every second; after a while offer a reload,
+  // and reload the iframe automatically (twice at most) instead of waiting forever.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      const ms = Date.now() - started;
+      bridge.ping();
+      if (ms > 6000) setSlow(true);
+      if (ms > 15000 && autoReloads < 2) {
+        autoReloads++;
+        window.clearInterval(id);
+        useEditor.getState().reloadPreview();
+      }
+    }, 1000);
+    return () => {
+      window.clearInterval(id);
+      setSlow(false);
+    };
+  }, [ready, previewEpoch]);
 
   // Holat o'zgarganda preview ni sinxronlash
   useEffect(
@@ -488,8 +514,16 @@ export default function PreviewHost() {
                   <div className="shimmer h-20 rounded-xl" />
                   <div className="shimmer h-20 rounded-xl" />
                 </div>
-                <div className="mt-auto flex items-center justify-center pb-2 text-[12px] text-faint">
+                <div className="mt-auto flex flex-col items-center justify-center gap-2 pb-2 text-[12px] text-faint">
                   {t("Loading Flutter preview…")}
+                  {slow && (
+                    <button
+                      onClick={() => useEditor.getState().reloadPreview()}
+                      className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[12px] font-medium text-text hover:border-line-strong"
+                    >
+                      {t("Taking too long? Reload")}
+                    </button>
+                  )}
                 </div>
               </div>
             )}

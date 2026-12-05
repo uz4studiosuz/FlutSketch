@@ -604,7 +604,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                 const v = Number(e.target.value);
                 patch({ stOpacity: v >= 100 ? null : v }, `${node.id}.stOpacity`);
               }}
-              className="h-1.5 flex-1 accent-[var(--color-accent,#eb5424)]"
+              className="h-1.5 flex-1 accent-[var(--color-accent,#2b59ff)]"
             />
             <NumField
               className="w-[76px]"
@@ -627,7 +627,7 @@ export default function StyleEditor({ node }: { node: WidgetNode }) {
                 const v = Number(e.target.value);
                 patch({ stBlur: v <= 0 ? null : v }, `${node.id}.stBlur`);
               }}
-              className="h-1.5 flex-1 accent-[var(--color-accent,#eb5424)]"
+              className="h-1.5 flex-1 accent-[var(--color-accent,#2b59ff)]"
             />
             <NumField
               className="w-[76px]"

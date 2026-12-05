@@ -72,6 +72,16 @@ export default function RunApp({ shortId, liveId }: { shortId?: string; liveId?:
     return () => window.removeEventListener("message", on);
   }, []);
 
+  // Missed handshake guard: ask the engine to re-announce 'ready' until it does.
+  useEffect(() => {
+    if (ready) return;
+    const id = setInterval(
+      () => ref.current?.contentWindow?.postMessage(JSON.stringify({ type: "ping", fs: true }), window.location.origin),
+      1000,
+    );
+    return () => clearInterval(id);
+  }, [ready]);
+
   useEffect(() => {
     if (!ready || !project) return;
     const send = () =>

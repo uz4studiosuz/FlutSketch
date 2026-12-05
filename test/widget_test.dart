@@ -395,7 +395,7 @@ void main() {
   });
 
   test('Studio templates (built with FlutScript) generate clean code', () {
-    for (final name in ['expenses', 'shop']) {
+    for (final name in ['expenses', 'shop', 'fitness', 'recipes', 'events']) {
       final j = jsonDecode(File('studio/src/lib/templates/$name.json').readAsStringSync()) as Map<String, dynamic>;
       final result = DartGenerator(Project.fromJson(j)).generate();
       expect(result.warnings, isEmpty, reason: name);

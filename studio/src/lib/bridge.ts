@@ -32,6 +32,11 @@ class PreviewBridge {
     }
   }
 
+  /** Asks the preview to re-announce 'ready' (posted even before the handshake). */
+  ping() {
+    this.frame?.contentWindow?.postMessage(JSON.stringify({ type: "ping", fs: true }), window.location.origin);
+  }
+
   get isReady() {
     return this.ready;
   }

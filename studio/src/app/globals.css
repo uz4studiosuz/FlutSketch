@@ -4,62 +4,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * FlutterSketch 2.2 brand — "Vermilion on Paper / Graphite".
- * Warm paper surfaces in light mode, warm graphite in dark mode, one signature colour:
- * Vermilion for the brand, primary actions, selection and focus.
+ * FlutterSketch 2.2 — neutral surfaces, one colour.
+ * White / near-black UI so the user's app is the most colourful thing on screen.
+ * Cobalt is reserved for primary actions, selection and focus.
  */
 :root {
-  --bg: #f5f3ef;
+  --bg: #f6f6f7;
   --panel: #ffffff;
-  --panel-2: #faf8f5;
-  --panel-3: #f0ede7;
-  --line: #e8e4dc;
-  --line-strong: #d8d2c7;
-  --text: #1b1915;
-  --muted: #69635a;
-  --faint: #9a9389;
-  --accent: #eb5424;
-  --accent-soft: #fdede6;
-  --accent-ink: #b8400f;
+  --panel-2: #fafafa;
+  --panel-3: #f0f0f2;
+  --line: #e6e6e9;
+  --line-strong: #d3d3d8;
+  --text: #0c0c0e;
+  --muted: #5d5e66;
+  --faint: #95969d;
+  --accent: #2b59ff;
+  --accent-soft: #edf1ff;
+  --accent-ink: #1d44d8;
   --accent-fg: #ffffff;
-  --logo-fg: #eb5424;
-  --logo-dim: #c9c1b4;
-  --ok: #1f9d55;
-  --danger: #cf2350;
-  --dot: #e2ddd4;
-  --thumb: #d6cfc4;
-  --thumb-hover: #bdb4a6;
-  --code-num: #b8b0a3;
-  --ring: rgb(27 25 21 / 0.08);
-  --sh-card: 0 1px 0 rgb(27 25 21 / 0.04), 0 1px 3px rgb(27 25 21 / 0.04);
-  --sh-pop: 0 0 0 1px rgb(27 25 21 / 0.06), 0 12px 32px -8px rgb(60 40 20 / 0.18);
+  --logo-fg: #0c0c0e;
+  --logo-dim: #b9bac0;
+  --ok: #16a05a;
+  --danger: #e5383b;
+  --dot: #dcdce0;
+  --thumb: #d4d4d9;
+  --thumb-hover: #b8b8bf;
+  --code-num: #b0b1b8;
+  --ring: rgb(12 12 14 / 0.08);
+  --sh-card: 0 1px 2px rgb(12 12 14 / 0.04);
+  --sh-pop: 0 0 0 1px rgb(12 12 14 / 0.07), 0 10px 28px -10px rgb(12 12 14 / 0.2);
 }
 
 .dark {
-  --bg: #0f0e0c;
-  --panel: #161512;
-  --panel-2: #1b1a17;
-  --panel-3: #23211d;
-  --line: #2a2824;
-  --line-strong: #3a3732;
-  --text: #f3efe8;
-  --muted: #aaa396;
-  --faint: #776f64;
-  --accent: #ff6b3d;
-  --accent-soft: #2c170e;
-  --accent-ink: #ff9b75;
-  --accent-fg: #1b0c05;
-  --logo-fg: #ff6b3d;
-  --logo-dim: #4a453e;
-  --ok: #3fcf7f;
-  --danger: #ff5c86;
-  --dot: #24221e;
-  --thumb: #34312c;
-  --thumb-hover: #4a463f;
-  --code-num: #57514a;
-  --ring: rgb(255 240 220 / 0.1);
+  --bg: #0a0a0b;
+  --panel: #111113;
+  --panel-2: #151517;
+  --panel-3: #1c1c1f;
+  --line: #232327;
+  --line-strong: #313137;
+  --text: #ededef;
+  --muted: #9c9ca5;
+  --faint: #65656d;
+  --accent: #4f74ff;
+  --accent-soft: #141a33;
+  --accent-ink: #94a9ff;
+  --accent-fg: #ffffff;
+  --logo-fg: #ededef;
+  --logo-dim: #3d3d44;
+  --ok: #34c77b;
+  --danger: #ff5d5f;
+  --dot: #1e1e22;
+  --thumb: #2c2c31;
+  --thumb-hover: #404047;
+  --code-num: #4d4d55;
+  --ring: rgb(255 255 255 / 0.09);
   --sh-card: 0 0 0 0 transparent;
-  --sh-pop: 0 0 0 1px #2f2c27, 0 16px 40px -8px rgb(0 0 0 / 0.75);
+  --sh-pop: 0 0 0 1px #2a2a2f, 0 16px 40px -10px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -80,18 +80,17 @@
   --color-danger: var(--danger);
   --font-sans: var(--font-ui);
   --font-mono: var(--font-code);
-  --font-display: var(--font-display-serif);
   --shadow-card: var(--sh-card, 0 1px 2px rgb(0 0 0 / 0.04));
   --shadow-pop: var(--sh-pop, 0 0 0 1px rgb(0 0 0 / 0.05), 0 8px 30px -4px rgb(0 0 0 / 0.12));
 }
 
-/* Radii: crisp but a touch softer than a code editor. */
+/* Radii: crisp, tool-like. */
 @theme {
   --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 9px;
-  --radius-xl: 12px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
   --radius-2xl: 14px;
   --radius-3xl: 18px;
 }
@@ -108,7 +107,6 @@ body {
   color: var(--text);
   font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.003em;
-  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 

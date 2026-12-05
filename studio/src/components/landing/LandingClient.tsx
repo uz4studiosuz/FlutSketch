@@ -62,8 +62,8 @@ export function FeatureScroller({ steps }: { steps: Step[] }) {
               className={`block w-full py-5 text-left transition-colors ${isCurrent ? "text-text" : "text-muted hover:text-text"}`}
             >
               <div className="flex items-baseline gap-3">
-                <span className={`font-mono text-[11px] tabular-nums ${isCurrent ? "text-accent" : "text-faint"}`}>{s.index}</span>
-                <span className="text-[17px] font-semibold tracking-[-0.02em]">{s.title}</span>
+                <span className={`text-[13px] tabular-nums ${isCurrent ? "text-text" : "text-faint"}`}>{s.index}</span>
+                <span className="text-[16px] font-medium tracking-[-0.01em]">{s.title}</span>
               </div>
               {isCurrent && (
                 <div className="mt-3 pl-7">
@@ -92,16 +92,8 @@ export function FeatureScroller({ steps }: { steps: Step[] }) {
       </div>
 
       <div className="hidden lg:block">
-        <div className="overflow-hidden rounded-xl border border-line bg-panel">
-          <div className="flex h-9 items-center gap-1.5 border-b border-line bg-panel-2 px-3.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-            <span className="ml-3 font-mono text-[11px] text-faint">
-              flutsketch — {steps[active]?.title.toLowerCase()}
-            </span>
-          </div>
-          <div className="relative aspect-[1440/936] w-full bg-panel">
+        <div className="overflow-hidden rounded-lg border border-line bg-panel">
+          <div className="relative aspect-[1440/900] w-full bg-panel">
             {steps.map((s, i) => (
               // eslint-disable-next-line @next/next/no-img-element -- static product screenshot
               <img

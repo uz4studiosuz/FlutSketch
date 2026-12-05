@@ -99,7 +99,7 @@ abstract class RenderHost {
   void inlineEditPart(String part, Rect rect) {}
 }
 
-const _partAccent = Color(0xFFEB5424);
+const _partAccent = Color(0xFF2B59FF);
 
 String _partLabel(String id) => switch (id) {
   '__appbar' => 'AppBar',

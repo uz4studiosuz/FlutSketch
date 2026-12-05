@@ -12,22 +12,24 @@ export function GET() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
+          justifyContent: "space-between",
           padding: 80,
-          background: "#0f0e0c",
-          color: "#f3efe8",
+          background: "#ffffff",
+          color: "#0c0c0e",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 72, height: 72, borderRadius: 18, background: "#eb5424", display: "flex" }} />
-          <div style={{ fontSize: 56, fontWeight: 700 }}>FlutterSketch</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: "#0c0c0e", display: "flex" }} />
+          <div style={{ fontSize: 34, fontWeight: 600 }}>FlutterSketch</div>
         </div>
-        <div style={{ fontSize: 64, fontWeight: 700, marginTop: 48, lineHeight: 1.1, display: "flex" }}>
-          Visual Flutter studio.&nbsp;<span style={{ color: "#ff6b3d" }}>Clean Dart out.</span>
-        </div>
-        <div style={{ fontSize: 30, marginTop: 28, color: "#aaa396" }}>
-          Simple & Pro modes · Variables · Logic blocks · Live preview · AI agent · APK
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2, maxWidth: 900 }}>
+            Build Flutter apps without writing the boilerplate.
+          </div>
+          <div style={{ fontSize: 28, marginTop: 28, color: "#5d5e66", display: "flex" }}>
+            Free and open source · runs in your browser ·&nbsp;<span style={{ color: "#2b59ff" }}>flutsketch.vercel.app</span>
+          </div>
         </div>
       </div>
     ),

@@ -40,7 +40,7 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: string }) {
   const styles: Record<Variant, string> = {
-    primary: "bg-accent text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] hover:brightness-[1.06] active:brightness-95",
+    primary: "bg-accent text-accent-fg hover:bg-accent-ink",
     secondary: "border border-line-strong bg-panel text-text hover:bg-panel-3",
     ghost: "text-muted hover:bg-panel-3 hover:text-text",
     danger: "bg-danger text-white hover:brightness-95",
