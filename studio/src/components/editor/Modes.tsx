@@ -80,7 +80,7 @@ export function ModePicker({
             value === m.key ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
           }`}
         >
-          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${value === m.key ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${value === m.key ? "bg-accent text-accent-fg" : "bg-panel-3 text-muted"}`}>
             <Icon name={m.icon} size={18} />
           </span>
           <span className="min-w-0">

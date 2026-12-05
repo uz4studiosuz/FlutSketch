@@ -86,7 +86,7 @@ export default function CommentsPanel({ onClose }: { onClose: () => void }) {
           return (
             <div key={c.id} className={`rounded-xl border p-3 ${c.resolved ? "border-line opacity-60" : "border-line-strong"}`}>
               <div className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[12px] font-semibold text-white">{c.author.slice(0, 1).toUpperCase()}</span>
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg">{c.author.slice(0, 1).toUpperCase()}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">{c.author}</span>
                   <span className="block text-[11px] text-muted">{ago(c.at)}</span>

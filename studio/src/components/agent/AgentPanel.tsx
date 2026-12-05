@@ -25,7 +25,7 @@ const SUGGESTIONS = [
 export function AgentAvatar({ size = 32 }: { size?: number }) {
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-md bg-text text-bg"
+      className="grid shrink-0 place-items-center rounded-md bg-accent text-accent-fg"
       style={{ width: size, height: size }}
     >
       <Icon name="auto_awesome" size={Math.round(size * 0.56)} fill />
@@ -345,7 +345,7 @@ function Chat({
               onClick={() => submit()}
               disabled={!text.trim() && images.length === 0}
               title={t("Send")}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-text text-bg transition disabled:bg-panel-3 disabled:text-faint"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition disabled:bg-panel-3 disabled:text-faint"
             >
               <Icon name="arrow_upward" size={18} />
             </button>

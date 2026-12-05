@@ -39,7 +39,7 @@ export default function LiveLanding({ id }: { id: string }) {
           {t("Every change in the studio appears here within a second. The Player app runs it natively — like the real APK.")}
         </p>
         {android && host && (
-          <a href={playerIntent(host, id)} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-semibold text-white">
+          <a href={playerIntent(host, id)} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-semibold text-accent-fg">
             <Icon name="bolt" size={20} /> {t("Open in FlutSketch Player")}
           </a>
         )}

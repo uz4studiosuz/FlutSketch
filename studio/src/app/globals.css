@@ -4,56 +4,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * FlutterSketch studio — clean, monochrome surfaces (Vercel-like); blue only for selection and focus.
+ * FlutterSketch 2.2 brand — "Vermilion on Paper / Graphite".
+ * Warm paper surfaces in light mode, warm graphite in dark mode, one signature colour:
+ * Vermilion for the brand, primary actions, selection and focus.
  */
 :root {
-  --bg: #fafafa;
+  --bg: #f5f3ef;
   --panel: #ffffff;
-  --panel-2: #fafafa;
-  --panel-3: #f2f2f2;
-  --line: #ebebeb;
-  --line-strong: #dedede;
-  --text: #171717;
-  --muted: #666666;
-  --faint: #8f8f8f;
-  --accent: #0070f3;
-  --accent-soft: #ebf3fe;
-  --accent-ink: #0060d1;
-  --logo-fg: #171717;
-  --logo-dim: #a8a8a8;
-  --ok: #16a34a;
-  --danger: #e5484d;
-  --dot: #e2e2e2;
-  --thumb: #dcdcdc;
-  --thumb-hover: #c2c2c2;
-  --code-num: #b5b5b5;
-  --ring: rgb(0 0 0 / 0.08);
+  --panel-2: #faf8f5;
+  --panel-3: #f0ede7;
+  --line: #e8e4dc;
+  --line-strong: #d8d2c7;
+  --text: #1b1915;
+  --muted: #69635a;
+  --faint: #9a9389;
+  --accent: #eb5424;
+  --accent-soft: #fdede6;
+  --accent-ink: #b8400f;
+  --accent-fg: #ffffff;
+  --logo-fg: #eb5424;
+  --logo-dim: #c9c1b4;
+  --ok: #1f9d55;
+  --danger: #cf2350;
+  --dot: #e2ddd4;
+  --thumb: #d6cfc4;
+  --thumb-hover: #bdb4a6;
+  --code-num: #b8b0a3;
+  --ring: rgb(27 25 21 / 0.08);
+  --sh-card: 0 1px 0 rgb(27 25 21 / 0.04), 0 1px 3px rgb(27 25 21 / 0.04);
+  --sh-pop: 0 0 0 1px rgb(27 25 21 / 0.06), 0 12px 32px -8px rgb(60 40 20 / 0.18);
 }
 
 .dark {
-  --bg: #000000;
-  --panel: #0a0a0a;
-  --panel-2: #111111;
-  --panel-3: #1a1a1a;
-  --line: #1f1f1f;
-  --line-strong: #2e2e2e;
-  --text: #ededed;
-  --muted: #a1a1a1;
-  --faint: #6e6e6e;
-  --accent: #3291ff;
-  --accent-soft: #0a1d36;
-  --accent-ink: #79b8ff;
-  --logo-fg: #ededed;
-  --logo-dim: #4d4d4d;
-  --ok: #22c55e;
-  --danger: #ff6166;
-  --dot: #1c1c1c;
-  --thumb: #2a2a2a;
-  --thumb-hover: #3d3d3d;
-  --code-num: #4a4a4a;
-  --ring: rgb(255 255 255 / 0.1);
+  --bg: #0f0e0c;
+  --panel: #161512;
+  --panel-2: #1b1a17;
+  --panel-3: #23211d;
+  --line: #2a2824;
+  --line-strong: #3a3732;
+  --text: #f3efe8;
+  --muted: #aaa396;
+  --faint: #776f64;
+  --accent: #ff6b3d;
+  --accent-soft: #2c170e;
+  --accent-ink: #ff9b75;
+  --accent-fg: #1b0c05;
+  --logo-fg: #ff6b3d;
+  --logo-dim: #4a453e;
+  --ok: #3fcf7f;
+  --danger: #ff5c86;
+  --dot: #24221e;
+  --thumb: #34312c;
+  --thumb-hover: #4a463f;
+  --code-num: #57514a;
+  --ring: rgb(255 240 220 / 0.1);
   --sh-card: 0 0 0 0 transparent;
-  --sh-pop: 0 0 0 1px #262626, 0 12px 32px -6px rgb(0 0 0 / 0.8);
+  --sh-pop: 0 0 0 1px #2f2c27, 0 16px 40px -8px rgb(0 0 0 / 0.75);
 }
 
 @theme inline {
@@ -69,23 +75,25 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-fg: var(--accent-fg);
   --color-ok: var(--ok);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+  --font-display: var(--font-display-serif);
   --shadow-card: var(--sh-card, 0 1px 2px rgb(0 0 0 / 0.04));
   --shadow-pop: var(--sh-pop, 0 0 0 1px rgb(0 0 0 / 0.05), 0 8px 30px -4px rgb(0 0 0 / 0.12));
 }
 
-/* Tighter, consistent radii (Vercel-like). */
+/* Radii: crisp but a touch softer than a code editor. */
 @theme {
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --radius-3xl: 16px;
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
 }
 
 html,
@@ -98,8 +106,9 @@ body {
   -webkit-tap-highlight-color: transparent;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.005em;
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.003em;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -209,7 +218,7 @@ body {
   line-height: 30px !important;
 }
 .blocklyTreeLabel {
-  font-family: var(--font-geist-sans), sans-serif !important;
+  font-family: var(--font-ui), sans-serif !important;
   font-size: 13px !important;
   font-weight: 500;
 }

@@ -367,7 +367,7 @@ export default function MobileEditor() {
           <button
             onClick={() => setSheet("palette")}
             aria-label={t("Add widget")}
-            className="absolute bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-full bg-text text-bg shadow-pop active:scale-95"
+            className="absolute bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-fg shadow-pop active:scale-95"
           >
             <Icon name="add" size={28} />
           </button>
@@ -377,7 +377,7 @@ export default function MobileEditor() {
         {tab === "design" && !running && selected && spec && (
           <div className="absolute inset-x-3 bottom-3 z-20 rounded-2xl border border-line bg-panel p-2 shadow-pop">
             <div className="flex items-center gap-2 px-1 pb-2">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-white">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-accent-fg">
                 <Icon name={symbolName(spec.icon)} size={18} />
               </span>
               <div className="min-w-0 flex-1">

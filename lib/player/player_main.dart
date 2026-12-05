@@ -16,7 +16,7 @@ import 'live_bridge.dart';
 /// Scan the studio's QR (or type the 6-letter code) and every change in the
 /// studio reloads here within a second. Console lines go back to the studio.
 const kDefaultHost = 'https://flutsketch.vercel.app';
-const _accent = Color(0xFF4F46E5);
+const _accent = Color(0xFFEB5424);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

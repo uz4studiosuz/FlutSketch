@@ -226,7 +226,7 @@ export default function Editor() {
                   <div className="relative">
                     <ActivityButton icon="forum" label={t("Comments")} active={comments} onClick={() => setComments(!comments)} />
                     {openComments > 0 && (
-                      <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+                      <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-fg">
                         {openComments}
                       </span>
                     )}

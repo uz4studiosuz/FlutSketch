@@ -69,7 +69,7 @@ export function IconPicker({
         {allowNone && (
           <button
             onClick={() => onPick("")}
-            className={`flex flex-col items-center gap-1 rounded-xl p-2 text-[10px] ${!value ? "bg-accent text-white" : "text-muted hover:bg-panel-3"}`}
+            className={`flex flex-col items-center gap-1 rounded-xl p-2 text-[10px] ${!value ? "bg-accent text-accent-fg" : "text-muted hover:bg-panel-3"}`}
           >
             <Icon name="block" size={24} />
             {t("None")}
@@ -81,7 +81,7 @@ export function IconPicker({
             title={n}
             onClick={() => onPick(n)}
             className={`flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-xl p-2 text-[10px] transition ${
-              value === n ? "bg-accent text-white" : "text-muted hover:bg-panel-3 hover:text-text"
+              value === n ? "bg-accent text-accent-fg" : "text-muted hover:bg-panel-3 hover:text-text"
             }`}
           >
             <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden">

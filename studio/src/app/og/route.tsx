@@ -14,18 +14,20 @@ export function GET() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 80,
-          background: "linear-gradient(135deg, #17171c 0%, #2a2350 100%)",
-          color: "white",
+          background: "#0f0e0c",
+          color: "#f3efe8",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 72, height: 72, borderRadius: 18, background: "#1f6feb", display: "flex" }} />
+          <div style={{ width: 72, height: 72, borderRadius: 18, background: "#eb5424", display: "flex" }} />
           <div style={{ fontSize: 56, fontWeight: 700 }}>FlutterSketch</div>
         </div>
-        <div style={{ fontSize: 64, fontWeight: 700, marginTop: 48, lineHeight: 1.1 }}>Build Flutter apps with blocks</div>
-        <div style={{ fontSize: 30, marginTop: 28, color: "#b9b4d8" }}>
-          Drag & drop UI · Logic blocks · Live preview · AI agent · APK
+        <div style={{ fontSize: 64, fontWeight: 700, marginTop: 48, lineHeight: 1.1, display: "flex" }}>
+          Visual Flutter studio.&nbsp;<span style={{ color: "#ff6b3d" }}>Clean Dart out.</span>
+        </div>
+        <div style={{ fontSize: 30, marginTop: 28, color: "#aaa396" }}>
+          Simple & Pro modes · Variables · Logic blocks · Live preview · AI agent · APK
         </div>
       </div>
     ),

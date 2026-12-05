@@ -274,7 +274,7 @@ function AddPoint({ onAdd, first = false, dragging = false, onDrop }: { onAdd: (
         <button
           onClick={onAdd}
           title={t("Add action")}
-          className="grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-panel text-muted transition hover:scale-110 hover:border-accent hover:bg-accent hover:text-white"
+          className="grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-panel text-muted transition hover:scale-110 hover:border-accent hover:bg-accent hover:text-accent-fg"
         >
           <Icon name="add" size={16} />
         </button>

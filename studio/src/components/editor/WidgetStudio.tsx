@@ -555,7 +555,7 @@ export default function WidgetStudio({ nodeId, onClose }: { nodeId: string; onCl
                         }}
                       />
                     ))}
-                    <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] text-white">
+                    <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] text-accent-fg">
                       {Math.round(b.w)} × {Math.round(b.h)}
                     </span>
                   </div>

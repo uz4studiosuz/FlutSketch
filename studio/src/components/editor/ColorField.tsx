@@ -131,7 +131,7 @@ export default function ColorField({
                 onChange(hex);
                 setOpen(false);
               }}
-              className="rounded-md bg-accent px-3 text-[13px] font-medium text-white disabled:opacity-40"
+              className="rounded-md bg-accent px-3 text-[13px] font-medium text-accent-fg disabled:opacity-40"
             >
               OK
             </button>
@@ -167,7 +167,7 @@ export default function ColorField({
                   }}
                 >
                   <input autoFocus className="field !h-7 flex-1" placeholder={t("e.g. brand")} value={naming} onChange={(e) => setNaming(e.target.value)} />
-                  <button className="rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-white">{t("Save")}</button>
+                  <button className="rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-accent-fg">{t("Save")}</button>
                 </form>
               )}
             </div>

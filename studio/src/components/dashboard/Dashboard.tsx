@@ -127,7 +127,7 @@ export default function Dashboard() {
                   onClick={() => setCreating(m.key)}
                   className="group flex flex-col items-start rounded-2xl border border-line bg-panel p-4 text-left transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
                 >
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-panel-2 text-text transition group-hover:bg-accent group-hover:text-white">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-panel-2 text-text transition group-hover:bg-accent group-hover:text-accent-fg">
                     <Icon name={m.icon} size={20} />
                   </span>
                   <div className="mt-3.5 flex items-center gap-1.5 text-[14.5px] font-semibold">
@@ -268,12 +268,9 @@ export default function Dashboard() {
   );
 }
 
-const SAMPLE_TINTS = [
-  "linear-gradient(135deg,#eef2ff,#e0e7ff)",
-  "linear-gradient(135deg,#ecfdf5,#d1fae5)",
-  "linear-gradient(135deg,#fff7ed,#ffedd5)",
-  "linear-gradient(135deg,#fdf2f8,#fce7f3)",
-];
+// Theme-aware tints (mix a hue into the panel colour) so cards stay calm in dark mode.
+const tint = (c: string) => `linear-gradient(135deg, color-mix(in oklab, ${c} 10%, var(--panel-2)), color-mix(in oklab, ${c} 22%, var(--panel-2)))`;
+const SAMPLE_TINTS = [tint("#eb5424"), tint("#3f9b6e"), tint("#d49a1e"), tint("#5b6cd6")];
 
 function ago(at: number): string {
   const m = Math.floor((Date.now() - at) / 60000);

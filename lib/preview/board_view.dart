@@ -67,7 +67,7 @@ class BoardView extends StatefulWidget {
 }
 
 class _BoardViewState extends State<BoardView> {
-  static const _accent = Color(0xFF6E56F8);
+  static const _accent = Color(0xFFEB5424);
   late PreviewState _state;
   Offset _pan = Offset.zero;
   double _zoom = 1;

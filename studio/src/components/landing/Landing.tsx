@@ -81,8 +81,8 @@ const FAQ: [string, string][] = [
     "Yes. Export gives you a standard Flutter project with readable screens and zero flutter analyze warnings. There is no proprietary runtime lock-in.",
   ],
   [
-    "What is new in FlutterSketch 2.1?",
-    "Version 2.1 adds full iOS Cupertino widget parity (dropdown pickers, segmented tabs, circular FABs, cards, radios), built-in QR scanning and native WebView in FlutSketch Player, video playback controls, a YouTube player widget, IndexedDB storage, persistent Supabase sessions, and a redesigned workspace.",
+    "What is new in FlutterSketch 2.2?",
+    "Version 2.2 brings a new visual identity (Vermilion on Paper and Graphite themes), Figma-style Variables with light/dark modes and number tokens that export as AppColors / AppSpacing / AppTextStyles, and a plain-language Simple mode where beginners add elements with a \"+\" button, drag & drop, ready lists and actions for switches and inputs.",
   ],
 ];
 
@@ -97,7 +97,7 @@ export default function Landing() {
           <Link href="/" className="flex items-center gap-2.5">
             <LogoMark size={26} />
             <span className="text-[14.5px] font-semibold tracking-[-0.02em]">FlutterSketch</span>
-            <span className="rounded-full border border-line bg-panel px-2 py-0.5 font-mono text-[10.5px] text-muted">2.1</span>
+            <span className="rounded-full border border-line bg-panel px-2 py-0.5 font-mono text-[10.5px] text-accent-ink">2.2</span>
           </Link>
 
           <nav className="ml-6 hidden items-center gap-6 text-[13.5px] text-muted md:flex">
@@ -122,7 +122,7 @@ export default function Landing() {
 
           <Link
             href="/projects"
-            className="inline-flex h-8 items-center rounded-md bg-text px-3.5 text-[13px] font-medium text-bg transition hover:opacity-85 active:scale-[0.98]"
+            className="inline-flex h-8 items-center rounded-md bg-accent px-3.5 text-[13px] font-medium text-accent-fg transition hover:brightness-110 active:scale-[0.98]"
           >
             Open studio
           </Link>
@@ -133,14 +133,14 @@ export default function Landing() {
       <section className="mx-auto max-w-5xl px-5 pb-20 pt-14 sm:pt-20">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-ok" />
-            <span>v2.1 · Open Source MIT</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span>v2.2 · New identity · MIT</span>
           </div>
 
-          <h1 className="mt-5 text-[40px] font-semibold leading-[1.06] tracking-[-0.04em] sm:text-[58px]">
+          <h1 className="mt-5 text-[42px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[64px]">
             Visual Flutter studio.
             <br />
-            <span className="text-muted">Clean Dart out.</span>
+            <span className="font-display text-[1.12em] font-normal italic tracking-[-0.02em] text-accent">Clean Dart out.</span>
           </h1>
 
           <p className="mt-5 max-w-[54ch] text-[16px] leading-[1.6] text-muted">
@@ -150,7 +150,7 @@ export default function Landing() {
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
               href="/projects"
-              className="inline-flex h-10 items-center gap-2 rounded-md bg-text px-5 text-[14px] font-medium text-bg transition hover:opacity-85 active:scale-[0.98]"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-5 text-[14px] font-medium text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.2)] transition hover:brightness-110 active:scale-[0.98]"
             >
               <span>Open studio</span>
               <span className="icon !text-[17px]" aria-hidden>arrow_forward</span>
@@ -181,19 +181,19 @@ export default function Landing() {
             </span>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot */}
-          <img src="/landing/hero.webp" alt="FlutterSketch 2.1 studio with live Flutter preview" className="block w-full" />
+          <img src="/landing/hero.webp" alt="FlutterSketch 2.2 studio with live Flutter preview" className="block w-full" />
         </div>
       </section>
 
-      {/* What's new in 2.1 — asymmetric 3-cell bento with real visuals */}
+      {/* What's new in 2.2 — asymmetric 3-cell bento with real visuals */}
       <section id="whats-new" className="border-t border-line py-24">
         <div className="mx-auto max-w-5xl px-5">
           <div data-reveal className="reveal max-w-xl">
             <h2 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">
-              What changed in 2.1.
+              What changed in <span className="font-display font-normal italic text-accent">2.2</span>.
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Focused engineering upgrades across iOS rendering, mobile testing, local storage, and backend persistence.
+              A new identity, a real design-token system, and a builder anyone can use on day one.
             </p>
           </div>
 
@@ -205,13 +205,13 @@ export default function Landing() {
             >
               <div className="flex flex-col justify-center p-7 sm:p-9">
                 <span className="w-fit rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-accent-ink">
-                  iOS &amp; Canvas
+                  Simple mode
                 </span>
                 <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.025em]">
-                  Complete Cupertino parity and direct canvas editing
+                  A plain-language builder for beginners
                 </h3>
                 <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
-                  Cupertino pickers for dropdowns and dates, segmented TabBars, circular iOS FABs, grouped cards, and instant selection of AppBar, FAB, and HomePage directly on the canvas.
+                  Heading, Text, Button, Picture, Card, Side by side, List. Tap &ldquo;+&rdquo; on the canvas to insert exactly where you want, drag tiles in, and attach actions to buttons, switches and inputs. Pro mode is one click away.
                 </p>
               </div>
               <div className="border-t border-line bg-panel-2 md:border-l md:border-t-0">
@@ -224,10 +224,10 @@ export default function Landing() {
             <article data-reveal className="reveal flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
               <div className="p-7">
                 <h3 className="text-[18px] font-semibold tracking-[-0.02em]">
-                  QR scan, native WebView, YouTube &amp; video controls
+                  Variables with light &amp; dark modes
                 </h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-muted">
-                  FlutSketch Player now scans QR codes natively, renders live WebViews and YouTube embeds, and ships full transport controls on the video player.
+                  Figma-style colour and number variables. Bind any padding, radius or colour, flip the mode, and export typed AppColors, AppSpacing and AppTextStyles.
                 </p>
               </div>
               <div className="mt-auto border-t border-line bg-panel-2">
@@ -240,10 +240,10 @@ export default function Landing() {
             <article data-reveal className="reveal flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
               <div className="p-7">
                 <h3 className="text-[18px] font-semibold tracking-[-0.02em]">
-                  IndexedDB storage &amp; persistent Supabase
+                  Vermilion on Paper &amp; Graphite
                 </h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-muted">
-                  Projects moved off size-limited localStorage into IndexedDB. Exported apps automatically restore Supabase sessions, refresh expired tokens, and upload files to Storage.
+                  A redesigned studio with its own colour, warm neutrals, Instrument Sans &amp; Serif typography and calmer light and dark themes built for long editing sessions.
                 </p>
               </div>
               <div className="mt-auto border-t border-line bg-panel-2">
@@ -260,7 +260,7 @@ export default function Landing() {
         <div className="mx-auto max-w-5xl px-5">
           <div data-reveal className="reveal max-w-xl">
             <h2 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">
-              One workspace, idea to APK.
+              One workspace, <span className="font-display font-normal italic">idea to APK</span>.
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
               Switch tabs instead of tools. Preview, logic, code, and assets stay synchronized in a single browser window.
@@ -279,7 +279,7 @@ export default function Landing() {
           <div data-reveal className="reveal">
             <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">Zero lock-in</div>
             <h2 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">
-              Standard Flutter code you can keep.
+              Standard Flutter code <span className="font-display font-normal italic">you can keep</span>.
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-muted">
               Every screen compiles to modular Dart that passes <code className="rounded bg-panel-3 px-1.5 py-0.5 font-mono text-[13px] text-text">flutter analyze</code> with zero warnings. Export the ZIP whenever you want to continue in VS Code or Android Studio.
@@ -299,7 +299,7 @@ export default function Landing() {
             <pre className="overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.7] text-muted">
               <code>
                 <span className="text-text font-medium">Future&lt;void&gt;</span> _onUploadPressed() <span className="text-text font-medium">async</span> {"{"}
-                {"\n"}  <span className="text-faint">{"// generated by FlutterSketch 2.1"}</span>
+                {"\n"}  <span className="text-faint">{"// generated by FlutterSketch 2.2"}</span>
                 {"\n"}  photo = <span className="text-text font-medium">await</span> fsPickImage(<span className="text-accent-ink">&apos;gallery&apos;</span>);
                 {"\n"}  <span className="text-text font-medium">if</span> (!mounted || photo.isEmpty) <span className="text-text font-medium">return</span>;
                 {"\n"}  avatarUrl = <span className="text-text font-medium">await</span> fsSbUpload(
@@ -376,7 +376,7 @@ export default function Landing() {
             </a>
             <Link
               href="/projects"
-              className="inline-flex h-9 items-center rounded-md bg-text px-4 text-[13px] font-medium text-bg transition hover:opacity-85 active:scale-[0.98]"
+              className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-[13px] font-medium text-accent-fg transition hover:brightness-110 active:scale-[0.98]"
             >
               Open studio
             </Link>
@@ -388,7 +388,7 @@ export default function Landing() {
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-7 text-[12.5px] text-muted sm:flex-row sm:items-center">
           <span className="flex items-center gap-2 text-text">
             <LogoMark size={18} />
-            <span className="font-medium">FlutterSketch 2.1</span>
+            <span className="font-medium">FlutterSketch 2.2</span>
             <span className="text-faint">· MIT License</span>
           </span>
           <span className="flex-1" />

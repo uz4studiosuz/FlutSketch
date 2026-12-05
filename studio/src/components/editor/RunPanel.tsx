@@ -124,7 +124,7 @@ function DebugView() {
           <div className="mt-1 font-semibold">{titleOf(spec)}</div>
           <div className="mt-0.5 truncate font-mono text-[11.5px] text-muted">{exprText(hit.block, screen, project)}</div>
           <div className="mt-2.5 flex gap-1.5">
-            <button onClick={() => d.resume("step")} className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-accent text-[12px] font-medium text-white">
+            <button onClick={() => d.resume("step")} className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-accent text-[12px] font-medium text-accent-fg">
               <Icon name="redo" size={16} /> {t("Step")}
             </button>
             <button onClick={() => d.resume("continue")} className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line-strong text-[12px] font-medium">

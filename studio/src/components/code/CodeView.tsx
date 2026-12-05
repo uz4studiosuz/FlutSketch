@@ -190,7 +190,7 @@ export default function CodeView({ compact = false }: { compact?: boolean } = {}
                 {t("Cancel")}
               </button>
               <button
-                className="flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 font-medium text-white"
+                className="flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 font-medium text-accent-fg"
                 onClick={() => {
                   const path = file.path;
                   const text = editing;

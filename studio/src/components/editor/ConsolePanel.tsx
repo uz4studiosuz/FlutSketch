@@ -58,7 +58,7 @@ export default function ConsolePanel({ className = "", onHide, headless = false 
               {l.error && (
                 <button
                   onClick={() => fixWithAi(l.text)}
-                  className="h-fit shrink-0 rounded-md bg-accent px-1.5 py-0.5 font-sans text-[11px] font-medium text-white opacity-80 hover:opacity-100"
+                  className="h-fit shrink-0 rounded-md bg-accent px-1.5 py-0.5 font-sans text-[11px] font-medium text-accent-fg opacity-80 hover:opacity-100"
                   title={t("Ask SketchAgent to find and fix this error")}
                 >
                   ✦ {t("Fix with AI")}

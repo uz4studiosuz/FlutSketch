@@ -84,7 +84,7 @@ export default function DataManager() {
               <button
                 type="submit"
                 title={t("New collection")}
-                className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-white transition hover:brightness-110"
+                className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-accent-fg transition hover:brightness-110"
               >
                 <Icon name="add" size={16} />
                 <span>{t("Add")}</span>

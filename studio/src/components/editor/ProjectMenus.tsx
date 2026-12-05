@@ -151,7 +151,7 @@ function NewScreenModal({ onClose }: { onClose: () => void }) {
                   active ? "border-accent bg-accent-soft" : "border-line bg-panel-2/40 hover:border-line-strong"
                 }`}
               >
-                <span className={`grid h-7 w-7 place-items-center rounded-lg ${active ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
+                <span className={`grid h-7 w-7 place-items-center rounded-lg ${active ? "bg-accent text-accent-fg" : "bg-panel-3 text-muted"}`}>
                   <Icon name={item.icon} size={16} />
                 </span>
                 <span className="text-[12.5px] font-semibold">{t(item.label)}</span>
@@ -393,7 +393,7 @@ export function ProjectSettingsModal({
                 onClick={() => (i === 0 ? onBuild?.() : window.dispatchEvent(new CustomEvent("fs:phoneTest")))}
                 className="flex items-center gap-3 rounded-xl border border-line p-3.5 text-left transition hover:border-accent hover:bg-accent-soft"
               >
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-accent-fg">
                   <Icon name={icon} size={22} />
                 </span>
                 <span>
@@ -485,7 +485,7 @@ export function ProjectSettingsModal({
                     on ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
                   }`}
                 >
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${on ? "bg-accent text-white" : "bg-panel-3 text-muted"}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${on ? "bg-accent text-accent-fg" : "bg-panel-3 text-muted"}`}>
                     <Icon name={x.icon} size={18} />
                   </span>
                   <span className="min-w-0 flex-1">

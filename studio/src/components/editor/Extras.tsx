@@ -74,7 +74,7 @@ function PlayerPanel() {
           <>
             <a
               href={live.id ? playerIntent(live.host, live.id) : undefined}
-              className={`flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-semibold text-white ${live.id ? "" : "pointer-events-none opacity-50"}`}
+              className={`flex h-12 items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-semibold text-accent-fg ${live.id ? "" : "pointer-events-none opacity-50"}`}
             >
               <Icon name="bolt" size={20} /> {t("Open in FlutSketch Player")}
             </a>

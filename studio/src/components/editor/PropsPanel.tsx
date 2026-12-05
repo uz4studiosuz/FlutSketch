@@ -156,7 +156,7 @@ function PagesEditor({ node }: { node: WidgetNode }) {
               type="button"
               onClick={() => show(i)}
               title={t("Pick a tab to show and fill it on the canvas. Tapping the tab bar there selects it — it does not switch.")}
-              className={`grid h-6 w-6 shrink-0 place-items-center rounded ${shown === i ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+              className={`grid h-6 w-6 shrink-0 place-items-center rounded ${shown === i ? "bg-accent text-accent-fg" : "text-muted hover:text-text"}`}
             >
               {stepper ? (
                 <span className="text-[11px] font-bold">{i + 1}</span>
@@ -240,7 +240,7 @@ function OptionsEditor({ node }: { node: WidgetNode }) {
                 onClick={() => setList(options, isDef ? "" : opt)}
                 title={isDef ? t("Default") : t("Set as default")}
                 className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border transition ${
-                  isDef ? "border-accent bg-accent text-white" : "border-line-strong text-transparent hover:border-accent"
+                  isDef ? "border-accent bg-accent text-accent-fg" : "border-line-strong text-transparent hover:border-accent"
                 }`}
               >
                 <Icon name="check" size={12} />
@@ -837,7 +837,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                         select(wrappedId);
                       }
                     }}
-                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-white transition hover:brightness-110"
+                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-fg transition hover:brightness-110"
                   >
                     <Icon name="touch_app" size={16} />
                     {t("Wrap with GestureDetector")}
@@ -1063,7 +1063,7 @@ function BreakpointBar({ node }: { node: WidgetNode }) {
             >
               <Icon name={icon} size={15} />
               <span className="max-[1400px]:hidden">{label}</span>
-              {n > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] text-white">{n}</span>}
+              {n > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-fg">{n}</span>}
             </button>
           );
         })}
@@ -1101,7 +1101,7 @@ function PropEditor({ node, spec }: { node: WidgetNode; spec: PropSpec }) {
     <div className="relative rounded-md ring-1 ring-accent/40 ring-offset-2 ring-offset-panel">
       {el}
       <button
-        className="absolute -top-1 right-0 flex items-center gap-0.5 rounded bg-accent px-1.5 text-[10px] font-medium text-white"
+        className="absolute -top-1 right-0 flex items-center gap-0.5 rounded bg-accent px-1.5 text-[10px] font-medium text-accent-fg"
         title={t("Use the phone value here")}
         onClick={() => mutate((_, s) => setPropAt(findNode(s, node.id)!, spec.key, undefined, bp), `${node.id}.${bp}.reset`)}
       >
