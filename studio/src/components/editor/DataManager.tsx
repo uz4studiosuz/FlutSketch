@@ -540,17 +540,7 @@ function Cell({
         <span className="font-mono text-[11px] text-muted">{String(value ?? "")}</span>
       </div>
     );
-  if (type === "image")
-    return (
-      <div className="flex items-center gap-1 pr-1">
-        <input className={base} placeholder="https://… / asset:…" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} list="fs-assets" />
-        <datalist id="fs-assets">
-          {assets.map((a) => (
-            <option key={a} value={`asset:${a}`} />
-          ))}
-        </datalist>
-      </div>
-    );
+  if (type === "image") return <ImageCell value={String(value ?? "")} onChange={onChange} assets={assets} base={base} />;
   return (
     <div className="group/cell relative flex items-center">
       <input className={`${base} pr-7`} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
@@ -847,3 +837,68 @@ function readAsDataUrl(f: Blob): Promise<string> {
   });
 }
 
+/** Adds an image file to the project assets (optimized) and returns its "asset:name" reference. */
+async function addImageAsset(f: File): Promise<string> {
+  const data = f.type === "image/svg+xml" || f.type === "image/gif" ? await readAsDataUrl(f) : await optimizeImage(f, 1200);
+  const ext = (/^data:image\/(\w+)/.exec(data)?.[1] ?? "png").replace("jpeg", "jpg").replace("svg+xml", "svg");
+  const taken = new Set((useEditor.getState().project?.assets ?? []).map((a) => a.name));
+  let name = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() + "." + ext;
+  for (let i = 2; taken.has(name); i++) name = name.replace(/(_\d+)?\.(\w+)$/, `_${i}.$2`);
+  useEditor.getState().mutate((p) => void (p.assets = [...(p.assets ?? []), { name, data, size: dataUrlBytes(data) }]));
+  return `asset:${name}`;
+}
+
+/** Image field cell: thumbnail, URL / asset input; drop a file (or click the thumbnail) to upload. */
+function ImageCell({ value, onChange, assets, base }: { value: string; onChange: (v: unknown) => void; assets: string[]; base: string }) {
+  const projectAssets = useEditor((s) => s.project?.assets);
+  const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const src = value.startsWith("asset:") ? projectAssets?.find((a) => a.name === value.slice(6))?.data : /^(https?:|data:image)/.test(value) ? value : undefined;
+  const upload = async (f?: File | null) => {
+    if (!f || !f.type.startsWith("image/")) return;
+    setBusy(true);
+    try {
+      onChange(await addImageAsset(f));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div
+      className={`flex items-center gap-1.5 pl-1.5 pr-1 ${over ? "bg-accent-soft ring-1 ring-inset ring-accent" : ""}`}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        void upload(e.dataTransfer.files[0]);
+      }}
+    >
+      <button
+        type="button"
+        title={t("Upload an image (or drop a file here)")}
+        onClick={async () => void upload((await pickFiles("image/*"))[0])}
+        className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded border border-line bg-panel-2 text-faint hover:border-accent"
+      >
+        {busy ? (
+          <Icon name="progress_activity" size={14} className="animate-spin" />
+        ) : src ? (
+          // eslint-disable-next-line @next/next/no-img-element -- user image preview
+          <img src={src} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <Icon name="add_photo_alternate" size={15} />
+        )}
+      </button>
+      <input className={base} placeholder="https://… / asset:…" value={value} onChange={(e) => onChange(e.target.value)} list="fs-assets" />
+      <datalist id="fs-assets">
+        {assets.map((a) => (
+          <option key={a} value={`asset:${a}`} />
+        ))}
+      </datalist>
+    </div>
+  );
+}

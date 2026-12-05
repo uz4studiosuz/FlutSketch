@@ -336,7 +336,8 @@ export default function PreviewHost() {
           s.running !== prev.running ||
           s.device !== prev.device ||
           s.frameless !== prev.frameless ||
-          s.keyboard !== prev.keyboard
+          s.keyboard !== prev.keyboard ||
+          s.sampleData !== prev.sampleData
         ) {
           sync(s.project !== prev.project);
         }
@@ -608,6 +609,7 @@ function sync(withProject = true) {
       ? { safeTop: BARE_STATUS, safeBottom: 0 }
       : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),
     touch: isTouch(),
+    sampleData: s.sampleData,
     ...(modeOf(s.project) === "simple" ? { simple: true, labels: simpleCanvasLabels() } : {}),
   });
 }

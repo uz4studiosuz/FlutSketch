@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -166,7 +168,54 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
     if (n.type == 'chart' && (init is! List || init.isEmpty)) return const [4, 7, 3, 8, 5];
     // Heatmap sample: 16 weeks of varied completion so the design shows all 5 levels.
     if (n.type == 'heatmap' && (init is! List || init.isEmpty)) return [for (var i = 0; i < 112; i++) (i * 37 + i * i * 13) % 101];
-    return init is List && init.isNotEmpty ? init : const ['Element 1', 'Element 2', 'Element 3'];
+    // "Empty state" preview: lists stay empty so the screen shows what a new user sees.
+    if (!_state.sampleData && n.type == 'listview') return const [];
+    if (init is List && init.isNotEmpty) return init;
+    // A list filled by blocks at runtime (e.g. "filtered" built from a collection in screen init):
+    // show the collection whose fields the item template uses, so the design looks like the app.
+    final sample = _sampleRowsFor(n);
+    return sample ?? const ['Element 1', 'Element 2', 'Element 3'];
+  }
+
+  /// Rows of the global list (CMS collection, data source …) that best matches the `{item.x}` keys
+  /// used inside [n]'s item template; null when nothing matches.
+  List<dynamic>? _sampleRowsFor(WidgetNode n) {
+    if (n.children.isEmpty) return null;
+    final keys = <String>{};
+    final re = RegExp(r'\{item\.([A-Za-z_][A-Za-z0-9_]*)');
+    void scan(WidgetNode w) {
+      for (final v in w.props.values) {
+        if (v is String) {
+          for (final m in re.allMatches(v)) {
+            keys.add(m.group(1)!);
+          }
+        }
+      }
+      w.children.forEach(scan);
+    }
+    scan(n.children.first);
+    if (keys.isEmpty) return null;
+    List<dynamic>? best;
+    var bestScore = 0;
+    for (final g in _state.project!.globals) {
+      if (g.type != 'list') continue;
+      final rows = initialValue(g.type, g.initial);
+      if (rows is! List || rows.isEmpty) continue;
+      // List rows keep objects as JSON text (like json_set produces).
+      Object? first = rows.first;
+      if (first is String && first.startsWith('{')) {
+        try {
+          first = jsonDecode(first);
+        } catch (_) {}
+      }
+      if (first is! Map) continue;
+      final score = keys.where(first.containsKey).length;
+      if (score > bestScore) {
+        bestScore = score;
+        best = rows;
+      }
+    }
+    return bestScore * 2 >= keys.length ? best : null;
   }
 
   @override

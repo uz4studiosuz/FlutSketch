@@ -51,6 +51,8 @@ interface EditorState {
   frameless: boolean;
   /** Simulated soft keyboard over the preview. */
   keyboard: boolean;
+  /** Design canvas: lists show sample collection rows (false — the empty state). */
+  sampleData: boolean;
   console: ConsoleLine[];
   /** Palitradan sudralayotgan widget turi (preview ustida overlay chiqadi). */
   dragType: string | null;
@@ -82,6 +84,7 @@ interface EditorState {
   setBp(bp: Breakpoint): void;
   setFrameless(v: boolean): void;
   setKeyboard(v: boolean): void;
+  setSampleData(v: boolean): void;
   openScreen(id: string): void;
   editComponent(id: string): void;
   closeComponent(): void;
@@ -131,6 +134,7 @@ export const useEditor = create<EditorState>((set, get) => {
     previewEpoch: 0,
     ...(typeof window === "undefined" ? { device: "phone", frameless: false } : loadUi()),
     keyboard: false,
+    sampleData: true,
     console: [],
     dragType: null,
     dragMoveId: null,
@@ -226,6 +230,7 @@ export const useEditor = create<EditorState>((set, get) => {
       set({ frameless });
     },
     setKeyboard: (keyboard) => set({ keyboard }),
+    setSampleData: (sampleData) => set({ sampleData }),
     openScreen: (id) => set({ screenId: id, selectedId: null, multi: [], eventKey: SCREEN_INIT }),
     editComponent: (id) =>
       set((st) => {

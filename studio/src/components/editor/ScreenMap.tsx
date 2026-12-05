@@ -1,18 +1,41 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { specOf } from "@/lib/catalog";
 import { t } from "@/lib/i18n";
-import { walk, type Block, type Project } from "@/lib/model";
+import { newId, walk, type Block, type Project, type WidgetNode } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 
-import { Icon } from "../ui";
+import { Icon, Modal } from "../ui";
 
 interface Edge {
   from: string;
   to: string;
   kind: "navigate" | "nav" | "drawer";
   label: string;
+  /** navigate edges: the source screen's event key ("widgetId:pressed", "screen:init"). */
+  key?: string;
+}
+
+const TAP_EVENTS = ["pressed", "tap", "itemTap"];
+
+/** Widgets of a screen that can be tapped (buttons, cards, list items …) with their tap event. */
+function tappables(root: WidgetNode): { node: WidgetNode; event: string }[] {
+  const out: { node: WidgetNode; event: string }[] = [];
+  for (const n of walk(root)) {
+    if (n === root) continue;
+    const ev = specOf(n.type).events.find((e) => TAP_EVENTS.includes(e.key));
+    if (ev) out.push({ node: n, event: ev.key });
+  }
+  return out;
+}
+
+/** Removes navigate blocks to [target] from a block list (also nested ones). */
+function dropNavigate(list: Block[], target: string): Block[] {
+  return list
+    .filter((b) => !(b.type === "navigate" && b.fields.screen === target))
+    .map((b) => ({ ...b, stacks: Object.fromEntries(Object.entries(b.stacks).map(([k, v]) => [k, dropNavigate(v, target)])) }));
 }
 
 function* blocksOf(list: Block[]): Generator<Block> {
@@ -34,7 +57,7 @@ export function screenEdges(p: Project): Edge[] {
         if (typeof target === "string" && ids.has(target) && target !== s.id) {
           const [id, ev] = key.split(":");
           const w = id === "screen" ? null : [...walk(s.root)].find((n) => n.id === id);
-          out.push({ from: s.id, to: target, kind: "navigate", label: w ? `${w.name}.${ev}` : ev });
+          out.push({ from: s.id, to: target, kind: "navigate", label: w ? `${w.name}.${ev}` : ev, key });
         }
       }
     }
@@ -46,7 +69,7 @@ export function screenEdges(p: Project): Edge[] {
   // de-duplicate
   const seen = new Set<string>();
   return out.filter((e) => {
-    const k = `${e.from}>${e.to}>${e.kind}`;
+    const k = `${e.from}>${e.to}>${e.kind}>${e.key ?? ""}`;
     return seen.has(k) ? false : (seen.add(k), true);
   });
 }
@@ -61,7 +84,43 @@ export default function ScreenMap() {
   const project = useEditor((s) => s.project)!;
   const current = useEditor((s) => s.screenId);
   const [hover, setHover] = useState<string | null>(null);
+  const [link, setLink] = useState<{ from: string; x: number; y: number } | null>(null);
+  const [pick, setPick] = useState<{ from: string; to: string } | null>(null);
+  const [selEdge, setSelEdge] = useState<number | null>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const edges = useMemo(() => screenEdges(project), [project]);
+
+  // Drag from a card's handle to another card to link them.
+  const startLink = (from: string, e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const box = canvas.current!.getBoundingClientRect();
+    const at = (ev: { clientX: number; clientY: number }) => ({ x: ev.clientX - box.left, y: ev.clientY - box.top });
+    setLink({ from, ...at(e) });
+    const move = (ev: PointerEvent) => setLink({ from, ...at(ev) });
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLink(null);
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-screen]");
+      const to = el?.dataset.screen;
+      if (to && to !== from) setPick({ from, to });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const removeEdge = (e: Edge) => {
+    if (!e.key) return;
+    useEditor.getState().mutate((p) => {
+      const s = p.screens.find((x) => x.id === e.from);
+      if (!s?.events[e.key!]) return;
+      const next = dropNavigate(s.events[e.key!], e.to);
+      if (next.length) s.events[e.key!] = next;
+      else delete s.events[e.key!];
+    });
+    setSelEdge(null);
+  };
 
   const pos = useMemo(() => {
     // BFS layers from the first screen; unreachable screens go to a last column.
@@ -98,6 +157,7 @@ export default function ScreenMap() {
       <div className="sticky left-0 top-0 z-10 flex items-center gap-4 border-b border-line bg-panel/85 px-5 py-2.5 text-[12px] backdrop-blur">
         <span className="text-[14px] font-semibold">{t("Screen map")}</span>
         <span className="text-muted">{t("{n} screens · {m} links", { n: project.screens.length, m: edges.length })}</span>
+        <span className="hidden text-faint lg:inline">{t("Drag the dot on a screen's edge to another screen to link them")}</span>
         <span className="flex-1" />
         {(
           [
@@ -112,7 +172,7 @@ export default function ScreenMap() {
           </span>
         ))}
       </div>
-      <div className="relative" style={{ width, height }}>
+      <div ref={canvas} className="relative" style={{ width, height }} onClick={() => setSelEdge(null)}>
         <svg className="absolute inset-0" width={width} height={height}>
           <defs>
             {Object.entries(color).map(([k, c]) => (
@@ -131,19 +191,66 @@ export default function ScreenMap() {
             const dim = hover && hover !== e.from && hover !== e.to;
             return (
               <g key={i} opacity={dim ? 0.15 : 1}>
-                <path d={d} fill="none" stroke={color[e.kind]} strokeWidth={2} strokeDasharray={e.kind === "navigate" ? undefined : "5 4"} markerEnd={`url(#arr-${e.kind})`} />
+                <path d={d} fill="none" stroke={color[e.kind]} strokeWidth={selEdge === i ? 3.5 : 2} strokeDasharray={e.kind === "navigate" ? undefined : "5 4"} markerEnd={`url(#arr-${e.kind})`} />
+                {e.kind === "navigate" && (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={14}
+                    className="cursor-pointer"
+                    style={{ pointerEvents: "stroke" }}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      setSelEdge(i);
+                    }}
+                  />
+                )}
               </g>
             );
           })}
+          {link &&
+            (() => {
+              const a = pos.get(link.from)!;
+              const x1 = a.x + W, y1 = a.y + H / 2;
+              return (
+                <path
+                  d={`M${x1},${y1} C${x1 + 80},${y1} ${link.x - 80},${link.y} ${link.x},${link.y}`}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth={2}
+                  strokeDasharray="6 4"
+                  markerEnd="url(#arr-navigate)"
+                />
+              );
+            })()}
         </svg>
+        {selEdge !== null && edges[selEdge]?.key &&
+          (() => {
+            const e = edges[selEdge];
+            const a = pos.get(e.from)!, b = pos.get(e.to)!;
+            const back = b.x <= a.x;
+            const x = back ? a.x + W + 90 : (a.x + W + b.x) / 2, y = (a.y + b.y) / 2 + H / 2;
+            return (
+              <div className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md border border-line bg-panel p-1 text-[12px] shadow-pop" style={{ left: x, top: y }} onClick={(ev) => ev.stopPropagation()}>
+                <span className="px-1.5 font-mono text-muted">{e.label}</span>
+                <button onClick={() => removeEdge(e)} className="flex h-7 items-center gap-1 rounded px-2 text-danger hover:bg-danger/10">
+                  <Icon name="link_off" size={15} /> {t("Remove link")}
+                </button>
+              </div>
+            );
+          })()}
         {project.screens.map((s) => {
           const p = pos.get(s.id)!;
           const widgets = [...walk(s.root)].length - 1;
           const events = Object.keys(s.events).length;
           const out = edges.filter((e) => e.from === s.id);
           return (
-            <button
+            <div
               key={s.id}
+              data-screen={s.id}
+              role="button"
+              tabIndex={0}
               onMouseEnter={() => setHover(s.id)}
               onMouseLeave={() => setHover(null)}
               onClick={() => {
@@ -151,8 +258,8 @@ export default function ScreenMap() {
                 st.openScreen(s.id);
                 st.setTab("design");
               }}
-              className={`absolute flex flex-col rounded-xl border bg-panel p-3 text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-pop ${
-                s.id === current ? "border-accent ring-2 ring-accent/30" : "border-line"
+              className={`group absolute flex cursor-pointer flex-col rounded-lg border bg-panel p-3 text-left shadow-card transition-colors hover:border-line-strong ${
+                s.id === current ? "border-accent ring-2 ring-accent/30" : link && link.from !== s.id ? "border-accent/60" : "border-line"
               }`}
               style={{ left: p.x, top: p.y, width: W, height: H }}
             >
@@ -177,10 +284,54 @@ export default function ScreenMap() {
                 </span>
               </div>
               {out.length > 0 && <div className="mt-1 truncate text-[11px] text-faint">{out.map((e) => e.label).join(" · ")}</div>}
+              <span
+                title={t("Drag to another screen to link them")}
+                onPointerDown={(e) => startLink(s.id, e)}
+                onClick={(e) => e.stopPropagation()}
+                className="absolute -right-[9px] top-1/2 grid h-[18px] w-[18px] -translate-y-1/2 cursor-crosshair place-items-center rounded-full border-2 border-accent bg-panel opacity-0 transition group-hover:opacity-100"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {pick && <LinkPicker from={pick.from} to={pick.to} onClose={() => setPick(null)} />}
+    </div>
+  );
+}
+
+/** After dragging A → B: choose what on A opens B (a button, a card, a list item …). */
+function LinkPicker({ from, to, onClose }: { from: string; to: string; onClose: () => void }) {
+  const project = useEditor((s) => s.project)!;
+  const src = project.screens.find((s) => s.id === from)!;
+  const dst = project.screens.find((s) => s.id === to)!;
+  const items = tappables(src.root);
+  const add = (nodeId: string, event: string) => {
+    const key = `${nodeId}:${event}`;
+    useEditor.getState().mutate((p) => {
+      const s = p.screens.find((x) => x.id === from)!;
+      const nav: Block = { id: newId(), type: "navigate", fields: { screen: to }, inputs: {}, stacks: {} };
+      s.events[key] = [...(s.events[key] ?? []), nav];
+    });
+    onClose();
+  };
+  return (
+    <Modal title={t("What opens “{to}”?", { to: dst.title || dst.name })} width={440} onClose={onClose}>
+      <p className="mb-3 text-[13px] text-muted">{t("Pick an element on “{from}”. Tapping it will open the other screen.", { from: src.title || src.name })}</p>
+      {items.length === 0 && <p className="rounded-md bg-panel-2 p-4 text-center text-[13px] text-muted">{t("This screen has no buttons or tappable elements yet.")}</p>}
+      <div className="max-h-[50vh] overflow-auto">
+        {items.map(({ node, event }) => {
+          const label = String(node.props.text ?? node.props.label ?? node.props.icon ?? "");
+          return (
+            <button key={node.id} onClick={() => add(node.id, event)} className="flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-left text-[13px] hover:bg-panel-3">
+              <span className="w-24 shrink-0 truncate text-[12px] text-faint">{specOf(node.type).label}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">{node.name}</span>
+              {label && <span className="max-w-[40%] truncate text-[12px] text-muted">{label}</span>}
             </button>
           );
         })}
       </div>
-    </div>
+    </Modal>
   );
 }

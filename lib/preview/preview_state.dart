@@ -83,6 +83,9 @@ class PreviewState extends ChangeNotifier {
   /// Simple mode: "+" buttons around the selection and plain element names.
   bool simple = false;
 
+  /// Design canvas: fill runtime-built lists with matching collection rows (false — empty state).
+  bool sampleData = true;
+
   /// Plain element names in Simple mode (type → name; "heading" for big text).
   Map<String, String> simpleLabels = const {};
 
@@ -304,6 +307,7 @@ class PreviewState extends ChangeNotifier {
         safeBottom = (m['safeBottom'] as num?)?.toDouble() ?? safeBottom;
         touch = m['touch'] as bool? ?? touch;
         simple = m['simple'] as bool? ?? false;
+        sampleData = m['sampleData'] as bool? ?? true;
         if (m['labels'] is Map) simpleLabels = {for (final e in (m['labels'] as Map).entries) '${e.key}': '${e.value}'};
         boardDark = m['boardDark'] as bool? ?? boardDark;
         boardLinks = m['boardLinks'] as bool? ?? boardLinks;

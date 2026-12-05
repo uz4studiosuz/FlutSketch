@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { catalog } from "@/lib/catalog";
+import { catalog, specOf } from "@/lib/catalog";
 import { DEVICES } from "@/lib/devices";
 import { t } from "@/lib/i18n";
+import { walk } from "@/lib/model";
 import { useEditor } from "@/lib/store";
 import { setThemePref } from "@/lib/theme";
 import * as tree from "@/lib/tree";
@@ -18,10 +19,12 @@ export interface Command {
   icon: string;
   hint?: string;
   run: () => void;
+  /** Shown in the Ctrl+P "go to" switcher (screens, elements, variables, data). */
+  goto?: boolean;
 }
 
 /** VS Code-style command palette (Ctrl+K / Ctrl+Shift+P / F1). */
-export default function CommandPalette({ open, onClose, extra }: { open: boolean; onClose: () => void; extra: Command[] }) {
+export default function CommandPalette({ open, onClose, extra, goto = false }: { open: boolean; onClose: () => void; extra: Command[]; goto?: boolean }) {
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
   const list = useRef<HTMLDivElement>(null);
@@ -32,7 +35,41 @@ export default function CommandPalette({ open, onClose, extra }: { open: boolean
     const st = useEditor.getState;
     const out: Command[] = [...extra];
     for (const s of project.screens)
-      out.push({ id: `screen:${s.id}`, label: `${s.title || s.name}`, hint: s.name, group: t("Screens"), icon: "smartphone", run: () => (st().openScreen(s.id), st().setTab("design")) });
+      out.push({ id: `screen:${s.id}`, label: `${s.title || s.name}`, hint: s.name, group: t("Screens"), icon: "smartphone", goto: true, run: () => (st().openScreen(s.id), st().setTab("design")) });
+    // Every named widget on every screen: jump straight to it and select it.
+    for (const s of project.screens)
+      for (const n of walk(s.root)) {
+        if (n === s.root || !n.name) continue;
+        out.push({
+          id: `node:${n.id}`,
+          label: n.name,
+          hint: `${s.name} · ${specOf(n.type).label}`,
+          group: t("Elements"),
+          icon: "ads_click",
+          goto: true,
+          run: () => {
+            const e = st();
+            e.setTab("design");
+            if (e.screenId !== s.id) e.openScreen(s.id);
+            e.select(n.id);
+          },
+        });
+      }
+    for (const v of project.globals ?? [])
+      out.push({ id: `gvar:${v.name}`, label: v.name, hint: `${v.type} · ${t("global")}`, group: t("Variables"), icon: "data_object", goto: true, run: () => st().setTab("logic") });
+    for (const s of project.screens)
+      for (const v of s.variables)
+        out.push({
+          id: `var:${s.id}:${v.name}`,
+          label: v.name,
+          hint: `${v.type} · ${s.name}`,
+          group: t("Variables"),
+          icon: "data_object",
+          goto: true,
+          run: () => (st().openScreen(s.id), st().setTab("logic")),
+        });
+    for (const c of project.collections ?? [])
+      out.push({ id: `col:${c.name}`, label: c.name, hint: t("{n} rows", { n: c.items?.length ?? 0 }), group: t("Data"), icon: "table", goto: true, run: () => st().setTab("data") });
     for (const w of catalog.widgets)
       out.push({
         id: `add:${w.type}`,
@@ -59,7 +96,7 @@ export default function CommandPalette({ open, onClose, extra }: { open: boolean
   }, [project, extra]);
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = commands.filter((c) => words.every((w) => `${c.label} ${c.hint ?? ""} ${c.group}`.toLowerCase().includes(w))).slice(0, 80);
+  const shown = commands.filter((c) => (!goto || c.goto) && words.every((w) => `${c.label} ${c.hint ?? ""} ${c.group}`.toLowerCase().includes(w))).slice(0, 80);
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +120,7 @@ export default function CommandPalette({ open, onClose, extra }: { open: boolean
     <div className="fixed inset-0 z-[90] flex justify-center bg-black/25 pt-[12vh] backdrop-blur-[1px]" onMouseDown={onClose}>
       <div className="flex h-fit max-h-[60vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-pop" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-3.5">
-          <Icon name="terminal" size={18} className="text-faint" />
+          <Icon name={goto ? "search" : "terminal"} size={18} className="text-faint" />
           <input
             autoFocus
             value={q}
@@ -102,7 +139,7 @@ export default function CommandPalette({ open, onClose, extra }: { open: boolean
               else if (e.key === "Enter") run(shown[i]);
               else if (e.key === "Escape") onClose();
             }}
-            placeholder={t("Type a command, screen or widget…")}
+            placeholder={goto ? t("Go to a screen, element, variable or table…") : t("Type a command, screen or widget…")}
             className="h-12 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
           />
           <kbd className="rounded border border-line px-1.5 text-[10px] text-faint">Esc</kbd>

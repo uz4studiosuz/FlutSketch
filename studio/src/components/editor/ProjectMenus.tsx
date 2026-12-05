@@ -92,7 +92,7 @@ export function ScreenMenu({ compact = false }: { compact?: boolean } = {}) {
   );
 }
 
-function NewScreenModal({ onClose }: { onClose: () => void }) {
+export function NewScreenModal({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
   const simple = modeOf(project) === "simple";
   const taken = new Set(project.screens.map((s) => s.name));

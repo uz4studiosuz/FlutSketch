@@ -12,6 +12,7 @@ import { openWidgetCode } from "@/lib/widgetCode";
 
 import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
+import EventInline from "./EventInline";
 import ColorField from "./ColorField";
 import { DataBindButton } from "./DataBindButton";
 import QuickActionEditor, { autoOpenQuickPicker } from "./QuickActionEditor";
@@ -280,7 +281,6 @@ function OptionsEditor({ node }: { node: WidgetNode }) {
 function ScreenPartProps({ part }: { part: string }) {
   const screen = useScreen();
   const mutate = useEditor((s) => s.mutate);
-  const openEvent = useEditor((s) => s.openEvent);
   const mode = useEditor((s) => modeOf(s.project));
   const designer = mode === "designer";
   const simple = mode === "simple";
@@ -338,7 +338,7 @@ function ScreenPartProps({ part }: { part: string }) {
                 <TextInput value={screen.fabLabel ?? ""} onChange={(v) => mutate((_, s) => void (s.fabLabel = v), "screen.fabLabel")} />
               </Field>
               {!designer && !simple && (
-                <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
+                <EventInline label={t("On FAB tap")} eventKey="screen:fab" widget="fab" event="pressed" />
               )}
             </Group>
           </>
@@ -411,26 +411,9 @@ function Group({ title, defaultOpen = true, children }: { title: string; default
   );
 }
 
-function EventButton({ label, count, onClick }: { label: string; count: number; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-panel px-3 py-2.5 text-left text-[13px] font-medium shadow-card transition hover:border-accent/40 hover:bg-panel-2"
-    >
-      <span className={`grid h-7 w-7 place-items-center rounded-lg ${count ? "bg-amber-50 text-amber-500" : "bg-panel-3 text-muted"}`}>
-        <Icon name="bolt" size={17} fill={count > 0} />
-      </span>
-      <span className="flex-1">{label}</span>
-      {count > 0 && <span className="rounded-md bg-panel-3 px-1.5 text-[11px] text-muted">{count} blok</span>}
-      <Icon name="chevron_right" size={18} className="text-faint" />
-    </button>
-  );
-}
-
 function ScreenProps() {
   const screen = useScreen();
   const mutate = useEditor((s) => s.mutate);
-  const openEvent = useEditor((s) => s.openEvent);
   const mode = useEditor((s) => modeOf(s.project));
   const designer = mode === "designer";
   const simple = mode === "simple";
@@ -493,9 +476,9 @@ function ScreenProps() {
         <CanvasBgGroup />
         {!designer && !simple && !isCompScreen && (
           <Group title={t("Events")} defaultOpen={false}>
-            <EventButton label={t("On screen open")} count={screen.events["screen:init"]?.length ?? 0} onClick={() => openEvent("screen:init")} />
+            <EventInline label={t("On screen open")} eventKey="screen:init" widget="screen" event="init" />
             {screen.fabIcon && (
-              <EventButton label={t("On FAB tap")} count={screen.events["screen:fab"]?.length ?? 0} onClick={() => openEvent("screen:fab")} />
+              <EventInline label={t("On FAB tap")} eventKey="screen:fab" widget="fab" event="pressed" />
             )}
           </Group>
         )}
@@ -665,7 +648,7 @@ function NavListEditor({ kind }: { kind: "nav" | "drawer" }) {
 
 function NodeProps({ node }: { node: WidgetNode }) {
   const screen = useScreen();
-  const { mutate, select, openEvent } = useEditor.getState();
+  const { mutate, select } = useEditor.getState();
   const spec = specOf(node.type);
   const [tab, setTab] = useState<"props" | "style" | "events">("props");
   const [propQuery, setPropQuery] = useState("");
@@ -905,7 +888,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
                 </div>
                 {gestureSpec.events.map((e) => {
                   const key = `${gestureParent.id}:${e.key}`;
-                  return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
+                  return <EventInline key={e.key} label={e.label} eventKey={key} widget={gestureParent.name} event={e.key} />;
                 })}
               </div>
             ) : spec.events.length === 0 ? (
@@ -925,7 +908,7 @@ function NodeProps({ node }: { node: WidgetNode }) {
             ) : null}
             {spec.events.map((e) => {
               const key = `${node.id}:${e.key}`;
-              return <EventButton key={e.key} label={e.label} count={screen.events[key]?.length ?? 0} onClick={() => openEvent(key)} />;
+              return <EventInline key={e.key} label={e.label} eventKey={key} widget={node.name} event={e.key} />;
             })}
           </Group>
         )}

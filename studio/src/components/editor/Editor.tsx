@@ -25,6 +25,7 @@ import DesignSystemModal from "./DesignSystem";
 import { Palette, TreePanel, TreeToggleButton, endAllDrags } from "./DesignPanels";
 import { SimpleEmptyState, SimpleInsertMenu, SimplePalette } from "./SimpleMode";
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
+import PagesPanel, { useThumbCapture } from "./PagesPanel";
 import PropsPanel from "./PropsPanel";
 import WidgetCodeHost from "./WidgetCode";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
@@ -82,6 +83,7 @@ export default function Editor() {
   const [comments, setComments] = useState(false);
   const openComments = useEditor((s) => (s.project?.comments ?? []).filter((c) => !c.resolved).length);
   const [palette, setPalette] = useState(false);
+  const [gotoMode, setGotoMode] = useState(false);
   const [treeOpen, setTreeOpen] = useState(true);
   const [left, setLeft] = usePanelWidth("fs.ui.left", 288, 220, 460);
   const [right, setRight] = usePanelWidth("fs.ui.right", 320, 260, 520);
@@ -122,7 +124,11 @@ export default function Editor() {
     };
   }, []);
 
-  useShortcuts(useCallback(() => setPalette((v) => !v), []));
+  useShortcuts(
+    useCallback(() => (setGotoMode(false), setPalette((v) => !v)), []),
+    useCallback(() => (setGotoMode(true), setPalette(true)), []),
+  );
+  useThumbCapture();
 
   // Drop outside the studio still ends the drag; suppress native browser right-click menu outside text inputs.
   useEffect(() => {
@@ -290,7 +296,7 @@ export default function Editor() {
             <div className="flex-1" />
             {!simple && (
               <button
-                onClick={() => setPalette(true)}
+                onClick={() => (setGotoMode(false), setPalette(true))}
                 className="hidden h-8 w-[260px] items-center gap-2 rounded-lg border border-line bg-panel-2 px-2.5 text-[12.5px] text-faint hover:border-line-strong xl:flex"
               >
                 <Icon name="search" size={16} />
@@ -439,8 +445,11 @@ export default function Editor() {
                   </main>
                 )}
                 <Resizer width={right} sign={-1} onChange={setRight} />
-                <aside className="shrink-0 bg-panel" style={{ width: right }}>
-                  <PropsPanel />
+                <aside className="flex shrink-0 flex-col bg-panel" style={{ width: right }}>
+                  {!editingComponent && !designer && <PagesPanel simple={simple} />}
+                  <div className="min-h-0 flex-1">
+                    <PropsPanel />
+                  </div>
                 </aside>
               </>
             )}
@@ -515,7 +524,7 @@ export default function Editor() {
         />
       )}
       {tool === "uiExport" && <UiExportModal onClose={() => setTool(null)} />}
-      <CommandPalette open={palette} onClose={() => setPalette(false)} extra={commands} />
+      <CommandPalette open={palette} goto={gotoMode} onClose={() => setPalette(false)} extra={commands} />
       <ContextMenu />
     </div>
   );
@@ -592,7 +601,8 @@ function DeviceMenu({ onDevices }: { onDevices: () => void }) {
   const device = useEditor((s) => s.device);
   const frameless = useEditor((s) => s.frameless);
   const keyboard = useEditor((s) => s.keyboard);
-  const { setDevice, setFrameless, setKeyboard } = useEditor.getState();
+  const sampleData = useEditor((s) => s.sampleData);
+  const { setDevice, setFrameless, setKeyboard, setSampleData } = useEditor.getState();
   const [open, setOpen] = useState(false);
   const d = deviceOf(device);
   const groups: DeviceGroup[] = ["phone", "tablet", "desktop", "watch"];
@@ -608,6 +618,13 @@ function DeviceMenu({ onDevices }: { onDevices: () => void }) {
       </button>
       <IconButton icon={frameless ? "fullscreen_exit" : "fit_screen"} title={frameless ? t("Show device frame") : t("Hide device frame")} onClick={() => setFrameless(!frameless)} active={frameless} size={34} />
       <IconButton icon="keyboard" title={t("Show keyboard")} onClick={() => setKeyboard(!keyboard)} active={keyboard} size={34} />
+      <IconButton
+        icon={sampleData ? "dataset" : "check_box_outline_blank"}
+        title={sampleData ? t("Design shows sample data — click for the empty state") : t("Design shows the empty state — click for sample data")}
+        onClick={() => setSampleData(!sampleData)}
+        active={!sampleData}
+        size={34}
+      />
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
@@ -745,7 +762,7 @@ function StatusBar({ onPalette }: { onPalette: () => void }) {
   );
 }
 
-function useShortcuts(togglePalette: () => void) {
+function useShortcuts(togglePalette: () => void, openGoto: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -760,6 +777,11 @@ function useShortcuts(togglePalette: () => void) {
       if ((mod && e.key.toLowerCase() === "k") || (mod && e.shiftKey && e.key.toLowerCase() === "p") || e.key === "F1") {
         e.preventDefault();
         togglePalette();
+        return;
+      }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        openGoto();
         return;
       }
       if (typing) return;
@@ -798,7 +820,7 @@ function useShortcuts(togglePalette: () => void) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePalette]);
+  }, [togglePalette, openGoto]);
 }
 
 /** Narrower than 1024px — the mobile editor. */
