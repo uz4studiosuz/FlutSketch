@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "i18n:check": "node scripts/i18n-check.mjs",
     "test:e2e": "playwright test",
-    "test:agent": "node scripts/agent-replay.cjs"
+    "test:agent": "node scripts/agent-replay.cjs",
+    "test:templates": "node scripts/template-check.cjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -31,6 +31,7 @@ import { SimpleEmptyState, SimpleInsertMenu, SimplePalette } from "./SimpleMode"
 import PreviewHost, { PreviewSlot } from "./PreviewHost";
 import PagesPanel, { useThumbCapture } from "./PagesPanel";
 import PropsPanel from "./PropsPanel";
+import { ProblemsButton } from "./ProblemsPanel";
 import WidgetCodeHost from "./WidgetCode";
 import { ProjectSettingsModal, ScreenMenu } from "./ProjectMenus";
 import { DevicesView, GROUP_LABEL, HistoryModal, ShareModal, WebExportModal } from "./ProjectTools";
@@ -782,8 +783,9 @@ function StatusBar({ onPalette }: { onPalette: () => void }) {
         </span>
       )}
       <span className="flex-1" />
+      <ProblemsButton />
       {!simple && (
-        <span className={`flex shrink-0 items-center gap-1 ${errors ? "text-danger" : ""}`}>
+        <span title={t("Console errors")} className={`flex shrink-0 items-center gap-1 ${errors ? "text-danger" : ""}`}>
           <Icon name="error" size={14} /> {errors}
         </span>
       )}

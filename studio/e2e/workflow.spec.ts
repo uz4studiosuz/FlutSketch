@@ -81,3 +81,11 @@ test("API source sends a request with a method and shows the answer", async ({ p
   await page.getByRole("button", { name: "Make a collection" }).click();
   await expect(page.getByText(/Collection .* created/)).toBeVisible();
 });
+
+test("problems button reports a clean template and opens the list", async ({ page }) => {
+  await openRecipes(page);
+  const bar = statusBar(page);
+  await expect(bar.getByRole("button", { name: /No problems/ })).toBeVisible();
+  await bar.getByRole("button", { name: /No problems/ }).click();
+  await expect(page.getByText("Nothing to fix")).toBeVisible();
+});

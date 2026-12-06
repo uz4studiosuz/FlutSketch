@@ -42,6 +42,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run i18n:check
+      - name: Agent sessions and templates
+        run: |
+          npm run test:agent
+          npm run test:templates
       - run: npm run build
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium

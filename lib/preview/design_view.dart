@@ -128,8 +128,78 @@ class _DesignViewState extends State<DesignView> implements RenderHost {
   @override
   String textOf(WidgetNode n, String template) => interpolate(template, (name) {
     final v = _state.project!.varFor(screen, name);
-    return v == null ? missingVar : initialValue(v.type, v.initial);
+    if (v == null) return missingVar;
+    final init = initialValue(v.type, v.initial);
+    if (init is String && init.isEmpty && _state.sampleData) {
+      final sample = _initSamples()[name];
+      if (sample != null) return sample;
+    }
+    return init;
   });
+
+  /// A detail screen fills its variables on open from the picked row (`dTitle = json_get(selected, "title")`).
+  /// In design nothing is picked, so show the values of a sample row of the matching collection.
+  Map<String, String> _initSamples() {
+    final exprs = <String, Block>{};
+    void scan(List<Block> blocks) {
+      for (final b in blocks) {
+        final value = b.inputs['value'];
+        if (b.type == 'set_var' && value != null) exprs['${b.fields['var']}'] = value;
+        for (final st in b.stacks.values) {
+          scan(st);
+        }
+      }
+    }
+    scan(screen.events['screen:init'] ?? const []);
+    final paths = <String>{};
+    void paths_(Block b) {
+      if (b.type == 'json_get') paths.add('${b.fields['path']}');
+      for (final i in b.inputs.values) {
+        paths_(i);
+      }
+    }
+    exprs.values.forEach(paths_);
+    Map? row;
+    var best = 0;
+    for (final g in _state.project!.globals) {
+      if (g.type != 'list') continue;
+      final rows = initialValue(g.type, g.initial);
+      if (rows is! List || rows.isEmpty) continue;
+      Object? first = rows.first;
+      if (first is String && first.startsWith('{')) {
+        try {
+          first = jsonDecode(first);
+        } catch (_) {}
+      }
+      if (first is! Map) continue;
+      final score = paths.where(first.containsKey).length;
+      if (score > best) {
+        best = score;
+        row = first;
+      }
+    }
+    final out = <String, String>{};
+    final r = row;
+    if (r != null && best * 2 >= paths.length) {
+      String eval(Block b) {
+        switch (b.type) {
+          case 'json_get':
+            return fsStr(r['${b.fields['path']}']);
+          case 'join':
+            final a = b.inputs['a'];
+            final c = b.inputs['b'];
+            return '${a == null ? '' : eval(a)}${c != null ? eval(c) : b.fields['b'] ?? ''}';
+          default:
+            return '';
+        }
+      }
+      exprs.forEach((name, e) {
+        final v = eval(e);
+        if (v.isNotEmpty) out[name] = v;
+      });
+    }
+    return out;
+  }
 
   @override
   bool visibleOf(WidgetNode n) => true;

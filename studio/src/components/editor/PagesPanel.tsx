@@ -12,7 +12,26 @@ import { Icon } from "../ui";
 import { NewScreenModal } from "./ProjectMenus";
 
 /** Small screenshots of each page (captured from the live preview while you edit). */
-export const useThumbs = create<{ map: Record<string, string> }>(() => ({ map: {} }));
+export const useThumbs = create<{ map: Record<string, string>; projectId: string }>(() => ({ map: {}, projectId: "" }));
+
+const thumbKey = (id: string) => `fs.thumbs.${id}`;
+
+/** Thumbnails survive a reload: kept per project in localStorage (the last project's only, to stay small). */
+function loadThumbs(projectId: string) {
+  let map: Record<string, string> = {};
+  try {
+    map = JSON.parse(localStorage.getItem(thumbKey(projectId)) ?? "{}") as Record<string, string>;
+  } catch {}
+  useThumbs.setState({ map, projectId });
+}
+
+function saveThumb(projectId: string, screenId: string, png: string) {
+  const map = { ...useThumbs.getState().map, [screenId]: `data:image/png;base64,${png}` };
+  useThumbs.setState({ map });
+  try {
+    localStorage.setItem(thumbKey(projectId), JSON.stringify(map));
+  } catch {}
+}
 
 const OPEN_KEY = "fs.ui.pages";
 
@@ -27,9 +46,11 @@ export function useThumbCapture() {
         if (!st.project || st.running || st.tab !== "design" || !bridge.isReady) return;
         const id = st.screenId;
         const png = await bridge.capture(0.4);
-        if (png && useEditor.getState().screenId === id) useThumbs.setState((s) => ({ map: { ...s.map, [id]: `data:image/png;base64,${png}` } }));
+        if (png && useEditor.getState().screenId === id) saveThumb(st.project.id, id, png);
       }, 1600);
     };
+    const pid = useEditor.getState().project?.id;
+    if (pid && useThumbs.getState().projectId !== pid) loadThumbs(pid);
     schedule();
     const off = useEditor.subscribe((s, prev) => {
       if (s.project !== prev.project || s.screenId !== prev.screenId || s.tab !== prev.tab || s.running !== prev.running) schedule();
