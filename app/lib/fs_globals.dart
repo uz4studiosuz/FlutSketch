@@ -1,0 +1,9 @@
+// FlutterSketch: global variables (shared by all screens).
+// ignore_for_file: prefer_final_fields
+
+List<dynamic> history = <dynamic>[];
+String selected = '';
+num goal = 30;
+String userName = 'Do\'stim';
+String today = '';
+List<dynamic> workouts = <dynamic>['{"title":"Ertalabki cho\'zilish","level":"Boshlang\'ich","minutes":10,"kcal":45,"image":"https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&q=70","steps":"1. Bo\'yin aylanishi — 1 daqiqa\\n2. Yelka cho\'zish — 2 daqiqa\\n3. Oldinga egilish — 2 daqiqa\\n4. Mushuk-sigir — 2 daqiqa\\n5. Chuqur nafas — 3 daqiqa"}', '{"title":"Butun tana HIIT","level":"Qiyin","minutes":20,"kcal":260,"image":"https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800&q=70","steps":"40 soniya ish, 20 soniya dam — 4 aylana:\\n1. Jumping jack\\n2. Burpi\\n3. Skvat sakrash\\n4. Tog\' chiqish\\n5. Plank"}', '{"title":"Kor va qorin","level":"O\'rta","minutes":15,"kcal":120,"image":"https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=70","steps":"3 aylana:\\n1. Krunch — 15 marta\\n2. Velosiped — 20 marta\\n3. Oyoq ko\'tarish — 12 marta\\n4. Plank — 45 soniya"}', '{"title":"Yengil yugurish","level":"Boshlang\'ich","minutes":25,"kcal":210,"image":"https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=800&q=70","steps":"1. 5 daqiqa tez yurish\\n2. 15 daqiqa yengil yugurish\\n3. 5 daqiqa sekin yurish va cho\'zilish"}', '{"title":"Oyoq kuni","level":"O\'rta","minutes":30,"kcal":240,"image":"https://images.unsplash.com/photo-1434608519344-49d77a699e1d?w=800&q=70","steps":"4 aylana:\\n1. Skvat — 15\\n2. Hamla — har oyoqqa 10\\n3. Ko\'prik — 15\\n4. Boldir ko\'tarish — 20"}', '{"title":"Yoga oqimi","level":"Boshlang\'ich","minutes":20,"kcal":90,"image":"https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=70","steps":"1. Quyoshga salom — 3 marta\\n2. Jangchi I va II\\n3. Daraxt holati\\n4. Bola holati\\n5. Shavasana — 3 daqiqa"}'];
