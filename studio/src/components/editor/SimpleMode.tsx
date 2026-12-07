@@ -157,6 +157,26 @@ function simpleTarget(s: ScreenModel, selectedId: string | null): string | null 
   return sel.id;
 }
 
+/** The palette in plain groups. */
+const ITEM_GROUPS: { label: string; ids: string[] }[] = [
+  { label: "Text", ids: ["heading", "text"] },
+  { label: "Buttons & input", ids: ["button", "input", "switch"] },
+  { label: "Pictures & media", ids: ["image", "icon", "video"] },
+  { label: "Layout", ids: ["card", "row", "space", "line"] },
+  { label: "Lists", ids: ["list", "item"] },
+];
+
+/** Where the next element goes, in words: "after Button", "inside Card", or "at the end of the page". */
+function insertHint(s: ScreenModel, selectedId: string | null): { inside: boolean; name: string } | null {
+  const sel = findNode(s, selectedId);
+  if (!sel || sel.id === s.root.id) return null;
+  const target = findNode(s, simpleTarget(s, selectedId));
+  const inside = !!target && (target.type === "row" || target.type === "column" || target.type === "card" || target.type === "container");
+  const shown = inside && target?.type === "column" ? (parentOf(s, target.id) ?? sel) : sel;
+  const label = preview(shown);
+  return { inside, name: label ? `${simpleLabel(shown)} “${label}”` : simpleLabel(shown) };
+}
+
 /** Plain name of a node for lists and headers. */
 export function simpleLabel(n: WidgetNode): string {
   if (n.type === "text") return Number(n.props.fontSize ?? 16) >= 20 ? t("Heading") : t("Text");
@@ -184,6 +204,7 @@ export function SimplePalette() {
   const selectedId = useEditor((s) => s.selectedId);
   const [all, setAll] = useState(false);
   const items = visibleChildren(screen.root);
+  const hint = insertHint(screen, selectedId);
   // Narrow panel → smaller icons, no descriptions.
   const box = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -242,9 +263,35 @@ export function SimplePalette() {
   return (
     <div ref={box} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-auto px-3.5 pb-4 pt-3.5">
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{t("Add to the page")}</h3>
-        <div className="grid grid-cols-2 gap-1.5">
-          {SIMPLE_ITEMS.map((it) => (
+        <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{t("Add to the page")}</h3>
+        <div
+          className={`mb-2.5 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11.5px] ${hint ? "bg-accent-soft text-accent-ink" : "bg-panel-2 text-muted"}`}
+          data-testid="insert-hint"
+        >
+          <Icon name={hint ? (hint.inside ? "input" : "subdirectory_arrow_right") : "vertical_align_bottom"} size={15} className="shrink-0" />
+          <span className="line-clamp-2 min-w-0 flex-1 leading-snug">
+            {hint
+              ? hint.inside
+                ? t("New elements go inside {name}", { name: hint.name })
+                : t("New elements go after {name}", { name: hint.name })
+              : t("New elements go to the end of the page")}
+          </span>
+          {hint && (
+            <button
+              onClick={() => useEditor.getState().select(null)}
+              title={t("Add to the end of the page instead")}
+              className="shrink-0 rounded px-1 text-[11px] font-medium underline-offset-2 hover:underline"
+            >
+              {t("To the end")}
+            </button>
+          )}
+        </div>
+        <div className="space-y-2.5">
+          {ITEM_GROUPS.map((g) => (
+            <div key={g.label}>
+              <div className="mb-1 px-0.5 text-[10.5px] font-medium text-faint">{t(g.label)}</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {g.ids.map((id) => SIMPLE_ITEMS.find((i) => i.id === id)).filter((x): x is SimpleItem => !!x).map((it) => (
             <button
               key={it.id}
               draggable
@@ -260,16 +307,19 @@ export function SimplePalette() {
               }}
               onClick={() => addSimpleItem(it)}
               title={t(it.desc)}
-              className={`group flex items-center rounded-xl border border-line bg-panel-2 text-left transition hover:border-accent/50 hover:bg-accent-soft ${compact ? "gap-2 px-2 py-2" : "gap-2.5 px-2.5 py-2.5"}`}
+              className={`group flex items-center rounded-xl border border-line bg-panel-2 text-left transition hover:border-accent/50 hover:bg-accent-soft ${compact ? "gap-2 px-2 py-2" : "gap-2.5 px-2.5 py-2"}`}
             >
-              <span className={`grid shrink-0 place-items-center text-muted transition group-hover:text-accent ${compact ? "h-6 w-6" : "h-8 w-8"}`}>
-                <Icon name={it.icon} size={compact ? 20 : 24} />
+              <span className={`grid shrink-0 place-items-center text-muted transition group-hover:text-accent ${compact ? "h-6 w-6" : "h-7 w-7"}`}>
+                <Icon name={it.icon} size={compact ? 20 : 22} />
               </span>
               <span className="min-w-0">
                 <span className={`block font-semibold leading-tight ${compact ? "text-[12px]" : "text-[12.5px]"}`}>{t(it.label)}</span>
                 {!compact && <span className="block truncate text-[10.5px] text-faint">{t(it.desc)}</span>}
               </span>
             </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
         <button onClick={() => setAll(true)} className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-[11.5px] font-medium text-muted hover:bg-panel-3 hover:text-text">
@@ -418,10 +468,14 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
   };
   const str = (k: string) => String(p[k] ?? "");
   const num = (k: string, d: number) => (typeof p[k] === "number" ? (p[k] as number) : d);
-  const events = specOf(node.type).events;
-  const tapKey = events.find((e) => e.key === "pressed" || e.key === "tap" || e.key === "itemTap")?.key;
-  const changeKey = events.find((e) => e.key === "changed")?.key;
   const parent = parentOf(screen, node.id);
+  // Actions live on the element itself, or on the tap-area wrapped around it.
+  const owner = specOf(node.type).events.length > 0 ? node : parent?.type === "gesture" ? parent : null;
+  const actionCount = owner ? Object.entries(screen.events).filter(([k, v]) => k.startsWith(`${owner.id}:`) && v.length > 0).length : 0;
+  const [tab, setTab] = useState<"look" | "actions">(() => (owner && autoActionsTab.id === node.id ? "actions" : "look"));
+  useEffect(() => {
+    if (autoActionsTab.id === node.id) autoActionsTab.id = null;
+  }, [node.id]);
 
   let body: ReactNode = null;
   switch (node.type) {
@@ -704,22 +758,125 @@ export function SimpleProps({ node, onFull }: { node: WidgetNode; onFull: () => 
         {parent && parent.id !== screen.root.id && tool("north_west", t("Select the box around"), () => select(parent.type === "column" ? (parentOf(screen, parent.id)?.id ?? parent.id) : parent.id))}
         {tool("delete", t("Delete"), () => act((s) => tree.deleteNode(s, node.id) && null), true)}
       </div>
+      <div className="mx-4 mb-3 grid grid-cols-2 gap-1 rounded-xl bg-panel-2 p-1" role="tablist">
+        {(["look", "actions"] as const).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-medium transition ${
+              tab === k ? "bg-panel text-text shadow-card" : "text-muted hover:text-text"
+            }`}
+          >
+            <Icon name={k === "look" ? "palette" : "bolt"} size={15} fill={k === "actions" && actionCount > 0} className={k === "actions" && actionCount > 0 ? "text-amber-500" : ""} />
+            {k === "look" ? t("Appearance") : t("Actions")}
+            {k === "actions" && actionCount > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[10.5px] font-semibold text-amber-700 dark:bg-amber-500/15">{actionCount}</span>}
+          </button>
+        ))}
+      </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-auto border-t border-line px-4 py-4">
-        {body}
-        {tapKey && (
-          <div className="-mx-4 border-t border-line">
-            <QuickActionEditor eventKey={`${node.id}:${tapKey}`} node={node} title={tapKey === "itemTap" ? t("When a row is tapped") : t("When tapped")} />
-          </div>
-        )}
-        {changeKey && (
-          <div className="-mx-4 border-t border-line">
-            <QuickActionEditor eventKey={`${node.id}:${changeKey}`} node={node} title={t("When changed")} />
-          </div>
-        )}
+        {tab === "look" ? body : <SimpleActions node={node} owner={owner} />}
       </div>
       <button onClick={onFull} className="flex items-center justify-center gap-1.5 border-t border-line py-3 text-[12.5px] font-medium text-muted transition hover:bg-panel-2 hover:text-text">
         <Icon name="tune" size={16} /> {t("All settings")}
       </button>
+    </div>
+  );
+}
+
+/** Opens the "Actions" tab right after an element became tappable. */
+const autoActionsTab: { id: string | null } = { id: null };
+
+/** Plain names of the moments an element can react to. */
+const TRIGGERS: Record<string, { icon: string; label: string }> = {
+  pressed: { icon: "touch_app", label: "When tapped" },
+  tap: { icon: "touch_app", label: "When tapped" },
+  itemTap: { icon: "touch_app", label: "When a row is tapped" },
+  doubleTap: { icon: "ads_click", label: "Double tap" },
+  longPress: { icon: "back_hand", label: "Long press" },
+  itemLongPress: { icon: "back_hand", label: "Long press on a row" },
+  changed: { icon: "sync_alt", label: "When changed" },
+  submitted: { icon: "keyboard_return", label: "When submitted (Enter)" },
+};
+
+/** Simple "Actions" tab: choose WHEN (trigger), then WHAT happens, step by step. */
+function SimpleActions({ node, owner }: { node: WidgetNode; owner: WidgetNode | null }) {
+  const screen = useScreen();
+  const triggers = owner ? specOf(owner.type).events.filter((e) => TRIGGERS[e.key]) : [];
+  const [key, setKey] = useState(() => {
+    const used = triggers.find((e) => (screen.events[`${owner?.id}:${e.key}`] ?? []).length > 0);
+    return (used ?? triggers[0])?.key ?? "";
+  });
+  if (!owner || triggers.length === 0) {
+    return (
+      <div className="space-y-3 rounded-xl border border-dashed border-line-strong p-4 text-center">
+        <Icon name="touch_app" size={26} className="text-accent" />
+        <p className="text-[12.5px] leading-snug text-muted">{t("This element does nothing when tapped yet. Make it tappable to give it actions.")}</p>
+        <button
+          onClick={() => {
+            let wrapped: string | null = null;
+            useEditor.getState().mutate((_, s) => {
+              wrapped = tree.wrapNode(s, node.id, "gesture");
+            });
+            if (wrapped) autoActionsTab.id = node.id;
+          }}
+          className="mx-auto flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[12.5px] font-semibold text-accent-fg hover:brightness-110"
+        >
+          <Icon name="bolt" size={16} /> {t("Make it tappable")}
+        </button>
+      </div>
+    );
+  }
+  const active = triggers.find((e) => e.key === key) ?? triggers[0];
+  const eventKey = `${owner.id}:${active.key}`;
+  return (
+    <div className="space-y-3">
+      <div>
+        <div className="mb-1.5 text-[12px] font-medium text-muted">{t("1. When?")}</div>
+        <div className="flex flex-wrap gap-1.5">
+          {triggers.map((e) => {
+            const n = (screen.events[`${owner.id}:${e.key}`] ?? []).length;
+            const on = e.key === active.key;
+            return (
+              <button
+                key={e.key}
+                onClick={() => setKey(e.key)}
+                className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition ${
+                  on ? "border-accent bg-accent-soft text-accent-ink" : "border-line bg-panel text-muted hover:border-line-strong hover:text-text"
+                }`}
+              >
+                <Icon name={TRIGGERS[e.key].icon} size={15} />
+                {t(TRIGGERS[e.key].label)}
+                {n > 0 && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div>
+        <div className="mb-1.5 text-[12px] font-medium text-muted">{t("2. What happens?")}</div>
+        <QuickActionEditor key={eventKey} eventKey={eventKey} node={owner} title={t(TRIGGERS[active.key].label)} bare />
+      </div>
+      {owner.id !== node.id && (
+        <button
+          onClick={() => {
+            let sel: string | null = null;
+            useEditor.getState().mutate((_, s) => {
+              const g = findNode(s, owner.id);
+              const par = parentOf(s, owner.id);
+              if (!g || !par || g.children.length !== 1) return;
+              for (const k of Object.keys(s.events)) if (k.startsWith(`${owner.id}:`)) delete s.events[k];
+              par.children = par.children.map((c) => (c.id === owner.id ? g.children[0] : c));
+              sel = g.children[0].id;
+            });
+            if (sel) useEditor.getState().select(sel);
+          }}
+          className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted hover:text-danger"
+        >
+          <Icon name="block" size={14} /> {t("Make it not tappable")}
+        </button>
+      )}
     </div>
   );
 }
@@ -751,9 +908,23 @@ export function SimpleScreenProps({ onFull }: { onFull: () => void }) {
         <Row label={t("Background")}>
           <Colors value={screen.bgColor ?? ""} onChange={(v) => mutate((_, s) => void (s.bgColor = v ?? ""))} />
         </Row>
-        <p className="rounded-lg bg-panel-2 px-3 py-2.5 text-[12px] leading-snug text-muted">
-          {t("Tip: tap an element on the phone to change it. New elements are added below the selected one.")}
-        </p>
+        <div className="rounded-xl bg-panel-2 px-3 py-3 text-[12px] leading-snug text-muted">
+          <div className="mb-2 font-semibold text-text">{t("How to build a page")}</div>
+          <ol className="space-y-1.5">
+            {[
+              ["add_box", t("Pick an element on the left — it appears on the phone.")],
+              ["touch_app", t("Tap it on the phone to select it.")],
+              ["palette", t("Change its look in “Appearance”.")],
+              ["bolt", t("In “Actions” choose what happens when it is tapped.")],
+            ].map(([icon, text], i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-panel text-[10.5px] font-semibold text-accent">{i + 1}</span>
+                <span className="flex-1">{text}</span>
+                <Icon name={icon} size={15} className="shrink-0 text-faint" />
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
       <button onClick={onFull} className="flex items-center justify-center gap-1.5 border-t border-line py-3 text-[12.5px] font-medium text-muted transition hover:bg-panel-2 hover:text-text">
         <Icon name="tune" size={16} /> {t("All settings")}
@@ -768,7 +939,7 @@ export function SimpleEmptyState() {
   if (!empty) return null;
   const quick = ["heading", "text", "image", "button"].map((id) => SIMPLE_ITEMS.find((i) => i.id === id)!);
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-6 z-[12] flex justify-center px-4">
+    <div className="pointer-events-none absolute inset-x-0 bottom-20 z-[12] flex justify-center px-4">
       <div className="pointer-events-auto w-full max-w-[420px] rounded-2xl border border-line bg-panel/95 p-4 shadow-pop backdrop-blur">
         <div className="text-[14px] font-semibold">{t("Let’s build your first page")}</div>
         <p className="mt-0.5 text-[12.5px] text-muted">{t("Tap what you want — it appears on the phone. Change it on the right.")}</p>

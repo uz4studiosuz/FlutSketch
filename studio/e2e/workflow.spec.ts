@@ -135,3 +135,32 @@ test("preview turns to landscape and the widget tree has its own page", async ({
   await expect.poll(async () => { const b = await frame.boundingBox(); return b ? b.width > b.height : false; }).toBe(true);
   expect(before!.height).toBeGreaterThan(before!.width);
 });
+
+test("simple mode: actions tab picks a trigger and steps, palette says where elements go", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("fs.theme", "light");
+    localStorage.setItem("fs.whatsnew", "2.3");
+  });
+  await page.goto("/projects");
+  await page.getByRole("button", { name: /New project|Yangi loyiha/i }).first().click();
+  await page.getByRole("button", { name: /^Create$|^Yaratish$/i }).click();
+  await page.waitForURL(/\/editor\/[^/]+$/);
+  await expect(page.getByTestId("insert-hint")).toContainText(/end of the page|sahifa oxiriga/i);
+  await page.getByRole("button", { name: /^Button|^Tugma/ }).first().click();
+  await expect(page.getByTestId("insert-hint")).toContainText(/after|ostiga/i);
+
+  await page.getByRole("tab", { name: /Actions|Amallar/ }).click();
+  await page.getByTestId("quick-add-action").click();
+  await page.getByTestId("action-chooser").getByPlaceholder(/What should happen|Nima bo'lsin/).fill("sms");
+  await page.getByTestId("action-chooser").getByRole("button", { name: /Send SMS|SMS yuborish/ }).click();
+  await page.getByTestId("quick-add-action").click();
+  await page.getByTestId("action-chooser").getByRole("button", { name: /Show message|Xabar ko'rsatish/ }).click();
+  await expect(page.getByText(/2 steps run in order|2 ta qadam/)).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Actions|Amallar/ })).toContainText("1");
+
+  // A plain line has no actions until it is made tappable.
+  await page.getByRole("button", { name: /^Line|^Chiziq/ }).first().click();
+  await page.getByRole("tab", { name: /Actions|Amallar/ }).click();
+  await page.getByRole("button", { name: /Make it tappable|Bosiladigan qilish/ }).click();
+  await expect(page.getByRole("button", { name: /Long press|Uzoq bosilganda/ })).toBeVisible();
+});

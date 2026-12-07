@@ -31,31 +31,53 @@ type QuickActionKind =
   | "set_text"
   | "set_visible"
   | "set_theme"
-  | "vibrate";
+  | "vibrate"
+  | "send_email"
+  | "send_sms"
+  | "share"
+  | "copy_text";
+
+type ActionCat = "pages" | "messages" | "change" | "data" | "contact" | "device";
+
+/** Simple, FlutterFlow-like groups of the quick actions (plain words). */
+export const ACTION_CATS: { id: ActionCat; icon: string; label: string }[] = [
+  { id: "pages", icon: "description", label: "Pages" },
+  { id: "messages", icon: "chat_bubble_outline", label: "Messages" },
+  { id: "change", icon: "edit", label: "Change the screen" },
+  { id: "data", icon: "storage", label: "Data" },
+  { id: "contact", icon: "call", label: "Links & contact" },
+  { id: "device", icon: "smartphone", label: "Device" },
+];
 
 interface ActionMeta {
   kind: QuickActionKind;
   icon: string;
   label: string;
+  cat: ActionCat;
+  desc: string;
   listOnly?: boolean;
   formOnly?: boolean;
 }
 
 const ALL_ACTIONS: ActionMeta[] = [
-  { kind: "open_detail", icon: "article", label: "Open detail screen", listOnly: true },
-  { kind: "add_to_list", icon: "add_shopping_cart", label: "Add to list / cart", listOnly: true },
-  { kind: "save_form", icon: "save", label: "Save form to list", formOnly: true },
-  { kind: "navigate", icon: "open_in_new", label: "Open screen" },
-  { kind: "go_back", icon: "arrow_back", label: "Go back" },
-  { kind: "snackbar", icon: "chat_bubble_outline", label: "Show message" },
-  { kind: "dialog", icon: "web_asset", label: "Show popup" },
-  { kind: "bottom_sheet", icon: "call_to_action", label: "Bottom sheet" },
-  { kind: "open_url", icon: "link", label: "Open link" },
-  { kind: "call_phone", icon: "call", label: "Call phone" },
-  { kind: "set_text", icon: "edit_note", label: "Change text" },
-  { kind: "set_visible", icon: "visibility", label: "Show / hide" },
-  { kind: "set_theme", icon: "dark_mode", label: "Switch theme" },
-  { kind: "vibrate", icon: "vibration", label: "Vibrate" },
+  { kind: "navigate", icon: "open_in_new", label: "Open screen", cat: "pages", desc: "Go to another page of the app" },
+  { kind: "go_back", icon: "arrow_back", label: "Go back", cat: "pages", desc: "Return to the previous page" },
+  { kind: "open_detail", icon: "article", label: "Open detail screen", cat: "pages", desc: "Show the tapped row on its own page", listOnly: true },
+  { kind: "snackbar", icon: "chat_bubble_outline", label: "Show message", cat: "messages", desc: "A short note at the bottom" },
+  { kind: "dialog", icon: "web_asset", label: "Show popup", cat: "messages", desc: "A window with a title and text" },
+  { kind: "bottom_sheet", icon: "call_to_action", label: "Bottom sheet", cat: "messages", desc: "A panel that slides up" },
+  { kind: "set_text", icon: "edit_note", label: "Change text", cat: "change", desc: "Put new text into an element" },
+  { kind: "set_visible", icon: "visibility", label: "Show / hide", cat: "change", desc: "Hide or show an element" },
+  { kind: "set_theme", icon: "dark_mode", label: "Switch theme", cat: "change", desc: "Dark or light look" },
+  { kind: "add_to_list", icon: "add_shopping_cart", label: "Add to list / cart", cat: "data", desc: "Put the tapped row into a list", listOnly: true },
+  { kind: "save_form", icon: "save", label: "Save form to list", cat: "data", desc: "Store what the user typed", formOnly: true },
+  { kind: "copy_text", icon: "content_copy", label: "Copy text", cat: "data", desc: "Copy to the clipboard" },
+  { kind: "open_url", icon: "link", label: "Open link", cat: "contact", desc: "Website, Telegram, Instagram…" },
+  { kind: "call_phone", icon: "call", label: "Call phone", cat: "contact", desc: "Dial a phone number" },
+  { kind: "send_sms", icon: "sms", label: "Send SMS", cat: "contact", desc: "Open SMS with a number" },
+  { kind: "send_email", icon: "mail", label: "Send email", cat: "contact", desc: "Open the mail app" },
+  { kind: "share", icon: "share", label: "Share", cat: "contact", desc: "Send text through other apps" },
+  { kind: "vibrate", icon: "vibration", label: "Vibrate", cat: "device", desc: "A short buzz" },
 ];
 
 type QuickStep =
@@ -72,7 +94,11 @@ type QuickStep =
   | { kind: "set_text"; widget: string; value: string }
   | { kind: "set_visible"; widget: string; show: boolean }
   | { kind: "set_theme"; mode: string }
-  | { kind: "vibrate" };
+  | { kind: "vibrate" }
+  | { kind: "send_email"; email: string }
+  | { kind: "send_sms"; phone: string }
+  | { kind: "share"; text: string }
+  | { kind: "copy_text"; text: string };
 
 // ── Expression compiler / decompiler ({item.field}, {var.field}, {var}, mixed join) ──
 
@@ -329,7 +355,17 @@ function parseStack(stack: Block[]): { checkForm: boolean; steps: QuickStep[] } 
         const url = readExprField(b, "url");
         if (url === null) return null;
         if (url.startsWith("tel:")) steps.push({ kind: "call_phone", phone: url.slice(4) });
+        else if (url.startsWith("mailto:")) steps.push({ kind: "send_email", email: url.slice(7) });
+        else if (url.startsWith("sms:")) steps.push({ kind: "send_sms", phone: url.slice(4) });
         else steps.push({ kind: "open_url", url });
+        break;
+      }
+      case "share":
+      case "copy_clipboard": {
+        if (!onlyAllowedInputs(b, ["text"])) return null;
+        const text = readExprField(b, "text");
+        if (text === null) return null;
+        steps.push({ kind: b.type === "share" ? "share" : "copy_text", text });
         break;
       }
       case "set_text": {
@@ -463,6 +499,23 @@ function compileSteps(steps: QuickStep[], checkForm: boolean, listId: string | n
       case "vibrate":
         blocks.push({ id: newId(), type: "vibrate", fields: {}, inputs: {}, stacks: {} });
         break;
+      case "send_email":
+      case "send_sms": {
+        const fields: Record<string, string> = {};
+        const inputs: Record<string, Block> = {};
+        const raw = st.kind === "send_email" ? `mailto:${st.email.replace(/^mailto:/, "").trim()}` : `sms:${st.phone.replace(/^sms:/, "").trim()}`;
+        setExprOnBlock(fields, inputs, "url", raw, listId);
+        blocks.push({ id: newId(), type: "open_url", fields, inputs, stacks: {} });
+        break;
+      }
+      case "share":
+      case "copy_text": {
+        const fields: Record<string, string> = {};
+        const inputs: Record<string, Block> = {};
+        setExprOnBlock(fields, inputs, "text", st.text, listId);
+        blocks.push({ id: newId(), type: st.kind === "share" ? "share" : "copy_clipboard", fields, inputs, stacks: {} });
+        break;
+      }
     }
   }
   if (checkForm && blocks.length > 0) {
@@ -539,10 +592,13 @@ export default function QuickActionEditor({
   eventKey,
   node,
   title,
+  bare,
 }: {
   eventKey: string;
   node?: WidgetNode | null;
   title?: string;
+  /** Inside the Simple "Actions" tab: no collapsible header, a flow look. */
+  bare?: boolean;
 }) {
   const screen = useScreen();
   const project = useEditor((s) => s.project);
@@ -560,6 +616,7 @@ export default function QuickActionEditor({
     return false;
   });
   const [replacingIdx, setReplacingIdx] = useState<number | null>(null);
+  const [folded, setFolded] = useState<Set<number>>(() => new Set());
 
   const stack = screen.events[eventKey] ?? EMPTY_BLOCKS;
   const otherScreens = screens.filter((s) => s.kind !== "component" && s.id !== currentScreenId);
@@ -651,6 +708,14 @@ export default function QuickActionEditor({
         return { kind: "set_theme", mode: "toggle" };
       case "vibrate":
         return { kind: "vibrate" };
+      case "send_email":
+        return { kind: "send_email", email: "info@example.com" };
+      case "send_sms":
+        return { kind: "send_sms", phone: "+998901234567" };
+      case "share":
+        return { kind: "share", text: listId && firstField ? `{item.${firstField}}` : t("Check out this app!") };
+      case "copy_text":
+        return { kind: "copy_text", text: listId && firstField ? `{item.${firstField}}` : t("Copied text") };
     }
   };
 
@@ -671,6 +736,14 @@ export default function QuickActionEditor({
     const next = [...steps];
     next[idx] = nextStep;
     commitSteps(next, checkForm, coalesce);
+  };
+
+  const moveStep = (idx: number, d: number) => {
+    const j = idx + d;
+    if (j < 0 || j >= steps.length) return;
+    const next = [...steps];
+    [next[idx], next[j]] = [next[j], next[idx]];
+    commitSteps(next);
   };
 
   const removeStep = (idx: number) => {
@@ -745,13 +818,15 @@ export default function QuickActionEditor({
   );
 
   return (
-    <section className="border-b border-line px-4 py-3.5 last:border-0">
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left">
-        <SectionTitle>{title ?? t("On tap action")}</SectionTitle>
-        <Icon name={open ? "expand_less" : "expand_more"} size={16} className="text-faint" />
-      </button>
-      {open && (
-        <div className="mt-3 space-y-2.5">
+    <section className={bare ? "" : "border-b border-line px-4 py-3.5 last:border-0"}>
+      {!bare && (
+        <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left">
+          <SectionTitle>{title ?? t("On tap action")}</SectionTitle>
+          <Icon name={open ? "expand_less" : "expand_more"} size={16} className="text-faint" />
+        </button>
+      )}
+      {(open || bare) && (
+        <div className={bare ? "space-y-2.5" : "mt-3 space-y-2.5"}>
           {isCustom ? (
             <div className="rounded-xl border border-line bg-panel-2 p-3">
               <div className="flex items-center gap-2 text-[12.5px] font-medium">
@@ -786,19 +861,70 @@ export default function QuickActionEditor({
                 </div>
               )}
 
+              {bare && steps.length > 0 && (
+                <div className="flex items-center gap-2 text-[11.5px] font-medium text-muted">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15">
+                    <Icon name="bolt" size={14} fill />
+                  </span>
+                  {title ?? t("When tapped")}
+                  <span className="text-faint">· {t("{n} steps run in order", { n: steps.length })}</span>
+                </div>
+              )}
               {steps.map((step, idx) => {
                 const meta = ALL_ACTIONS.find((a) => a.kind === step.kind);
                 const isReplacing = replacingIdx === idx;
+                const isFolded = folded.has(idx) && !isReplacing;
+                const fold = () =>
+                  setFolded((f) => {
+                    const n = new Set(f);
+                    if (n.has(idx)) n.delete(idx);
+                    else n.add(idx);
+                    return n;
+                  });
                 return (
-                  <div key={idx} className="space-y-2.5 rounded-xl border border-line bg-panel-2/40 p-2.5">
+                  <div key={idx} className={`relative ${bare ? "pl-8" : ""}`}>
+                    {bare && (
+                      <>
+                        <span className="absolute bottom-[-10px] left-[11px] top-0 w-px bg-line-strong" aria-hidden />
+                        <span className="absolute left-0 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-fg">
+                          {idx + 1}
+                        </span>
+                      </>
+                    )}
+                  <div className="group/step space-y-2.5 rounded-xl border border-line bg-panel-2/40 p-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent text-accent-fg">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent-soft text-accent">
                         <Icon name={meta?.icon ?? "bolt"} size={14} />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-text">
-                        {steps.length > 1 ? `${idx + 1}. ` : ""}
-                        {t(meta?.label ?? "Action")}
-                      </span>
+                      <button type="button" onClick={fold} className="min-w-0 flex-1 text-left">
+                        <span className="block truncate text-[12.5px] font-semibold text-text">
+                          {!bare && steps.length > 1 ? `${idx + 1}. ` : ""}
+                          {t(meta?.label ?? "Action")}
+                        </span>
+                        {isFolded && <span className="block truncate text-[11px] text-muted">{stepSummary(step, screens, screenWidgets)}</span>}
+                      </button>
+                      {steps.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveStep(idx, -1)}
+                            title={t("Move up")}
+                            className="hidden h-6 w-6 place-items-center rounded-md text-muted hover:bg-panel hover:text-text disabled:opacity-30 group-hover/step:grid"
+                          >
+                            <Icon name="arrow_upward" size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === steps.length - 1}
+                            onClick={() => moveStep(idx, 1)}
+                            title={t("Move down")}
+                            className="hidden h-6 w-6 place-items-center rounded-md text-muted hover:bg-panel hover:text-text disabled:opacity-30 group-hover/step:grid"
+                          >
+                            <Icon name="arrow_downward" size={14} />
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -820,8 +946,9 @@ export default function QuickActionEditor({
                     </div>
 
                     {isReplacing && (
-                      <ActionGrid actions={availableActions} activeKind={step.kind} onPick={pickAction} />
+                      <ActionChooser actions={availableActions} activeKind={step.kind} onPick={pickAction} />
                     )}
+                    {!isFolded && (<>
 
                     {step.kind === "open_detail" && (
                       <div className="space-y-2">
@@ -1089,6 +1216,29 @@ export default function QuickActionEditor({
                         </select>
                       </label>
                     )}
+
+                    {step.kind === "send_email" &&
+                      bindField(
+                        t("Email address"),
+                        step.email,
+                        (v) => updateStep(idx, { ...step, email: v }, `quick.${eventKey}.${idx}.email`),
+                        "info@example.com",
+                        true,
+                      )}
+
+                    {step.kind === "send_sms" &&
+                      bindField(
+                        t("Phone number"),
+                        step.phone,
+                        (v) => updateStep(idx, { ...step, phone: v }, `quick.${eventKey}.${idx}.phone`),
+                        "+998 90 123 45 67",
+                        true,
+                      )}
+
+                    {(step.kind === "share" || step.kind === "copy_text") &&
+                      bindField(t("Text"), step.text, (v) => updateStep(idx, { ...step, text: v }, `quick.${eventKey}.${idx}.text`))}
+                    </>)}
+                  </div>
                   </div>
                 );
               })}
@@ -1099,6 +1249,7 @@ export default function QuickActionEditor({
                   setReplacingIdx(null);
                   setAdding((v) => !v);
                 }}
+                data-testid="quick-add-action"
                 className={`flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border text-[12.5px] font-medium transition ${
                   adding
                     ? "border-accent bg-accent-soft text-accent-ink"
@@ -1109,7 +1260,7 @@ export default function QuickActionEditor({
                 {adding ? t("Close") : steps.length === 0 ? (eventKey.endsWith(":changed") ? t("Add an action") : t("Add tap action")) : t("Add another action")}
               </button>
 
-              {adding && <ActionGrid actions={availableActions} onPick={pickAction} />}
+              {adding && <ActionChooser actions={availableActions} onPick={pickAction} />}
 
               {!simple && (
                 <button
@@ -1128,7 +1279,50 @@ export default function QuickActionEditor({
   );
 }
 
-function ActionGrid({
+/** One line describing a folded step, e.g. "→ Details" or "“Saved!”". */
+function stepSummary(step: QuickStep, screens: ScreenModel[], widgets: WidgetNode[]): string {
+  const scr = (id: string) => {
+    const x = screens.find((s) => s.id === id);
+    return x ? `→ ${x.title || x.name}` : t("— choose —");
+  };
+  const wid = (id: string) => widgets.find((w) => w.id === id)?.name ?? t("— choose —");
+  switch (step.kind) {
+    case "navigate":
+    case "open_detail":
+      return scr(step.screen);
+    case "go_back":
+      return t("Previous page");
+    case "snackbar":
+      return `“${step.text}”`;
+    case "dialog":
+    case "bottom_sheet":
+      return `“${step.title}”`;
+    case "open_url":
+      return step.url;
+    case "call_phone":
+    case "send_sms":
+      return step.phone;
+    case "send_email":
+      return step.email;
+    case "share":
+    case "copy_text":
+      return `“${step.text}”`;
+    case "set_text":
+      return `${wid(step.widget)} = “${step.value}”`;
+    case "set_visible":
+      return `${wid(step.widget)} · ${step.show ? t("Show") : t("Hide")}`;
+    case "set_theme":
+      return step.mode;
+    case "add_to_list":
+    case "save_form":
+      return step.listVar ? `→ ${step.listVar}` : t("— choose —");
+    case "vibrate":
+      return "";
+  }
+}
+
+/** Search + plain categories: a beginner-friendly version of FlutterFlow's action picker. */
+function ActionChooser({
   actions,
   activeKind,
   onPick,
@@ -1137,26 +1331,60 @@ function ActionGrid({
   activeKind?: QuickActionKind;
   onPick: (k: QuickActionKind) => void;
 }) {
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const shown = query
+    ? actions.filter((a) => `${t(a.label)} ${t(a.desc)} ${a.label}`.toLowerCase().includes(query))
+    : actions;
   return (
-    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-panel-2/60 p-2">
-      {actions.map((a) => {
-        const active = activeKind === a.kind;
-        return (
-          <button
-            key={a.kind}
-            type="button"
-            onClick={() => onPick(a.kind)}
-            className={`flex items-center gap-2 rounded-lg border px-2 py-2 text-left text-[12px] font-medium transition ${
-              active
-                ? "border-accent bg-accent-soft text-accent-ink"
-                : "border-line bg-panel text-text hover:border-line-strong hover:bg-panel-3"
-            }`}
-          >
-            <Icon name={a.icon} size={16} className={active ? "text-accent" : "text-muted"} />
-            <span className="truncate">{t(a.label)}</span>
-          </button>
-        );
-      })}
+    <div className="rounded-xl border border-line bg-panel-2/60 p-2" data-testid="action-chooser">
+      <div className="relative mb-2">
+        <Icon name="search" size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+        <input
+          autoFocus
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t("What should happen?")}
+          className="field !h-8 !pl-8 !text-[12px]"
+        />
+      </div>
+      <div className="max-h-[340px] space-y-2.5 overflow-auto pr-0.5">
+        {ACTION_CATS.map((c) => {
+          const list = shown.filter((a) => a.cat === c.id);
+          if (list.length === 0) return null;
+          return (
+            <div key={c.id}>
+              <div className="mb-1 flex items-center gap-1.5 px-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-faint">
+                <Icon name={c.icon} size={13} /> {t(c.label)}
+              </div>
+              <div className="space-y-1">
+                {list.map((a) => {
+                  const active = activeKind === a.kind;
+                  return (
+                    <button
+                      key={a.kind}
+                      type="button"
+                      onClick={() => onPick(a.kind)}
+                      className={`flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left transition ${
+                        active
+                          ? "border-accent bg-accent-soft text-accent-ink"
+                          : "border-line bg-panel text-text hover:border-accent/50 hover:bg-accent-soft/40"
+                      }`}
+                    >
+                      <Icon name={a.icon} size={17} className={active ? "text-accent" : "text-muted"} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-medium">{t(a.label)}</span>
+                        <span className="block truncate text-[10.5px] text-faint">{t(a.desc)}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        {shown.length === 0 && <p className="px-1 py-3 text-center text-[12px] text-muted">{t("Nothing found")}</p>}
+      </div>
     </div>
   );
 }
