@@ -164,7 +164,7 @@ test("CMS collection binds cleanly to ListView and { } data binder inserts {item
   await expect(page.getByRole("button", { name: /Add row|Qator qo'shish/i })).toBeVisible();
 
   // 2. Back to Design, add a ListView and bind its source to CMS · products.
-  await page.getByRole("button", { name: /^Design$|^Dizayn$/i }).click();
+  await page.getByRole("button", { name: /^Widgets$|^Widgetlar$/i }).click();
   await page.getByRole("button", { name: "ListView", exact: true }).first().click();
   const sourceSelect = page.locator("select").filter({ hasText: /CMS · products/i }).first();
   await sourceSelect.selectOption("products");

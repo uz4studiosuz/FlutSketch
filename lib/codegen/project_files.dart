@@ -176,6 +176,10 @@ class FsFill extends StatelessWidget {
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'scan_qr')),
   );
 
+  bool get usesShare => project.screens.any(
+    (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'share')),
+  );
+
   bool get usesLauncher => project.screens.any(
     (s) => s.events.values.any((l) => l.expand((b) => b.walk()).any((b) => b.type == 'open_url')),
   );
@@ -288,7 +292,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-${usesStore || usesSupabase || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesMedia ? '  image_picker: ^1.1.2\n' : ''}${usesScanner ? '  mobile_scanner: ^7.5.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
+${usesStore || usesSupabase || project.localized || project.dataSources.isNotEmpty ? '  shared_preferences: ^2.5.0\n' : ''}$_mediaDeps${usesLauncher ? '  url_launcher: ^6.3.0\n' : ''}${usesShare ? '  share_plus: ^10.1.4\n' : ''}${usesHttp ? '  http: ^1.2.0\n' : ''}${usesMedia ? '  image_picker: ^1.1.2\n' : ''}${usesScanner ? '  mobile_scanner: ^7.5.0\n' : ''}${usesFont ? '  google_fonts: ^6.2.1\n' : ''}
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -296,7 +300,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-${project.assets.isEmpty ? '' : '  assets:\n    - assets/\n'}${_assetFont == null ? '' : '  fonts:\n    - family: $_assetFont\n      fonts:\n        - asset: assets/${project.fontFamily.substring(6).trim()}\n'}''';
+$_assetsSection${_assetFont == null ? '' : '  fonts:\n    - family: $_assetFont\n      fonts:\n        - asset: assets/${project.fontFamily.substring(6).trim()}\n'}''';
 
   /// `home:` of the app — the first screen, behind the splash screen when it is on.
   String _home(ScreenModel first) {
@@ -384,6 +388,20 @@ class MyApp extends StatelessWidget {
   }
 
   bool get usesFont => kFonts.contains(project.fontFamily);
+
+  /// pubspec `assets:` - Flutter lists folders one by one (assets/ does not include assets/icons/).
+  String get _assetsSection {
+    if (project.assets.isEmpty) return '';
+    final dirs = <String>{'assets/'};
+    for (final name in project.assets.keys) {
+      final parts = name.split('/')..removeLast();
+      for (var i = 1; i <= parts.length; i++) {
+        dirs.add('assets/${parts.take(i).join('/')}/');
+      }
+    }
+    final list = dirs.toList()..sort();
+    return '  assets:\n${list.map((d) => '    - $d\n').join()}';
+  }
 
   /// Family of a font uploaded to the asset manager (exported under assets/ and declared in pubspec).
   String? get _assetFont =>

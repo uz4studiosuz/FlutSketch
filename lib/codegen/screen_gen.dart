@@ -308,6 +308,7 @@ class _ScreenGen {
       sb.writeln("import 'package:flutter/services.dart';");
     }
     if (code.contains('launchUrl(')) sb.writeln("import 'package:url_launcher/url_launcher.dart';");
+    if (code.contains('Share.share(')) sb.writeln("import 'package:share_plus/share_plus.dart';");
     if (code.contains('ImageFilter.')) sb.writeln("import 'dart:ui' show ImageFilter;");
     if (code.contains('QrImageView(')) sb.writeln("import 'package:qr_flutter/qr_flutter.dart';");
     if (code.contains('Lottie.network(')) {

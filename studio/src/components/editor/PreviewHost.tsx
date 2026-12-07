@@ -38,6 +38,43 @@ export function toPreviewPoint(clientX: number, clientY: number): { x: number; y
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 /** Insets the Flutter app sees for the current device (status bar, home indicator). */
+const ROTATABLE = new Set(["phone", "tablet"]);
+
+/** A phone or tablet turned sideways: the frame picture turned 90° (or a plain bezel), width and height swapped. */
+function turned(d: DeviceSpec, landscape: boolean, frameless: boolean): DeviceSpec {
+  if (!landscape || !ROTATABLE.has(d.group)) return d;
+  if (d.image && !frameless)
+    // Turning the portrait frame left: a point (x, y) goes to (y, frameW − x).
+    return {
+      ...d,
+      ios: false,
+      rotated: true,
+      w: d.h,
+      h: d.w,
+      frameW: d.frameH,
+      frameH: d.frameW,
+      screenX: d.screenY,
+      screenY: d.frameW - d.screenX - d.w,
+      safeTop: 0,
+      safeBottom: 0,
+    };
+  const bezel = frameless ? 0 : 14;
+  return {
+    ...d,
+    image: undefined,
+    ios: false,
+    w: d.h,
+    h: d.w,
+    frameW: d.h + bezel * 2,
+    frameH: d.w + bezel * 2,
+    screenX: bezel,
+    screenY: bezel,
+    radius: frameless ? 0 : Math.max(0, d.radius - bezel),
+    safeTop: 0,
+    safeBottom: 0,
+  };
+}
+
 export const deviceInsets = (key: string) => {
   const d = deviceOf(key);
   return { safeTop: d.safeTop, safeBottom: d.safeBottom };
@@ -128,6 +165,7 @@ export default function PreviewHost() {
   const device = useEditor((s) => s.device);
   const frameless = useEditor((s) => s.frameless);
   const keyboard = useEditor((s) => s.keyboard);
+  const landscape = useEditor((s) => s.landscape);
   const previewEpoch = useEditor((s) => s.previewEpoch);
   const dragType = useEditor((s) => s.dragType);
   const dragMoveId = useEditor((s) => s.dragMoveId);
@@ -337,6 +375,8 @@ export default function PreviewHost() {
           s.device !== prev.device ||
           s.frameless !== prev.frameless ||
           s.keyboard !== prev.keyboard ||
+          s.landscape !== prev.landscape ||
+          s.previewDark !== prev.previewDark ||
           s.sampleData !== prev.sampleData
         ) {
           sync(s.project !== prev.project);
@@ -350,7 +390,7 @@ export default function PreviewHost() {
   const board = slotBoard && visible;
   const solo = slotSolo && board;
   // Ramkasiz rejim: "qurilma" — slotning o'zi.
-  const spec = deviceOf(device);
+  const spec = turned(deviceOf(device), landscape, frameless);
   const d: DeviceSpec = bare
     ? { ...spec, frameW: rect!.width, frameH: rect!.height, screenX: 0, screenY: 0, w: rect!.width, h: rect!.height, radius: 0, safeTop: 0, safeBottom: 0, image: undefined, ios: false }
     : frameless
@@ -551,7 +591,13 @@ export default function PreviewHost() {
 
           {d.image && !bare && (
             // eslint-disable-next-line @next/next/no-img-element -- statik SVG ramka, optimizatsiya kerak emas
-            <img src={d.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" />
+            <img
+              src={d.image}
+              alt=""
+              draggable={false}
+              className={`pointer-events-none absolute select-none ${d.rotated ? "left-0 origin-top-left" : "inset-0 h-full w-full"}`}
+              style={d.rotated ? { width: d.frameH, height: d.frameW, top: d.frameH, transform: "rotate(-90deg)" } : undefined}
+            />
           )}
         </div>
       </div>
@@ -607,7 +653,10 @@ function sync(withProject = true) {
       ? { safeTop: 0, safeBottom: 0, boardDark: document.documentElement.classList.contains("dark"), boardLinks: useBoard.getState().links, boardSolo: boardSoloMode }
       : bareMode
       ? { safeTop: BARE_STATUS, safeBottom: 0 }
-      : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),
+      : s.landscape && ROTATABLE.has(deviceOf(s.device).group)
+        ? { safeTop: 0, safeBottom: 0 }
+        : { ...deviceInsets(s.device), ...(s.keyboard && ["phone", "tablet"].includes(deviceOf(s.device).group) ? { safeBottom: 0 } : {}) }),
+    ...(s.previewDark !== null ? { previewDark: s.previewDark } : {}),
     touch: isTouch(),
     sampleData: s.sampleData,
     ...(modeOf(s.project) === "simple" ? { simple: true, labels: simpleCanvasLabels() } : {}),

@@ -9,7 +9,7 @@ import '../codegen/dart_generator.dart';
 import '../model/project.dart';
 import '../model/tree_ops.dart';
 import '../model/widget_catalog.dart';
-import '../render/node_renderer.dart' show statusBarLight;
+import '../render/node_renderer.dart' show fsPreviewDark, statusBarLight;
 import '../runtime/store.dart';
 import 'bridge.dart';
 
@@ -308,6 +308,7 @@ class PreviewState extends ChangeNotifier {
         touch = m['touch'] as bool? ?? touch;
         simple = m['simple'] as bool? ?? false;
         sampleData = m['sampleData'] as bool? ?? true;
+        fsPreviewDark = m['previewDark'] as bool?;
         if (m['labels'] is Map) simpleLabels = {for (final e in (m['labels'] as Map).entries) '${e.key}': '${e.value}'};
         boardDark = m['boardDark'] as bool? ?? boardDark;
         boardLinks = m['boardLinks'] as bool? ?? boardLinks;

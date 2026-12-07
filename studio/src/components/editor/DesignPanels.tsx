@@ -487,8 +487,9 @@ interface Hover {
 
 const INDENT = 16;
 
-export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function TreePanel({ open, onToggle, page = false }: { open: boolean; onToggle: () => void; page?: boolean }) {
   const screen = useScreen();
+  const [q, setQ] = useState("");
   const selectedId = useEditor((s) => s.selectedId);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [hover, setHover] = useState<Hover | null>(null);
@@ -513,11 +514,15 @@ export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => v
   }, [selectedId, screen.root]);
 
   const rows: { node: WidgetNode; depth: number; parent: WidgetNode | null }[] = [];
+  const ql = q.trim().toLowerCase();
+  const hits = (n: WidgetNode): boolean => `${n.name} ${n.type} ${specOf(n.type).label}`.toLowerCase().includes(ql) || n.children.some(hits);
   const add = (n: WidgetNode, depth: number, parent: WidgetNode | null) => {
+    if (ql && !hits(n)) return;
     rows.push({ node: n, depth, parent });
-    if (!collapsed.has(n.id)) n.children.forEach((c) => add(c, depth + 1, n));
+    if (ql || !collapsed.has(n.id)) n.children.forEach((c) => add(c, depth + 1, n));
   };
   add(screen.root, 0, null);
+  const collapseAll = () => setCollapsed(new Set([...walk(screen.root)].filter((n) => n.children.length > 0 && n.id !== screen.root.id).map((n) => n.id)));
 
   const toggle = (id: string) =>
     setCollapsed((prev) => {
@@ -526,6 +531,51 @@ export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => v
       else next.add(id);
       return next;
     });
+
+  const list = (
+    <div ref={listRef} className="min-h-0 flex-1 overflow-auto px-2 pb-3" onDragLeave={(e) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(null);
+    }}>
+      {rows.map((r) => (
+        <TreeRow
+          key={r.node.id}
+          node={r.node}
+          depth={r.depth}
+          isRoot={r.node.id === screen.root.id}
+          rootLabel={page ? screen.name : undefined}
+          showType={page}
+          collapsed={!ql && collapsed.has(r.node.id)}
+          onToggle={() => toggle(r.node.id)}
+          hover={hover?.id === r.node.id ? hover.pos : null}
+          setHover={setHover}
+          onDropped={(id, pos) => {
+            if (pos === "inside") setCollapsed((prev) => new Set([...prev].filter((x) => x !== id)));
+          }}
+        />
+      ))}
+      {ql && rows.length === 0 && <p className="px-3 py-6 text-center text-[12.5px] text-muted">{t("No widget matches “{q}”", { q })}</p>}
+    </div>
+  );
+
+  if (page)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex h-11 shrink-0 items-center gap-1 px-4">
+          <Icon name="account_tree" size={18} className="text-muted" />
+          <span className="flex-1 text-[13px] font-semibold">{t("Widget Tree")}</span>
+          <span className="rounded-md bg-panel-3 px-1.5 text-[11px] font-medium text-muted">{count}</span>
+          <IconButton icon="unfold_more" title={t("Expand all")} size={28} onClick={() => setCollapsed(new Set())} />
+          <IconButton icon="unfold_less" title={t("Collapse all")} size={28} onClick={collapseAll} />
+        </div>
+        <div className="px-3 pb-2">
+          <div className="relative">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+            <input className="field !h-8 !pl-8 !text-[12.5px]" placeholder={t("Search for widget…")} value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </div>
+        {list}
+      </div>
+    );
 
   return (
     <div className={`flex flex-col border-t border-line ${open ? "min-h-0 flex-1" : ""}`}>
@@ -539,7 +589,7 @@ export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => v
             title={t("Collapse all")}
             onClick={(e) => {
               e.stopPropagation();
-              setCollapsed(new Set([...walk(screen.root)].filter((n) => n.children.length > 0 && n.id !== screen.root.id).map((n) => n.id)));
+              collapseAll();
             }}
             className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-panel-3 hover:text-text"
           >
@@ -547,27 +597,7 @@ export function TreePanel({ open, onToggle }: { open: boolean; onToggle: () => v
           </span>
         )}
       </button>
-      {open && (
-        <div ref={listRef} className="min-h-0 flex-1 overflow-auto px-2 pb-3" onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(null);
-        }}>
-          {rows.map((r) => (
-            <TreeRow
-              key={r.node.id}
-              node={r.node}
-              depth={r.depth}
-              isRoot={r.node.id === screen.root.id}
-              collapsed={collapsed.has(r.node.id)}
-              onToggle={() => toggle(r.node.id)}
-              hover={hover?.id === r.node.id ? hover.pos : null}
-              setHover={setHover}
-              onDropped={(id, pos) => {
-                if (pos === "inside") setCollapsed((prev) => new Set([...prev].filter((x) => x !== id)));
-              }}
-            />
-          ))}
-        </div>
-      )}
+      {open && list}
     </div>
   );
 }
@@ -576,6 +606,8 @@ function TreeRow({
   node,
   depth,
   isRoot,
+  rootLabel,
+  showType = false,
   collapsed,
   onToggle,
   hover,
@@ -585,6 +617,8 @@ function TreeRow({
   node: WidgetNode;
   depth: number;
   isRoot: boolean;
+  rootLabel?: string;
+  showType?: boolean;
   collapsed: boolean;
   onToggle: () => void;
   hover: tree.DropPos | null;
@@ -697,8 +731,9 @@ function TreeRow({
           node.type === "component" ? "font-medium text-purple-600 dark:text-purple-300" : selected ? "font-medium" : ""
         }`}
       >
-        {isRoot ? t("Screen") : node.name}
+        {isRoot ? (rootLabel ?? t("Screen")) : node.name}
       </span>
+      {showType && !isRoot && node.name.toLowerCase() !== spec.label.toLowerCase() && <span className="shrink-0 text-[11px] text-faint">{spec.label}</span>}
       {hasLogic && <Icon name="bolt" size={15} fill className="text-amber-500" />}
       {!isRoot && (
         <span

@@ -8,7 +8,7 @@ import { saveProject } from "./storage";
 import { saveSnapshot } from "./history";
 import * as tree from "./tree";
 
-export type Tab = "design" | "logic" | "code" | "map" | "settings" | "tasks" | "data" | "system";
+export type Tab = "design" | "logic" | "code" | "map" | "settings" | "tasks" | "data" | "system" | "schema";
 /** Device key from `lib/devices.ts`. */
 export type Device = string;
 
@@ -51,6 +51,10 @@ interface EditorState {
   frameless: boolean;
   /** Simulated soft keyboard over the preview. */
   keyboard: boolean;
+  /** Phone / tablet turned sideways in the preview. */
+  landscape: boolean;
+  /** Preview theme override: null — the project's own light / dark setting. */
+  previewDark: boolean | null;
   /** Design canvas: lists show sample collection rows (false — the empty state). */
   sampleData: boolean;
   console: ConsoleLine[];
@@ -84,6 +88,8 @@ interface EditorState {
   setBp(bp: Breakpoint): void;
   setFrameless(v: boolean): void;
   setKeyboard(v: boolean): void;
+  setLandscape(v: boolean): void;
+  setPreviewDark(v: boolean | null): void;
   setSampleData(v: boolean): void;
   openScreen(id: string): void;
   editComponent(id: string): void;
@@ -134,6 +140,8 @@ export const useEditor = create<EditorState>((set, get) => {
     previewEpoch: 0,
     ...(typeof window === "undefined" ? { device: "phone", frameless: false } : loadUi()),
     keyboard: false,
+    landscape: false,
+    previewDark: null,
     sampleData: true,
     console: [],
     dragType: null,
@@ -230,6 +238,8 @@ export const useEditor = create<EditorState>((set, get) => {
       set({ frameless });
     },
     setKeyboard: (keyboard) => set({ keyboard }),
+    setLandscape: (landscape) => set({ landscape }),
+    setPreviewDark: (previewDark) => set({ previewDark }),
     setSampleData: (sampleData) => set({ sampleData }),
     openScreen: (id) => set({ screenId: id, selectedId: null, multi: [], eventKey: SCREEN_INIT }),
     editComponent: (id) =>

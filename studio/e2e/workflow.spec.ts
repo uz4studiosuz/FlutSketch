@@ -15,7 +15,16 @@ async function openRecipes(page: Page) {
   await page.goto("/projects");
   await page.getByRole("button", { name: /Retseptlar/ }).first().click();
   await page.waitForURL(/\/editor\/[^/]+$/);
+  await page.getByRole("button", { name: "Pages", exact: true }).click();
   await expect(page.locator("aside").getByText("PAGES", { exact: false }).first()).toBeVisible();
+}
+
+/** Selects a widget anywhere in the app (Ctrl+P). */
+async function jumpTo(page: Page, name: string) {
+  await page.keyboard.press("Control+p");
+  await page.keyboard.type(name);
+  await page.keyboard.press("Enter");
+  await expect(statusBar(page)).toContainText(name);
 }
 
 test("pages panel lists every screen and opens one", async ({ page }) => {
@@ -38,10 +47,10 @@ test("Ctrl+P jumps to a widget on another screen", async ({ page }) => {
 
 test("event script editor highlights and reports errors on the line", async ({ page }) => {
   await openRecipes(page);
-  await page.locator('aside >> text="Retsept"').first().click();
-  await page.locator('text="shopBtn"').first().click();
+  await jumpTo(page, "shopBtn");
   await page.getByRole("button", { name: /^Events/ }).click();
-  await page.getByText("On tap").first().click();
+  await page.getByText("Edit as code (FlutScript)").click();
+  await page.getByText("On Tap").last().click();
   const editor = page.locator(".cm-editor").first();
   await expect(editor).toBeVisible();
   await expect(editor.locator(".cm-content")).toContainText("text_split");
@@ -88,4 +97,41 @@ test("problems button reports a clean template and opens the list", async ({ pag
   await expect(bar.getByRole("button", { name: /No problems/ })).toBeVisible();
   await bar.getByRole("button", { name: /No problems/ }).click();
   await expect(page.getByText("Nothing to fix")).toBeVisible();
+});
+
+test("actions panel: pick an action from categories and open the flow editor", async ({ page }) => {
+  await openRecipes(page);
+  await jumpTo(page, "shopBtn");
+  await page.getByRole("button", { name: /^Events/ }).click();
+  await expect(page.getByText("Open Action Flow Editor")).toBeVisible();
+  await page.getByText("Add another action").click();
+  await page.getByRole("button", { name: /^Share/ }).click();
+  await page.getByRole("button", { name: "Share text or link" }).click();
+  await expect(page.getByRole("button", { name: "Share text or link" })).toBeVisible();
+  await page.getByText("Open Action Flow Editor").click();
+  const flow = page.getByRole("dialog", { name: "Action Flow Editor" });
+  await expect(flow.getByText("Share text or link").first()).toBeVisible();
+  await flow.getByRole("button", { name: "Close" }).click();
+});
+
+test("data schema: a JSON sample becomes data types", async ({ page }) => {
+  await openRecipes(page);
+  await page.getByRole("button", { name: "Data Schema" }).click();
+  await page.getByRole("button", { name: "Create data type from JSON" }).click();
+  await page.getByRole("button", { name: /Create 2 data types/ }).click();
+  await expect(page.locator('input[value="Product"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: /Seller/ })).toBeVisible();
+});
+
+test("preview turns to landscape and the widget tree has its own page", async ({ page }) => {
+  await openRecipes(page);
+  await jumpTo(page, "shopBtn");
+  await page.getByRole("button", { name: "Widget Tree", exact: true }).click();
+  await page.getByPlaceholder("Search for widget…").fill("shop");
+  await expect(page.locator('aside >> text="shopBtn"').first()).toBeVisible();
+  const frame = page.locator('iframe[title="Flutter preview"]');
+  const before = await frame.boundingBox();
+  await page.getByTitle("Rotate to landscape").click();
+  await expect.poll(async () => { const b = await frame.boundingBox(); return b ? b.width > b.height : false; }).toBe(true);
+  expect(before!.height).toBeGreaterThan(before!.width);
 });

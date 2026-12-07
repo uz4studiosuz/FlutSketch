@@ -1,5 +1,6 @@
 "use client";
 
+import { bridge } from "@/lib/bridge";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +24,7 @@ import MobileEditor from "./MobileEditor";
 import { AgentModeEditor, ModeMenu, UiExportModal } from "./Modes";
 import { BoardToolbar } from "./Board";
 import MultiBar from "./MultiBar";
+import DataSchema from "./DataSchema";
 import DataManager from "./DataManager";
 import CommentsPanel from "./Comments";
 import DesignSystemModal from "./DesignSystem";
@@ -92,6 +94,15 @@ export default function Editor() {
   const [shortcuts, setShortcuts] = useState(false);
   const [whatsNew, setWhatsNew] = useWhatsNew();
   const [treeOpen, setTreeOpen] = useState(true);
+  type LeftPage = "pages" | "widgets" | "tree";
+  const [leftPage, setLeftPageState] = useState<LeftPage>(() => {
+    const v = typeof window !== "undefined" ? localStorage.getItem("fs.ui.leftPage") : null;
+    return v === "tree" || v === "pages" ? v : "widgets";
+  });
+  const setLeftPage = (v: LeftPage) => {
+    setLeftPageState(v);
+    localStorage.setItem("fs.ui.leftPage", v);
+  };
   const [left, setLeft] = usePanelWidth("fs.ui.left", 288, 220, 460);
   const [right, setRight] = usePanelWidth("fs.ui.right", 320, 260, 520);
   const [logicRight, setLogicRight] = usePanelWidth("fs.ui.logicRight", 380, 300, 640);
@@ -180,6 +191,7 @@ export default function Editor() {
       { id: "tab:map", label: t("Screen map"), group: t("Go to"), icon: "account_tree", run: () => setTab("map") },
       { id: "tab:tasks", label: t("Tasks"), group: t("Go to"), icon: "view_kanban", run: () => setTab("tasks") },
       { id: "tab:data", label: t("Data & assets"), group: t("Go to"), icon: "database", run: () => setTab("data") },
+      { id: "tab:schema", label: t("Data Schema"), group: t("Go to"), icon: "schema", run: () => setTab("schema") },
       { id: "tab:settings", label: t("App Settings"), group: t("Go to"), icon: "settings", run: () => setTab("settings") },
       { id: "run", label: t("Run / stop"), group: t("Actions"), icon: "play_arrow", run: () => { const r = useEditor.getState().running; setTab("design"); setRunning(!r); } },
       { id: "apk", label: t("Build APK"), group: t("Actions"), icon: "android", run: () => setBuilding(true) },
@@ -230,6 +242,7 @@ export default function Editor() {
           ["logic", "extension", t("Logic")],
           ["code", "code", t("Code")],
           ["data", "database", t("Data & assets")],
+          ["schema", "schema", t("Data Schema")],
           ["map", "account_tree", t("Screen map")],
           ["tasks", "view_kanban", t("Tasks")],
         ] as [Tab, string, string][]
@@ -252,9 +265,30 @@ export default function Editor() {
             </>
           ) : (
             <>
-              {ACTIVITY.map(([k, icon, label]) => (
-                <ActivityButton key={k} icon={icon} label={label} active={tab === k} onClick={() => setTab(k)} />
-              ))}
+              {ACTIVITY.map(([k, icon, label]) =>
+                k === "design" && !simple ? (
+                  (
+                    [
+                      ["widgets", "add_box", t("Widgets")],
+                      ...(designer ? [] : ([["pages", "description", t("Pages")]] as const)),
+                      ["tree", "account_tree", t("Widget Tree")],
+                    ] as const
+                  ).map(([page, pIcon, pLabel]) => (
+                    <ActivityButton
+                      key={page}
+                      icon={pIcon}
+                      label={pLabel}
+                      active={tab === "design" && leftPage === page}
+                      onClick={() => {
+                        setLeftPage(page);
+                        setTab("design");
+                      }}
+                    />
+                  ))
+                ) : (
+                  <ActivityButton key={k} icon={icon} label={label} active={tab === k} onClick={() => setTab(k)} />
+                ),
+              )}
               <div className="my-1 h-px w-7 bg-line" />
               <ActivityButton icon="auto_awesome" label="SketchAgent" active={agent} onClick={() => setAgent(!agent)} />
               {!simple && (
@@ -339,8 +373,7 @@ export default function Editor() {
             <div className="flex items-center gap-0.5">
               <IconButton icon="undo" title={t("Undo (Ctrl+Z)")} onClick={undo} disabled={!canUndo} size={34} />
               <IconButton icon="redo" title={t("Redo (Ctrl+Y)")} onClick={redo} disabled={!canRedo} size={34} />
-              {tab === "design" && !running && <TreeToggleButton open={treeOpen} onClick={toggleTree} />}
-              {((tab === "design" && (!designer || running)) || tab === "logic") && <DeviceMenu onDevices={() => setTool("devices")} />}
+              {tab === "logic" && <DeviceMenu onDevices={() => setTool("devices")} />}
               <IconButton icon="refresh" title={t("Reload preview")} onClick={reloadPreview} size={34} />
               <IconButton icon="qr_code_2" title={t("Test on your phone (QR)")} onClick={() => setTool("phone")} size={34} />
               <div className="relative">
@@ -429,6 +462,7 @@ export default function Editor() {
                     </div>
                   </div>
                   <PreviewSlot className="min-h-0 min-w-0 flex-1" />
+                  <PreviewBar onDevices={() => setTool("devices")} />
                 </main>
                 <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="island flex shrink-0 flex-col" style={{ width: Math.max(right, 340) }}>
@@ -441,7 +475,20 @@ export default function Editor() {
                 <aside className="island flex shrink-0 flex-col" style={{ width: left }}>
                   {/* While a new widget is dragged the palette hides — the whole tree is visible. */}
                   {simple ? (
-                    <SimplePalette />
+                    <>
+                      {!editingComponent && (
+                        <div className="shrink-0 border-b border-line">
+                          <PagesPanel simple />
+                        </div>
+                      )}
+                      <SimplePalette />
+                    </>
+                  ) : (
+                    <>
+                  {leftPage === "pages" && !editingComponent && !designer ? (
+                    <PagesPanel page />
+                  ) : leftPage === "tree" ? (
+                    <TreePanel page open onToggle={() => {}} />
                   ) : (
                     <>
                   <div className={`flex min-h-0 flex-col ${dragType ? "hidden" : treeOpen ? "flex-[1.15]" : "flex-1"}`}>
@@ -455,6 +502,8 @@ export default function Editor() {
                   <TreePanel open={treeOpen || dragType !== null} onToggle={toggleTree} />
                     </>
                   )}
+                    </>
+                  )}
                 </aside>
                 <Resizer width={left} sign={1} onChange={setLeft} />
                 {designer || editingComponent ? (
@@ -466,7 +515,8 @@ export default function Editor() {
                   </main>
                 ) : (
                   <main className="island dots relative flex min-w-0 flex-1 flex-col">
-                    <PreviewSlot className="flex-1" />
+                    <PreviewSlot className="min-h-0 flex-1" />
+                    <PreviewBar onDevices={() => setTool("devices")} />
                     <div className="pointer-events-none absolute inset-0 z-[11]">
                       <MultiBar />
                     </div>
@@ -476,11 +526,6 @@ export default function Editor() {
                 )}
                 <Resizer width={right} sign={-1} onChange={setRight} />
                 <aside className="flex shrink-0 flex-col gap-1.5" style={{ width: right }}>
-                  {!editingComponent && !designer && (
-                    <div className="island shrink-0">
-                      <PagesPanel simple={simple} />
-                    </div>
-                  )}
                   <div className="island min-h-0 flex-1">
                     <PropsPanel />
                   </div>
@@ -515,6 +560,7 @@ export default function Editor() {
                 {tab === "map" && <ScreenMap />}
                 {tab === "tasks" && <TasksBoard />}
                 {tab === "data" && <DataManager />}
+                {tab === "schema" && <DataSchema />}
                 {tab === "system" && <DesignSystemModal page onClose={() => setTab("design")} />}
               </div>
             )}
@@ -638,12 +684,50 @@ function usePanelWidth(key: string, def: number, min: number, max: number): [num
 }
 
 /** Device picker + frame / keyboard toggles (FlutterFlow-style). */
-function DeviceMenu({ onDevices }: { onDevices: () => void }) {
+/** The device toolbar as a small pill under the phone (FlutterFlow-style), out of the crowded top bar. */
+function PreviewBar({ onDevices }: { onDevices: () => void }) {
+  return (
+    <div className="relative z-[12] flex shrink-0 justify-center pb-2.5 pt-1">
+      <div className="rounded-full border border-line bg-panel/95 px-1 shadow-pop backdrop-blur">
+        <DeviceMenu onDevices={onDevices} up />
+      </div>
+    </div>
+  );
+}
+
+function DeviceMenu({ onDevices, up = false }: { onDevices: () => void; up?: boolean }) {
   const device = useEditor((s) => s.device);
   const frameless = useEditor((s) => s.frameless);
   const keyboard = useEditor((s) => s.keyboard);
   const sampleData = useEditor((s) => s.sampleData);
-  const { setDevice, setFrameless, setKeyboard, setSampleData } = useEditor.getState();
+  const landscape = useEditor((s) => s.landscape);
+  const previewDark = useEditor((s) => s.previewDark);
+  const { setDevice, setFrameless, setKeyboard, setSampleData, setLandscape, setPreviewDark } = useEditor.getState();
+  const [shot, setShot] = useState(false);
+  const screenshot = async () => {
+    setShot(true);
+    // The picture shows the screen as the user sees it — without the selection outline.
+    const st0 = useEditor.getState();
+    const sel = { id: st0.selectedId, multi: st0.multi };
+    if (sel.id || sel.multi.length) {
+      st0.select(null);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    try {
+      const png = await bridge.capture(2);
+      if (!png) return;
+      const st = useEditor.getState();
+      const name = st.project?.screens.find((x) => x.id === st.screenId)?.name ?? "screen";
+      const a = document.createElement("a");
+      a.href = `data:image/png;base64,${png}`;
+      a.download = `${name}.png`;
+      a.click();
+    } finally {
+      if (sel.id) useEditor.getState().select(sel.id);
+      for (const id of sel.multi) if (id !== sel.id) useEditor.getState().toggleMulti(id);
+      setShot(false);
+    }
+  };
   const [open, setOpen] = useState(false);
   const d = deviceOf(device);
   const groups: DeviceGroup[] = ["phone", "tablet", "desktop", "watch"];
@@ -658,7 +742,18 @@ function DeviceMenu({ onDevices }: { onDevices: () => void }) {
         <Icon name="expand_more" size={16} />
       </button>
       <IconButton icon={frameless ? "fullscreen_exit" : "fit_screen"} title={frameless ? t("Show device frame") : t("Hide device frame")} onClick={() => setFrameless(!frameless)} active={frameless} size={34} />
+      {(d.group === "phone" || d.group === "tablet") && (
+        <IconButton icon="screen_rotation" title={landscape ? t("Portrait") : t("Rotate to landscape")} onClick={() => setLandscape(!landscape)} active={landscape} size={34} />
+      )}
       <IconButton icon="keyboard" title={t("Show keyboard")} onClick={() => setKeyboard(!keyboard)} active={keyboard} size={34} />
+      <IconButton
+        icon={previewDark === true ? "dark_mode" : previewDark === false ? "light_mode" : "contrast"}
+        title={previewDark === null ? t("Preview in dark mode") : previewDark ? t("Preview in light mode") : t("Use the project's theme")}
+        onClick={() => setPreviewDark(previewDark === null ? true : previewDark ? false : null)}
+        active={previewDark !== null}
+        size={34}
+      />
+      <IconButton icon={shot ? "hourglass_empty" : "photo_camera"} title={t("Screenshot of this screen (PNG)")} onClick={() => void screenshot()} size={34} />
       <IconButton
         icon={sampleData ? "dataset" : "check_box_outline_blank"}
         title={sampleData ? t("Design shows sample data — click for the empty state") : t("Design shows the empty state — click for sample data")}
@@ -669,7 +764,7 @@ function DeviceMenu({ onDevices }: { onDevices: () => void }) {
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-40 max-h-[70vh] w-72 overflow-auto rounded-xl border border-line bg-panel p-1.5 shadow-pop">
+          <div className={`absolute z-40 max-h-[70vh] w-72 overflow-auto rounded-xl border border-line bg-panel p-1.5 shadow-pop ${up ? "bottom-11 left-0" : "right-0 top-10"}`}>
             {groups.map((g) => (
               <div key={g}>
                 <div className="flex items-center gap-1.5 px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-faint">

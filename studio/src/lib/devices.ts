@@ -20,6 +20,8 @@ export interface DeviceSpec {
   image?: string;
   /** iPhone with Dynamic Island: draws the iOS status bar and home indicator. */
   ios?: boolean;
+  /** Landscape: the portrait frame picture is drawn turned 90°. */
+  rotated?: boolean;
 }
 
 export const DEVICES: DeviceSpec[] = [

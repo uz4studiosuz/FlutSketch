@@ -266,6 +266,16 @@ class Interpreter {
         await _guard();
       case 'stop':
         throw StopSignal();
+      case 'try_catch':
+        try {
+          await runStack(b.stacks['do'] ?? const []);
+        } on StopSignal {
+          rethrow;
+        } catch (e) {
+          s.log('⚠ try: $e');
+          await _guard();
+          await runStack(b.stacks['catch'] ?? const []);
+        }
       case 'snackbar':
         // Yangi xabar oldingisini darhol almashtiradi (navbatda kutmaydi).
         ScaffoldMessenger.of(s.context)
@@ -399,6 +409,11 @@ class Interpreter {
       case 'copy_clipboard':
         await Clipboard.setData(ClipboardData(text: fsStr(input(b, 'text', 'text'))));
         await _guard();
+      case 'share':
+        // The preview has no share sheet: the text goes to the clipboard instead.
+        await Clipboard.setData(ClipboardData(text: fsStr(input(b, 'text', 'text'))));
+        await _guard();
+        if (_warned.add('share')) _deviceBanner('Share — copied here; a phone opens the share sheet');
       case 'set_enabled':
         s.enabledOverride[_widget(b).id] = fsBool(input(b, 'value', 'bool'));
       case 'set_title':

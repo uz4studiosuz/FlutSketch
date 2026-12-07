@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../model/block_catalog.dart';
+import 'schema_gen.dart';
 import '../model/project.dart';
 import '../model/widget_catalog.dart';
 import '../model/tree_ops.dart';
@@ -162,6 +163,7 @@ class DartGenerator {
       ...screens,
       GeneratedFile('lib/fs_runtime.dart', _ProjectFiles._runtimeSource),
       if (project.localized) GeneratedFile('lib/fs_l10n.dart', _l10nSource()),
+      if (project.dataTypes.isNotEmpty || project.enums.isNotEmpty) GeneratedFile('lib/data_types.dart', dataTypesSource(project)),
       if (usesStore) const GeneratedFile('lib/fs_store.dart', _ProjectFiles._fsStoreSource),
       if (project.globals.isNotEmpty) GeneratedFile('lib/fs_globals.dart', _globalsSource(warnings)),
       if (usesHttp) GeneratedFile('lib/fs_net.dart', fsNetSource),

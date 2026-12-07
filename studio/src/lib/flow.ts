@@ -66,6 +66,7 @@ export function branchesOf(spec: BlockSpec): { name: string; label: string; tone
   const stacks = spec.parts.filter((x) => x.kind === "stack").map((x) => x.name);
   if (spec.type === "if_else") return [{ name: "do", label: "TRUE", tone: "true" }, { name: "else", label: "FALSE", tone: "false" }];
   if (spec.type === "if") return [{ name: "do", label: "TRUE", tone: "true" }];
+  if (spec.type === "try_catch") return [{ name: "do", label: "TRY", tone: "true" }, { name: "catch", label: "ON ERROR", tone: "false" }];
   if (spec.type === "confirm") return [{ name: "yes", label: "YES", tone: "true" }, { name: "no", label: "NO", tone: "false" }];
   return stacks.map((name) => ({ name, label: name.toUpperCase(), tone: "plain" as const }));
 }

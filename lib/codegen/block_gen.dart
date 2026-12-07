@@ -450,6 +450,13 @@ extension _BlockGen on _ScreenGen {
         w('if (!mounted) return;');
       case 'stop':
         w('return;');
+      case 'try_catch':
+        w('try {');
+        _stmts(b.stacks['do'] ?? [], out, ind + 1);
+        w('} catch (e) {');
+        w("  debugPrint('try: \$e');");
+        _stmts(b.stacks['catch'] ?? [], out, ind + 1);
+        w('}');
       case 'snackbar':
         w(
           'ScaffoldMessenger.of(context)\n$pad  ..hideCurrentSnackBar()\n$pad  ..showSnackBar(SnackBar(content: Text(${_as(_in(b, 'text', 'text'), 'text')})));',
@@ -616,6 +623,9 @@ extension _BlockGen on _ScreenGen {
         w('FsStore.set(${_as(_in(b, 'key', 'text'), 'text')}, fsStoreText(${_in(b, 'value', 'any').code}));');
       case 'remove_data':
         w('FsStore.remove(${_as(_in(b, 'key', 'text'), 'text')});');
+      case 'share':
+        w('await Share.share(${_as(_in(b, 'text', 'text'), 'text')});');
+        w('if (!mounted) return;');
       case 'copy_clipboard':
         w('await Clipboard.setData(ClipboardData(text: ${_as(_in(b, 'text', 'text'), 'text')}));');
         w('if (!mounted) return;');

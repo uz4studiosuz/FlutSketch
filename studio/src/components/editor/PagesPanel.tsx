@@ -106,7 +106,8 @@ function removePage(id: string) {
  * Pages manager (right panel, above the properties): every screen with a live thumbnail. Click to open, double-click to
  * rename, drag to reorder (the first page is where the app starts), ⋯ for more.
  */
-export default function PagesPanel({ simple = false }: { simple?: boolean }) {
+/** `page` — the whole left panel (its own tab), else a collapsible section. */
+export default function PagesPanel({ simple = false, page = false }: { simple?: boolean; page?: boolean }) {
   const project = useEditor((s) => s.project)!;
   const screenId = useEditor((s) => s.screenId);
   const thumbs = useThumbs((s) => s.map);
@@ -149,11 +150,12 @@ export default function PagesPanel({ simple = false }: { simple?: boolean }) {
     if (st.tab !== "design") st.setTab("design");
   };
 
+  const shown = open || page;
   return (
-    <section className="shrink-0">
-      <div className="flex h-10 items-center gap-1.5 pl-4 pr-2">
-        <button onClick={toggle} className="flex flex-1 items-center gap-1.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-muted hover:text-text">
-          <Icon name={open ? "expand_more" : "chevron_right"} size={16} />
+    <section className={page ? "flex min-h-0 flex-1 flex-col" : "shrink-0"}>
+      <div className="flex h-10 shrink-0 items-center gap-1.5 pl-4 pr-2">
+        <button onClick={page ? undefined : toggle} className="flex flex-1 items-center gap-1.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-muted hover:text-text">
+          {!page && <Icon name={open ? "expand_more" : "chevron_right"} size={16} />}
           {t("Pages")}
           <span className="font-normal normal-case tracking-normal text-faint">{list.length}</span>
         </button>
@@ -165,9 +167,9 @@ export default function PagesPanel({ simple = false }: { simple?: boolean }) {
           <Icon name="add" size={18} />
         </button>
       </div>
-      {open && (
+      {shown && (
         <ul
-          className="max-h-[232px] overflow-auto px-2 pb-2"
+          className={`${page ? "min-h-0 flex-1" : "max-h-[232px]"} overflow-auto px-2 pb-2`}
           onDragOver={(e) => drag && e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();

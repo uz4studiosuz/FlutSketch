@@ -278,6 +278,11 @@ const List<BlockSpec> blockCatalog = [
     BlockPart.input('ms', 'num', def: '1000'),
     BlockPart.label('ms'),
   ]),
+  BlockSpec('try_catch', 'control', BlockShape.cblock, [
+    BlockPart.label('try'),
+    BlockPart.stack('do'),
+    BlockPart.stack('catch', text: 'on error'),
+  ], help: "Ichidagi amallarda xato chiqsa, ilova to'xtamaydi; on error qismi bajariladi"),
   BlockSpec('stop', 'control', BlockShape.statement, [
     BlockPart.label('return'),
   ], help: 'Hodisani shu yerda to\'xtatadi'),
@@ -660,6 +665,13 @@ const List<BlockSpec> blockCatalog = [
     help: 'Brauzer, telefon (tel:), xat (mailto:) yoki boshqa ilovani ochadi',
   ),
   BlockSpec('vibrate', 'action', BlockShape.statement, [BlockPart.label('vibrate')]),
+  BlockSpec(
+    'share',
+    'action',
+    BlockShape.statement,
+    [BlockPart.label('share'), BlockPart.input('text', 'text', def: 'https://flutter.dev')],
+    help: 'Matn yoki havolani boshqa ilovalar (Telegram, WhatsApp…) orqali ulashadi',
+  ),
 
   // ---------- Ko'rinish (yangi) ----------
   BlockSpec('set_enabled', 'view', BlockShape.statement, [

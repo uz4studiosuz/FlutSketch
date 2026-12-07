@@ -12,6 +12,7 @@ import { openWidgetCode } from "@/lib/widgetCode";
 
 import { IconField } from "../IconPicker";
 import { Icon, IconButton, SectionTitle, Tabs, TextInput, Toggle } from "../ui";
+import ActionsPanel from "./ActionsPanel";
 import EventInline from "./EventInline";
 import ColorField from "./ColorField";
 import { DataBindButton } from "./DataBindButton";
@@ -877,22 +878,19 @@ function NodeProps({ node }: { node: WidgetNode }) {
             )}
           </>
         ) : (
-          <Group title={t("Events")}>
+          <>
             {spec.events.length === 0 && gestureParent && gestureSpec ? (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between rounded-lg bg-panel-2 px-2.5 py-1.5 text-[11.5px] text-muted">
+              <>
+                <div className="mx-4 mt-3 flex items-center justify-between rounded-lg bg-panel-2 px-2.5 py-1.5 text-[11.5px] text-muted">
                   <span>{t("Wrapped in GestureDetector")}</span>
                   <button type="button" onClick={() => select(gestureParent.id)} className="font-medium text-accent hover:underline">
                     {gestureParent.name}
                   </button>
                 </div>
-                {gestureSpec.events.map((e) => {
-                  const key = `${gestureParent.id}:${e.key}`;
-                  return <EventInline key={e.key} label={e.label} eventKey={key} widget={gestureParent.name} event={e.key} />;
-                })}
-              </div>
+                <ActionsPanel key={gestureParent.id} owner={gestureParent} events={gestureSpec.events} />
+              </>
             ) : spec.events.length === 0 ? (
-              <div className="space-y-2.5">
+              <div className="space-y-2.5 p-4">
                 <p className="text-[13px] text-muted">{t("This widget has no events.")}</p>
                 {!isComp && GESTURE_WRAP_TYPES.has(node.type) && (
                   <button
@@ -905,12 +903,10 @@ function NodeProps({ node }: { node: WidgetNode }) {
                   </button>
                 )}
               </div>
-            ) : null}
-            {spec.events.map((e) => {
-              const key = `${node.id}:${e.key}`;
-              return <EventInline key={e.key} label={e.label} eventKey={key} widget={node.name} event={e.key} />;
-            })}
-          </Group>
+            ) : (
+              <ActionsPanel key={node.id} owner={node} events={spec.events} />
+            )}
+          </>
         )}
       </div>
     </div>

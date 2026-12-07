@@ -220,12 +220,15 @@ String? loadAssetFont(String fontFamily) {
   return family;
 }
 
+/// The studio's light / dark preview toggle (null — the project's own setting).
+bool? fsPreviewDark;
+
 ThemeData projectTheme(Project p, {bool? dark}) {
   final t = p.theme;
   double n(String k, double d) => (t[k] is num) ? (t[k] as num).toDouble() : d;
   final theme = fsAppTheme(
     seed: parseHexColor(p.primaryColor) ?? Colors.indigo,
-    dark: dark ?? p.dark,
+    dark: dark ?? fsPreviewDark ?? p.dark,
     radius: p.radius,
     font: kFonts.contains(p.fontFamily)
         ? (t) => GoogleFonts.getTextTheme(p.fontFamily, t)

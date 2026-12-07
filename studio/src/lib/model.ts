@@ -56,6 +56,24 @@ export interface ScreenModel {
 }
 
 /** Block Maker bilan yaratilgan blok. Yozuvda `%s` — matn, `%n` — son, `%b` — mantiqiy parametr. */
+/** A field of a data type. `type`: String, int, double, bool, DateTime, Color, ImagePath, JSON, a data type or an enum name. */
+export interface DataTypeField {
+  name: string;
+  type: string;
+  list?: boolean;
+  nullable?: boolean;
+}
+
+export interface DataTypeDef {
+  name: string;
+  fields: DataTypeField[];
+}
+
+export interface EnumDef {
+  name: string;
+  values: string[];
+}
+
 export interface CustomBlockDef {
   /** `cb_` bilan boshlanadi */
   type: string;
@@ -248,8 +266,14 @@ export interface Project {
   };
   /** Live data sources: the app loads `url` on start into the global list `name` (path → json_rows). */
   dataSources?: DataSource[];
+  /** Data schema: custom data types (exported as Dart classes in lib/data_types.dart). */
+  dataTypes?: DataTypeDef[];
+  /** Data schema: enums. */
+  enums?: EnumDef[];
   /** Asset manager: uploaded files (images: data URL). Use as "asset:<name>" in image URLs. */
   assets?: { name: string; data: string; size: number }[];
+  /** Asset folders the user made (a file "icons/logo.png" lives in "icons"); empty folders are kept here. */
+  assetFolders?: string[];
   /** Markdown rules the AI agent follows in this project (like AGENTS.md). */
   agentRules?: string;
   /** Custom "/" commands for the agent: markdown instructions, {arg} = text after the command. */

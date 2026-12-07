@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { t } from "@/lib/i18n";
 import { dataUrlBytes, optimizeImage, squareIcon } from "@/lib/image";
-import { validateIdentifier, type Collection, type DataSource, type FieldType } from "@/lib/model";
+import { validateIdentifier, walk, type Collection, type DataSource, type FieldType, type Project } from "@/lib/model";
 import { downloadBlob, pickFile, pickFiles } from "@/lib/storage";
 import { useEditor } from "@/lib/store";
 
@@ -29,6 +29,7 @@ const NO_ASSETS: { name: string; data: string; size: number }[] = [];
 const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
 
 const NO_SOURCES: DataSource[] = [];
+const NO_FOLDERS: string[] = [];
 
 export default function DataManager() {
   const collections = useEditor((s) => s.project?.collections) ?? NO_COLLECTIONS;
@@ -666,40 +667,108 @@ function RowEditorModal({
   );
 }
 
+type AssetFile = { name: string; data: string; size: number };
+
+const extOf = (name: string) => (/\.([A-Za-z0-9]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+const baseOf = (name: string) => name.slice(name.lastIndexOf("/") + 1);
+const dirOf = (name: string) => (name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : "");
+const isImage = (a: AssetFile) => a.data.startsWith("data:image");
+const FILE_ICON: Record<string, string> = {
+  json: "data_object",
+  pdf: "picture_as_pdf",
+  txt: "description",
+  md: "description",
+  csv: "table_view",
+  mp3: "audio_file",
+  wav: "audio_file",
+  ogg: "audio_file",
+  m4a: "audio_file",
+  mp4: "video_file",
+  webm: "video_file",
+  mov: "video_file",
+  ttf: "font_download",
+  otf: "font_download",
+  zip: "folder_zip",
+  riv: "animation",
+  lottie: "animation",
+};
+/** A file name that is safe in Flutter's assets/ folder. */
+const cleanName = (name: string) => {
+  const ext = extOf(name);
+  const base = name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() || "file";
+  return ext ? `${base}.${ext}` : base;
+};
+
+/**
+ * Asset manager: any file (images, fonts, JSON, audio, PDF…) in folders, like a Flutter
+ * project's assets/ directory. Images are optimized; other files are kept as they are.
+ */
 function Assets() {
   const assets = useEditor((s) => s.project?.assets) ?? NO_ASSETS;
+  const folders = useEditor((s) => s.project?.assetFolders) ?? NO_FOLDERS;
   const mutate = useEditor((s) => s.mutate);
+  const [dir, setDir] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
   const total = assets.reduce((a, x) => a + x.size, 0);
-  const upload = async () => {
-    const files = await pickFiles("image/*");
-    if (!files.length) return;
-    setBusy(t("Optimizing…"));
-    const added: { name: string; data: string; size: number }[] = [];
+
+  // Every folder: the made ones and the ones files live in (with their parents).
+  const allDirs = new Set<string>();
+  for (const d of [...folders, ...assets.map((a) => dirOf(a.name))]) {
+    const parts = d.split("/").filter(Boolean);
+    for (let i = 1; i <= parts.length; i++) allDirs.add(parts.slice(0, i).join("/"));
+  }
+  const subDirs = [...allDirs].filter((d) => dirOf(d) === dir).sort();
+  const files = assets.filter((a) => dirOf(a.name) === dir);
+  const inDir = (d: string, name: string) => (d ? `${d}/${name}` : name);
+  const unique = (name: string, taken: AssetFile[]) => {
+    let n = name;
+    for (let i = 2; taken.some((a) => a.name === n); i++) n = name.replace(/(\.\w+)?$/, `_${i}$1`);
+    return n;
+  };
+
+  const upload = async (images: boolean) => {
+    const picked = await pickFiles(images ? "image/*" : "*/*");
+    if (!picked.length) return;
+    setBusy(images ? t("Optimizing…") : t("Uploading…"));
+    const added: AssetFile[] = [];
     let before = 0;
-    for (const f of files) {
-      // Photos: max 1600 px, WebP/JPEG (transparency kept); SVG / GIF stay as they are.
-      const data = f.type === "image/svg+xml" || f.type === "image/gif" ? await readAsDataUrl(f) : await optimizeImage(f, 1600);
+    let big = 0;
+    for (const f of picked) {
+      if (f.size > 8 * 1024 * 1024) {
+        big++;
+        continue;
+      }
+      const raster = f.type.startsWith("image/") && f.type !== "image/svg+xml" && f.type !== "image/gif";
+      const data = raster ? await optimizeImage(f, 1600) : await readAsDataUrl(f);
       before += f.size;
-      const ext = (/^data:image\/(\w+)/.exec(data)?.[1] ?? "png").replace("jpeg", "jpg").replace("svg+xml", "svg");
-      let name = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() + "." + ext;
-      for (let i = 2; [...assets, ...added].some((a) => a.name === name); i++) name = name.replace(/(_\d+)?\.(\w+)$/, `_${i}.$2`);
-      added.push({ name, data, size: dataUrlBytes(data) });
+      let name = cleanName(f.name);
+      if (raster) {
+        const ext = (/^data:image\/(\w+)/.exec(data)?.[1] ?? "png").replace("jpeg", "jpg");
+        name = name.replace(/\.[^.]+$/, "") + "." + ext;
+      }
+      added.push({ name: unique(inDir(dir, name), [...assets, ...added]), data, size: dataUrlBytes(data) });
     }
-    mutate((p) => void (p.assets = [...(p.assets ?? []), ...added]));
+    if (added.length) mutate((p) => void (p.assets = [...(p.assets ?? []), ...added]));
     const after = added.reduce((a, x) => a + x.size, 0);
     setBusy(null);
-    setNote(t("{n} image(s) added · {before} → {after}", { n: added.length, before: kb(before), after: kb(after) }));
+    setNote(
+      [added.length ? t("{n} file(s) added · {before} → {after}", { n: added.length, before: kb(before), after: kb(after) }) : "", big ? t("{n} file(s) over 8 MB were skipped", { n: big }) : ""]
+        .filter(Boolean)
+        .join(" · "),
+    );
   };
-  /** Re-compresses every raster asset (keeps the names, so asset: links still work). */
+
+  /** Re-compresses every raster image (keeps the names, so asset: links still work). */
   const optimizeAll = async () => {
     setBusy(t("Optimizing…"));
     let saved = 0;
     let count = 0;
     const next = new Map<string, string>();
-    for (const a of assets) {
+    for (const a of assets.filter((x) => isImage(x) && !x.data.startsWith("data:image/svg") && !x.data.startsWith("data:image/gif"))) {
       try {
         const data = await optimizeImage(a.data, 1600);
         const size = dataUrlBytes(data);
@@ -714,24 +783,71 @@ function Assets() {
     setBusy(null);
     setNote(count ? t("{n} image(s) optimized · {kb} saved", { n: count, kb: kb(saved) }) : t("All images are already optimal"));
   };
+
   const makeIcon = async (data: string) => {
     const icon = await squareIcon(data);
     mutate((p) => void (p.icon = icon));
     setNote(t("App icon updated"));
   };
+
+  const makeFolder = (raw: string) => {
+    setNaming(null);
+    const name = raw.trim().replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
+    if (!name) return;
+    const path = inDir(dir, name);
+    if (allDirs.has(path)) return setDir(path);
+    mutate((p) => void (p.assetFolders = [...(p.assetFolders ?? []), path]));
+  };
+
+  /** Moves a file into a folder ("" — the top level). */
+  const moveTo = (fileName: string, target: string) => {
+    if (dirOf(fileName) === target) return;
+    const to = unique(inDir(target, baseOf(fileName)), assets);
+    mutate((p) => {
+      p.assets = (p.assets ?? []).map((a) => (a.name === fileName ? { ...a, name: to } : a));
+      relink(p, fileName, to);
+    });
+    setNote(t("Moved to {dir}", { dir: target || "assets" }));
+  };
+
+  const deleteFolder = (d: string) => {
+    const inside = assets.filter((a) => a.name.startsWith(d + "/"));
+    if (inside.length && !confirm(t("Delete the folder “{name}” and the {n} file(s) in it?", { name: d, n: inside.length }))) return;
+    mutate((p) => {
+      p.assets = (p.assets ?? []).filter((a) => !a.name.startsWith(d + "/"));
+      p.assetFolders = (p.assetFolders ?? []).filter((x) => x !== d && !x.startsWith(d + "/"));
+    });
+  };
+
+  const crumbs = dir ? dir.split("/") : [];
+  const dropProps = (target: string) => ({
+    onDragOver: (e: React.DragEvent) => dragging && (e.preventDefault(), (e.dataTransfer.dropEffect = "move")),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      if (dragging) moveTo(dragging, target);
+      setDragging(null);
+    },
+  });
+
   return (
     <div className="p-5">
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Icon name="perm_media" size={20} className="text-accent" />
         <span className="text-[15px] font-semibold">{t("Assets")}</span>
         <span className="text-[12px] text-muted">
           {assets.length} · {kb(total)}
         </span>
         <div className="flex-1" />
-        <Button icon="compress" disabled={!assets.length || !!busy} onClick={optimizeAll}>
+        <Button icon="create_new_folder" onClick={() => setNaming("")}>
+          {t("New folder")}
+        </Button>
+        <Button icon="compress" disabled={!assets.some(isImage) || !!busy} onClick={optimizeAll}>
           {t("Optimize all")}
         </Button>
-        <Button variant="primary" icon="upload" disabled={!!busy} onClick={upload}>
+        <Button icon="upload_file" disabled={!!busy} onClick={() => void upload(false)}>
+          {t("Upload files")}
+        </Button>
+        <Button variant="primary" icon="add_photo_alternate" disabled={!!busy} onClick={() => void upload(true)}>
           {t("Upload images")}
         </Button>
       </div>
@@ -741,44 +857,151 @@ function Assets() {
           {busy ?? note}
         </p>
       )}
-      <SplashCard assets={assets.map((a) => a.name)} />
+      {!dir && <SplashCard assets={assets.filter(isImage).map((a) => a.name)} />}
       {total > 3 * 1024 * 1024 && <p className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] text-amber-600">{t("Large files make the project slow to save — keep assets small.")}</p>}
-      {assets.length === 0 && <p className="text-[13px] text-muted">{t("Upload logos, photos and illustrations, then use them as asset:<name> in images (the image library shows them too).")}</p>}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
-        {assets.map((a) => (
-          <div key={a.name} className="group overflow-hidden rounded-xl border border-line bg-panel">
-            {a.data.startsWith("data:font") ? (
-              <div className="grid aspect-square w-full place-items-center bg-panel-2 text-[44px] font-semibold text-muted">Aa</div>
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element -- data URL preview
-              <img src={a.data} alt="" className="aspect-square w-full bg-panel-2 object-contain" />
-            )}
-            <div className="flex items-center gap-1 px-2 py-1.5">
-              <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={a.name}>
-                {a.name}
-              </span>
-              <IconButton
-                icon={copied === a.name ? "check" : "content_copy"}
-                title={t("Copy reference")}
-                size={26}
-                onClick={() => {
-                  void navigator.clipboard.writeText(`asset:${a.name}`);
-                  setCopied(a.name);
-                  setTimeout(() => setCopied(null), 1200);
-                }}
-              />
-              {a.data.startsWith("data:image") && <IconButton icon="apps" title={t("Use as the app icon")} size={26} onClick={() => void makeIcon(a.data)} />}
-              <IconButton icon="delete" title={t("Delete")} size={26} onClick={() => mutate((p) => void (p.assets = (p.assets ?? []).filter((x) => x.name !== a.name)))} />
-            </div>
-            <div className="px-2 pb-1.5 text-[10.5px] text-faint">{kb(a.size)}</div>
-          </div>
-        ))}
+
+      <div className="mb-3 flex flex-wrap items-center gap-1 text-[13px]">
+        <button {...dropProps("")} onClick={() => setDir("")} className={`flex h-7 items-center gap-1 rounded-md px-2 font-mono ${dir ? "text-muted hover:bg-panel-3 hover:text-text" : "font-semibold"}`}>
+          <Icon name="folder_open" size={16} />
+          assets
+        </button>
+        {crumbs.map((c, i) => {
+          const path = crumbs.slice(0, i + 1).join("/");
+          return (
+            <span key={path} className="flex items-center gap-1">
+              <Icon name="chevron_right" size={16} className="text-faint" />
+              <button {...dropProps(path)} onClick={() => setDir(path)} className={`h-7 rounded-md px-2 font-mono ${path === dir ? "font-semibold" : "text-muted hover:bg-panel-3 hover:text-text"}`}>
+                {c}
+              </button>
+            </span>
+          );
+        })}
       </div>
+
+      {assets.length === 0 && folders.length === 0 && (
+        <p className="mb-3 text-[13px] text-muted">
+          {t("Upload images, fonts, JSON, audio or any other file. Images are used as asset:<name>; in Dart code every file is at assets/<name>.")}
+        </p>
+      )}
+
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+        {naming !== null && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              makeFolder(naming);
+            }}
+            className="flex flex-col justify-center gap-2 rounded-xl border border-accent bg-panel p-3"
+          >
+            <Icon name="create_new_folder" size={28} className="text-accent" />
+            <input autoFocus className="field !h-8 font-mono !text-[12px]" placeholder={t("folder_name")} value={naming} onChange={(e) => setNaming(e.target.value)} onBlur={() => makeFolder(naming)} />
+          </form>
+        )}
+        {subDirs.map((d) => {
+          const count = assets.filter((a) => a.name.startsWith(d + "/")).length;
+          return (
+            <div
+              key={d}
+              {...dropProps(d)}
+              onDoubleClick={() => setDir(d)}
+              className="group flex cursor-pointer flex-col rounded-xl border border-line bg-panel transition hover:border-line-strong"
+              onClick={() => setDir(d)}
+            >
+              <div className="grid aspect-[4/3] place-items-center bg-panel-2">
+                <Icon name="folder" size={52} fill className="text-amber-400" />
+              </div>
+              <div className="flex items-center gap-1 px-2 py-1.5">
+                <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]">{baseOf(d)}</span>
+                <span className="text-[10.5px] text-faint">{count}</span>
+                <span onClick={(e) => e.stopPropagation()}>
+                  <IconButton icon="delete" title={t("Delete folder")} size={26} onClick={() => deleteFolder(d)} />
+                </span>
+              </div>
+            </div>
+          );
+        })}
+        {files.map((a) => {
+          const ext = extOf(a.name);
+          const ref = isImage(a) ? `asset:${a.name}` : `assets/${a.name}`;
+          return (
+            <div
+              key={a.name}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                setDragging(a.name);
+              }}
+              onDragEnd={() => setDragging(null)}
+              className="group overflow-hidden rounded-xl border border-line bg-panel"
+            >
+              {isImage(a) ? (
+                // eslint-disable-next-line @next/next/no-img-element -- data URL preview
+                <img src={a.data} alt="" className="aspect-[4/3] w-full bg-panel-2 object-contain" />
+              ) : a.data.startsWith("data:font") || ext === "ttf" || ext === "otf" ? (
+                <div className="grid aspect-[4/3] w-full place-items-center bg-panel-2 text-[40px] font-semibold text-muted">Aa</div>
+              ) : (
+                <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 bg-panel-2 text-muted">
+                  <Icon name={FILE_ICON[ext] ?? "draft"} size={40} />
+                  <span className="rounded bg-panel-3 px-1.5 font-mono text-[10.5px] uppercase">{ext || "file"}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-0.5 px-2 py-1.5">
+                <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={a.name}>
+                  {baseOf(a.name)}
+                </span>
+                <IconButton
+                  icon={copied === a.name ? "check" : "content_copy"}
+                  title={t("Copy reference") + ` (${ref})`}
+                  size={26}
+                  onClick={() => {
+                    void navigator.clipboard.writeText(ref);
+                    setCopied(a.name);
+                    setTimeout(() => setCopied(null), 1200);
+                  }}
+                />
+                {isImage(a) && <IconButton icon="apps" title={t("Use as the app icon")} size={26} onClick={() => void makeIcon(a.data)} />}
+                <IconButton icon="delete" title={t("Delete")} size={26} onClick={() => mutate((p) => void (p.assets = (p.assets ?? []).filter((x) => x.name !== a.name)))} />
+              </div>
+              <div className="flex items-center gap-1 px-2 pb-1.5 text-[10.5px] text-faint">
+                <span className="flex-1">{kb(a.size)}</span>
+                {allDirs.size > 0 && (
+                  <select
+                    aria-label={t("Move to folder")}
+                    className="max-w-[90px] truncate rounded bg-transparent text-[10.5px] text-faint hover:text-text"
+                    value=""
+                    onChange={(e) => e.target.value && moveTo(a.name, e.target.value === "/" ? "" : e.target.value)}
+                  >
+                    <option value="">{t("Move to…")}</option>
+                    {dir && <option value="/">assets</option>}
+                    {[...allDirs].filter((d) => d !== dir).sort().map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {dir && files.length === 0 && subDirs.length === 0 && naming === null && (
+        <p className="mt-2 text-[12.5px] text-muted">{t("This folder is empty — upload files here or drag files onto it.")}</p>
+      )}
     </div>
   );
 }
 
-/** Splash screen editor: color, logo, title and duration; shown before the first screen. */
+/** Updates asset:<old> references (images, splash, icon font) after a file moved. */
+function relink(p: Project, from: string, to: string) {
+  const a = `asset:${from}`;
+  const b = `asset:${to}`;
+  const fix = (v: unknown): unknown => (typeof v === "string" && v.includes(a) ? v.split(a).join(b) : v);
+  for (const s of p.screens) for (const n of walk(s.root)) for (const k of Object.keys(n.props)) n.props[k] = fix(n.props[k]);
+  if (p.splash) for (const k of Object.keys(p.splash)) (p.splash as Record<string, unknown>)[k] = fix((p.splash as Record<string, unknown>)[k]);
+  if (p.fontFamily === a) p.fontFamily = b;
+}
+
 function SplashCard({ assets }: { assets: string[] }) {
   const splash = useEditor((s) => s.project?.splash);
   const name = useEditor((s) => s.project?.name ?? "");

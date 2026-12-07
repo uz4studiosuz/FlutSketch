@@ -441,7 +441,11 @@ class Project {
     Map<String, dynamic>? l10n,
     List<Map<String, dynamic>>? dataSources,
     Map<String, String>? publishedLists,
-  }) : colorTokens = colorTokens ?? {},
+    List<Map<String, dynamic>>? dataTypes,
+    List<Map<String, dynamic>>? enums,
+  }) : dataTypes = dataTypes ?? [],
+       enums = enums ?? [],
+       colorTokens = colorTokens ?? {},
        colorTokensDark = colorTokensDark ?? {},
        numberTokens = numberTokens ?? {},
        publishedLists = publishedLists ?? {},
@@ -483,6 +487,13 @@ class Project {
   /// CMS content versions: collection name → its published items (JSON). Exported apps use these;
   /// the studio preview shows the draft.
   final Map<String, String> publishedLists;
+
+  /// Data schema: custom data types {name, fields: [{name, type, list, nullable}]} — exported as
+  /// Dart classes with fromJson / toJson in lib/data_types.dart.
+  final List<Map<String, dynamic>> dataTypes;
+
+  /// Data schema: enums {name, values: [..]}.
+  final List<Map<String, dynamic>> enums;
 
   /// Live data sources: {name, url, path} — the app loads the URL on start into the global list [name].
   final List<Map<String, dynamic>> dataSources;
@@ -695,6 +706,14 @@ class Project {
       for (final d in _list(j['dataSources']))
         if (d is Map && d['name'] is String && d['url'] is String) Map<String, dynamic>.from(d),
     ],
+    dataTypes: [
+      for (final d in _list(j['dataTypes']))
+        if (d is Map && d['name'] is String) Map<String, dynamic>.from(d),
+    ],
+    enums: [
+      for (final d in _list(j['enums']))
+        if (d is Map && d['name'] is String) Map<String, dynamic>.from(d),
+    ],
     textStyles: j['textStyles'] is Map
         ? {
             for (final e in (j['textStyles'] as Map).entries)
@@ -711,6 +730,8 @@ class Project {
     if (textStyles.isNotEmpty) 'textStyles': textStyles,
     if (l10n.isNotEmpty) 'l10n': l10n,
     if (dataSources.isNotEmpty) 'dataSources': dataSources,
+    if (dataTypes.isNotEmpty) 'dataTypes': dataTypes,
+    if (enums.isNotEmpty) 'enums': enums,
     if (assets.isNotEmpty) 'assets': [for (final e in assets.entries) {'name': e.key, 'data': e.value}],
     'formatVersion': formatVersion,
     'id': id,
